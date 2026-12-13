@@ -121,6 +121,9 @@ export class Kit {
   /** 窓（正面向き = face 'f'、背面 'b'、左 'l'、右 'r'）。lit 確率で夜に点灯 */
   win(x: number, y: number, z: number, w: number, h: number, face: 'f' | 'b' | 'l' | 'r', litP = .45) {
     const ry = face === 'f' ? Math.PI : face === 'b' ? 0 : face === 'l' ? -Math.PI / 2 : Math.PI / 2;
+    // ガラス面の外周に細い影色の枠を置き、平面の窓でも外壁から一段奥まって見せる。
+    const frame = face === 'f' ? [x, y, z + .006] : face === 'b' ? [x, y, z - .006] : face === 'l' ? [x + .006, y, z] : [x - .006, y, z];
+    this.b.add('body', P.plane, M(frame[0], frame[1], frame[2], ry, w + .12, h + .12, 1), 0x4d5558);
     const lit = this.rnd() < litP;
     const col = lit ? this.pick([0xffd696, 0xfff0d0, 0xffc890, 0xe8f0ff]) : GLASS;
     this.b.add(lit ? 'lit' : 'body', P.plane, M(x, y, z, ry, w, h, 1), col);
@@ -137,12 +140,18 @@ export class Kit {
   }
 }
 
+/** 正面外壁にだけ置く細い影。建物の占有寸法や配置判定は変えない。 */
+function facadeShade(k: Kit, x: number, y: number, z: number, w: number, h: number, col = 0x8d877d): void {
+  k.b.add('body', P.plane, M(x, y, z, Math.PI, w, h, 1), col);
+}
+
 /** 2階建て戸建て（切妻 / 寄棟 / 片流れ風） */
 function house(k: Kit, w: number, d: number): void {
   const { rnd } = k, fh = 2.75, floors = rnd() < .85 ? 2 : 1, base = .35, H = base + floors * fh;
   const wall = k.pick(WALLS), roof = k.pick(ROOFS);
   k.box(0, base / 2, 0, w + .1, base, d + .1, 0x9d998f);
   k.box(0, base + (H - base) / 2, 0, w, H - base, d, wall);
+  facadeShade(k, 0, H - .16, -d / 2 - .006, w - .18, .10, 0x8f8b83);
   // 屋根
   const o = .45, rt = rnd(), ridgeX = w >= d || rnd() < .7;
   const span = (ridgeX ? d : w) + o * 2, len = (ridgeX ? w : d) + o * 2, rh = span / 2 * (.38 + rnd() * .12);
@@ -193,6 +202,7 @@ function apartment(k: Kit, w: number, d: number): void {
   const { rnd } = k, fh = 2.8, floors = rnd() < .75 ? 2 : 3, H = .3 + floors * fh;
   const wall = k.pick([0xe9e6dd, 0xd6c8ae, 0xc9b49a, 0xbfc6cc, 0xe3d3bb]), rail = k.pick([0x7a5a42, 0x8a8f94, 0xe8e8e8, 0x44505a]);
   k.box(0, H / 2, 0, w, H, d, wall);
+  facadeShade(k, 0, .3 + fh - .12, -d / 2 - .006, w - .12, .10, 0xaaa59c);
   if (rnd() < .5) k.b.add('body', P.gable, M(0, H, 0, Math.PI / 2, d + .6, 1.2, w + .6), k.pick(ROOFS));
   else k.box(0, H + .2, 0, w + .1, .4, d + .1, 0xbdb9b0);
   const zf = -d / 2, units = Math.max(2, Math.floor(w / 4.2));
@@ -225,6 +235,7 @@ function mansion(k: Kit, w: number, d: number, floors: number): void {
   const { rnd } = k, fh = 2.95, H = .4 + floors * fh, wall = k.pick(MANSION);
   k.box(0, H / 2, 0, w, H, d, wall);
   k.box(0, H + .5, 0, w + .1, 1.0, d + .1, wall); // パラペット
+  facadeShade(k, 0, H - .16, -d / 2 - .006, w - .15, .10, 0x8f8a82);
   k.box(w * .25, H + 1.6, d * .1, 3, 2.4, 3, 0xc8c8c4); // 塔屋
   if (rnd() < .5) k.box(-w * .25, H + 1.3, 0, 2.2, 1.6, 2.2, 0x9ab0c0); // 受水槽
   const zf = -d / 2, units = Math.max(2, Math.floor(w / 5));
@@ -253,6 +264,7 @@ function shop(k: Kit, w: number, d: number): void {
   const { rnd } = k, floors = rnd() < .6 ? 2 : 3, fh = 2.9, H = .2 + floors * fh;
   const wall = k.pick([...WALLS, 0xc8b8a0, 0x9a8a7a]);
   k.box(0, H / 2, 0, w, H, d, wall);
+  facadeShade(k, 0, H - .15, -d / 2 - .006, w - .18, .10, 0x86796f);
   if (rnd() < .4) k.b.add('body', P.gable, M(0, H, 0, Math.PI / 2, d + .6, 1.3, w + .4), k.pick(ROOFS));
   else k.box(0, H + .3, -d / 2 + .1, w, .6, .2, wall);
   const zf = -d / 2 - .02;
@@ -272,6 +284,7 @@ function conbini(k: Kit, w: number, d: number): void {
   const H = 4.4, zf = -d / 2 - .02;
   k.box(0, H / 2, 0, w, H, d, 0xf4f4f2);
   k.box(0, H + .25, 0, w + .2, .5, d + .2, 0xe6e6e4);
+  facadeShade(k, 0, H - .12, -d / 2 - .006, w - .12, .08, 0xb5b5b0);
   k.sign(k.atlas.conbini, 0, 3.7, zf - .01, w, .95);
   k.sign(k.atlas.shop[0], -w * .12, 1.45, zf, w * .7, 2.5);
   k.b.add('body', P.plane, M(w * .32, 1.2, zf - .01, Math.PI, 1.8, 2.3, 1), 0x9ab0b8); // 自動ドア

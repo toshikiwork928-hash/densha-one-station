@@ -1,9 +1,9 @@
 // 音量設定（localStorage に保存）とタイトル画面の音量 UI
 export type TractionSound = 'soft' | 'legacy';
-export interface AudioSettings { master: number; sfx: number; voice: number; muted: boolean; traction: TractionSound }
+export interface AudioSettings { master: number; sfx: number; voice: number; platform: number; echo: number; muted: boolean; traction: TractionSound }
 
 const KEY = 'densha-one-station.audio';
-const DEFAULTS: AudioSettings = { master: .8, sfx: 1, voice: .9, muted: false, traction: 'soft' };
+const DEFAULTS: AudioSettings = { master: .8, sfx: 1, voice: .9, platform: .6, echo: .35, muted: false, traction: 'soft' };
 
 export interface SettingsStore {
   readonly value: AudioSettings;
@@ -18,7 +18,12 @@ export function createSettings(): SettingsStore {
     if (raw) {
       const o = JSON.parse(raw) as Partial<AudioSettings>;
       const num = (x: unknown, d: number) => (typeof x === 'number' && isFinite(x) ? Math.max(0, Math.min(1, x)) : d);
-      value = { master: num(o.master, DEFAULTS.master), sfx: num(o.sfx, DEFAULTS.sfx), voice: num(o.voice, DEFAULTS.voice), muted: o.muted === true, traction: o.traction === 'legacy' ? 'legacy' : 'soft' };
+      const voice = num(o.voice, DEFAULTS.voice);
+      value = {
+        master: num(o.master, DEFAULTS.master), sfx: num(o.sfx, DEFAULTS.sfx), voice,
+        platform: num(o.platform, Math.round(voice * 2 / 3 * 20) / 20), echo: num(o.echo, DEFAULTS.echo),
+        muted: o.muted === true, traction: o.traction === 'legacy' ? 'legacy' : 'soft',
+      };
     }
   } catch { /* 保存領域が使えない環境 */ }
   const fns: ((s: AudioSettings) => void)[] = [];
@@ -34,21 +39,27 @@ export function createSettings(): SettingsStore {
 }
 
 /** タイトルカード（サウンドタブ）へ追加する音量パネル。見た目は環境パネル（env-row）に合わせる */
-export function renderSettingsUi(container: HTMLElement, store: SettingsStore): void {
+export function renderSettingsUi(container: HTMLElement, store: SettingsStore, preview: (mode: 'cab' | 'platform' | 'stop') => void): void {
   container.querySelector('.audio-settings')?.remove();
   const box = document.createElement('div');
   box.className = 'audio-settings env-panel-like';
-  const row = (label: string, key: 'master' | 'sfx' | 'voice') => {
+  const row = (label: string, key: 'master' | 'sfx' | 'voice' | 'platform' | 'echo') => {
     const l = document.createElement('label'); l.className = 'env-row';
     const name = document.createElement('span'); name.className = 'env-lbl'; name.textContent = label;
     const r = document.createElement('input');
     r.type = 'range'; r.min = '0'; r.max = '1'; r.step = '0.05'; r.value = String(store.value[key]);
-    r.setAttribute('aria-label', label + '音量');
+    r.setAttribute('aria-label', key === 'echo' ? label : label + '音量');
+    const amount = document.createElement('span');
+    amount.style.cssText = 'width:3.3em;text-align:right;font:12px monospace';
+    const update = () => { amount.textContent = Math.round(Number(r.value) * 100) + '%'; };
+    update();
+    r.addEventListener('input', update);
     r.addEventListener('input', () => store.set({ [key]: Number(r.value) }));
     // スライダー操作中のキー入力をゲームへ渡さない（Enter/Space 以外）
     r.addEventListener('keydown', e => { if (e.code !== 'Enter' && e.code !== 'Space') e.stopPropagation(); });
     r.addEventListener('change', () => r.blur());
-    l.append(name, r);
+    name.style.width = '6em';
+    l.append(name, r, amount);
     return l;
   };
   const mute = document.createElement('label'); mute.className = 'env-row';
@@ -68,10 +79,20 @@ export function renderSettingsUi(container: HTMLElement, store: SettingsStore): 
   select.addEventListener('keydown', e => e.stopPropagation());
   traction.append(tl, select);
   const hint = document.createElement('div'); hint.className = 'env-hint';
-  hint.textContent = '調整画面で反映した車両には、その車両の音色を使います。走行音は独自合成です。放送は日本語と英語の女性音声を優先し、見つからない場合は端末の標準音声を使います。';
-  box.append(row('全体', 'master'), row('効果音', 'sfx'), row('放送', 'voice'), mute, traction);
+  hint.textContent = '駅の残響を上げると、ホームに声が響きます。駅の音声を読み込めない場合は端末の音声で放送します。';
+  box.append(row('全体', 'master'), row('効果音', 'sfx'), row('車内放送', 'voice'), row('駅放送', 'platform'), row('駅の残響', 'echo'));
+  const samples = document.createElement('div');
+  samples.className = 'sel';
+  for (const [mode, label] of [['cab', '車内を試聴'], ['platform', '駅を試聴'], ['stop', '停止']] as const) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.addEventListener('click', () => preview(mode));
+    button.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });
+    samples.append(button);
+  }
+  box.append(samples, hint, mute, traction);
   const lab = document.createElement('a'); lab.href = './sound-lab.html'; lab.target = '_blank'; lab.rel = 'noopener'; lab.textContent = '音声調整ラボを開く';
   lab.className = 'env-hint'; box.append(lab);
-  box.append(hint);
   container.append(box);
 }

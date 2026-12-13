@@ -8,6 +8,13 @@ import { cullByDistance } from './cull';
 const GAUGE = 0.535; // 軌間の半分 [m]
 /** 分岐器の長枕木を使う線間隔の上限 [m]。枕木長 2.0m より十分広がったら各線の独立した枕木に分ける（長枕木の長さ = 線間隔 + 2.0） */
 const LONG_SLEEPER_MAX_GAP = 2.6;
+const ballastTone = (s: number, j: number) => Math.min(1, Math.max(.72, .88 + .045 * Math.sin(s * .19 + j * 1.7) + .018 * Math.sin(s * .71)));
+const railTone = (s: number, j: number) => Math.min(1, Math.max(.78, .94 + .035 * Math.sin(s * .13 + j * 2.1)));
+const sleeperTone = (s: number, out: THREE.Color) => {
+  const v = .88 + .06 * Math.sin(s * .23);
+  return out.setRGB(v * .76, v * .69, v * .61);
+};
+const sleeperColor = new THREE.Color();
 
 /** 線路に沿った押し出しメッシュ。profile = [横位置, 高さ][] */
 export function extrudeAlong(track: Track, profile: [number, number][], s0: number, s1: number, step: number, mat: THREE.Material): THREE.Mesh {
@@ -29,21 +36,32 @@ export function extrudeAlong(track: Track, profile: [number, number][], s0: numb
 }
 
 /** 断面が s で変わる押し出しメッシュ（待避線・分岐器用）。fn(s) = [横位置, 高さ][]（点数一定） */
-export function extrudeFn(track: Track, fn: (s: number) => [number, number][], s0: number, s1: number, step: number, mat: THREE.Material): THREE.Mesh {
+export function extrudeFn(track: Track, fn: (s: number) => [number, number][], s0: number, s1: number, step: number, mat: THREE.Material,
+  tone?: (s: number, profileIndex: number) => number): THREE.Mesh {
   const n = Math.ceil((s1 - s0) / step) + 1, m = fn(s0).length;
-  const pos = new Float32Array(n * m * 3), idx: number[] = [];
+  const uv = tone === ballastTone ? new Float32Array(n * m * 2) : undefined;
+  const pos = new Float32Array(n * m * 3), colors = tone ? new Float32Array(n * m * 3) : undefined, idx: number[] = [];
   for (let i = 0; i < n; i++) {
     const s = Math.min(s0 + i * step, s1), t = track.trackAt(s), prof = fn(s);
     for (let j = 0; j < m; j++) {
       const [l, y] = prof[j], k = (i * m + j) * 3;
       pos[k] = t.x + t.rx * l; pos[k + 1] = y + t.y; pos[k + 2] = t.z + t.rz * l;
+      if (uv) {
+        const offset = (i * m + j) * 2;
+        uv[offset] = (l - prof[0][0]) / 3.2;
+        uv[offset + 1] = s / 3.2;
+      }
+      if (colors) { const c = tone!(s, j); colors[k] = c; colors[k + 1] = c; colors[k + 2] = c; }
     }
   }
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < m - 1; j++) {
     const a = i * m + j, b = a + 1, c = a + m, d = c + 1; idx.push(a, c, b, b, c, d);
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (colors) g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  g.setIndex(idx); g.computeVertexNormals();
   return new THREE.Mesh(g, mat);
 }
 
@@ -60,11 +78,37 @@ export function loopTracks(ctx: GameContext): LoopTrack[] {
   ].map(o => ({ ...o, lat: (s: number) => o.base + o.off * loopShape(z, s) })));
 }
 
+/** 砕石の明暗を繰り返し模様に焼き込み、遠くではミップマップでちらつきを抑える。 */
+function ballastTexture() {
+  const size = 256, pixels = new Uint8Array(size * size * 4);
+  let seed = 4221;
+  const random = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
+  for (let i = 0; i < size * size; i++) pixels.set([93, 91, 90, 255], i * 4);
+  for (let stone = 0; stone < 7800; stone++) {
+    const x = Math.floor(random() * size), y = Math.floor(random() * size);
+    const r = 1.1 + random() * 2.8, skew = random() - .5, tone = 135 + 92 * random();
+    for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) {
+      if (Math.abs(a + b * skew) + Math.abs(b) * .85 > r) continue;
+      const v = Math.min(255, tone + (a - b) * 9);
+      const off = (((y + b + size) % size) * size + (x + a + size) % size) * 4;
+      pixels[off] = v; pixels[off + 1] = v; pixels[off + 2] = v;
+    }
+  }
+  const map = new THREE.DataTexture(pixels, size, size);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.generateMipmaps = true;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.magFilter = THREE.LinearFilter;
+  map.anisotropy = 4;
+  map.needsUpdate = true;
+  return map;
+}
+
 export function buildTrackMesh(ctx: GameContext): void {
   const { scene, track, route } = ctx, { trackAt, at } = track;
   const TS0 = route.extent.from, TS1 = route.extent.to;
-  const matBallast = new THREE.MeshLambertMaterial({ color: 0x8a8378, side: THREE.DoubleSide });
-  const matRail = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: .8, roughness: .35, side: THREE.DoubleSide });
+  const matBallast = new THREE.MeshLambertMaterial({ color: 0x98938b, map: ballastTexture(), vertexColors: true, side: THREE.DoubleSide });
+  const matRail = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, vertexColors: true, metalness: .8, roughness: .35, side: THREE.DoubleSide });
   const matSleeper = new THREE.MeshLambertMaterial({ color: 0x6b6259 });
   // 島式1面2線駅の区間は線路が左右へ開く（S字）ので断面を s ごとに求める。それ以外は直線の押し出し
   const isl = islandZones(route);
@@ -97,18 +141,18 @@ export function buildTrackMesh(ctx: GameContext): void {
       }
       for (const [s0, s1, f] of shown) {
         if (s1 - s0 < .5) continue;
-        scene.add(extrudeFn(track, s => { const m = l(s); return [[m - 2.3, 0.0], [m - 1.4, 0.22], [m + 1.4, 0.22], [m + 2.3, 0.0]]; }, s0, s1, f ? 2 : 4, matBallast));
+        scene.add(extrudeFn(track, s => { const m = l(s); return [[m - 2.3, 0.0], [m - 1.4, 0.22], [m + 1.4, 0.22], [m + 2.3, 0.0]]; }, s0, s1, f ? 2 : 4, matBallast, ballastTone));
         for (const g of [-GAUGE, GAUGE])
-          scene.add(extrudeFn(track, s => { const r = l(s) + g; return [[r - .035, .24], [r - .035, .38], [r + .035, .38], [r + .035, .24]]; }, s0, s1, f ? 1 : 3, matRail));
+          scene.add(extrudeFn(track, s => { const r = l(s) + g; return [[r - .035, .24], [r - .035, .38], [r + .035, .38], [r + .035, .24]]; }, s0, s1, f ? 1 : 3, matRail, railTone));
       }
       continue;
     }
     const piece = (s0: number, s1: number, island: boolean) => {
       if (s1 - s0 < 1) return;
       const l = (s: number) => c + (island ? islandOffset(route, c, s) : 0);
-      scene.add(extrudeFn(track, s => { const m = l(s); return [[m - 2.3, 0.0], [m - 1.4, 0.22], [m + 1.4, 0.22], [m + 2.3, 0.0]]; }, s0, s1, island ? 2 : 4, matBallast));
+      scene.add(extrudeFn(track, s => { const m = l(s); return [[m - 2.3, 0.0], [m - 1.4, 0.22], [m + 1.4, 0.22], [m + 2.3, 0.0]]; }, s0, s1, island ? 2 : 4, matBallast, ballastTone));
       for (const g of [-GAUGE, GAUGE])
-        scene.add(extrudeFn(track, s => { const r = l(s) + g; return [[r - .035, .24], [r - .035, .38], [r + .035, .38], [r + .035, .24]]; }, s0, s1, island ? 1 : 3, matRail));
+        scene.add(extrudeFn(track, s => { const r = l(s) + g; return [[r - .035, .24], [r - .035, .38], [r + .035, .38], [r + .035, .24]]; }, s0, s1, island ? 1 : 3, matRail, railTone));
     };
     for (const z of isl) {
       const z0 = Math.max(TS0, z.inFrom), z1 = Math.min(TS1, z.outTo);
@@ -134,11 +178,11 @@ export function buildTrackMesh(ctx: GameContext): void {
         const co = c + islandOffset(route, c, s); // 島式ホーム駅の S字
         if (lp && Math.abs(d) < LONG_SLEEPER_MAX_GAP) {
           // 分岐器の入口・出口付近: 本線と分岐線にまたがる長枕木（線間隔が枕木長より広がるまで）
-          inst.setMatrixAt(i++, m4.compose(at(s, c + d / 2, .27), q, wide.set((Math.abs(d) + 2) / 2, 1, 1)));
+          const si = i++; inst.setMatrixAt(si, m4.compose(at(s, c + d / 2, .27), q, wide.set((Math.abs(d) + 2) / 2, 1, 1))); inst.setColorAt(si, sleeperTone(s, sleeperColor));
           continue;
         }
-        inst.setMatrixAt(i++, m4.compose(at(s, co, .27), q, one));
-        if (lp) inst.setMatrixAt(i++, m4.compose(at(s, c + d, .27), q, one));
+        const si = i++; inst.setMatrixAt(si, m4.compose(at(s, co, .27), q, one)); inst.setColorAt(si, sleeperTone(s, sleeperColor));
+        if (lp) { const li = i++; inst.setMatrixAt(li, m4.compose(at(s, c + d, .27), q, one)); inst.setColorAt(li, sleeperTone(s + .17, sleeperColor)); }
       }
       inst.count = i; inst.computeBoundingSphere(); scene.add(inst);
       cullByDistance(ctx, inst, 700);
@@ -164,13 +208,13 @@ function buildLoopTracks(ctx: GameContext, matBallast: THREE.Material, matRail: 
     scene.add(extrudeFn(track, s => {
       const l = o.lat(s);
       return dir < 0 ? [[l - 2.3, 0], [l - 1.4, .215], [base - 1.0, .215]] : [[base + 1.0, .215], [l + 1.4, .215], [l + 2.3, 0]];
-    }, s0, s1, 2, matBallast));
+    }, s0, s1, 2, matBallast, ballastTone));
     // レール（本線と重なる分岐部で z-fight しないよう僅かに上げる）
     for (const g of [-GAUGE, GAUGE]) {
       scene.add(extrudeFn(track, s => {
         const r = o.lat(s) + g;
         return [[r - .035, .243], [r - .035, .383], [r + .035, .383], [r + .035, .243]];
-      }, s0, s1, 1, matRail));
+      }, s0, s1, 1, matRail, railTone));
     }
     // 分岐器の部品（入口・出口）
     const grp = new THREE.Group();
@@ -222,9 +266,9 @@ function buildExtraTracks(ctx: GameContext, matBallast: THREE.Material, matRail:
     for (let s0 = l.from; s0 < l.to; s0 += CH) {
       const s1 = Math.min(l.to, s0 + CH);
       const grp = new THREE.Group();
-      grp.add(extrudeFn(track, s => { const m = l.lat(s); return [[m - 2.3, 0.0], [m - 1.4, 0.215], [m + 1.4, 0.215], [m + 2.3, 0.0]]; }, s0, s1, 2, matBallast));
+      grp.add(extrudeFn(track, s => { const m = l.lat(s); return [[m - 2.3, 0.0], [m - 1.4, 0.215], [m + 1.4, 0.215], [m + 2.3, 0.0]]; }, s0, s1, 2, matBallast, ballastTone));
       for (const g of [-GAUGE, GAUGE])
-        grp.add(extrudeFn(track, s => { const r = l.lat(s) + g; return [[r - .035, .243], [r - .035, .383], [r + .035, .383], [r + .035, .243]]; }, s0, s1, 1, matRail));
+        grp.add(extrudeFn(track, s => { const r = l.lat(s) + g; return [[r - .035, .243], [r - .035, .383], [r + .035, .383], [r + .035, .243]]; }, s0, s1, 1, matRail, railTone));
       const n = Math.ceil((s1 - s0) / .65), inst = new THREE.InstancedMesh(sleeperGeo, matSleeper, n + 1);
       let i = 0;
       for (let s = s0; s < s1 && i <= n; s += .65) {
@@ -233,8 +277,8 @@ function buildExtraTracks(ctx: GameContext, matBallast: THREE.Material, matRail:
         const slope = (l.lat(s + .5) - l.lat(s - .5));
         q.setFromEuler(e.set(0, -t.phi - Math.atan(slope), 0));
         if (Math.abs(d) < .3) continue;
-        if (Math.abs(d) < LONG_SLEEPER_MAX_GAP) inst.setMatrixAt(i++, m4.compose(track.at(s, a + d / 2, .265), q, sc.set((Math.abs(d) + 2) / 2, 1, 1)));
-        else inst.setMatrixAt(i++, m4.compose(track.at(s, a, .27), q, sc.set(1, 1, 1)));
+        if (Math.abs(d) < LONG_SLEEPER_MAX_GAP) { const si = i++; inst.setMatrixAt(si, m4.compose(track.at(s, a + d / 2, .265), q, sc.set((Math.abs(d) + 2) / 2, 1, 1))); inst.setColorAt(si, sleeperTone(s, sleeperColor)); }
+        else { const si = i++; inst.setMatrixAt(si, m4.compose(track.at(s, a, .27), q, sc.set(1, 1, 1))); inst.setColorAt(si, sleeperTone(s, sleeperColor)); }
       }
       inst.count = i; inst.computeBoundingSphere(); grp.add(inst);
       scene.add(grp); cullByDistance(ctx, grp, 900);
@@ -270,9 +314,9 @@ function buildSingleTrackExtras(ctx: GameContext, matBallast: THREE.Material, ma
   for (const l of lines) {
     if (l.kind === 'main' || l.to - l.from < 1) continue;
     const par = parentOf(l);
-    scene.add(extrudeFn(track, s => { const m = l.lat(s); return [[m - 2.3, 0.0], [m - 1.4, 0.215], [m + 1.4, 0.215], [m + 2.3, 0.0]]; }, l.from, l.to, 2, matBallast));
+    scene.add(extrudeFn(track, s => { const m = l.lat(s); return [[m - 2.3, 0.0], [m - 1.4, 0.215], [m + 1.4, 0.215], [m + 2.3, 0.0]]; }, l.from, l.to, 2, matBallast, ballastTone));
     for (const g of [-GAUGE, GAUGE])
-      scene.add(extrudeFn(track, s => { const r = l.lat(s) + g; return [[r - .035, .243], [r - .035, .383], [r + .035, .383], [r + .035, .243]]; }, l.from, l.to, 1, matRail));
+      scene.add(extrudeFn(track, s => { const r = l.lat(s) + g; return [[r - .035, .243], [r - .035, .383], [r + .035, .383], [r + .035, .243]]; }, l.from, l.to, 1, matRail, railTone));
     // 枕木（本線と近い分岐部は両線にまたがる長い枕木）
     const n = Math.ceil((l.to - l.from) / .65), inst = new THREE.InstancedMesh(sleeperGeo, matSleeper, n + 1);
     let i = 0;
@@ -280,8 +324,8 @@ function buildSingleTrackExtras(ctx: GameContext, matBallast: THREE.Material, ma
       const t = track.trackAt(s), a = l.lat(s), b = par(s), d = a - b;
       q.setFromEuler(e.set(0, -t.phi, 0));
       if (Math.abs(d) < .3) continue;
-      if (Math.abs(d) < LONG_SLEEPER_MAX_GAP) inst.setMatrixAt(i++, m4.compose(track.at(s, b + d / 2, .265), q, sc.set((Math.abs(d) + 2) / 2, 1, 1)));
-      else inst.setMatrixAt(i++, m4.compose(track.at(s, a, .27), q, sc.set(1, 1, 1)));
+      if (Math.abs(d) < LONG_SLEEPER_MAX_GAP) { const si = i++; inst.setMatrixAt(si, m4.compose(track.at(s, b + d / 2, .265), q, sc.set((Math.abs(d) + 2) / 2, 1, 1))); inst.setColorAt(si, sleeperTone(s, sleeperColor)); }
+      else { const si = i++; inst.setMatrixAt(si, m4.compose(track.at(s, a, .27), q, sc.set(1, 1, 1))); inst.setColorAt(si, sleeperTone(s, sleeperColor)); }
     }
     inst.count = i; inst.computeBoundingSphere(); scene.add(inst); cullByDistance(ctx, inst, 700);
     // 分岐器（分かれる点）: 転てつ機・床板・クロッシング

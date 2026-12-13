@@ -8,11 +8,7 @@ export function usesDepartureBuzzer(station: Station, first: boolean, localWait:
   return (first && origins.has(station.name)) || localWait;
 }
 
-export function departureCall(sta: Station, svc?: ServiceSpec): string {
-  const track = sta.enterLoop ? sta.loopTrack : sta.mainTrack;
-  const train = svc && svc.id !== 'local' ? spokenService(svc) : '電車';
-  return '皆さま、まもなく、' + (track ? track + 'から、' : '') + train + 'が発車いたします。扉にご注意ください。';
-}
+export const departureCall = 'みなさま、まもなく電車が発車いたします。扉にご注意ください。';
 
 /** 反対側の番線が不明な場合は番号を推測しない。 */
 export function platformCall(sta: Station, stops: boolean, label: string, english: string, track?: string, connects = false) {

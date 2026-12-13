@@ -40,9 +40,9 @@ export function createPlayerTrain(ctx: GameContext): PlayerTrain {
   onLight(ctx, (n, t) => setTrainNight(Math.max(n, t)));
 
   const p1 = new THREE.Vector3(), p2 = new THREE.Vector3();
-  ctx.events.on('frame', () => {
-    const s = ctx.state.train.s;
-    group.visible = ctx.cameraMode !== 'cab';
+  ctx.events.on('frame', ({ titleHead }) => {
+    const s = titleHead ?? ctx.state.train.s;
+    group.visible = titleHead != null || ctx.cameraMode !== 'cab';
     if (!group.visible) return;
     let sc = s;
     const open = ctx.state.doors === 'open';

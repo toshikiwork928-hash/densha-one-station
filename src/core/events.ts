@@ -6,7 +6,7 @@ import type { TrainState } from '../sim/train';
 
 export interface EventMap {
   /** 毎フレーム（状態に関係なく）。描画系の更新用 */
-  frame: { dt: number; time: number; state: GameStateName };
+  frame: { dt: number; time: number; state: GameStateName; titleHead?: number };
   /** 走行シミュレーション1ステップ後（state==='run' のときのみ） */
   tick: { dt: number; train: Readonly<TrainState> };
   /** ゲーム状態遷移 */

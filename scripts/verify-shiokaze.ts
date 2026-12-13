@@ -1,4 +1,7 @@
-import { platformCall, usesDepartureBuzzer } from '../src/audio/platform-text';
+import offsets from '../assets/platform/offsets.json';
+import { spokenEnglish } from '../src/audio/announce';
+import { platformPhrases } from '../src/audio/platform-phrases';
+import { departureCall, platformCall, usesDepartureBuzzer } from '../src/audio/platform-text';
 // 描画を伴わない運行回帰チェック。esbuild で Node 向けに束ねて実行する。
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -34,6 +37,13 @@ import { createSignalSystem } from '../src/game/signals';
 
 (globalThis as any).window = {};
 
+assert.equal(departureCall, 'みなさま、まもなく電車が発車いたします。扉にご注意ください。');
+assert.ok(Object.hasOwn(offsets, departureCall));
+for (const [code, pronunciation] of Object.entries({
+  '01': 'zero one', '09': 'zero nine', '10': 'ten', '12': 'twelve', '19': 'nineteen',
+  '20': 'twenty', '45': 'forty-five', '45-1': 'forty-five dash one', '86': 'eighty-six',
+})) assert.equal(spokenEnglish('NK' + code), 'N K ' + pronunciation);
+
 // 途中駅から始めても急行系だけが携帯電話を案内し、次の発車で繰り返さない。
 for (const source of Object.values(ROUTES)) {
   for (const service of source.services ?? []) {
@@ -49,6 +59,7 @@ for (const source of Object.values(ROUTES)) {
       const station = route.stations[i];
       const call = platformCall(station, true, '電車', 'The train');
       assert.match(approachEnglish(route, i, svc), /station number NK[0-9]{2}/, station.name);
+      for (const key of platformPhrases(call.text, call.english)) assert.ok(Object.hasOwn(offsets, key), key);
       assert.match(call.english, /station number NK[0-9]{2}/, station.name);
       assert.doesNotMatch(ja + approachText(route, i, svc) + call.text, /NK[0-9]/);
       assert.equal(usesDepartureBuzzer(station, false, false), false);

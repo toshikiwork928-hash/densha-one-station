@@ -4,21 +4,33 @@ export interface Announcer {
   readonly busy: boolean;
   say(text: string, delaySec?: number, lang?: 'ja-JP' | 'en-US'): void;
   sayBilingual(ja: string, en: string, delaySec?: number): void;
+  sayPlatform(ja: string, en: string): void;
   cancel(): void;
-  setVolume(v: number): void;
+  setVolume(v: number, platform: number): void;
   /** 一時停止: 予約中の放送の残り時間を保持し、読み上げ中の放送は止める（再開時にその文を最初から読み直す） */
   pause(): void;
   resume(): void;
 }
 
-const digits = 'zero one two three four five six seven eight nine'.split(' ');
+const small = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const tens = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+
+/** NK01 は zero one、NK12 は twelve、NK45-1 は forty-five dash one と読む。 */
+export function spokenEnglish(text: string): string {
+  return text.replace(/NK(\d{2})(?:-(\d))?/g, (_, code: string, branch?: string) => {
+    const n = Number(code);
+    const number = n < 10 ? 'zero ' + small[n] : n < 20 ? small[n]
+      : tens[Math.floor(n / 10)] + (n % 10 ? '-' + small[n % 10] : '');
+    return 'N K ' + number + (branch ? ' dash ' + small[Number(branch)] : '');
+  });
+}
 type SpeechLanguage = 'ja-JP' | 'en-US';
-interface SpeechItem { text: string; lang: SpeechLanguage }
+interface SpeechItem { text: string; lang: SpeechLanguage; platform?: boolean }
 interface Pending { id: number; at: number; items: SpeechItem[]; left: number }
 
 export function createAnnouncer(): Announcer {
   const synth: SpeechSynthesis | null = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
-  let volume = 1, paused = false;
+  let volume = 1, platformVolume = .6, paused = false;
   const timers: Pending[] = [];
   /** 読み上げ中・読み上げ待ちの文（終わったら外す） */
   const speaking: SpeechItem[] = [];
@@ -37,17 +49,17 @@ export function createAnnouncer(): Announcer {
   // 初回の放送までに音声一覧の取得を始める。
   synth?.getVoices();
   function speak(item: SpeechItem) {
-    if (!synth || volume <= 0) return;
+    const gain = item.platform ? platformVolume : volume;
+    if (!synth || gain <= 0) return;
     try {
       const text = item.lang === 'ja-JP'
         ? item.text.replace(/α/g, 'アルファ').replace(/β/g, 'ベータ')
-        : item.text.replace(/NK(\d{2}(?:-\d)?)/g, (_, code: string) =>
-          'N K ' + code.split('').map(c => c === '-' ? 'dash' : digits[Number(c)]).join(' '));
+        : spokenEnglish(item.text);
       const u = new SpeechSynthesisUtterance(text);
       u.lang = item.lang;
       const voice = pickVoice(item.lang);
       if (voice) u.voice = voice;
-      u.rate = 1.0; u.pitch = 1.0; u.volume = Math.max(0, Math.min(1, volume));
+      u.rate = 1.0; u.pitch = 1.0; u.volume = Math.max(0, Math.min(1, gain));
       const done = () => { if (paused) return; const i = speaking.indexOf(item); if (i >= 0) speaking.splice(i, 1); };
       u.onend = done; u.onerror = done;
       synth.speak(u);
@@ -55,7 +67,7 @@ export function createAnnouncer(): Announcer {
     } catch { /* 無視 */ }
   }
   function schedule(items: SpeechItem[], delaySec: number) {
-    if (!synth || volume <= 0) return;
+    if (!synth || (items[0].platform ? platformVolume : volume) <= 0) return;
     const p: Pending = { id: 0, at: performance.now() + delaySec * 1000, items, left: delaySec * 1000 };
     timers.push(p);
     if (paused) return;
@@ -73,12 +85,21 @@ export function createAnnouncer(): Announcer {
     sayBilingual(ja, en, delaySec = 0) {
       schedule([{ text: ja, lang: 'ja-JP' }, { text: en, lang: 'en-US' }], delaySec);
     },
+    sayPlatform(ja, en) {
+      const items: SpeechItem[] = [{ text: ja, lang: 'ja-JP', platform: true }];
+      if (en) items.push({ text: en, lang: 'en-US', platform: true });
+      schedule(items, 0);
+    },
     cancel() {
       while (timers.length) clearTimeout(timers.pop()!.id);
       speaking.length = 0;
       try { synth?.cancel(); } catch { /* 無視 */ }
     },
-    setVolume(v) { volume = v; if (v <= 0) this.cancel(); },
+    setVolume(v, platform) {
+      volume = v;
+      platformVolume = platform;
+      if (speaking.some(item => (item.platform ? platform : v) <= 0) || (v <= 0 && platform <= 0)) this.cancel();
+    },
     pause() {
       if (paused) return;
       paused = true;

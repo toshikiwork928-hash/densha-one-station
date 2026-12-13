@@ -52,8 +52,8 @@ export function createCab(ctx: GameContext): void {
   const frame = document.getElementById('cabframe');
   if (frame) frame.style.display = 'none';
   const front = new THREE.Vector3(), rear = new THREE.Vector3();
-  ctx.events.on('frame', ({ dt, time }) => {
-    root.visible = ctx.cameraMode === 'cab';
+  ctx.events.on('frame', ({ dt, time, titleHead }) => {
+    root.visible = titleHead == null && ctx.cameraMode === 'cab';
     if (!root.visible) return;
     const s = ctx.state.train.s;
     front.copy(ctx.track.pathAt(s - 3, 0, 0));

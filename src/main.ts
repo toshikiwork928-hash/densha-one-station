@@ -96,11 +96,27 @@ const clock = new THREE.Clock();
 /** 描画系の時刻 [s]。一時停止中は進めない（踏切の点滅・揺れ・雲なども止める） */
 let viewTime = 0;
 let inspectScene: (() => void) | undefined;
+// 路線一覧では選択中の編成が減速して停まる。運転位置とダイヤは動かさない。
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const overlay = $('overlay');
+let arrivalTime = 0;
 function step(dt: number, time: number) {
   game.update(dt);
-  ctx.events.emit('frame', { dt, time, state: ctx.state.state });
+  const landing = !inspectScene && ctx.state.state === 'title' && overlay.classList.contains('landing');
+  arrivalTime = landing ? Math.min(9, arrivalTime + dt) : 0;
+  const approach = Math.max(0, Math.min(30, ctx.state.train.s - route.trainLength - route.extent.from));
+  const titleHead = landing ? ctx.state.train.s - (reducedMotion.matches ? 0 : approach * (1 - arrivalTime / 9) ** 2) : undefined;
+  ctx.events.emit('frame', { dt, time, state: ctx.state.state, titleHead });
   env.update(dt, time);
-  cab.update(time);
+  if (titleHead != null) {
+    const side = route.stations[ctx.state.fromIndex].platform.side === 'R' ? 1 : -1;
+    camera.position.copy(ctx.track.pathAt(titleHead + 6, side * 3.2, 2.45));
+    camera.lookAt(ctx.track.pathAt(titleHead - 2, 0, 2.2));
+    camera.setViewOffset(innerWidth, innerHeight, innerWidth >= 800 ? -innerWidth * .205 : 0, 0, innerWidth, innerHeight);
+  } else {
+    if (camera.view?.enabled) camera.clearViewOffset();
+    cab.update(time);
+  }
   inspectScene?.();
   renderer.render(scene, camera);
 }

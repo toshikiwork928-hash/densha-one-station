@@ -14,6 +14,7 @@ import { createStation, type StationSfx } from './station';
 import { createAlarms, type Alarms } from './alarms';
 import { createAmbience, type Ambience } from './ambience';
 import { departureCall, platformCall, usesDepartureBuzzer } from './platform-text';
+import { createPlatformVoice } from './platform-voice';
 import { createAnnouncer } from './announce';
 import { stationEnglish, approachEnglish, approachText, departEnglish, departText } from './announce-text';
 import { createSettings, renderSettingsUi, type SettingsStore } from './settings';
@@ -33,6 +34,18 @@ export interface Sfx {
 export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
   const settings = createSettings();
   const announcer = createAnnouncer();
+  let platform: ReturnType<typeof createPlatformVoice> | undefined;
+  function stopAnnouncements() {
+    announcer.cancel();
+    platform?.cancel();
+  }
+  function playPlatform(ja: string, en = '') {
+    if (settings.value.muted || !settings.value.platform || !settings.value.master) return;
+    stopAnnouncements();
+    const fallback = () => announcer.sayPlatform(ja, en);
+    if (platform) void platform.play(ja, en, fallback);
+    else fallback();
+  }
   let ac: AudioContext | null = null, p: Parts | null = null;
   let doorsOpen = false, departureSoundPlayed = false, hornStop: (() => void) | null = null;
   let departureChimeAt = -Infinity;
@@ -57,7 +70,10 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
 
   function applySettings() {
     const s = settings.value;
-    announcer.setVolume(s.muted ? 0 : s.master * s.voice);
+    const master = s.muted ? 0 : s.master;
+    announcer.setVolume(master * s.voice, master * s.platform);
+    platform?.setMix(s.platform, s.echo);
+    if (!master || !s.platform) platform?.cancel();
     if (!p) return;
     const now = p.core.now();
     p.core.master.gain.setTargetAtTime(s.muted ? 0 : s.master, now, .03);
@@ -75,6 +91,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     try {
       ac = new Ctor({ latencyHint: 'interactive' });
       const core = createCore(ac);
+      platform = createPlatformVoice(ac, core.master);
       const brakes = createBrakes(core);
       p = {
         core, brakes,
@@ -98,7 +115,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
 
   function silenceAll() {
     departureChimeAt = -Infinity;
-    announcer.cancel();
+    stopAnnouncements();
     hornStop?.(); hornStop = null;
     if (!p) return;
     p.vvvf.silence(); p.resistance.silence(); p.running.silence(); p.brakes.silence(); p.station.silence(); p.alarms.silence(); p.ambience.silence();
@@ -114,7 +131,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     announcer.sayBilingual(japanese, english, delay + 1.1);
   }
 
-  events.on('start', () => { ensure(); doorsOpen = false; });
+  events.on('start', () => { stopAnnouncements(); ensure(); doorsOpen = false; });
   // 一時停止: AudioContext ごと止める（走行音・VVVF・ブレーキ・警報・踏切・予約済みの音の時刻も止まる）。放送は残り時間を保持
   events.on('pause', e => {
     hornStop?.(); hornStop = null;
@@ -147,9 +164,8 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     announce(approachText(ctx.route, e.index, ctx.service), approachEnglish(ctx.route, e.index, ctx.service), delay);
   });
   events.on('platformAnnouncement', e => {
-    if (e.opposite && (ctx.state.dwellT < 16 || ctx.state.doors !== 'open' || announcer.busy)) return;
-    announcer.cancel();
-    announcer.sayBilingual(e.text, e.english);
+    if (e.opposite && (ctx.state.dwellT < 16 || ctx.state.doors !== 'open' || announcer.busy || platform?.busy)) return;
+    playPlatform(e.text, e.english);
   });
   events.on('stateChange', e => {
     if (e.to === 'dwell') departureSoundPlayed = false;
@@ -158,7 +174,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
   events.on('doorOpen', () => { doorsOpen = true; p?.station.door(true); });
   events.on('doorClose', () => {
     doorsOpen = false; p?.station.door(false);
-    announcer.cancel();
+    stopAnnouncements();
     announcer.say('ドアが閉まります。ご注意ください。', .2);
   });
   events.on('result', () => {
@@ -184,7 +200,13 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     // 車外視点: 車体越しのこもりを外す
     p.core.runTone.frequency.setTargetAtTime(e.mode === 'cab' ? 9000 : 18000, p.core.now(), .1);
   });
-  events.on('titleRender', e => renderSettingsUi(e.container, settings));
+  events.on('titleRender', e => renderSettingsUi(e.container, settings, mode => {
+    stopAnnouncements();
+    if (mode === 'stop') return;
+    ensure();
+    if (mode === 'platform') playPlatform(departureCall);
+    else announcer.sayBilingual('次は、みなと、みなとです。', 'The next stop is Minato, station number NK12.');
+  }));
 
   events.on('frame', e => {
     if (!p) return;
@@ -222,10 +244,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
       const key = 'departCall:' + target;
       if (!flags[key] && dwellT <= (buzzer ? 14 : 8)) {
         flags[key] = true;
-        announcer.cancel();
-        const text = departureCall(sta, ctx.service);
-        if (dwellT >= 12) announcer.sayBilingual(text, stationEnglish(sta) + '. The train is departing.');
-        else announcer.say(dwellT >= 6 ? text : '扉にご注意ください。');
+        playPlatform(departureCall, dwellT >= 12 ? stationEnglish(sta) + '. The train is departing.' : '');
       }
       if (dwellT <= 5.6) {
         if (buzzer) p.station.departureBuzzer(Math.min(5.2, dwellT - .4));
