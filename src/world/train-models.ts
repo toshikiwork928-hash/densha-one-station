@@ -71,6 +71,9 @@ export const bogieOffset = (carLen: number): number => carLen / 2 - .25 - 2.6;
 
 /** 既定のユニット分け（通勤形は 4両 + 端数、2300系・2000系は 2両ずつ、特急形の6両は1ユニット） */
 export function defaultUnits(kind: TrainKind, n: number): number[] {
+  // 1000系は6両固定を基本とし、4両ユニットへ分割しない。
+  if ((kind === 'commuter-1000' || kind === 'commuter-9000') && n === 6) return [6];
+  if (kind === 'commuter-1000' && n === 8) return [6, 2];
   const u = kind === 'commuter-2300' || kind === 'commuter-2000' ? 2 : 4;
   if (kind === 'commuter-7100-restored') return n === 8 ? [4, 4] : n === 6 ? [4, 2] : [4];
   if (kind === 'limited' || kind === 'limited-30000' || kind === 'southern-12000' || n <= u) return [Math.max(1, n)];

@@ -15,7 +15,7 @@ export const soundLabels: Record<InverterSound, string> = {
 const vehicleSounds: Partial<Record<TrainKind, InverterSound>> = {
   'commuter-1000': 'nankai-1000', 'commuter-2000': 'nankai-2000', 'commuter-2300': 'nankai-2300',
   'commuter-new': 'nankai-8300', 'commuter-9000': 'nankai-9000', 'southern-12000': 'nankai-8000',
-  limited: 'nankai-8000',
+  limited: 'nankai-1000',
 };
 
 export const defaultStartHz = (sound: InverterSound) =>
@@ -35,16 +35,16 @@ const appliedMixes: Partial<Record<TrainKind, {
   vvvf: Partial<VvvfTuning>;
   track?: Partial<VehicleTuning['track']>;
 }>> = {
-  'commuter-1000': { vvvf: { sideband: .21, motor: .24, hum: 1.03, gear: 1.34, startHz: 405 }, track: { rail: .98, wind: .52 } },
-  'commuter-new': { vvvf: { sideband: .1, motor: 0, startHz: 800 }, track: { roll: .72, rail: .74, wind: .55 } },
+  'commuter-1000': { vvvf: { sideband: .48, motor: .24, hum: 1.03, gear: 1.34 }, track: { rail: .98, wind: .52 } },
+  'commuter-new': { vvvf: { sideband: .37, motor: .26 }, track: { roll: .72, rail: .74, wind: .55 } },
   'commuter-old': { vvvf: { motor: 0, hum: 2, gear: 2 }, track: { roll: 1.21, rail: 1.35, wind: 1.39 } },
   'commuter-7100-restored': { vvvf: { motor: 0, hum: 2, gear: 2 }, track: { roll: 1.2, rail: 1.35, wind: 1.39 } },
   'commuter-2000': { vvvf: { sideband: .45, motor: .34, hum: 2, startHz: 798 } },
-  'commuter-9000': { vvvf: { sideband: .19, motor: .31, startHz: 800 } },
+  'commuter-9000': { vvvf: { sideband: .42, motor: .31, startHz: 445 } },
   'commuter-2300': { vvvf: { sideband: .42, motor: .39, startHz: 803 } },
   'southern-10000': { vvvf: { motor: 0, hum: 2, gear: 2 }, track: { roll: 1.32, rail: 1.28, wind: 1.3 } },
-  'southern-12000': { vvvf: { sideband: .36, motor: 0, startHz: 800 } },
-  limited: { sound: 'nankai-1000', vvvf: { sideband: .3, motor: .39, startHz: 400 }, track: { roll: .69, rail: .8, wind: .52, joint: .8 } },
+  'southern-12000': { vvvf: { sideband: .36, motor: .21, startHz: 445 } },
+  limited: { vvvf: { sideband: .44, motor: .39 }, track: { roll: .69, rail: .8, wind: .52, joint: .8 } },
   'commuter-6300': { vvvf: { motor: .34, hum: 2, gear: 2 }, track: { roll: 1.24, rail: 1.33, wind: 1.36 } },
   'limited-30000': { vvvf: { motor: .3, hum: 2, gear: 2 }, track: { roll: 1.28, rail: 1.14, wind: .76 } },
 };

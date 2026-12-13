@@ -239,37 +239,46 @@ const sixCarSeries = [
 ] as const;
 const eightCarSeries = [
   'commuter-new', 'commuter-old', 'commuter-new', 'commuter-new', 'commuter-9000',
-  'commuter-new', 'commuter-old', 'commuter-new', 'commuter-9000', 'commuter-new',
+  'commuter-new', 'commuter-old', 'commuter-new', 'commuter-9000', 'commuter-1000',
 ] as const;
 
-function commuterConsist(id: 'airport' | 'express' | 'local', k: number, label: string): CounterConsist {
+function commuterConsist(id: 'airport' | 'express' | 'local', k: number, label: string, towardWakayama: boolean): CounterConsist {
   if (id === 'local' && k % 3 !== 2) return { id, label, kind: 'commuter-new', cars: 4, units: [4] };
   if (id === 'local' || k % 2 === 0) {
     const ordinal = Math.floor(k / (id === 'local' ? 3 : 2));
-    const kind = sixCarSeries[ordinal % sixCarSeries.length];
-    return { id, label, kind, cars: 6, units: [4, 2] };
+    const kind = ordinal % 52 === 11 ? 'commuter-9000' : sixCarSeries[ordinal % sixCarSeries.length];
+    return { id, label, kind, cars: 6, units: kind === 'commuter-1000' || kind === 'commuter-9000' ? [6] : [4, 2] };
   }
   const ordinal = Math.floor(k / 2);
   const slot = ordinal % eightCarSeries.length;
+  // 列車ごとに組成を固定する。1000系の8両と9000系の混結は少数にとどめる。
+  const cycle = Math.floor(ordinal / eightCarSeries.length);
   const kind = eightCarSeries[slot];
+  if (kind === 'commuter-1000' || kind === 'commuter-9000') {
+    const units = kind === 'commuter-1000' ? [6, 2] : [4, 4];
+    const mixed = kind === 'commuter-1000' ? cycle % 2 === 1 : cycle % 5 === 1;
+    const unitKinds: TrainKind[] = [kind, mixed ? 'commuter-new' : kind];
+    if (towardWakayama) { units.reverse(); unitKinds.reverse(); }
+    return { id, label, kind: unitKinds[0], unitKinds, units, cars: 8 };
+  }
   const units = kind === 'commuter-new' || slot === 1 ? [4, 2, 2] : [4, 4];
   return { id, label, kind, units, cars: 8 };
 }
 
 /** 時刻表の種別を保ち、一般車の系列だけを配分する。 */
 export function scheduledConsist(code: string, k: number, towardWakayama: boolean): CounterConsist {
-  if (code === 'L') return commuterConsist('local', k, '普通');
-  if (code === 'A') return commuterConsist('airport', k, '空港急行');
-  if (code.startsWith('E')) return commuterConsist('express', k, code.slice(1));
+  if (code === 'L') return commuterConsist('local', k, '普通', towardWakayama);
+  if (code === 'A') return commuterConsist('airport', k, '空港急行', towardWakayama);
+  if (code.startsWith('E')) return commuterConsist('express', k, code.slice(1), towardWakayama);
   if (code === 'S') return runConsist('tokkyu', 1, 'evening', towardWakayama);
   return { id: 'limited', kind: 'limited', cars: 6, units: [6], label: code === 'Ra' ? '特急ラピートα' : '特急ラピートβ' };
 }
 
 export function runConsist(cls: TrainClass, k: number, tod: TimeOfDay, towardWakayama: boolean): CounterConsist {
-  if (cls === 'local') return commuterConsist('local', k, '普通');
+  if (cls === 'local') return commuterConsist('local', k, '普通', towardWakayama);
   if (cls === 'kyuko') {
     const airport = tod === 'noon' || k % 2 === 1;
-    return commuterConsist(airport ? 'airport' : 'express', k, airport ? '空港急行' : '急行');
+    return commuterConsist(airport ? 'airport' : 'express', k, airport ? '空港急行' : '急行', towardWakayama);
   }
   // サザンは和歌山方の 4両が 10000系（座席指定車）
   const sk: TrainKind[] = towardWakayama ? ['southern-10000', 'commuter-old'] : ['commuter-old', 'southern-10000'];

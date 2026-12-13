@@ -10,7 +10,8 @@ import type { GameResult } from '../game/scoring';
 import { safetyDeductions } from '../game/scoring';
 import { MODE_LABEL, findStage, stagesOf, type GameMode } from '../game/state';
 import { carsOf, serviceOf, unitsLabel } from '../route/service';
-import { playerFormationKinds, playerVehicleOptions, selectedFormation, selectedVehicleKind } from '../route/player-vehicles';
+import { playerVehicleOptions, selectedFormation, selectedVehicleKind } from '../route/player-vehicles';
+import { formationVariants } from '../route/formation-kinds';
 import type { ServiceSpec, TrainKind } from '../route/types';
 import { createVehiclePreview } from './vehicle-preview';
 
@@ -35,7 +36,7 @@ const KIND_INFO: Record<TrainKind, { name: string; desc: string }> = {
   'commuter-9000': { name: '9000系（更新VVVF車）', desc: '単独6両、同形式の4＋4両、8300系を連結した8両を選べます。' },
   limited: { name: '50000系（特急車）', desc: '流線形の先頭・定出力域が広く高速が得意' },
   // 以下は運転できない車種（対向列車などのモブ）。表を埋めるための項目
-  'commuter-1000': { name: '1000系', desc: '本線の通勤車（6両）' },
+  'commuter-1000': { name: '1000系', desc: '本線の通勤車。単独6両、まれに1000系・8300系の2両を連結' },
   'commuter-2000': { name: '2000系', desc: '17m・2扉の通勤車' },
   'commuter-6300': { name: '6300系', desc: '高野線のステンレス通勤車' },
   'limited-30000': { name: '30000系（こうや）', desc: '高野線の特急車' },
@@ -232,7 +233,7 @@ export function attachOverlay(ctx: GameContext): void {
     });
     card.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach(b => b.onclick = () => ctx.actions.selectVehicle({ kind: b.dataset.kind as TrainKind }));
     card.querySelectorAll<HTMLButtonElement>('[data-free-kind]').forEach(b => b.onclick = () => ctx.actions.selectVehicle({ freeKind: b.dataset.freeKind as TrainKind }));
-    card.querySelectorAll<HTMLButtonElement>('[data-units]').forEach(b => b.onclick = () => ctx.actions.selectVehicle({ units: b.dataset.units!.split('+').map(Number) }));
+    card.querySelectorAll<HTMLButtonElement>('[data-units]').forEach(b => b.onclick = () => ctx.actions.selectVehicle({ units: b.dataset.units!.split('+').map(Number), unitKinds: b.dataset.unitKinds?.split('+') as TrainKind[] | undefined }));
     const rb = card.querySelector<HTMLButtonElement>('#resetRec');
     if (rb) rb.onclick = () => { if (confirm('自己ベストとプレイ履歴をすべて消します。よろしいですか？')) { resetRecords(); showTitle(); } };
     card.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(b => b.onclick = () => {
@@ -257,14 +258,17 @@ export function attachOverlay(ctx: GameContext): void {
     const kinds = opt.kinds, forms = opt.formations;
     const kb = kinds.map(k => `<button data-kind="${k}" class="vehicle-choice ${k === kind ? 'on' : ''}" aria-pressed="${k === kind}"><img class="vehicle-face" data-face-kind="${k}" alt="" width="64" height="64"><span>${KIND_INFO[k].name}<small>${KIND_INFO[k].desc}</small></span></button>`).join('');
     const fb = svc.id === 'southern' ? `<div class="selLbl">自由席車（難波方）</div><div class="sel col">${opt.freeKinds!.map(k => `<button data-free-kind="${k}" class="vehicle-choice ${k === free ? 'on' : ''}" aria-pressed="${k === free}"><img class="vehicle-face" data-face-kind="${k}" alt="${KIND_INFO[k].name}の正面" width="64" height="64"><span>${KIND_INFO[k].name}</span></button>`).join('')}</div>` : '';
-    const cb = forms.map(u => {
-      const active = unitsLabel(u) === unitsLabel(selected);
-      const mixedChoices = kind === 'commuter-7100-restored' || kind === 'commuter-9000';
-      const detail = mixedChoices ? playerFormationKinds(kind, u).map((k, i) => unitLabel(k, u[i])).join(' ＋ ') : u.length > 1 ? unitsLabel(u) : '';
-      return `<button data-units="${u.join('+')}" class="${active ? 'on' : ''}" aria-pressed="${active}" ${forms.length < 2 ? 'disabled' : ''}>${carsOf(u)}両${detail ? `<small>${detail}</small>` : ''}</button>`;
+    const cb = forms.flatMap(u => {
+      const variants = formationVariants(kind, u);
+      return variants.map(ks => {
+        const active = unitsLabel(u) === unitsLabel(selected) && (variants.length === 1 || ks.includes('commuter-new') === !!svc.unitKinds?.includes('commuter-new'));
+        const detail = u.length === 1 ? '' : variants.length > 1 || kind === 'commuter-7100-restored'
+          ? ks.map((k, i) => unitLabel(k, u[i])).join(' ＋ ') : unitsLabel(u);
+        return `<button data-units="${u.join('+')}" data-unit-kinds="${ks.join('+')}" class="${active ? 'on' : ''}" aria-pressed="${active}" ${forms.length < 2 ? 'disabled' : ''}>${carsOf(u)}両${detail ? `<small>${detail}</small>` : ''}</button>`;
+      });
     }).join('');
     const order = svc.units.length > 1 ? svc.units.map((n, i) => unitLabel(svc.unitKinds?.[i] ?? svc.kind, n)).join(' ＋ ') : '';
-    const formationHint = forms.some(u => u.length > 1 && u[0] === 4) && svc.id !== 'southern' ? '（なんば側から）' : '';
+    const formationHint = forms.some(u => u.length > 1 && u[0] >= 4) && svc.id !== 'southern' ? '（なんば側から）' : '';
     return `<div class="selLbl"><span class="svcBadge svc-${svc.id}">${svc.id === 'southern' && kind === 'southern-12000' ? 'サザンプレミアム' : svc.name}</span> の${svc.id === 'southern' ? '座席指定車（和歌山方）' : '車両'}</div>
       <div class="sel col" id="selKind">${kb}</div>
       ${fb}

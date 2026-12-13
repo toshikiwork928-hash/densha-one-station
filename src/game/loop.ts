@@ -370,7 +370,7 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
       const requested = v.units ?? selectedFormation(svc);
       const units = options.formations.find(u => u.length === requested.length && u.every((n, i) => n === requested[i])) ?? options.formations[0];
       const freeKind = options.freeKinds?.find(k => v.freeKind ? k === v.freeKind : svc.unitKinds?.includes(k)) ?? options.freeKinds?.[0];
-      st.sel.vehicles = { ...st.sel.vehicles, [svc.id]: { kind, freeKind, units } };
+      st.sel.vehicles = { ...st.sel.vehicles, [svc.id]: { kind, freeKind, units, unitKinds: v.unitKinds } };
       saveSelection(st.sel);
       reset();
     },

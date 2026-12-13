@@ -137,9 +137,9 @@ function showControls() {
   button('vehicle-sound').hidden = resist || tuning.sound === defaultTuning(selected()).sound;
   field('reference').hidden = resist || !tuning.sound.startsWith('nankai-');
   field('reference-note').textContent = tuning.sound === 'nankai-1000'
-    ? '1000系の機器未更新車を参考に合成します。標準のキャリア周波数は400 Hzで、起動時にはその約2倍の800 Hz付近に音が現れます。'
-    : tuning.sound === 'nankai-8000'
-      ? '8000系の解析を参考に合成します。12000系と機器更新後の50000系にはこの音色を使います。'
+    ? '1000系と50000系の標準音です。発車直後はキャリアの3倍、続いて2倍の音が強くなります。'
+    : ['nankai-8300', 'nankai-9000', 'nankai-8000'].includes(tuning.sound)
+      ? '8300系の発車音を参考に、キャリアの2倍の音を強調します。8300系・更新9000系・12000系で切り替わる速度が異なります。'
       : soundLabels[tuning.sound] + 'の解析に基づき、速度に伴う音の変化を合成します。';
   frequency.value = String(tuning.vvvf.startHz);
   transition.value = String(tuning.vvvf.transitionKmh);

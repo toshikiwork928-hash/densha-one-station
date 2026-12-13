@@ -20,7 +20,7 @@ export interface Stage { id: string; from: number; to: number; label: string; /*
 
 /** 種別ごとに選んだ車種・両数 */
 /** units = 連結するユニット（両数）。cars は旧形式の保存データ（両数のみ）の読み込み用 */
-export type VehicleSel = Partial<Record<ServiceId, { kind: TrainKind; freeKind?: TrainKind; units?: number[]; cars?: number }>>;
+export type VehicleSel = Partial<Record<ServiceId, { kind: TrainKind; freeKind?: TrainKind; units?: number[]; unitKinds?: TrainKind[]; cars?: number }>>;
 export interface Selection {
   stageId: string; mode: GameMode; /** 運行種別（route.services が無い路線では無視） */ service: ServiceId;
   vehicles: VehicleSel;

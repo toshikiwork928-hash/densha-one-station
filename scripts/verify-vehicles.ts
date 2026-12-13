@@ -2,7 +2,8 @@ import { front7169ForRoute } from '../src/route/vehicle-direction';
 import assert from 'node:assert/strict';
 import { Mesh, Raycaster, Vector3 } from 'three';
 import { ROUTES } from '../src/route';
-import { applyPlayerVehicles, playerVehicleOptions, selectedFormation } from '../src/route/player-vehicles';
+import { applyPlayerVehicles, playerVehicleOptions, selectedFormation, selectedVehicleKind } from '../src/route/player-vehicles';
+import { scheduledConsist } from '../src/route/oncoming-stops';
 import { carsOf } from '../src/route/service';
 import { selectableServices } from '../src/route/service';
 import { build9000Car } from '../src/world/trains/c9000';
@@ -30,23 +31,49 @@ for (const route of Object.values(ROUTES)) {
 }
 assert(names.has('特急ラピートα') && names.has('特急ラピートβ'));
 
-// 一般車の6・8両は、なんば方の4両ユニットを必ず持つ。特急車と高野線の短編成は除く。
+// 一般車の編成は系列ごとの実車組成に従う。特急車と高野線の短編成は除く。
 for (const route of Object.values(ROUTES)) {
   for (const svc of route.services ?? []) {
     if (svc.id === 'southern' || svc.kind === 'limited' || svc.kind === 'commuter-2300' || svc.cars < 6) continue;
-    assert.equal(svc.units.at(front7169ForRoute(route.id) ? 0 : -1), 4, `${route.id}/${svc.id}`);
+    const nambaCars = svc.kind === 'commuter-1000' || (svc.kind === 'commuter-9000' && svc.cars === 6) ? 6 : 4;
+    assert.equal(svc.units.at(front7169ForRoute(route.id) ? 0 : -1), nambaCars, `${route.id}/${svc.id}`);
     assert.equal(carsOf(svc.units), svc.cars, `${route.id}/${svc.id} cars`);
     const options = playerVehicleOptions(svc, svc.kind, route);
-    assert(options.formations.every(f => f[0] === 4 || carsOf(f) < 6), `${route.id}/${svc.id} options`);
+    for (const kind of options.kinds) {
+      const { formations } = playerVehicleOptions(svc, kind, route);
+      for (const form of formations) {
+        const expected = kind === 'commuter-1000' || (kind === 'commuter-9000' && carsOf(form) === 6) ? 6 : 4;
+        if (carsOf(form) >= 6) assert.equal(form[0], expected, `${route.id}/${svc.id} ${kind}`);
+      }
+    }
   }
 }
 
 // 両方向で、旧版の6両単独編成も、混結の8両も、なんば方のユニットを揃える。
 for (const id of ['shiokaze', 'shiokaze-up']) {
   const route = structuredClone(ROUTES[id]);
-  for (const kind of ['commuter-new', 'commuter-old', 'commuter-1000', 'commuter-9000', 'commuter-7100-restored'] as const) {
+  for (const kind of ['commuter-1000', 'commuter-9000'] as const) {
+    const svc = route.services!.find(v => v.id === 'express')!;
+    for (const units of [[4], [4, 2], [6]]) {
+      applyPlayerVehicles(route, { express: { kind, units } });
+      assert.deepEqual(svc.units, [6]);
+    }
+    const units = kind === 'commuter-1000' ? [6, 2] : [4, 4];
+    for (const extra of [kind, 'commuter-new'] as const) {
+      const selection = { kind, units, unitKinds: [kind, extra] };
+      for (let repeat = 0; repeat < 2; repeat++) {
+        applyPlayerVehicles(route, { express: selection });
+        assert.equal(selectedVehicleKind(svc), kind);
+        assert.deepEqual(selectedFormation(svc), units);
+        assert.deepEqual(svc.units, front7169ForRoute(id) ? units : [...units].reverse());
+        assert.deepEqual(svc.units.map((_, i) => svc.unitKinds?.[i] ?? svc.kind),
+          front7169ForRoute(id) ? [kind, extra] : [extra, kind]);
+      }
+    }
+  }
+  for (const kind of ['commuter-new', 'commuter-old', 'commuter-7100-restored'] as const) {
     for (const units of [[6], [4, 2], [4, 2, 2]]) {
-      if (units.length === 3 && (kind === 'commuter-1000' || kind === 'commuter-7100-restored')) continue;
+      if (units.length === 3 && kind === 'commuter-7100-restored') continue;
       applyPlayerVehicles(route, { express: { kind, units } });
       const svc = route.services!.find(v => v.id === 'express')!;
       const namba = id === 'shiokaze' ? 0 : -1;
@@ -56,6 +83,18 @@ for (const id of ['shiokaze', 'shiokaze-up']) {
       assert.deepEqual(selectedFormation(svc), units.length === 1 ? [4, 2] : units);
     }
   }
+}
+
+assert.deepEqual(playerVehicleOptions(ROUTES['shiokaze'].services!.find(v => v.id === 'express')!, 'commuter-1000').formations, [[6], [6, 2]]);
+assert.deepEqual(playerVehicleOptions(ROUTES['shiokaze'].services!.find(v => v.id === 'express')!, 'commuter-9000').formations, [[6], [4, 4]]);
+
+for (let k = 0; k < 300; k++) {
+  const train = scheduledConsist('A', k, false);
+  if (train.kind !== 'commuter-1000' && train.kind !== 'commuter-9000') continue;
+  assert.deepEqual(train.units, train.cars === 6 ? [6] : train.kind === 'commuter-1000' ? [6, 2] : [4, 4]);
+  const reverse = scheduledConsist('A', k, true);
+  assert.deepEqual(reverse.units, [...train.units!].reverse());
+  assert.deepEqual(reverse.unitKinds, train.unitKinds?.slice().reverse());
 }
 
 // 両端の外から光線を当て、幌の裏、側板寄り、屋根寄りにも妻面があるか調べる。

@@ -168,7 +168,7 @@ interface Parked { track: number; kind: TrainKind; units: number[]; /** 車止�
 const PARKED: Parked[] = [
   { track: 1, kind: 'commuter-new', units: [4, 4], gap: 30, label: '回送' },
   { track: 2, kind: 'commuter-old', units: [4, 2], gap: 70, label: '回送' },
-  { track: 4, kind: 'commuter-1000', units: [4, 2], gap: 18, label: '回送' },
+  { track: 4, kind: 'commuter-1000', units: [6], gap: 18, label: '回送' },
   { track: 5, kind: 'commuter-new', units: [4], gap: 120, label: '回送' },
   { track: 6, kind: 'commuter-old', units: [4], gap: 40, label: '回送' },
   { track: 8, kind: 'commuter-new', units: [4, 4], gap: 14, label: '回送' },

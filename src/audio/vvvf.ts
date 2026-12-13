@@ -76,6 +76,12 @@ export function createVvvf(core: AudioCore, dest: AudioNode = core.run,
   const carrierMix = ac.createGain(); carrierMix.gain.value = 1;
   const octave = ac.createGain(); octave.gain.value = 0;
   carrier2.connect(octave).connect(carrierMix);
+  // GTOの起動直後に強い3倍成分。2倍成分とは別に減衰させる。
+  const third = ac.createOscillator(), thirdGain = ac.createGain();
+  third.setPeriodicWave(harmonicWave(ac, { 1: 1, 2: .24 }));
+  thirdGain.gain.value = 0;
+  third.connect(thirdGain).connect(carrierMix);
+  third.start();
   // 更新9000系の非同期域では fc ± 2f に加え、その外側の側帯波を重ねる。
   const mod4f = ac.createOscillator(), outerDepth = ac.createGain();
   const outerSide = ac.createGain(); outerDepth.gain.value = 0; outerSide.gain.value = 0;
@@ -121,6 +127,9 @@ export function createVvvf(core: AudioCore, dest: AudioNode = core.run,
     const now = ac.currentTime, kmh = Math.max(0, v * 3.6);
     const sound = getSound(), legacy = sound === 'legacy', gto = sound === 'gto';
     const nankai = nankaiInverterProfile(sound);
+    const hitachiGto = sound === 'nankai-1000';
+    const hitachiIgbt = sound === 'nankai-8300' || sound === 'nankai-9000' || sound === 'nankai-8000';
+    const hitachi = hitachiGto || hitachiIgbt;
     const mix = getTuning();
     if (sound !== lastSound) {
       carrier.setPeriodicWave(legacy || gto || nankai ? carrierWave : softCarrierWave);
@@ -130,11 +139,10 @@ export function createVvvf(core: AudioCore, dest: AudioNode = core.run,
     }
     carrierDirect.gain.setTargetAtTime((legacy ? .5 : gto ? .28 : .14) * (mix.carrier ?? 1), now, .04);
     sideDepth.gain.setTargetAtTime((legacy ? .6 : gto ? .75 : .46) * (mix.sideband ?? 1), now, .04);
-    am2Depth.gain.setTargetAtTime((legacy ? .22 : gto ? .18 : .065) * (mix.sideband ?? 1), now, .04);
     humG.gain.setTargetAtTime((legacy ? .25 : gto ? .3 : .45) * (mix.hum ?? 1), now, .04);
     const power = notch > 0, brake = notch < 0 && notch > NOTCH_EB;
     // 回生は 5km/h 付近で失効（電空切替）。力行は停止中から
-    const fullElectric = sound === 'nankai-8300' || sound === 'nankai-9000' || sound === 'nankai-8000';
+    const fullElectric = hitachiIgbt;
     const regenFade = brake ? (fullElectric ? smooth(kmh / 2) : Math.min(1, Math.max(0, (kmh - 4) / 6))) : 0;
     const tq = power ? notch / 5 : brake ? Math.min(1, -notch / 7) * regenFade : 0;
     const on = tq > 0.001;
@@ -184,7 +192,7 @@ export function createVvvf(core: AudioCore, dest: AudioNode = core.run,
     modeIdx = mi;
     const setF = (p: AudioParam, val: number) => {
       if (legacy && jumped) { p.cancelScheduledValues(now); p.setValueAtTime(val, now); }
-      else p.setTargetAtTime(val, now, legacy ? .025 : jumped ? .055 : .035);
+      else p.setTargetAtTime(val, now, legacy ? .025 : jumped ? (hitachi ? .008 : .055) : .035);
     };
     const one = m.pulses === 1;
     setF(carrier.frequency, Math.max(20, fc));
@@ -193,7 +201,18 @@ export function createVvvf(core: AudioCore, dest: AudioNode = core.run,
     setF(mod2f.frequency, 2 * f);
     setF(mod4f.frequency, 4 * f);
     outerDepth.gain.setTargetAtTime(sound === 'nankai-9000' && !m.pulses ? .24 * (mix.sideband ?? 1) : 0, now, .04);
-    octave.gain.setTargetAtTime(sound === 'nankai-1000' && !m.pulses ? .65 * (mix.carrier ?? 1) : 0, now, .04);
+    // 発車時の録音で目立つ成分を速度で交代させる。同期域では2倍成分が段ごとに上昇する。
+    const rise = smooth((kmh - 1.3) / 4.2);
+    const secondLevel = !hitachi || one ? 0 : !m.pulses
+      ? hitachiGto ? .09 + .53 * rise : .49
+      : m.pulses >= 7 ? .39 : .22;
+    const thirdLevel = hitachiGto && power && !m.pulses ? .68 - .58 * rise : 0;
+    // 2倍成分の両側にも速度に従って開く側帯波を加える。
+    const spread = hitachi ? .65 * secondLevel : legacy ? .22 : gto ? .18 : .065;
+    am2Depth.gain.setTargetAtTime(spread * (mix.sideband ?? 1), now, .04);
+    setF(third.frequency, 3 * fc);
+    thirdGain.gain.setTargetAtTime(thirdLevel * (mix.carrier ?? 1), now, .035);
+    octave.gain.setTargetAtTime(secondLevel * (mix.carrier ?? 1), now, .035);
     setF(modF.frequency, f);
     setF(motor.frequency, f);
     setF(motorPair.frequency, f + kmh * hzPerKmh * .0025);
@@ -217,7 +236,8 @@ export function createVvvf(core: AudioCore, dest: AudioNode = core.run,
     const lt = Math.min(1, kmh / 20), lowFade = .35 + .65 * lt * lt * (3 - 2 * lt);
     // 停止状態でPを入れただけでは高い音を鳴らさず、車輪の動きとともに出す。
     const motion = legacy ? 1 : smooth(kmh / .9);
-    const vol = on ? (legacy ? .085 : .095) * Math.pow(tq, .55) * speedShape * fieldWeak * lowFade * motion : 0;
+    const onset = hitachi && power ? .64 + .36 * smooth(kmh / 20) : lowFade;
+    const vol = on ? (legacy ? .085 : .095) * Math.pow(tq, .55) * speedShape * fieldWeak * onset * motion : 0;
     // ゲート ON は速く、OFF は少し余韻
     out.gain.setTargetAtTime(vol, now, legacy ? on && !active ? .03 : on ? .06 : .09 : on ? .1 : .12);
     active = on;
