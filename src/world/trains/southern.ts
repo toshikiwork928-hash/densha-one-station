@@ -216,7 +216,7 @@ export function buildSouthernCar(kind: CarKind, Lb: number, panZ: readonly numbe
   const glows: THREE.Vector3[] = [];
   const roofTop = YTOP_S;
   for (const sx of [-1, 1]) add(sx * (HW_S - .03), 3.56, head ? .45 : 0, .024, .024, Lb - (head ? .90 : 0), 0x9aa0a7);
-  addEndWall(b, hz, YTOP_S - .15, HW_S, 0xc2c6cc);
+  addEndWall(b, hz, HALF, YTOP_S, HW_S, 0xc2c6cc);
   let face: THREE.BufferGeometry | undefined, led: THREE.BufferGeometry | undefined, marks: CarParts['marks'];
   if (head) {
     // 10000系の大型前面ガラスは、貫通扉の左右から側面へ滑らかに回り込む。
@@ -252,7 +252,7 @@ export function buildSouthernCar(kind: CarKind, Lb: number, panZ: readonly numbe
       add(side * 1.18, .70, zf + .60, .08, .68, .65, 0x636b72, 0, 0, -side * .23);
     }
     marks = { l: mkL.geometry('l')!, r: mkR.geometry('l')! };
-  } else addEndWall(b, -hz, YTOP_S, HW_S, 0xc2c6cc);
+  } else addEndWall(b, -hz, HALF, YTOP_S, HW_S, 0xc2c6cc);
   addUnderfloor(b, Lb, kind, { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
   add(0, roofTop + .03, 0, .4, .06, Lb - 1.4, 0xa9aeb4);
   addSouthernCooler(b, Lb, panZ);

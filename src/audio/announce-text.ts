@@ -11,14 +11,23 @@ const STATION_EN: Record<string, string> = {
   岸和田: 'Kishiwada', 蛸地蔵: 'Takojizō', 貝塚: 'Kaizuka', 泉佐野: 'Izumisano', りんくうタウン: 'Rinkū-town', 関西空港: 'Kansai-Airport',
   羽倉崎: 'Hagurazaki', 吉見ノ里: 'Yoshiminosato', 岡田浦: 'Okadaura', 樽井: 'Tarui', 尾崎: 'Ozaki', 鳥取ノ荘: 'Tottori no Shō', 箱作: 'Hakotsukuri',
   淡輪: 'Tannowa', みさき公園: 'Misaki-kōen', 孝子: 'Kyōshi', 和歌山市: 'Wakayama-shi', 紀ノ川: 'Kinokawa', 和歌山港: 'Wakayamako', 和歌山大学前: 'Wakayama-daigaku-mae',
-  橋本: 'Hashimoto', 九度山: 'Kudoyama', 高野下: 'Kōyashita', 紀伊神谷: 'Kii-Kōya', 極楽橋: 'Gokurakubashi',
+  橋本: 'Hashimoto', 九度山: 'Kudoyama', 高野下: 'Kōyashita', 紀伊神谷: 'Kii-Kamiya', 極楽橋: 'Gokurakubashi',
   桜ヶ丘: 'Sakuragaoka', みなと川: 'Minatogawa', 諏訪ノ森: 'Suwanomori', 石津川: 'Ishizugawa', 湊: 'Minato',
-  二色浜: 'Nishikinohama', 鶴原: 'Tsuruhara', 井原里: 'Iharanosato', 七道: 'Shichido', 住ノ江: 'Suminoe',
+  二色浜: 'Nishikinohama', 二色ノ浜: 'Nishikinohama', 鶴原: 'Tsuruhara', 井原里: 'Iharanosato', 七道: 'Shichido', 住ノ江: 'Suminoe',
 };
-const stationEnglish = (s: Station): string => STATION_EN[s.name] ?? s.name;
+// 南海電鉄の駅ナンバリング順。空港線の2駅は泉佐野と羽倉崎の間に採番されている。
+const numbered = 'なんば 今宮戎 新今宮 萩ノ茶屋 天下茶屋 岸里玉出 粉浜 住吉大社 住ノ江 七道 堺 湊 石津川 諏訪ノ森 浜寺公園 羽衣 高石 北助松 松ノ浜 泉大津 忠岡 春木 和泉大宮 岸和田 蛸地蔵 貝塚 二色浜 鶴原 井原里 泉佐野 りんくうタウン 関西空港 羽倉崎 吉見ノ里 岡田浦 樽井 尾崎 鳥取ノ荘 箱作 淡輪 みさき公園 孝子 和歌山大学前 紀ノ川 和歌山市'.split(' ');
+const codes: Record<string, string> = {
+  ...Object.fromEntries(numbered.map((name, i) => [name, String(i + 1).padStart(2, '0')])),
+  難波: '01', 二色ノ浜: '27', 和歌山港: '45-1', 橋本: '77', 九度山: '80', 高野下: '81', 紀伊神谷: '85', 極楽橋: '86',
+};
+export function stationEnglish(s: Station): string {
+  const name = STATION_EN[s.name] ?? s.name;
+  return codes[s.name] ? name + ', station number NK' + codes[s.name] : name;
+}
 const SERVICE_EN = { express: 'Express', airport: 'Airport Express', limited: 'Limited Express Rapi:t', southern: 'Limited Express Southern', local: 'Local' };
-const serviceEnglish = (svc?: ServiceSpec): string => SERVICE_EN[svc?.id ?? 'local'];
-const destinationEnglish = (route: Route, svc?: ServiceSpec): string => {
+export const serviceEnglish = (svc?: ServiceSpec): string => svc?.id === 'limited' ? 'Rapi:t ' + (svc.name.includes('α') ? 'Alpha' : 'Beta') + ' Limited Express' : SERVICE_EN[svc?.id ?? 'local'];
+export const destinationEnglish = (route: Route, svc?: ServiceSpec): string => {
   const name = destOf(route, svc);
   return STATION_EN[name] ?? name;
 };
@@ -72,7 +81,7 @@ export function departText(route: Route, index: number, afterWait: boolean, svc?
 export function departEnglish(route: Route, index: number, afterWait: boolean, svc?: ServiceSpec, stageStart = index === 0): string {
   const parts: string[] = [];
   if (afterWait) parts.push('Thank you for waiting. ');
-  if (stageStart) parts.push(`Welcome aboard. This ${serviceEnglish(svc)} train is bound for ${destinationEnglish(route, svc)}. `);
+  if (stageStart) parts.push(`Thank you for taking the Nankai Railway. This ${serviceEnglish(svc)} train is bound for ${destinationEnglish(route, svc)}. `);
   const nx = nextStop(route, index);
   if (nx) parts.push(`The next stop is ${stationEnglish(nx.sta)}. `);
   if (stageStart && svc && (svc.id === 'express' || svc.id === 'airport')) parts.push('Please silence your phone and avoid calls. When it is crowded, switch your phone off near priority seats.');
@@ -114,6 +123,7 @@ export function approachEnglish(route: Route, index: number, svc?: ServiceSpec):
   const tr = sta.enterLoop ? sta.loopTrack : sta.mainTrack, track = tr ? `, platform ${tr.replace(/番線$/, '')}` : '';
   const dest = svc?.destination ?? route.stations[route.stations.length - 1].name;
   const transfer: Record<string, string> = {
+    なんば: 'Please change trains here for the subway, Kintetsu and Hanshin lines.',
     新今宮: 'Please change here for the JR lines.',
     天下茶屋: dest === 'なんば' || dest === '難波' ? 'Please change here for the Koya Line, the Subway Sakaisuji Line, and the Hankyu Kyoto and Senri Lines.' : 'Please change here for the Subway Sakaisuji Line and the Hankyu Kyoto and Senri Lines.',
     羽衣: 'Please change here for the Takashinohama Line.', 貝塚: 'Please change here for the Mizuma Line.', みさき公園: 'Please change here for the Tanagawa Line.', 紀ノ川: 'Please change here for the Kada Line.',
@@ -123,8 +133,8 @@ export function approachEnglish(route: Route, index: number, svc?: ServiceSpec):
   const extra = transfer[sta.name] ? ` ${transfer[sta.name]}` : '';
   const wait = waitEnglish(route, svc, index);
   const terminal = isTerminus(route, index, svc);
-  const arrival = `We are arriving at ${stationEnglish(sta)}${track}. ${terminal ? 'This is the last stop. ' : ''}Doors open on the ${side}.`;
-  return [arrival + extra, terminal ? 'Please take your belongings with you. Thank you for riding with us.' : '', wait].filter(Boolean).join(' ');
+  const arrival = `We will soon be arriving at ${stationEnglish(sta)}${track}. ${terminal ? 'This is our final stop. ' : ''}Doors open on the ${side}.`;
+  return [arrival + extra, terminal ? 'Please remember to take all your belongings with you when you get off the train.' : '', wait].filter(Boolean).join(' ');
 }
 
 /** 普通がこの駅で優等列車を待つときの放送（待ち合わせ = 優等列車が停車、通過待ち = 通過。複数なら並べた順に「〜の通過待ちと〜の待ち合わせ」）。

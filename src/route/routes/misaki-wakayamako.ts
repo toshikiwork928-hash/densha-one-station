@@ -106,9 +106,9 @@ export const misakiWakayamako: Route = {
   limits,
   stations,
   services: [
-    { id: 'local', name: '普通', cars: 4, units: [4], kind: 'commuter-new', kindOptions: ['commuter-new', 'commuter-old', 'commuter-1000'], formationOptions: [[4], [4, 2], [6]], lineLimit: 90, stops: [0, 1, 2, 3, 4, 5], timetable: MWT.local, trackNames: { 5: '2番線' } },
+    { id: 'local', name: '普通', cars: 4, units: [4], kind: 'commuter-new', kindOptions: ['commuter-new', 'commuter-old', 'commuter-1000'], formationOptions: [[4], [4, 2]], lineLimit: 90, stops: [0, 1, 2, 3, 4, 5], timetable: MWT.local, trackNames: { 5: '2番線' } },
     // 急行（ラッシュ時の運転。停車駅はみさき公園、和歌山大学前、和歌山市、和歌山港でサザンと同じ。docs/south-timetable-research.md 3章。実際は和歌山港まで行く急行は一部）
-    { id: 'express', name: '急行', cars: 6, units: [4, 2], kind: 'commuter-old', kindOptions: ['commuter-old', 'commuter-new', 'commuter-1000', 'commuter-9000'], formationOptions: [[4, 2], [4, 4], [6]], lineLimit: 110, stops: [0, 2, 4, 5], timetable: MWT.express, trackNames: { 5: '2番線' } },
+    { id: 'express', name: '急行', cars: 6, units: [4, 2], kind: 'commuter-old', kindOptions: ['commuter-old', 'commuter-new', 'commuter-1000', 'commuter-9000'], formationOptions: [[4, 2], [4, 4]], lineLimit: 110, stops: [0, 2, 4, 5], timetable: MWT.express, trackNames: { 5: '2番線' } },
     { id: 'southern', name: '特急サザン', cars: 8, units: [4, 4], kind: 'southern-10000', unitKinds: ['southern-10000', 'commuter-old'], lineLimit: 110, stops: [0, 2, 4, 5], timetable: MWT.southern, trackNames: { 5: '2番線' } },
   ],
   // 途中に待避駅が無いので、先行の普通はサザン・急行に追いつかれない間隔で先に出す（普通の時刻表を実際の所要時間に合わせて長くしたので、従来の 330 から広げた）

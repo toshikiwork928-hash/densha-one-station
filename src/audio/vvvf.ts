@@ -93,8 +93,14 @@ export function createVvvf(core: AudioCore, dest: AudioNode = core.run,
   // 主電動機の電磁音（6k±1 次高調波が支配的。1パルスで目立つ）
   const motorWave = harmonicWave(ac, { 1: .25, 2: .2, 5: 1, 7: .7, 11: .35, 13: .28, 17: .12, 19: .1, 23: .05 });
   const motor = ac.createOscillator(); motor.setPeriodicWave(motorWave); motor.frequency.value = 1;
+  // 複数の主電動機が重なって聞こえるように、回転数にわずかな差を付ける。
+  // 差と混合比は聴感用の近似で、実車の測定値ではない。
+  const motorPair = ac.createOscillator(), pairGain = ac.createGain();
+  motorPair.setPeriodicWave(motorWave);
+  pairGain.gain.value = 0;
   const motorG = ac.createGain(); motorG.gain.value = 0;
   const motorLp = ac.createBiquadFilter(); motorLp.type = 'lowpass'; motorLp.frequency.value = 2600;
+  motorPair.connect(pairGain).connect(motorLp);
   motor.connect(motorLp).connect(motorG).connect(out);
 
   // 低いうなり（基本波・トルク脈動）
@@ -105,7 +111,7 @@ export function createVvvf(core: AudioCore, dest: AudioNode = core.run,
 
   const gear = create8300Gear(core, dest);
 
-  for (const o of [carrier, mod2f, carrier2, modF, mod4f, motor, hum]) o.start();
+  for (const o of [carrier, mod2f, carrier2, modF, mod4f, motor, motorPair, hum]) o.start();
 
   let modeIdx = 0, active = false, lastSound: InverterSound | null = null;
   let modes = MODES;
@@ -147,7 +153,8 @@ export function createVvvf(core: AudioCore, dest: AudioNode = core.run,
     // 1000系の調整量は段全体に適用し、つまみを上げても切替順を保つ。
     const tuningShift = sound === 'nankai-1000' && !brake ? ((mix.transitionKmh ?? 10) - 10) * hzPerKmh : 0;
     const position = nankai ? f - tuningShift : kmh;
-    const firstSwitch = gto ? mix.transitionKmh ?? 10 : modes[0].until;
+    // GTOの切替つまみは力行の起動境界だけに適用し、回生は回生段定義を使う。
+    const firstSwitch = gto && !brake ? mix.transitionKmh ?? 10 : modes[0].until;
     const limit = (index: number) => index === 0 ? firstSwitch : modes[index].until;
     let mi = modes.findIndex((_, i) => position < limit(i) + hyst);
     if (mi < 0) mi = modes.length - 1;
@@ -189,6 +196,8 @@ export function createVvvf(core: AudioCore, dest: AudioNode = core.run,
     octave.gain.setTargetAtTime(sound === 'nankai-1000' && !m.pulses ? .65 * (mix.carrier ?? 1) : 0, now, .04);
     setF(modF.frequency, f);
     setF(motor.frequency, f);
+    setF(motorPair.frequency, f + kmh * hzPerKmh * .0025);
+    pairGain.gain.setTargetAtTime(nankai ? .18 * smooth(kmh / 15) : 0, now, .08);
     setF(hum.frequency, f);
 
     // 各層の配分: 1パルスはキャリア無し・電動機音主体

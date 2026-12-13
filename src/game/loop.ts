@@ -112,7 +112,7 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
     events.emit('start');
     if (st.state === 'result') reset();
     if (ctx.cameraMode === 'replay') setCamera('cab');
-    // 始発駅はドアを開けて停車中から。発車メロディ → 戸閉め → 閉まり切ったら力行で発車
+    // 始発駅はドアを開けて停車中から。戸閉め → 閉まり切ったら力行で発車
     const from = st.fromIndex, sta = route.stations[from];
     st.target = from;
     // 待避駅から始めるステージは定刻に着いた状態から（後続列車の通過を待つ）
@@ -167,6 +167,12 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
     signals.update(dt, false);
     const sta = route.stations[st.target];
     if (st.doors === 'open') {
+      // 遅着しても、最後の待避相手がホームを抜ける前に戸閉め予告を始めない。
+      const o = st.overtake;
+      if (o?.station === st.target && o.localStopped && !o.cleared &&
+          (o.head - o.len < sta.platform.to || waitsAt(route, ctx.service, st.target)[o.seq + 1])) {
+        st.dwellT = Math.max(st.dwellT, 15);
+      }
       if ((st.dwellT -= dt) > 0) return;
       st.doors = 'closing';
       st.doorCloseT = DOOR_CLOSE_TIME;

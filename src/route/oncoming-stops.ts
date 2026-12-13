@@ -247,7 +247,7 @@ function commuterConsist(id: 'airport' | 'express' | 'local', k: number, label: 
   if (id === 'local' || k % 2 === 0) {
     const ordinal = Math.floor(k / (id === 'local' ? 3 : 2));
     const kind = sixCarSeries[ordinal % sixCarSeries.length];
-    return { id, label, kind, cars: 6, units: kind === 'commuter-1000' ? [6] : [4, 2] };
+    return { id, label, kind, cars: 6, units: [4, 2] };
   }
   const ordinal = Math.floor(k / 2);
   const slot = ordinal % eightCarSeries.length;

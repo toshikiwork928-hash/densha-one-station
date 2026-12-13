@@ -15,6 +15,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e13; col
 #delay.late { color: #ff8a7a; } #delay.early { color: #8fd3ff; }
 #banner { flex: 1; text-align: center; font-size: clamp(16px, 3vw, 26px); font-weight: 700; text-shadow: 0 2px 8px #000, 0 0 2px #000; opacity: 0; transition: opacity .3s; padding-top: 6px; }
 #banner.show { opacity: 1; }
+#brakeGuide { position: fixed; left: 50%; bottom: 31%; z-index: 20; min-width: 178px; padding: 8px 20px 10px; transform: translate(-50%, 8px); text-align: center;
+  background: rgba(10,14,20,.76); border: 1px solid rgba(255,224,102,.7); border-radius: 10px; box-shadow: 0 0 18px rgba(255,180,60,.22);
+  opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease; }
+body:has(#overlay:not(.hidden), #pauseOverlay:not([hidden])) #brakeGuide { display: none; }
+body:has(#brakeGuide.show) #distPanel { visibility: hidden; }
+#brakeGuide.show { opacity: 1; transform: translate(-50%, 0); }
+#brakeGuideSpeed { font: 800 clamp(28px, 4vw, 44px)/1 ui-monospace, "Consolas", monospace; color: #fff3b0; text-shadow: 0 2px 6px #000; }
+#brakeGuideDistance { margin-top: 4px; font-size: clamp(15px, 2vw, 20px); font-weight: 700; color: #fff; }
 #limitPanel { text-align: center; min-width: 96px; }
 .limitSign { margin: 4px auto 0; width: 54px; height: 54px; border-radius: 50%; background: #fff; color: #111; border: 5px solid #e8502a;
   display: grid; place-items: center; font: 800 22px/1 system-ui, sans-serif; }
@@ -45,7 +53,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e13; col
 }
 #overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5,8,12,.62); padding: 16px; }
 #overlay.hidden { display: none; }
-body:has(#overlay.landing) :is(#hud, #touch) { visibility: hidden; }
+body:has(#overlay.landing, #overlay:not(.hidden) #backToLines) :is(#hud, #touch) { visibility: hidden; }
 .card { width: min(620px, 100%); background: #121823; border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.5); max-height: 100%; overflow: auto; }
 .card h1 { margin: 0 0 4px; font-size: 26px; }
 .card h1 small { display: block; font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 4px; }
@@ -60,15 +68,30 @@ kbd { background: #222b39; border: 1px solid #3a4558; border-bottom-width: 2px; 
 .btn:disabled { background: #34404f; color: #9aa6b6; cursor: wait; }
 .route { display: flex; align-items: center; gap: 10px; margin: 14px 0; font-weight: 700; }
 .route .bar { flex: 1; height: 4px; background: linear-gradient(90deg, #4aa8ff, #ffa53a); border-radius: 2px; }
-.lineNav { margin: 18px 0 12px; }
-.lineCards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.lineCard { min-width: 0; min-height: 92px; display: flex; flex-direction: column; align-items: stretch; gap: 5px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: #1b2330; color: #c9d2de; text-align: left; cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
-.lineCard:hover { border-color: #6c9bd5; background: #222f42; transform: translateY(-1px); }
-.lineCard:focus-visible { outline: 2px solid #8fd3ff; outline-offset: 2px; }
-.lineCardTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; }
-.lineCardArrow { color: #8fc8ff; font-size: 18px; line-height: 1; }
-.lineCard small { display: block; color: #aebdce; font-size: 11px; line-height: 1.45; }
-.lineCardMeta { margin-top: auto; color: #87a6c7; font-size: 10px; }
+
+#overlay.landing {
+  justify-items: start;
+  padding: 24px 5vw 42px;
+  background: linear-gradient(100deg, #031326fa 0%, #061932e8 30%, #04162e33 76%), linear-gradient(transparent 60%, #030b17a8);
+}
+.landing .card { width: min(465px, 100%); padding: 6px; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.landing h1 { font-size: clamp(44px, 6vw, 78px); letter-spacing: .07em; line-height: 1.15; font-weight: 900; transform: skewX(-7deg); margin-left: 6px; }
+.landing h1 small { font-size: clamp(16px, 2vw, 24px); font-weight: 700; letter-spacing: .16em; color: #d9efff; }
+.landing h1::after { content: ''; display: block; margin-top: 14px; height: 5px; background: linear-gradient(90deg, #ff913a 24%, transparent 24% 26%, #48bbff 26%, transparent); }
+.linePrompt { margin: clamp(18px, 5vh, 48px) 0 10px; display: flex; align-items: center; justify-content: space-between; font-weight: 700; letter-spacing: .1em; }
+.linePrompt span { font: 12px system-ui; letter-spacing: normal; color: #d0e1f2; }
+.lineCards { display: grid; gap: 9px; }
+.lineCard { --rail: #55bcff; position: relative; padding: 12px 18px; border: 1px solid #a1c8f047; border-left: 5px solid var(--rail); background: #08192de8; color: white; text-align: left; font: inherit; cursor: pointer; }
+.lineCard[data-line="airport"] { --rail: #b7a6ff; }
+.lineCard.line-mountain { --rail: #67deb0; }
+.lineCard:is(:hover, :focus) { background: linear-gradient(105deg, #10528c, #092849f5); outline: 2px solid var(--rail); outline-offset: 1px; }
+.lineCardTop { display: flex; justify-content: space-between; font-size: 21px; letter-spacing: .05em; }
+.lineCardArrow { color: var(--rail); }
+.lineCard small { display: block; margin-top: 4px; color: #ceddeb; font-size: 12px; line-height: 1.5; }
+.lineCardMeta { position: absolute; top: 19px; right: 58px; font-size: 12px; color: #c3d8ed; }
+.card:has(#backToLines) { border-radius: 6px; border-top: 4px solid #46adf4; background: #08182bf7; }
+.card:has(#backToLines) .route .bar { height: 3px; box-shadow: 0 0 9px #58b7ff66; }
+@media (pointer: coarse), (max-width: 400px) { .linePrompt span { display: none; } }
 .rank { font: 900 72px/1 system-ui, sans-serif; text-align: center; margin: 6px 0; }
 .rank.S { color: #ffd84a; } .rank.A { color: #6fe08a; } .rank.B { color: #6fc0ff; } .rank.C { color: #c9d2de; } .rank.D, .rank.F { color: #ff7a6a; }
 table.res { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -192,8 +215,8 @@ table.keys td:first-child { white-space: nowrap; width: 1%; padding-right: 12px;
 .card .btn#go { margin-top: 12px; }
 @media (max-width: 640px), (max-height: 640px) {
   .card { padding: 16px; }
-  .card h1 { font-size: 21px; }
-  .lineCards { grid-template-columns: 1fr; }
+  #overlay:not(.landing) .card h1 { font-size: 21px; }
+  #overlay.landing { padding: 10px 10px 44px; }
   .lineCard { min-height: 76px; }
   .route { margin: 8px 0; }
   .tabPane { min-height: 0; }
@@ -217,6 +240,9 @@ table.keys td:first-child { white-space: nowrap; width: 1%; padding-right: 12px;
      左の情報パネル・計器より前面に出して全文を読めるようにする */
   #banner { position: fixed; left: 8px; right: 8px; top: 40%; padding: 6px 10px; font-size: 18px; z-index: 30; pointer-events: none; background: rgba(10, 14, 20, .68); border-radius: 8px; }
   #banner:empty { display: none; }
+  #brakeGuide { bottom: calc(32% + env(safe-area-inset-bottom)); min-width: 156px; padding: 7px 14px 8px; }
+  #brakeGuideSpeed { font-size: 28px; }
+  #brakeGuideDistance { font-size: 14px; }
 }
 @media (max-height: 500px) { #banner { top: 26%; font-size: 16px; } }
 /* 横向きスマホ（高さが低い画面）: 左の情報パネルを詰め、計器はタッチボタンの左に右寄せ */

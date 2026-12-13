@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { FONT } from '../core/config';
 import type { GameContext } from '../core/context';
 import type { Station, StationStructure } from '../route/types';
-import { GeoBatch, M, P, onLight } from './batch';
+import { basePart, GeoBatch, M, P, onLight } from './batch';
 import { canvasTex } from './canvas-tex';
 import { getTerrain } from './terrain';
 import { buildMountainStations } from './mountain-stations';
@@ -21,16 +21,91 @@ const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const SHIRTS = [0x2d3a5a, 0xf0f0f0, 0x6a2a2a, 0x3a5a3a, 0xc8b89a, 0x222222, 0x8a9ab0, 0xd06a3a, 0x5a4a7a, 0xe8d0d8];
 const PANTS = [0x22262e, 0x3a3f4a, 0x4a3a2e, 0x6a6a70, 0x1a2a4a];
 
+// 肩から腰にかけて絞り、裾と袖口を細くする。全員が同じ形状を共有する。
+const jacket = basePart(new THREE.LatheGeometry([
+  [0, -.5], [.44, -.5], [.4, -.19], [.48, .21], [.49, .36], [.4, .44], [.14, .5], [0, .5],
+].map(([r, y]) => new THREE.Vector2(r, y)), 10));
+const hairCap = basePart(new THREE.SphereGeometry(.5, 12, 7, 0, Math.PI * 2, 0, Math.PI * .55));
+const hand = basePart(new THREE.SphereGeometry(.5, 6, 4));
+const limb = basePart(new THREE.CylinderGeometry(.5, .36, 1, 6));
+
 /** 人（立ち姿、ローカル座標 y=0 が床） */
 export function person(b: GeoBatch, rnd: () => number, x: number, z: number, ry: number): void {
-  const h = 1.5 + rnd() * .32, shirt = SHIRTS[Math.floor(rnd() * SHIRTS.length)], pants = PANTS[Math.floor(rnd() * PANTS.length)];
-  const legH = h * .46, torso = h * .34;
-  for (const dx of [-.09, .09]) b.add('body', P.box, M(x + dx * Math.cos(ry), legH / 2, z - dx * Math.sin(ry), ry, .13, legH, .16), pants);
-  b.add('body', P.box, M(x, legH + torso / 2, z, ry, .4, torso, .24), shirt);
-  for (const dx of [-.24, .24]) b.add('body', P.box, M(x + dx * Math.cos(ry), legH + torso * .55, z - dx * Math.sin(ry), ry, .1, torso * .9, .12), shirt);
-  b.add('body', P.sphere, M(x, legH + torso + .13, z, 0, .21, .25, .22), 0xe0b896);
-  b.add('body', P.sphere, M(x, legH + torso + .19, z + .02, 0, .23, .16, .23), rnd() < .8 ? 0x1a1612 : 0x6a5a4a); // 髪
-  if (rnd() < .4) b.add('body', P.box, M(x + .28 * Math.cos(ry), legH + .05, z - .28 * Math.sin(ry), ry, .1, .3, .35), [0x222222, 0x6a4a2a, 0xb0a090][Math.floor(rnd() * 3)]); // かばん
+  const h = 1.5 + rnd() * .32, shirtIndex = Math.floor(rnd() * SHIRTS.length), pantsIndex = Math.floor(rnd() * PANTS.length);
+  const shirt = SHIRTS[shirtIndex], pants = PANTS[pantsIndex];
+  const legH = h * .46, torso = h * .35, shoulder = legH + torso;
+  // 追加の乱数を使わず、服の組合せから姿勢だけを変えて同じ並びの再現性を保つ。
+  const posture = (shirtIndex + pantsIndex) % 3, lean = [-.025, 0, .025][posture];
+  const reading = posture === 2, tiltHead = reading ? .34 : .04;
+  const cos = Math.cos(ry), sin = Math.sin(ry);
+  const pose = (dx: number, y: number, dz: number, w: number, height: number, depth: number, tilt = 0) =>
+    M(x + dx * cos + dz * sin, y, z - dx * sin + dz * cos, ry, w, height, depth, tilt);
+  for (const side of [-1, 1]) {
+    const step = side * .036;
+    b.add('body', limb, pose(side * .083, legH / 2 + .03, step / 2, .155, legH - .04, .194, -step / legH), pants);
+    b.add('body', P.cyl6, pose(side * .083, .04, step + .047, .122, .08, .255), 0x242327);
+    // 丸い肩を胴体へつなぎ、腕を少し内側へ下げて手が自然に腰の横へ来るようにする。
+    const armX = side * .193, elbowY = shoulder - .31 + lean * side;
+    b.add('body', hand, pose(armX, shoulder - .09, 0, .124, .154, .151), shirt);
+    b.add('body', limb, pose(armX, shoulder - .194, .014, .126, .255, .148, -.12), shirt);
+    if (reading && side < 0) {
+      b.add('body', limb, pose(armX, elbowY + .055, .136, .098, .262, .114, 1.1), shirt);
+      b.add('body', hand, pose(armX, elbowY + .123, .26, .074, .116, .081, .55), 0xdab191);
+      b.add('body', P.box, pose(armX, elbowY + .19, .283, .081, .15, .014, .42), 0x202731);
+      b.add('body', P.box, pose(armX, elbowY + .194, .274, .07, .127, .006, .42), 0x8da7b4);
+    } else {
+      b.add('body', limb, pose(armX, elbowY - .105, .051, .097, .244, .114, -.18), shirt);
+      b.add('body', hand, pose(armX, elbowY - .26, .081, .066, .131, .09, -.14), 0xdab191);
+    }
+  }
+  b.add('body', jacket, pose(0, legH + torso / 2, 0, .418, torso, .265, lean), shirt);
+  b.add('body', P.cyl6, pose(0, shoulder + .031, 0, .119, .09, .126), 0xdab191);
+  const hair = rnd() < .8 ? 0x241d1a : 0x655448;
+  const faceY = shoulder + .151, faceZ = reading ? .048 : .019;
+  b.add('body', P.sphere, pose(0, faceY, faceZ, .19, .247, .206, tiltHead), 0xe0b896);
+  b.add('body', hairCap, pose(0, faceY + .009, faceZ - .011, .218, .269, .237, tiltHead - .4), hair);
+  b.add('body', hand, pose(0, faceY - .025, faceZ - .072, .194, posture === 1 ? .235 : .154, .115, tiltHead), hair);
+  for (const side of [-1, 1]) {
+    b.add('body', hand, pose(side * .091, faceY - .01, faceZ, .032, .057, .036), 0xd9ae90);
+    b.add('body', hand, pose(side * .037, faceY + .009 - .094 * Math.sin(tiltHead), faceZ + .092 * Math.cos(tiltHead), .018, .009, .012), 0x493a32);
+  }
+  b.add('body', hand, pose(0, faceY - .019 - .1 * Math.sin(tiltHead), faceZ + .102 * Math.cos(tiltHead), .032, .043, .034, tiltHead), 0xd8ae8a);
+  if (rnd() < .4) {
+    const bag = [0x222222, 0x6a4a2a, 0xb0a090][Math.floor(rnd() * 3)];
+    b.add('body', P.box, pose(.228, shoulder - .78 + lean, .081, .117, .27, .35), bag);
+    for (const end of [-1, 1]) b.add('body', P.box, pose(.215, shoulder - .615 + lean, .081 + end * .043, .018, .098, .018, -end * .68), bag);
+  }
+}
+
+type FixtureBox = (x: number, y: number, z: number, w: number, h: number, d: number, color: number) => void;
+
+/** ベンチの鋼製の脚と梁に、独立した座面と背もたれを4組載せる。 */
+function benchSeats(box: FixtureBox, x: number, z: number, facing: number, color: number) {
+  for (const offset of [-.79, .79]) {
+    box(x, 1.13, z + offset, .41, .06, .09, 0x545960);
+    box(x, 1.31, z + offset, .085, .37, .08, 0x7f878e);
+  }
+  box(x, 1.47, z, .11, .09, 2.06, 0x525962);
+  for (const dz of [-.81, -.27, .27, .81]) {
+    box(x, 1.55, z + dz, .45, .075, .51, color);
+    box(x - facing * .2, 1.79, z + dz, .062, .45, .51, color);
+  }
+}
+
+/** 自販機はホーム側に商品棚、操作部、取り出し口を向ける。 */
+function vendingMachine(box: FixtureBox, x: number, z: number, facing: number) {
+  box(x, 2.015, z, .7, 1.83, .95, z < 0 ? 0xb73030 : 0x295089);
+  const panel = (depth: number, y: number, offset: number, h: number, w: number, color: number) =>
+    box(x + facing * depth, y, z + offset, .016, h, w, color);
+  panel(.355, 2.38, 0, .9, .84, 0xdce8ee);
+  const cans = [0x3384bc, 0xb74e36, 0x519762, 0xe5b738, 0x455671, 0xd39462];
+  for (let i = 0; i < 3; i++) {
+    panel(.367, 1.99 + i * .28, 0, .04, .8, 0x415469);
+    for (let j = 0; j < 6; j++) panel(.367, 2.1 + i * .28, (j - 2.5) * .132, .16, .085, cans[(i + j) % cans.length]);
+  }
+  panel(.355, 1.74, .27, .28, .19, 0x252d34);
+  panel(.367, 1.8, .27, .06, .13, 0x88bdba);
+  panel(.355, 1.37, 0, .19, .67, 0x272e34);
 }
 
 /** 駅名標のテクスチャ。左に「← prevName」、右に「nextName →」（板を表から見て）。userData に左右の駅名（点検用） */
@@ -99,14 +174,9 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   }
   // ベンチ・自販機・ごみ箱・時計
   for (let z = -rl / 2 + 8; z <= rl / 2 - 8; z += 16) {
-    box(-5.4, 1.55, z, .45, .06, 2.2, 0x2a6aa8); box(-5.62, 1.85, z, .06, .45, 2.2, 0x2a6aa8);
-    for (const dz of [-.9, .9]) box(-5.4, 1.32, z + dz, .4, .42, .06, 0x777777);
+    benchSeats(box, -5.4, z, 1, 0x2a6aa8);
   }
-  for (const z of [-rl / 2 + 3, rl / 2 - 14]) {
-    b.add('body', P.boxB, M(X(-6.0), 1.1, z, 0, .7, 1.83, .95), [0xc8282a, 0x2a5fb0][z < 0 ? 0 : 1]);
-    box(-5.64, 2.25, z, .02, .9, .8, 0xe8f0f4);
-    for (let k = 0; k < 3; k++) box(-5.63, 2.05 + k * .25, z, .02, .08, .7, [0xd03030, 0x3070d0, 0x30a050][k]);
-  }
+  for (const z of [-rl / 2 + 3, rl / 2 - 14]) vendingMachine(box, -6, z, 1);
   box(-4.3, 3.7, 0, .1, .5, .5, 0x222222);
   // 駅名標の柱
   const signs: number[] = [-len * .3, 0, len * .3];
@@ -289,9 +359,9 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     if (access(z) || (sakai && sakaiOpenings.some(o => Math.abs(z - o.z) < o.depth / 2 + 1))) continue;
     if (below && Math.abs(z - (Math.round((z + 78) / 12) * 12 - 78)) < 1.5) continue;
     const bench = above ? 0xe78043 : below ? 0xc8beb0 : 0x2a6aa8;
-    box(sx * .55, 1.55, z, .45, .06, 2.2, bench); box(sx * .32, 1.85, z, .06, .45, 2.2, bench);
+    benchSeats(box, sx * .55, z, sx, bench);
   }
-  for (const z of [-rl / 2 + 3, rl / 2 - 14]) b.add('body', P.boxB, M(0, 1.1, z, 0, .95, 1.83, .7), [0xc8282a, 0x2a5fb0][z < 0 ? 0 : 1]);
+  for (const z of [-rl / 2 + 3, rl / 2 - 14]) vendingMachine(box, 0, z, z < 0 ? -1 : 1);
   box(0, 3.7, below || above ? 22 : 6, .5, .5, .1, 0x222222);
   const signOffset = len * (sakai ? .26 : .3);
   const signs: number[] = [-signOffset, signOffset];

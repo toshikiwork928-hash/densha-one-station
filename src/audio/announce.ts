@@ -1,6 +1,7 @@
 // 車内放送: Web Speech API。非対応・音声なしの環境では何もしない
-// 声は端末（ブラウザ・OS）に入っている音声に任せる。音程の加工はしない
+// 端末にある女性音声を選び、言語が一致する候補がない場合は読み上げを省く。
 export interface Announcer {
+  readonly busy: boolean;
   say(text: string, delaySec?: number, lang?: 'ja-JP' | 'en-US'): void;
   sayBilingual(ja: string, en: string, delaySec?: number): void;
   cancel(): void;
@@ -10,6 +11,7 @@ export interface Announcer {
   resume(): void;
 }
 
+const digits = 'zero one two three four five six seven eight nine'.split(' ');
 type SpeechLanguage = 'ja-JP' | 'en-US';
 interface SpeechItem { text: string; lang: SpeechLanguage }
 interface Pending { id: number; at: number; items: SpeechItem[]; left: number }
@@ -25,19 +27,41 @@ export function createAnnouncer(): Announcer {
     if (!synth) return null;
     const prefix = lang.slice(0, 2);
     const list = synth.getVoices().filter(v => v.lang.toLowerCase().startsWith(prefix));
-    if (lang === 'en-US') {
-      return list.find(v => v.lang.replace('_', '-').toLowerCase() === 'en-us') ?? list[0] ?? null;
-    }
-    // 女性・自然な声を優先（名前ヒューリスティック）。無ければ先頭の日本語音声
-    return list.find(v => /nanami|kyoko|haruka|ayumi|female|女性/i.test(v.name)) ?? list[0] ?? null;
+    const female = lang === 'ja-JP'
+      ? /nanami|kyoko|haruka|ayumi|sayaka|o-ren|mizuki|mayu|女性|female|google 日本語/i
+      : /\b(aria|jenny|zira|samantha|susan|hazel|ava|victoria|serena|karen|moira|natasha|michelle|emma|female)\b|google us english|女性/i;
+    const matches = list.filter(v => female.test(v.name));
+    return matches.find(v => v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase()) ?? matches[0] ?? null;
   };
+  // 初期化直後は音声一覧が空の端末がある。古くなった案内は後から再生しない。
+  const loading = new Map<SpeechItem, number>();
+  function flushVoices() {
+    if (!synth?.getVoices().length || paused) return;
+    for (const [item, deadline] of [...loading]) {
+      loading.delete(item);
+      if (performance.now() <= deadline) speak(item);
+    }
+  }
+  synth?.addEventListener('voiceschanged', flushVoices);
+  synth?.getVoices();
   function speak(item: SpeechItem) {
     if (!synth || volume <= 0) return;
     try {
-      const text = item.lang === 'ja-JP' ? item.text.replace(/α/g, 'アルファ').replace(/β/g, 'ベータ') : item.text;
+      const text = item.lang === 'ja-JP'
+        ? item.text.replace(/α/g, 'アルファ').replace(/β/g, 'ベータ')
+        : item.text.replace(/NK(\d{2}(?:-\d)?)/g, (_, code: string) =>
+          'N K ' + code.split('').map(c => c === '-' ? 'dash' : digits[Number(c)]).join(' '));
       const u = new SpeechSynthesisUtterance(text);
       u.lang = item.lang;
-      const voice = pickVoice(item.lang); if (voice) u.voice = voice;
+      const voice = pickVoice(item.lang);
+      if (!voice) {
+        if (!synth.getVoices().length) {
+          for (const [old, until] of loading) if (until < performance.now()) loading.delete(old);
+          loading.set(item, performance.now() + 1800);
+        }
+        return;
+      }
+      u.voice = voice;
       u.rate = 1.0; u.pitch = 1.0; u.volume = Math.max(0, Math.min(1, volume));
       const done = () => { if (paused) return; const i = speaking.indexOf(item); if (i >= 0) speaking.splice(i, 1); };
       u.onend = done; u.onerror = done;
@@ -57,6 +81,7 @@ export function createAnnouncer(): Announcer {
   }
 
   return {
+    get busy() { return speaking.length > 0 || timers.length > 0; },
     say(text, delaySec = 0, lang: SpeechLanguage = 'ja-JP') {
       schedule([{ text, lang }], delaySec);
     },
@@ -65,6 +90,7 @@ export function createAnnouncer(): Announcer {
     },
     cancel() {
       while (timers.length) clearTimeout(timers.pop()!.id);
+      loading.clear();
       speaking.length = 0;
       try { synth?.cancel(); } catch { /* 無視 */ }
     },
@@ -79,6 +105,7 @@ export function createAnnouncer(): Announcer {
     resume() {
       if (!paused) return;
       paused = false;
+      flushVoices();
       const again = speaking.splice(0), list = timers.splice(0);
       // 古い発話のキャンセル通知が遅れて届いても、再開後の発話を取り除かない。
       for (const t of again) speak({ ...t });

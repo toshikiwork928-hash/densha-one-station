@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { FONT } from '../../core/config';
-import { GeoBatch, M, P } from '../batch';
+import { basePart, GeoBatch, M, P } from '../batch';
 
 export type V2 = [number, number];
 export type CarKind = 'head' | 'mid' | 'pan';
@@ -395,9 +395,11 @@ export function addUnderfloor(b: GeoBatch, Lb: number, kind: CarKind, o: { frame
 }
 
 /** 妻面（中間側の端）: 貫通扉と幌 */
-export function addEndWall(b: GeoBatch, z: number, ytop: number, hw: number, wall: number) {
+export function addEndWall(b: GeoBatch, z: number, half: V2[], ytop: number, hw: number, wall: number) {
   const add = adder(b), s = Math.sign(z);
-  add(0, (Y0 + ytop) / 2 - .05, z, hw * 2 - .1, ytop - Y0 - .2, .05, wall);
+  // 外板と同じ断面で妻面を閉じ、屋根の丸みや側面の絞りにも合わせる。
+  const end = capGeo(half, { z, inset: 0 }, ytop, hw, z < 0 ? -1 : 1);
+  b.add('paint', basePart(end), M(0, 0, 0), wall);
   add(0, 2.1, z + s * .03, .9, 1.9, .04, 0x5d646c);
   add(0, 2.55, z + s * .05, .55, .7, .02, 0x26303a);
   add(0, 2.1, z + s * .2, 1.25, 2.1, .35, 0x2b2e33); // 幌

@@ -222,7 +222,7 @@ interface Parked { track: number; kind: TrainKind; cars: number; units: number[]
 // 留置線の編成（空き: 0 番線＝入出庫の本線、4・7 番線）。gap = 車止めからの余裕 [m]
 const PARKED: Parked[] = [
   { track: 1, kind: 'commuter-new', cars: 4, units: [4], gap: 7 },
-  { track: 2, kind: 'commuter-old', cars: 6, units: [6], gap: 12 },
+  { track: 2, kind: 'commuter-old', cars: 6, units: [4, 2], gap: 12 },
   { track: 3, kind: 'limited', cars: 6, units: [6], gap: 6 },
   { track: 5, kind: 'southern-10000', cars: 4, units: [4], gap: 20 },
   { track: 6, kind: 'commuter-new', cars: 8, units: [4, 4], gap: 8 },

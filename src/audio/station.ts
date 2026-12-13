@@ -1,31 +1,26 @@
-// 駅の音: ドアチャイム・ドア開閉・発車メロディ（オリジナル）・ホームのざわめき
-import { bell, type AudioCore } from './engine';
+// 駅の音: ドアチャイム・ドア開閉・発車ブザー・ホームのざわめき
+import { harmonicWave, type AudioCore } from './engine';
 import type { Brakes } from './brakes';
 
 export interface StationSfx {
   doorChime(when?: number): void;
   door(open: boolean): void;
-  /** 発車メロディ。戻り値 = 長さ [s] */
-  melody(): number;
+  departureBuzzer(seconds: number): void;
   /** ホームのざわめき量 0..1 */
   setMurmur(x: number): void;
   update(): void;
   silence(): void;
 }
 
-// 発車メロディ（オリジナル作曲・ヘ長調・♩=120 の8分音符単位）。[開始拍, MIDI, 長さ拍]
-const MELODY: [number, number, number][] = [
-  [0, 84, 1], [1, 81, 1], [2, 77, 1], [3, 81, 1], [4, 84, 1], [5, 86, 1], [6, 84, 2],
-  [8, 82, 1], [9, 79, 1], [10, 76, 1], [11, 79, 1], [12, 82, 1], [13, 84, 1], [14, 82, 2],
-  [16, 81, 1], [17, 84, 1], [18, 89, 1], [19, 88, 1], [20, 86, 1], [21, 84, 1], [22, 82, 1], [23, 81, 1],
-  [24, 79, 2], [26, 84, 2], [28, 77, 4],
-];
-const BASS: [number, number, number][] = [[0, 53, 4], [4, 57, 4], [8, 55, 4], [12, 52, 4], [16, 53, 4], [20, 50, 4], [24, 48, 4], [28, 53, 4]];
-const BEAT = .25;
-const midi = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
-
 export function createStation(core: AudioCore, brakes: Brakes): StationSfx {
   const { ac } = core;
+  let buzzer: GainNode | undefined;
+  function stopBuzzer() {
+    if (!buzzer) return;
+    buzzer.gain.cancelScheduledValues(ac.currentTime);
+    buzzer.gain.setTargetAtTime(0, ac.currentTime, .01);
+    buzzer = undefined;
+  }
 
   // ホームのスピーカー経由の響き（帯域制限＋短いディレイ）
   const speaker = ac.createGain(); speaker.gain.value = .9;
@@ -73,12 +68,22 @@ export function createStation(core: AudioCore, brakes: Brakes): StationSfx {
       core.burst(core.sfx, { when: t + 1.2, dur: .2, vol: open ? .14 : .26, f: 110, q: .8, kind: 'brown' });
       core.burst(core.sfx, { when: t + 1.2, dur: .05, vol: .05, f: 1800, q: 2 });
     },
-    melody() {
-      const t0 = ac.currentTime + .1;
-      for (const [b, m, len] of MELODY) bell(core, speaker, midi(m), t0 + b * BEAT, .085, .45 + len * BEAT,
-        [[1, 1, 1], [2, .35, .6], [3, .12, .4], [4.2, .08, .3]]);
-      for (const [b, m, len] of BASS) core.tone(speaker, midi(m + 12), len * BEAT * 1.1, .045, t0 + b * BEAT, 'triangle', .01);
-      return 32 * BEAT + .6;
+    departureBuzzer(seconds) {
+      stopBuzzer();
+      if (seconds < .2) return;
+      // 泉大津駅のブザーの主要な周波数帯を、単一の周期波形で近似する。
+      const osc = ac.createOscillator(), env = ac.createGain(), t = ac.currentTime;
+      osc.frequency.value = 184;
+      osc.setPeriodicWave(harmonicWave(ac, { 2: 1, 3: .14, 4: .12, 5: .46, 10: .55 }));
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(.095, t + .045);
+      env.gain.setValueAtTime(.095, t + seconds - .07);
+      env.gain.linearRampToValueAtTime(0, t + seconds);
+      osc.connect(env).connect(speaker);
+      osc.start(t);
+      osc.stop(t + seconds);
+      buzzer = env;
+      osc.onended = () => { if (buzzer === env) buzzer = undefined; };
     },
     setMurmur(x) { murmurOut.gain.setTargetAtTime(.05 * x, ac.currentTime, .8); },
     update() {
@@ -90,6 +95,6 @@ export function createStation(core: AudioCore, brakes: Brakes): StationSfx {
         v.bp.frequency.setTargetAtTime(v.f * (1 + .15 * Math.sin(v.phase * 2.1)), now, .2);
       }
     },
-    silence() { murmurOut.gain.setTargetAtTime(0, ac.currentTime, .3); },
+    silence() { stopBuzzer(); murmurOut.gain.setTargetAtTime(0, ac.currentTime, .3); },
   };
 }

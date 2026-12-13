@@ -168,7 +168,7 @@ interface Parked { track: number; kind: TrainKind; units: number[]; /** 車止�
 const PARKED: Parked[] = [
   { track: 1, kind: 'commuter-new', units: [4, 4], gap: 30, label: '回送' },
   { track: 2, kind: 'commuter-old', units: [4, 2], gap: 70, label: '回送' },
-  { track: 4, kind: 'commuter-1000', units: [6], gap: 18, label: '回送' },
+  { track: 4, kind: 'commuter-1000', units: [4, 2], gap: 18, label: '回送' },
   { track: 5, kind: 'commuter-new', units: [4], gap: 120, label: '回送' },
   { track: 6, kind: 'commuter-old', units: [4], gap: 40, label: '回送' },
   { track: 8, kind: 'commuter-new', units: [4, 4], gap: 14, label: '回送' },
@@ -182,7 +182,7 @@ export function buildHagurazakiDepotTrains(ctx: GameContext): void {
   const group = new THREE.Group(); group.name = 'oncoming-hagurazaki-depot';
   for (const p of PARKED) {
     const lat = yardLat(p.track);
-    const cars = createTrainSet(p.kind, p.units.reduce((x, y) => x + y, 0), ctx.renderer, { dest: '', label: p.label, units: p.units, dark: true });
+    const cars = createTrainSet(p.kind, p.units.reduce((x, y) => x + y, 0), ctx.renderer, { nambaFirst: false, dest: '', label: p.label, units: p.units, dark: true });
     // 先頭を車止めの側（s の増える向き）へ、後ろへ連ねる
     let cur = DEPOT.bumper - 4 - p.gap;
     for (const c of cars) {

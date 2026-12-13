@@ -20,7 +20,7 @@ const signs = (stopS: number): Sign[] => [
   { kind: 'stopMarker', s: stopS, cars: 8 },
 ];
 const services: ServiceSpec[] = [
-  { id: 'local', name: '普通', cars: 4, units: [4], kind: 'commuter-new', kindOptions: ['commuter-new', 'commuter-old'], formationOptions: [[4], [4, 2], [6]], lineLimit: 90, stops: [0, 1, 2], timetable: AT.local },
+  { id: 'local', name: '普通', cars: 4, units: [4], kind: 'commuter-new', kindOptions: ['commuter-new', 'commuter-old'], formationOptions: [[4], [4, 2]], lineLimit: 90, stops: [0, 1, 2], timetable: AT.local },
   airportService([0, 1, 2], AT.airport),
   { id: 'limited', name: '特急ラピートβ', cars: 6, units: [6], kind: 'limited', lineLimit: 110, stops: [0, 1, 2], timetable: AT.limited },
 ];

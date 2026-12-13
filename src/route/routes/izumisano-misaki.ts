@@ -185,9 +185,9 @@ const AIRPORT = airportGeometry(buildTrack({ segments, gradients, elevation0: 9,
 const reserved = [...airportReserved(AIRPORT), ...HAGURAZAKI_RESERVED];
 
 const services: ServiceSpec[] = [
-  { id: 'local', name: '普通', cars: 4, units: [4], kind: 'commuter-new', kindOptions: ['commuter-new', 'commuter-old', 'commuter-1000'], formationOptions: [[4], [4, 2], [6]], lineLimit: 90, useLoop: true, stops: names.map((_, i) => i), timetable: SM.local },
+  { id: 'local', name: '普通', cars: 4, units: [4], kind: 'commuter-new', kindOptions: ['commuter-new', 'commuter-old', 'commuter-1000'], formationOptions: [[4], [4, 2]], lineLimit: 90, useLoop: true, stops: names.map((_, i) => i), timetable: SM.local },
   // 急行（ラッシュ時の運転。泉佐野以南の停車駅は泉佐野、尾崎、みさき公園、和歌山大学前、和歌山市で、サザンと同じ。docs/south-timetable-research.md 3章）
-  { id: 'express', name: '急行', cars: 6, units: [4, 2], kind: 'commuter-old', kindOptions: ['commuter-old', 'commuter-new', 'commuter-1000', 'commuter-9000'], formationOptions: [[4, 2], [4, 4], [6]], lineLimit: 110, stops: [0, 5, 9], timetable: SM.express },
+  { id: 'express', name: '急行', cars: 6, units: [4, 2], kind: 'commuter-old', kindOptions: ['commuter-old', 'commuter-new', 'commuter-1000', 'commuter-9000'], formationOptions: [[4, 2], [4, 4]], lineLimit: 110, stops: [0, 5, 9], timetable: SM.express },
   { id: 'southern', name: '特急サザン', cars: 8, units: [4, 4], kind: 'southern-10000', unitKinds: ['southern-10000', 'commuter-old'], lineLimit: 110, stops: [0, 5, 9], timetable: SM.southern },
 ];
 

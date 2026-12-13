@@ -1,3 +1,4 @@
+import { platformCall, usesDepartureBuzzer } from '../src/audio/platform-text';
 // 描画を伴わない運行回帰チェック。esbuild で Node 向けに束ねて実行する。
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -45,6 +46,14 @@ for (const source of Object.values(ROUTES)) {
       assert.equal(/phone/i.test(en), express, en);
       assert.ok(!/携帯電話/.test(departText(route, i, false, svc, false)));
       assert.ok(!/phone/i.test(departEnglish(route, i, false, svc, false)));
+      const station = route.stations[i];
+      const call = platformCall(station, true, '電車', 'The train');
+      assert.match(approachEnglish(route, i, svc), /station number NK[0-9]{2}/, station.name);
+      assert.match(call.english, /station number NK[0-9]{2}/, station.name);
+      assert.doesNotMatch(ja + approachText(route, i, svc) + call.text, /NK[0-9]/);
+      assert.equal(usesDepartureBuzzer(station, false, false), false);
+      assert.equal(usesDepartureBuzzer(station, false, true), true);
+      assert.equal(usesDepartureBuzzer(station, true, false), ['なんば', '難波', '和歌山市', '和歌山港', '関西空港'].includes(station.name));
       const english = en + approachEnglish(route, i, svc);
       assert.doesNotMatch(english, /[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u);
     }
@@ -868,6 +877,9 @@ for (const source of [kishiwada, kishiwadaUp, izumisano, izumisanoUp, throughUp,
     ctx.events.on('platformAnnouncement', ({ text }) => {
       assert.equal(ctx.state.state, 'dwell');
       assert.match(text, /先に発車|通過します/);
+      const o = ctx.state.overtake!;
+      const distance = ctx.route.stations[o.station].platform.from - o.head;
+      assert.ok(distance > 0 && distance <= o.v * 12, 'ホーム進入直前に放送する');
       platformCalls.push(ctx.state.target);
     });
     attachAutodrive(ctx, (sec, dt = 1 / 30, hook) => {

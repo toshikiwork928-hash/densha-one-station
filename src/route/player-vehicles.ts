@@ -2,7 +2,7 @@
 import { carsOf, defaultVehicleOf, fitsEightCars } from './service';
 import type { Route, ServiceId, ServiceSpec, TrainKind } from './types';
 import { front7169ForRoute } from './vehicle-direction';
-import { playerFormationKinds } from './formation-kinds';
+import { orientUnits, playerFormationKinds } from './formation-kinds';
 export { playerFormationKinds };
 
 export interface PlayerVehicleSelection {
@@ -29,12 +29,14 @@ export function selectedVehicleKind(svc: ServiceSpec): TrainKind {
 }
 
 export function selectedFormation(svc: ServiceSpec): number[] {
-  return svc.id !== 'southern' && selectedVehicleKind(svc) !== svc.kind ? [...svc.units].reverse() : [...svc.units];
+  return svc.id !== 'southern' && (svc.units[0] === 2 && svc.units.at(-1) === 4 || selectedVehicleKind(svc) !== svc.kind) ? [...svc.units].reverse() : [...svc.units];
 }
 
 /** 自車に選べる車種・編成。サザンの自由席車の候補は座席指定車の形式で決まる。 */
 export function playerVehicleOptions(svc: ServiceSpec, kind = selectedVehicleKind(svc), route?: Route): PlayerVehicleOptions {
   const base = defaultVehicleOf(svc);
+  // ラピートα・βは50000系の固定編成。保存済みの通勤車も候補から除く。
+  if (base.kind === 'limited') return { kinds: [base.kind], formations: [base.units] };
   if (base.kind === 'commuter-2300') return { kinds: [base.kind], formations: svc.formationOptions ?? [base.units] };
   if (svc.id === 'southern') return {
     kinds: ['southern-10000', 'southern-12000'],
@@ -44,9 +46,10 @@ export function playerVehicleOptions(svc: ServiceSpec, kind = selectedVehicleKin
   let kinds = addUnique(svc.kindOptions ?? [base.kind], 'commuter-7100-restored');
   if (svc.id === 'local') kinds = addUnique(kinds, 'commuter-1000');
   if (svc.id === 'express' || svc.id === 'airport') kinds = addUnique(kinds, 'commuter-1000', 'commuter-9000');
-  const formations = kind === 'commuter-7100-restored' ? [[4], [4, 2], [4, 4]]
-    : kind === 'commuter-1000' ? [[6]] : kind === 'commuter-9000' ? [[4, 4], [6], [4, 2, 2]]
-    : (svc.formationOptions ?? [base.units]).filter(u => u.length !== 1 || u[0] !== 6 || svc.id === 'limited');
+  const formations = (kind === 'commuter-7100-restored' ? [[4], [4, 2], [4, 4]]
+    : kind === 'commuter-1000' ? [[4, 2]] : kind === 'commuter-9000' ? [[4, 4], [4, 2], [4, 2, 2]]
+    : (svc.formationOptions ?? [base.units]).map(u => u.length === 1 && u[0] === 6 ? [4, 2] : u))
+    .filter((u, i, all) => all.findIndex(v => sameUnits(v, u)) === i);
   if (kind === 'commuter-7100-restored' && route && !fitsEightCars(route, svc)) {
     return { kinds, formations: formations.filter(f => carsOf(f) <= 6), platformLimit: true };
   }
@@ -61,6 +64,7 @@ export function applyPlayerVehicles(route: Route, selections: Partial<Record<Ser
     svc.units = [...base.units];
     svc.unitKinds = base.unitKinds?.slice();
     svc.cars = carsOf(svc.units);
+    orientUnits(svc.units, svc.unitKinds, front7169ForRoute(route.id));
     const v = selections[svc.id];
     if (!v) continue;
     const options = playerVehicleOptions(svc, v.kind, route);
@@ -74,6 +78,7 @@ export function applyPlayerVehicles(route: Route, selections: Partial<Record<Ser
       const savedUnits = Array.isArray(v.units) ? v.units : undefined;
       const requested = savedUnits ? carsOf(savedUnits) : v.cars;
       const chosen = options.formations.find(f => savedUnits ? sameUnits(f, savedUnits) : carsOf(f) === requested)
+        ?? options.formations.find(f => carsOf(f) === requested)
         ?? (options.platformLimit && requested === 8 ? options.formations.find(f => carsOf(f) === 6) : undefined)
         ?? options.formations[0];
       svc.units = [...chosen];
@@ -83,6 +88,7 @@ export function applyPlayerVehicles(route: Route, selections: Partial<Record<Ser
         if (!front7169ForRoute(route.id)) { svc.units.reverse(); svc.unitKinds.reverse(); }
       }
     }
+    orientUnits(svc.units, svc.unitKinds, front7169ForRoute(route.id));
     svc.kind = svc.unitKinds?.[0] ?? v.kind;
     svc.cars = carsOf(svc.units);
   }

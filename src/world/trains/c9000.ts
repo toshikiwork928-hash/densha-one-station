@@ -137,7 +137,9 @@ export function build9000Car(kind: CarKind, Lb: number, panZ: readonly number[])
     }
     add7100Skirt(b, zf + .10, 0x90979d);
   }
-  addEndWall(b, head ? hz : -hz, YTOP - .12, HW, 0xb9bec4);
+  // 中間車は前後の妻面を持つ。片端だけを生成すると車端から背景が透ける。
+  addEndWall(b, hz, HALF, YTOP, HW, 0xb9bec4);
+  if (!head) addEndWall(b, -hz, HALF, YTOP, HW, 0xb9bec4);
   addUnderfloor(b, Lb, kind, { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
   // パンタ: 中間電動車（モハ9001形）に下枠交差形を2基（Wikipedia「南海9000系電車」。位置は記載が無いので車体の両端寄り）。冷房装置はその間
   for (const z of [-.37, -.17, .06, .29].map(f => f * Lb)) if (!panZ.some(p => Math.abs(z - p) < 1.6)) {

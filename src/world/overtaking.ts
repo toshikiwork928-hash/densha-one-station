@@ -118,7 +118,8 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
     // 後続の通過列車（本線 = 横位置 0）
     const o = st.overtake;
     const actual = o && plans?.find(p => p.index === o.station && p.signalSequence === o.seq);
-    if (o && o.phase === 'run' && (!plans || actual)) {
+    // 待避相手が実ダイヤの遭遇一覧にない場合も、信号を制御する列車を描画する。
+    if (o && o.phase === 'run') {
       if (lastStation !== o.station) { lastStation = o.station; hornDone = false; }
       const connecting = o.stage === 'stopped' && o.localStopped;
       if (actual) showEncounter(actual, o.head, connecting);

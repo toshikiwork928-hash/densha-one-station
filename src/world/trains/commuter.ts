@@ -207,7 +207,7 @@ export function buildCommuterCar(v: CommuterVariant, kind: CarKind, Lb: number, 
   // 雨樋
   // 8300系は雨樋を屋根に内蔵したビードレス車体。7100系だけ従来の外付け雨樋を残す。
   if (v !== 'new') for (const sx of [-1, 1]) add(sx * (HW - .03), cross7100 ? 3.45 : 3.56, 0, .04, .04, Lb - (head ? .6 : 0), 0x8d939a, 0, 0, 0);
-  addEndWall(b, hz, YTOP, HW, v === 'new' ? 0xb9bec4 : 0xbfc3c9);
+  addEndWall(b, hz, HALF, YTOP, HW, v === 'new' ? 0xb9bec4 : 0xbfc3c9);
   let face: THREE.BufferGeometry | undefined, led: THREE.BufferGeometry | undefined, led2: THREE.BufferGeometry | undefined;
   let marks: CarParts['marks'];
   const mkL = new GeoBatch(), mkR = new GeoBatch();
@@ -272,7 +272,7 @@ export function buildCommuterCar(v: CommuterVariant, kind: CarKind, Lb: number, 
         }
       }
     }
-  } else addEndWall(b, -hz, YTOP, HW, v === 'new' ? 0xb9bec4 : 0xbfc3c9);
+  } else addEndWall(b, -hz, HALF, YTOP, HW, v === 'new' ? 0xb9bec4 : 0xbfc3c9);
   addUnderfloor(b, Lb, kind, { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: !cross7100, frontCut: head && !cross7100 ? .65 : 0 });
   // 屋根上: 冷房装置
   if (v === 'new') {

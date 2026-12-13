@@ -58,10 +58,10 @@ export function buildLimitedCar(kind: CarKind, Lb: number, panZ: readonly number
     addRapitNose(b, lit, tl, glows, hz);
   } else {
     rings = [{ z: -hz, inset: 0 }, { z: hz, inset: 0 }];
-    addEndWall(b, -hz, YTOP_L, HW_L, BLUE_L);
+    addEndWall(b, -hz, HALF, YTOP_L, HW_L, BLUE_L);
   }
   const shell = shellGeo(HALF, rings, YTOP_L, Lb);
-  addEndWall(b, hz, YTOP_L, HW_L, BLUE_L);
+  addEndWall(b, hz, HALF, YTOP_L, HW_L, BLUE_L);
   addUnderfloor(b, Lb, kind, { frame: 0x1b1d26, equip: 0x24262e, bogie: 0x202228, equipmentDetail: true, frontCut: head ? RAPIT_NOSE_LENGTH - 1.2 : 0 });
   // 屋根上の低いカバー
   // 屋根上の FRP 製の冷却装置カバー（青で統一。2段の低い箱）

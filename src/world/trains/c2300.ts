@@ -124,7 +124,7 @@ export function build2300Car(kind: CarKind, Lb: number, panZ: readonly number[])
   const glows: THREE.Vector3[] = [];
   const roofTop = YTOP_23;
   for (const sx of [-1, 1]) add(sx * (HW_23 - .03), ROOF_Y + .02, 0, .04, .04, Lb - (head ? .5 : 0), 0x8d939a);
-  addEndWall(b, hz, YTOP_23, HW_23, 0xb9bec4);
+  addEndWall(b, hz, HALF, YTOP_23, HW_23, 0xb9bec4);
   let face: THREE.BufferGeometry | undefined, led: THREE.BufferGeometry | undefined, led2: THREE.BufferGeometry | undefined;
   if (head) {
     face = capGeo(HALF, { z: zf, inset: R }, YTOP_23, HW_23, -1);
@@ -156,7 +156,7 @@ export function build2300Car(kind: CarKind, Lb: number, panZ: readonly number[])
     // 屋根上の無線アンテナ
     add(0, roofTop + .04, zf + 1.1, .7, .05, .3, 0x6f747a);
     add(0, roofTop + .2, zf + 1.1, .03, .3, .03, 0x2a2d31);
-  } else addEndWall(b, -hz, YTOP_23, HW_23, 0xb9bec4);
+  } else addEndWall(b, -hz, HALF, YTOP_23, HW_23, 0xb9bec4);
   addUnderfloor(b, Lb, 'pan', { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b });
   // セミ集中式冷房2基
   for (const z of [-3.6, 2.0]) {

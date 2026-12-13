@@ -118,7 +118,7 @@ export function build30000Car(kind: CarKind, Lb: number, panZ: readonly number[]
   if (head) apply30000Slant(shell, zf);
   const b = new GeoBatch(), add = adder(b), lit = new GeoBatch(), tl = new GeoBatch();
   const glows: THREE.Vector3[] = [];
-  addEndWall(b, hz, YTOP, HW_30, 0xe4dfd2);
+  addEndWall(b, hz, HALF, YTOP, HW_30, 0xe4dfd2);
   let face: THREE.BufferGeometry | undefined;
   if (head) {
     face = curvedCab(HALF, R, YTOP, HW_30, (x, y) => zf + frontZ(x, y));
@@ -136,7 +136,7 @@ export function build30000Car(kind: CarKind, Lb: number, panZ: readonly number[]
     }
     add7100Skirt(b, zf + .07, 0x712a24);
     for (const sx of [-1, 1]) add(sx * .45, 2.4, zAt(sx * .45, 2.4) - .03, .6, .025, .025, 0x111111, 0, 0, -sx * .9); // ワイパー（中央寄りに立つ）
-  } else addEndWall(b, -hz, YTOP, HW_30, 0xe4dfd2);
+  } else addEndWall(b, -hz, HALF, YTOP, HW_30, 0xe4dfd2);
   addUnderfloor(b, Lb, 'pan', { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, frontCut: head ? .62 : 0 });
   // 屋根上: 低い冷房装置2基（アイボリー系）
   for (const z of [-3.4, 3.0]) {

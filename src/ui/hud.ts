@@ -19,6 +19,9 @@ export function attachHud(ctx: GameContext): void {
     clock: $('clock'), sched: $('sched'), delay: $('delay'), limit: $('limit'), limitPanel: $('limitPanel'),
     nextLimit: $('nextLimit'), dist: $('dist'), distPanel: $('distPanel'), nextSta: $('nextSta'), banner: $('banner'), notches: $('notches'),
   };
+  const brakeGuide = {
+    root: $('brakeGuide'), speed: $('brakeGuideSpeed'), distance: $('brakeGuideDistance'),
+  };
   const distLbl = $('distPanel').querySelector<HTMLElement>('.lbl');
   // 「定刻 … 着」の「着」を停車中は「発」に切り替える
   const schedTail = el.sched.nextSibling;
@@ -185,6 +188,7 @@ export function attachHud(ctx: GameContext): void {
     const pace = timetablePace(ctx);
     if (pace != null) nxt = (nxt === '&nbsp;' ? '' : nxt + '<br>') + `停車駅の目安 ${Math.round(pace)} km/h`;
     el.nextLimit.innerHTML = nxt;
+    renderBrakeGuide(vk, s, sta.stopS - s, lim);
     // 通過駅が手前にあればそこまでの距離を補助表示
     const p = nextPass();
     const d = sta.stopS - s;
@@ -195,6 +199,64 @@ export function attachHud(ctx: GameContext): void {
     if (distLbl) distLbl.textContent = p >= 0 ? `停止位置まで（${route.stations[p].name}通過まで ${Math.max(0, Math.round(route.stations[p].platform.to + route.trainLength - s))}m）` : '停止位置まで';
     drawMeter(mctx, vk, lim, route.lineLimit > 100 ? 140 : 120, route.lineLimit);
     updateSide();
+  }
+
+  /** 減速判断が必要な場合だけ、視線の近くに速度と残距離を表示する。 */
+  function renderBrakeGuide(vk: number, s: number, stopDistance: number, currentLimit: number) {
+    if (st.state !== 'run' || st.paused || (vk <= 2 && st.ats.state === 'normal')) {
+      brakeGuide.root.classList.remove('show');
+      brakeGuide.root.setAttribute('aria-hidden', 'true');
+      return;
+    }
+    // 反応時間と制動の余裕を含むゲーム内の先読み距離。実車の制動性能を表す値ではない。
+    const v = vk / 3.6;
+    const lookAhead = Math.max(65, v * 8 + v * v / 1.3);
+    const needsBrake = (target: number, distance: number) => target < vk - 2 && distance >= 0 && distance <= lookAhead;
+    let distance = 0;
+    let target = currentLimit, action = '';
+
+    // ATS警報と現在の速度超過は、先の制限予告より優先する。
+    if (st.ats.state !== 'normal') {
+      const warn = st.ats.state === 'warn';
+      brakeGuide.speed.textContent = warn ? 'ATS 警報' : '非常制動';
+      brakeGuide.distance.textContent = warn ? 'B4以上＋確認　' + Math.max(0, st.ats.timer).toFixed(1) + ' 秒' : vk > 0 ? '停止後にATS確認' : 'ATS確認で復帰';
+      brakeGuide.root.classList.add('show');
+      brakeGuide.root.setAttribute('aria-hidden', 'false');
+      return;
+    } else {
+      const n = st.nextSignal, sig = route.signals?.[n];
+      const aspect = n >= 0 ? st.signals[n] : undefined;
+      const signalTarget = aspect ? ASPECT_LIMIT[aspect] : Infinity;
+      const signalDistance = sig ? sig.s - s : Infinity;
+      if (vk > currentLimit + OVERSPEED_MARGIN) {
+        target = currentLimit;
+        action = '速度超過';
+      } else if (aspect && signalTarget < Infinity && needsBrake(signalTarget, signalDistance)) {
+        target = signalTarget;
+        action = signalTarget === 0 ? '停止' : '信号制限';
+        distance = signalDistance;
+      } else {
+        const change = limitChanges(route).find(c => c.s > s && c.notice != null && c.kmh < currentLimit && c.kmh < vk && s >= c.notice);
+        // 速度制限の予告位置は、既存の制動距離計算（limitChanges）をそのまま使う。
+        if (change) {
+          target = change.kmh;
+          action = '速度制限';
+          distance = change.s - s;
+        } else if (stopDistance > 25 && needsBrake(0, stopDistance)) {
+          target = 0;
+          action = '停車';
+          distance = stopDistance;
+        } else {
+          brakeGuide.root.classList.remove('show');
+          brakeGuide.root.setAttribute('aria-hidden', 'true');
+          return;
+        }
+      }
+    }
+    brakeGuide.speed.textContent = `${Math.max(0, Math.round(target))} km/h`;
+    brakeGuide.distance.textContent = distance > 0 ? `${action}　あと ${Math.max(0, Math.round(distance))} m` : `${action}　ただちに減速`;
+    brakeGuide.root.classList.add('show');
+    brakeGuide.root.setAttribute('aria-hidden', 'false');
   }
 
   // ---- 一時停止（右上のボタン・中央の停止画面・タブ非表示で自動停止） ----

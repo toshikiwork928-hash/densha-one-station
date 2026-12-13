@@ -207,7 +207,7 @@ export function buildNewLiveryCar(m: NewLiveryModel, kind: CarKind, Lb: number, 
   const b = new GeoBatch(), add = adder(b), lit = new GeoBatch(), mkL = new GeoBatch(), mkR = new GeoBatch();
   const glows: THREE.Vector3[] = [];
   for (const sx of [-1, 1]) add(sx * (S.hw - .03), S.roofY + .02, head ? 1 : 0, .04, .04, Lb - (head ? 2 : 0), 0x8d939a); // 雨樋
-  addEndWall(b, hz, S.ytop - .19, S.hw, 0xb9bec4);
+  addEndWall(b, hz, S.half, S.ytop, S.hw, 0xb9bec4);
   let face: THREE.BufferGeometry | undefined, led: THREE.BufferGeometry | undefined, led2: THREE.BufferGeometry | undefined, marks: CarParts['marks'];
   if (head) {
     face = curvedCab(S.half, S.r, S.ytop, S.hw, (x, y) => zf + slantZ(sl, x, y));
@@ -238,7 +238,7 @@ export function buildNewLiveryCar(m: NewLiveryModel, kind: CarKind, Lb: number, 
       Math.atan(slantSlope(sl, S.fwin[0] + .17)), 0, sx * .40);
     // 屋根上の無線アンテナ
     add(0, roofTop + .04, zf + 1.3, .7, .05, .3, 0x6f747a);
-  } else addEndWall(b, -hz, S.ytop - .19, S.hw, 0xb9bec4);
+  } else addEndWall(b, -hz, S.half, S.ytop, S.hw, 0xb9bec4);
   addUnderfloor(b, Lb, kind, { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
   if (m === '1000') {
     // 低く長い冷房カバーを屋根中央に3基。前後端は斜めに下がる。

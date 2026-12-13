@@ -16,7 +16,7 @@ import { build12000Car, paint12000Face, paint12000Side } from './trains/c12000';
 import { paint7100Side } from './trains/c7100-side';
 import { paint7100Cab } from './trains/c7100-cab';
 import { CAR_LEN, carLenOf } from '../route/service';
-import { playerFormationKinds } from '../route/formation-kinds';
+import { orientUnits, playerFormationKinds } from '../route/formation-kinds';
 export { front7169ForRoute } from '../route/vehicle-direction';
 
 /** 1両分の生成結果。原点 = 車体中心・レール面高さ、前 = -Z */
@@ -69,11 +69,11 @@ const lbOf = (kind: TrainKind) => carLenOf(kind) - .5;
 /** 台車中心の車体中心からの距離 [m]（common.addUnderfloor と同じ: 車体端から 2.6m） */
 export const bogieOffset = (carLen: number): number => carLen / 2 - .25 - 2.6;
 
-/** 既定のユニット分け（通勤形は 4両 + 端数、2300系・2000系は 2両ずつ、特急形・1000系の6両は1ユニット） */
+/** 既定のユニット分け（通勤形は 4両 + 端数、2300系・2000系は 2両ずつ、特急形の6両は1ユニット） */
 export function defaultUnits(kind: TrainKind, n: number): number[] {
   const u = kind === 'commuter-2300' || kind === 'commuter-2000' ? 2 : 4;
   if (kind === 'commuter-7100-restored') return n === 8 ? [4, 4] : n === 6 ? [4, 2] : [4];
-  if (kind === 'limited' || kind === 'limited-30000' || kind === 'southern-12000' || ((kind === 'commuter-1000' || kind === 'commuter-9000') && n === 6) || n <= u) return [Math.max(1, n)];
+  if (kind === 'limited' || kind === 'limited-30000' || kind === 'southern-12000' || n <= u) return [Math.max(1, n)];
   const out: number[] = []; let r = n;
   while (r > u) { out.push(u); r -= u; }
   out.push(r);
@@ -407,10 +407,11 @@ export const createTrainSet: CreateTrainSet = (kind, cars, renderer, opts = {}) 
     : k === 'southern-10000' ? { led: ledSouthernMat(label, dest), led2: undefined } : { led: ledMat(shown, dest, .47, k === 'commuter-old' || k === 'commuter-7100-restored'), led2: undefined };
   const nambaFirst = opts.nambaFirst ?? (opts.dest ? opts.dest === 'なんば' || opts.dest === '難波' : true);
   const units = opts.units?.length ? opts.units.slice() : defaultUnits(kind, Math.max(1, cars));
-  const kinds = opts.unitKinds ?? playerFormationKinds(kind, units);
+  const kinds = opts.unitKinds?.slice() ?? playerFormationKinds(kind, units);
   if (!opts.unitKinds && !nambaFirst && kinds.some(k => k !== kind)) {
     units.reverse(); kinds.reverse();
   }
+  orientUnits(units, kinds, nambaFirst);
   const out: TrainCar[] = [];
   units.forEach((m, u) => {
     // ユニットごとの車種（サザンは 10000系 + 7100系）。未指定は編成の kind

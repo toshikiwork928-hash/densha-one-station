@@ -16,8 +16,8 @@ interface Parked { track: keyof typeof NAMBA_TRACKS; kind: TrainKind; units: num
 /** 本線の候補（自列車の番線を除いて先頭から2本） */
 const MAIN: Parked[] = [
   { track: 7, kind: 'commuter-new', units: [4, 4], label: '普通', dest: '羽倉崎' },
-  { track: 5, kind: 'commuter-1000', units: [6], label: '急行', dest: '和歌山市' },
-  { track: 9, kind: 'commuter-1000', units: [6], label: '普通', dest: '岸和田' },
+  { track: 5, kind: 'commuter-1000', units: [4, 2], label: '急行', dest: '和歌山市' },
+  { track: 9, kind: 'commuter-1000', units: [4, 2], label: '普通', dest: '岸和田' },
 ];
 const KOYA: Parked[] = [
   { track: 3, kind: 'limited-30000', units: [4], label: 'こうや', dest: '極楽橋' },

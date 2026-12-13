@@ -137,7 +137,9 @@ export function build12000Car(kind: CarKind, Lb: number, panZ: readonly number[]
     add(.053, .85, zf - .29, .10, .095, .026, 0x272d31);
     add(0, .57, zf + .025, .45, .13, .22, 0x53585b);
   }
-  addEndWall(b, head ? hz : -hz, YTOP_S, HW_S, 0xc2c6cc);
+  // 中間車は前後の妻面を持つ。片端だけを生成すると車端から背景が透ける。
+  addEndWall(b, hz, HALF, YTOP_S, HW_S, 0xc2c6cc);
+  if (!head) addEndWall(b, -hz, HALF, YTOP_S, HW_S, 0xc2c6cc);
   addUnderfloor(b, Lb, kind, { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
   for (const z of [-.20 * Lb, .12 * Lb]) {
     add(0, YTOP_S + .16, z, 1.72, .32, 2.58, 0xc5c6be);

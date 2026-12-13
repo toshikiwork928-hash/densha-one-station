@@ -102,9 +102,10 @@ export function attachOverlay(ctx: GameContext): void {
     overlay.classList.add('landing');
     card.innerHTML = `
       <header class="titleHead">
-        <div><h1>南海電車 運転シミュレーター<small>運転する路線を選んでください</small></h1></div>
+        <h1>南海電車<small>運転シミュレーター</small></h1>
       </header>
       <nav class="lineNav landingNav" aria-label="路線を選ぶ">
+        <div class="linePrompt">路線選択<span>↑ ↓　選択　　Enter　決定</span></div>
         <div class="lineCards">
           ${LINES.map(l => `<button type="button" data-line="${l.id}" class="lineCard line-${l.theme}">
             <span class="lineCardTop"><b>${l.name}</b><span class="lineCardArrow" aria-hidden="true">→</span></span>
@@ -114,6 +115,17 @@ export function attachOverlay(ctx: GameContext): void {
         </div>
       </nav>`;
     renderLineCards();
+    const choices = Array.from(card.querySelectorAll<HTMLButtonElement>('[data-line]'));
+    choices.find(b => b.dataset.line === line.id)?.focus({ preventScroll: true });
+    for (const [i, button] of choices.entries()) {
+      button.onkeydown = e => {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        choices[(i + step + choices.length) % choices.length].focus();
+      };
+    }
   }
 
   function renderTitle(): void {
@@ -251,11 +263,12 @@ export function attachOverlay(ctx: GameContext): void {
       const detail = mixedChoices ? playerFormationKinds(kind, u).map((k, i) => unitLabel(k, u[i])).join(' ＋ ') : u.length > 1 ? unitsLabel(u) : '';
       return `<button data-units="${u.join('+')}" class="${active ? 'on' : ''}" aria-pressed="${active}" ${forms.length < 2 ? 'disabled' : ''}>${carsOf(u)}両${detail ? `<small>${detail}</small>` : ''}</button>`;
     }).join('');
-    const order = svc.unitKinds && svc.units.length > 1 ? svc.units.map((n, i) => unitLabel(svc.unitKinds![i], n)).join(' ＋ ') : '';
+    const order = svc.units.length > 1 ? svc.units.map((n, i) => unitLabel(svc.unitKinds?.[i] ?? svc.kind, n)).join(' ＋ ') : '';
+    const formationHint = forms.some(u => u.length > 1 && u[0] === 4) && svc.id !== 'southern' ? '（なんば側から）' : '';
     return `<div class="selLbl"><span class="svcBadge svc-${svc.id}">${svc.id === 'southern' && kind === 'southern-12000' ? 'サザンプレミアム' : svc.name}</span> の${svc.id === 'southern' ? '座席指定車（和歌山方）' : '車両'}</div>
       <div class="sel col" id="selKind">${kb}</div>
       ${fb}
-      <div class="selLbl">編成${forms.length < 2 ? '（固定）' : ''}</div><div class="sel" id="selCars">${cb}</div>
+      <div class="selLbl">編成${forms.length < 2 ? '（固定）' : ''}${formationHint}</div><div class="sel" id="selCars">${cb}</div>
       ${opt.platformLimit ? '<p class="sub">停車駅近くの踏切を塞がないよう、この区間では6両まで選べます。</p>' : ''}
       ${order ? `<p class="sub">進行方向の先頭から　${order}</p>` : ''}
       <div class="vehicle-preview"></div>
