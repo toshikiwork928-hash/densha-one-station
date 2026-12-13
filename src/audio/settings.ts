@@ -68,7 +68,7 @@ export function renderSettingsUi(container: HTMLElement, store: SettingsStore): 
   select.addEventListener('keydown', e => e.stopPropagation());
   traction.append(tl, select);
   const hint = document.createElement('div'); hint.className = 'env-hint';
-  hint.textContent = '調整画面で反映した車両には、その車両の音色を使います。走行音は独自合成です。放送には端末の日本語と英語の女性音声を使います。女性音声が見つからない言語は読み上げません。';
+  hint.textContent = '調整画面で反映した車両には、その車両の音色を使います。走行音は独自合成です。放送は日本語と英語の女性音声を優先し、見つからない場合は端末の標準音声を使います。';
   box.append(row('全体', 'master'), row('効果音', 'sfx'), row('放送', 'voice'), mute, traction);
   const lab = document.createElement('a'); lab.href = './sound-lab.html'; lab.target = '_blank'; lab.rel = 'noopener'; lab.textContent = '音声調整ラボを開く';
   lab.className = 'env-hint'; box.append(lab);

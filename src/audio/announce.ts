@@ -1,5 +1,5 @@
 // 車内放送: Web Speech API。非対応・音声なしの環境では何もしない
-// 端末にある女性音声を選び、言語が一致する候補がない場合は読み上げを省く。
+// 女性音声を優先し、一覧が未取得でも言語を指定してブラウザーに読み上げを依頼する。
 export interface Announcer {
   readonly busy: boolean;
   say(text: string, delaySec?: number, lang?: 'ja-JP' | 'en-US'): void;
@@ -31,18 +31,10 @@ export function createAnnouncer(): Announcer {
       ? /nanami|kyoko|haruka|ayumi|sayaka|o-ren|mizuki|mayu|女性|female|google 日本語/i
       : /\b(aria|jenny|zira|samantha|susan|hazel|ava|victoria|serena|karen|moira|natasha|michelle|emma|female)\b|google us english|女性/i;
     const matches = list.filter(v => female.test(v.name));
-    return matches.find(v => v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase()) ?? matches[0] ?? null;
+    const exact = (v: SpeechSynthesisVoice) => v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase();
+    return matches.find(exact) ?? matches[0] ?? list.find(v => v.default) ?? list.find(exact) ?? list[0] ?? null;
   };
-  // 初期化直後は音声一覧が空の端末がある。古くなった案内は後から再生しない。
-  const loading = new Map<SpeechItem, number>();
-  function flushVoices() {
-    if (!synth?.getVoices().length || paused) return;
-    for (const [item, deadline] of [...loading]) {
-      loading.delete(item);
-      if (performance.now() <= deadline) speak(item);
-    }
-  }
-  synth?.addEventListener('voiceschanged', flushVoices);
+  // 初回の放送までに音声一覧の取得を始める。
   synth?.getVoices();
   function speak(item: SpeechItem) {
     if (!synth || volume <= 0) return;
@@ -54,14 +46,7 @@ export function createAnnouncer(): Announcer {
       const u = new SpeechSynthesisUtterance(text);
       u.lang = item.lang;
       const voice = pickVoice(item.lang);
-      if (!voice) {
-        if (!synth.getVoices().length) {
-          for (const [old, until] of loading) if (until < performance.now()) loading.delete(old);
-          loading.set(item, performance.now() + 1800);
-        }
-        return;
-      }
-      u.voice = voice;
+      if (voice) u.voice = voice;
       u.rate = 1.0; u.pitch = 1.0; u.volume = Math.max(0, Math.min(1, volume));
       const done = () => { if (paused) return; const i = speaking.indexOf(item); if (i >= 0) speaking.splice(i, 1); };
       u.onend = done; u.onerror = done;
@@ -90,7 +75,6 @@ export function createAnnouncer(): Announcer {
     },
     cancel() {
       while (timers.length) clearTimeout(timers.pop()!.id);
-      loading.clear();
       speaking.length = 0;
       try { synth?.cancel(); } catch { /* 無視 */ }
     },
@@ -105,7 +89,6 @@ export function createAnnouncer(): Announcer {
     resume() {
       if (!paused) return;
       paused = false;
-      flushVoices();
       const again = speaking.splice(0), list = timers.splice(0);
       // 古い発話のキャンセル通知が遅れて届いても、再開後の発話を取り除かない。
       for (const t of again) speak({ ...t });
