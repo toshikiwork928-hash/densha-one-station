@@ -9,7 +9,7 @@ import { attachPilotCabStation, registerCabFinish, registerNameboardFinish, regi
 const paint = { fillRect() {}, beginPath() {}, arc() {}, fill() {}, createRadialGradient: () => ({ addColorStop() {} }) };
 Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => paint }) } });
 
-for (const id of ['shiokaze', 'shiokaze-up', 'namba', 'namba-up', 'namba-kishiwada']) {
+for (const id of ['shiokaze', 'shiokaze-up', 'namba', 'namba-up', 'namba-kishiwada-up', 'airport-namba', 'mountain', 'no-such-course']) {
   const ctx = { route: { id }, camera: new THREE.PerspectiveCamera(), events: new EventBus() } as GameContext;
   const group = new THREE.Group();
   group.position.z = 500;
@@ -23,7 +23,7 @@ for (const id of ['shiokaze', 'shiokaze-up', 'namba', 'namba-up', 'namba-kishiwa
   layer.setEnabled(false);
   assert.equal(group.children.length, 0);
   layer.setEnabled(true); layer.setEnabled(true);
-  if (id === 'namba-kishiwada') {
+  if (id === 'no-such-course') {
     assert.deepEqual([cab, board, group.children], [[], [], []]);
     continue;
   }
@@ -42,4 +42,4 @@ for (const id of ['shiokaze', 'shiokaze-up', 'namba', 'namba-up', 'namba-kishiwa
   layer.setEnabled(true); assert.equal(group.children.length, 2); assert.equal(island.visible, true);
   assert.deepEqual(cab, [true]); assert.deepEqual(board, [true, false, true]); assert.deepEqual(replacement, board);
 }
-console.log('駅端の面方向・共有・距離、車種変更、両方向と対象外路線の切替を確認');
+console.log('駅端の面方向・共有・距離、車種変更、両方向・通し・山岳線と未登録路線の切替を確認');

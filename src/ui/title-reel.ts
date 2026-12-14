@@ -4,6 +4,8 @@ import { CAR_LEN } from '../route/service';
 import { front7169ForRoute } from '../route/vehicle-direction';
 
 const names = { arrival: '入線', rapit: 'ラピート', southern: 'サザン' };
+const caption = { arrival: 'ホームから入線を見守る', rapit: 'ラピートの先頭を追走', southern: 'サザンの指定席車を並走' };
+const durations = { arrival: 11, rapit: 12, southern: 12 };
 type Shot = keyof typeof names;
 
 export function createTitleReel(ctx: GameContext, line: string) {
@@ -21,10 +23,12 @@ export function createTitleReel(ctx: GameContext, line: string) {
     panel?.querySelectorAll<HTMLButtonElement>('[data-shot]').forEach(b => {
       b.setAttribute('aria-pressed', String(b.dataset.shot === shot));
     });
+    const description = panel?.querySelector<HTMLElement>('[data-shot-caption]');
+    if (description) description.textContent = caption[shot];
     const toggle = panel?.querySelector<HTMLButtonElement>('[data-auto]');
     if (toggle) {
       toggle.hidden = motion.matches;
-      toggle.textContent = auto ? '自動：オン' : '自動：オフ';
+      toggle.textContent = auto ? '自動切替：オン' : '自動切替：オフ';
       toggle.setAttribute('aria-pressed', String(auto));
     }
   }
@@ -34,7 +38,7 @@ export function createTitleReel(ctx: GameContext, line: string) {
     panel = container;
     elapsed = 0; shot = 'arrival'; auto = !motion.matches;
     if (shots.length === 1) { panel.hidden = true; return; }
-    panel.innerHTML = `<span>背景</span>${shots.map(k => `<button type="button" data-shot="${k}">${names[k]}</button>`).join('')}<button type="button" data-auto></button>`;
+    panel.innerHTML = `<span data-shot-caption></span>${shots.map(k => `<button type="button" data-shot="${k}">${names[k]}</button>`).join('')}<button type="button" data-auto></button>`;
     panel.querySelectorAll<HTMLButtonElement>('[data-shot]').forEach(b => b.onclick = () => {
       auto = false; elapsed = 0; shot = b.dataset.shot as Shot; syncButtons();
     });
@@ -44,8 +48,8 @@ export function createTitleReel(ctx: GameContext, line: string) {
 
   function frame(dt: number) {
     if (!motion.matches) elapsed += dt;
-    if (auto && elapsed >= 10 && shots.length > 1) {
-      shot = shots[(shots.indexOf(shot) + 1) % shots.length];
+    if (elapsed >= durations[shot] && shots.length > 1) {
+      if (auto) shot = shots[(shots.indexOf(shot) + 1) % shots.length];
       elapsed = 0; syncButtons();
     }
     const start = state.train.s;
@@ -61,11 +65,16 @@ export function createTitleReel(ctx: GameContext, line: string) {
       const trailing = shot === 'southern' && nambaFirst;
       const progress = motion.matches ? .5 : Math.min(1, elapsed / 10);
       const end = Math.min(route.extent.to - 12, (route.stations[state.fromIndex + 1]?.platform.from ?? route.extent.to) - 12);
-      const origin = Math.min(start + (trailing ? 220 : 75), end - 90);
-      head = origin + Math.min(230, end - origin) * progress;
+      const safeStart = route.extent.from + (shot === 'southern' ? 8 : 6) * CAR_LEN + 4;
+      const safeEnd = Math.max(safeStart, end);
+      const origin = Math.max(safeStart, Math.min(start + (trailing ? 220 : 75), safeEnd - 90));
+      head = origin + Math.min(230, safeEnd - origin) * progress;
       const focus = trailing ? head - 8 * CAR_LEN : head;
       const dir = trailing ? -1 : 1;
-      camera.position.copy(track.pathAt(focus + dir * (7 + 2 * progress), -3.3, shot === 'rapit' ? 2.6 : 3.7));
+      // ラピートは正面寄り、サザンは側面から指定席車を見せる。カメラは編成と同じ実線形をたどる。
+      camera.position.copy(shot === 'rapit'
+        ? track.pathAt(focus + 8 + 2 * progress, -3.25 - .95 * progress, 2.45)
+        : track.pathAt(focus + dir * (6 - 3 * progress), -5.2 - progress, 3.0));
       camera.lookAt(track.pathAt(focus - dir * 2, 0, 2.15));
     }
     camera.setViewOffset(innerWidth, innerHeight, innerWidth >= 800 ? -innerWidth * .205 : 0, 0, innerWidth, innerHeight);

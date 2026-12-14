@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import { createRng } from '../core/rng';
-import { isUrbanPilot } from '../render/scenery-pilot-switch';
 import { KOYA_STATIONS, namba } from '../route/routes/namba';
 import { trackSpan } from '../route/service';
 import { ChunkedBatch, M, P } from './batch';
@@ -46,7 +45,8 @@ function grassMap() {
 export function buildPilotGrass(ctx: GameContext, root: THREE.Group) {
   const { route, track } = ctx, terrain = getTerrain(ctx), rnd = createRng(270519);
   const thirds = route.stations.flatMap(st => coastalThirdTracks(route, st));
-  const city = isUrbanPilot(route.id) ? sectionFrame(namba, route) : null;
+  const city = sectionFrame(namba, route);
+  const cityLimits = city && [city.mapS(city.lo), city.mapS(city.hi)].sort((a, b) => a - b);
   const koya = city ? KOYA_STATIONS.map(st => {
     const a = city.mapS(st.from), b = city.mapS(st.to);
     return { from: Math.min(a, b), to: Math.max(a, b) };
@@ -62,7 +62,7 @@ export function buildPilotGrass(ctx: GameContext, root: THREE.Group) {
     // 高架の排水溝の際は、地上よりまばらで低い草だけ。橋や取付部には置かない。
     const elevated = structure?.kind === 'viaduct';
     if (structure && (!elevated || q < structure.from + 6 || q > structure.to - 6 || rnd() > .17)) continue;
-    if (city) {
+    if (cityLimits && q >= cityLimits[0] && q <= cityLimits[1]) {
       // なんば側は高欄のある直線状の床版だけに限定。支線の離合時に幅が変わる箇所、
       // 高野線だけのホームや広い駅構内、車庫や JR 高架との交差部には置かない。
       if (!elevated || structure.open || koya.some(t => q >= t.from - 14 && q <= t.to + 14) ||

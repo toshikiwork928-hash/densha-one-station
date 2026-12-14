@@ -1,4 +1,4 @@
-// 堺〜なんば。沿線データで配置済みの陸屋根だけを利用する。
+// 沿線データで配置済みの陸屋根だけを利用する。
 // 屋上設備・窓割りは実物の記録でなく、高架の運転台から見える建物のための演出。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';

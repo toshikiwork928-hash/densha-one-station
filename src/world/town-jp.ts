@@ -15,6 +15,7 @@ import { isMountain } from './mountain-terrain';
 import { buildMountainScenery } from './mountain-scenery';
 import { buildOsmTown, osmSceneryFor } from './osm-town';
 import type { RoadApproaches } from './crossing-roads';
+import { registerPilotRoad } from './scenery-pilot-motion';
 import { collectPanes } from './scenery-pilot-static-windows';
 
 /** 木を置く位置（素材読込後に scenery.ts が配置） */
@@ -559,15 +560,36 @@ export function buildTown(ctx: GameContext): TownResult {
     // ---- 線路沿いの道路・電柱・電線・柵 ----
     const roadOk = (s: number) => !tunnelNear(s, 30) && !T.low(s) && !platSide(sd, s, 20) && !loopNear(s, 20) && !thirdNear(sd, s, 20) && !T.nearCrossing(s, -1) && !towerNear(sd, s - 6, s + 6) && flatOk(s) && levelAt(s, latOf(sd, 13)) && levelAt(s, latOf(sd, 16.5));
     const dA = 10.5, dB = 15.5, la = latOf(sd, dA), lb = latOf(sd, dB);
+    let walkable: [number, number][] = [];
+    const flushTraffic = () => {
+      if (walkable.length < 2) { walkable = []; return; }
+      const points = walkable.map(([q, l]) => {
+        const pos = track.at(q, l, 0);
+        pos.y = T.groundY(q) + .02;
+        return pos;
+      });
+      registerPilotRoad(ctx, points, walkable, dB - dA, undefined, true);
+      walkable = [];
+    };
     for (let s = S0; s < S1; s += 40) {
       const e = Math.min(S1, s + 40);
-      if (!roadOk(s) || !roadOk(e)) continue;
-      if (T.riverNear((s + e) / 2, (la + lb) / 2, Math.hypot(e - s, lb - la) / 2)) continue;
-      if (tramBlocks(route, s, e, la, lb, true)) continue;
+      if (!roadOk(s) || !roadOk(e)) { flushTraffic(); continue; }
+      if (T.riverNear((s + e) / 2, (la + lb) / 2, Math.hypot(e - s, lb - la) / 2)) { flushTraffic(); continue; }
+      if (tramBlocks(route, s, e, la, lb, true)) { flushTraffic(); continue; }
       const b = chunks.at(s); b.parent = null;
       strip(b, s, e, Math.min(la, lb), Math.max(la, lb), .02, 0x55575c);
+      // 地図データのない山岳線などでは、すでに描いた架空道路の安全な区間だけ動かす。
+      const mid = (la + lb) / 2;
+      const samples: [number, number][] = [];
+      for (let q = s; q < e; q += 8) samples.push([q, mid]);
+      samples.push([e, mid]);
+      if (samples.every(([q]) => roadOk(q) && !T.structureAt(q, 6) && !T.nearCrossing(q, 12))) {
+        if (walkable.at(-1)?.[0] !== s) flushTraffic();
+        walkable.push(...(walkable.length ? samples.slice(1) : samples));
+      } else flushTraffic();
       for (const d of [dA + .25, dB - .25]) { const l = latOf(sd, d); strip(b, s, e, l - .07, l + .07, .03, 0xe8e8e8); }
     }
+    flushTraffic();
     // 電柱（道路の外側）と電線
     let prev: THREE.Vector3[] | null = null, prevS = -1e9;
     for (let s = S0 + (sd < 0 ? 0 : 15); s < S1; s += 32) {

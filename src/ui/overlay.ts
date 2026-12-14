@@ -180,6 +180,11 @@ export function attachOverlay(ctx: GameContext) {
     const modes = (Object.keys(MODE_LABEL) as GameMode[]).map(m => `<button data-mode="${m}" aria-pressed="${m === st.sel.mode}" class="${m === st.sel.mode ? 'on' : ''}">${MODE_LABEL[m]}<small>${MODE_DESC[m]}</small></button>`).join('');
     const km = ((last.stopS - first.stopS) / 1000).toFixed(1);
     const via = route.stations.slice(stage.from + 1, stage.to);
+    const itineraryOpen = card.querySelector<HTMLDetailsElement>('.dispatchItinerary')?.open ?? false;
+    const itinerary = route.stations.slice(stage.from, stage.to + 1).map((station, i) => {
+      const label = i === 0 ? '出発' : i === stage.to - stage.from ? '到着' : station.pass ? '通過' : '停車';
+      return `<li data-call="${label}"><b>${station.name}</b><span>${label}</span></li>`;
+    }).join('');
     const panel = (k: Tab) => `class="tabPane" data-pane="${k}" role="tabpanel" id="panel-${k}" aria-labelledby="tab-${k}" ${k === tab ? '' : 'hidden'}`;
     overlay.classList.remove('hidden', 'landing');
     card.innerHTML = `
@@ -212,9 +217,13 @@ export function attachOverlay(ctx: GameContext) {
           <div class="selLbl">方向</div><div class="sel" id="selDir">${directions.map(d => `<button data-dir="${d.id}" aria-pressed="${d.id === route.id}" class="${d.id === route.id ? 'on' : ''}">${d.label}<small>${d.desc}</small></button>`).join('')}</div>
         </div>
         <div>
-          <div class="selLbl">ステージ <kbd>← →</kbd></div><div class="sel" id="selStage">${stages}</div>
+          <div class="selLbl">運転区間 <kbd>← →</kbd></div><div class="sel" id="selStage">${stages}</div>
           ${svc ? `<p class="dispatchHint">${svc.name}　${svcDesc(route, svc)}</p>` : ''}
           <div class="selLbl">モード <kbd>↑ ↓</kbd></div><div class="sel" id="selMode">${modes}</div>
+          <details class="dispatchItinerary" ${itineraryOpen ? 'open' : ''}>
+            <summary>停車駅と通過駅を確認</summary>
+            <ol aria-label="選択中の運転区間">${itinerary}</ol>
+          </details>
           <p class="brief">${st.lateStart ? `${first.name}を${st.lateStart}秒遅れで発車。` : `${first.name}を定刻に発車。`}${last.name}${st.sel.mode === 'timeOnly' ? 'に' : 'の<b>停止位置ピッタリ</b>に'}<b>定刻どおり</b>止めよう。${notes ? notes + '。' : ''}${wait ? wait + '。' : ''}信号（YG 65 / Y 45 / R 停止）に従うこと。</p>
         </div>
       </div>

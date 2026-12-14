@@ -9,6 +9,7 @@ import { canvasTex } from './canvas-tex';
 import { cullByDistance } from './cull';
 import { nameTex, person } from './stations';
 import { getTerrain } from './terrain';
+import { registerPlatformPaving, registerPlatformTrim } from './scenery-pilot-cab-station';
 
 /** 局所の疑似乱数（mulberry32） */
 function prng(seed: number): () => number {
@@ -63,7 +64,7 @@ const textTex = (w: number, h: number, bg: string, fg: string, text: string, siz
   g.fillStyle = fg; g.font = `800 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2 + size * .05);
 });
 
-export function buildNambaTerminal(ctx: GameContext): void {
+export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx): void {
   if (ctx.route.id !== 'namba') return;
   const { track } = ctx, T = getTerrain(ctx), rnd = prng(0x4e414d42);
   const sts = ctx.route.stations, sta = sts[sts.length - 1], prevName = sts[sts.length - 2]?.name ?? '新今宮';
@@ -89,6 +90,17 @@ export function buildNambaTerminal(ctx: GameContext): void {
   const dy0 = dyAt(9900), top0 = -.12; // 高架下の底（地面）と、既存の高架床の下に隠れる上面
 
   // ================= ホーム（9面） =================
+  // 区間共通の難波駅モデル。配置は基準座標、景観切替は実際に運転するコースに登録する。
+  const mid = (PS0 + PS1) / 2;
+  const paving = new THREE.Group();
+  paving.position.copy(track.at(mid, 0, 0));
+  paving.rotation.y = -phiAt(mid);
+  ctx.scene.add(paving);
+  registerPlatformPaving(active, paving, PS1 - PS0, PLATS);
+  registerPlatformTrim(active, paving, PS1 - PS0, PLATS.flatMap(p => p.edges.map(e => {
+    const edge = p.cx + e * p.w / 2;
+    return { tactile: edge - e * .7, white: edge - e * .12 };
+  })));
   for (const p of PLATS) {
     solid(det, 'body', PS0, PS1, p.cx - p.w / 2, p.cx + p.w / 2, top0, 1.1, 0xc9c5bc);
     for (const e of p.edges) {

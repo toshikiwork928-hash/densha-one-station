@@ -9,7 +9,7 @@ import type { GameContext } from '../core/context';
 import { createRng } from '../core/rng';
 import { collectUtilityPoles } from './scenery-pilot-static-poles';
 import { collectCityBlocks } from './scenery-pilot-urban';
-import { isUrbanPilot, supportsSceneryPilot } from '../render/scenery-pilot-switch';
+import { supportsSceneryPilot } from '../render/scenery-pilot-switch';
 import { ChunkedBatch, GeoBatch, M, P } from './batch';
 import { loopShape, loopZones, trackLines, trackSpan } from '../route/service';
 import { getTerrain, hash } from './terrain';
@@ -49,7 +49,7 @@ export interface OsmData {
   /** [種類, s,lat の並び] */
   areas: (string | number[])[][];
   /** 高架の都市高速 [幅, s,lat,高さ の並び] */
-  highways?: (number | number[])[][];
+  highways?: (number | number[])[][]; // [幅, 座標, 1=別桁として描画（省略時は近接車道を統合）]
   /** 駅のペデストリアンデッキ [幅, s,lat の並び] */
   decks?: (number | number[])[][];
   /** 海岸線（海の多角形・砂浜・防波堤など。OSM の natural=coastline）。あるコースだけ */
@@ -222,7 +222,18 @@ export function osmFor(route: Route): OsmData | null {
     const surfaceHighways = data.highways ?? [];
     for (const h of ds.id === 'namba' ? nambaSurfaceHighways(surfaceHighways) : surfaceHighways) {
       const pts = h[1] as number[], keep: number[] = [];
-      const flush = () => { if (keep.length >= 6) out.highways!.push([h[0], rev ? reverseTriples(keep) : keep.slice()]); keep.length = 0; };
+      // 綾園高架橋は上下の車道が近いが、取付部で分かれる。短い並走区間だけを
+      // 一本にまとめると枝の片側が空中で切れるため、並走・分岐を元の線形で残す。
+      const separate = ds.id === 'sakai-izumiotsu' && (h[0] === 6.5 || h[0] === 10)
+        && pts.some((x, i) => i % 3 === 0 && x >= 2230 && x <= 2310 && Math.abs(pts[i + 1]) < 30 && pts[i + 2] >= 4);
+      const flush = () => {
+        if (keep.length >= 6) {
+          const row = [h[0], rev ? reverseTriples(keep) : keep.slice()];
+          if (separate) row.push(1);
+          out.highways!.push(row);
+        }
+        keep.length = 0;
+      };
       for (let i = 0; i < pts.length; i += 3) { if (inR(pts[i])) keep.push(mapS(pts[i]), mapL(pts[i + 1]), pts[i + 2]); else flush(); }
       flush();
     }
@@ -613,11 +624,12 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   }
   // 開発時の確認用: ある位置に建物を置かない理由
   if (import.meta.env?.DEV) (globalThis as any).__osmWhy = (s: number, l: number) => ({ g: gap(s, l), near: nearLine(s - 4, s + 4, l - 4, l + 4), reserved: inReserved(s - 4, s + 4, l - 4, l + 4), blocked: blocked(s - 4, s + 4, l - 4, l + 4, gap(s, l)), occ: occ.has(ck(s, l)), road: roadNear0(s, l), areas: polys.filter(q => s >= q.s0 && s <= q.s1 && l >= q.l0 && l <= q.l1 && inPolyF(q.pts, s, l)).map(q => q.type) });
-  const pilot = supportsSceneryPilot(route.id), urban = isUrbanPilot(route.id);
-  const cityBlock = urban ? collectCityBlocks(ctx) : undefined;
+  const pilot = supportsSceneryPilot(route.id);
+  const approvedSuburban = route.id === 'shiokaze' || route.id === 'shiokaze-up';
+  const cityBlock = pilot && !approvedSuburban ? collectCityBlocks(ctx) : undefined;
   // 複々線・支線と分岐器を含め、道路や配電線の両端だけでなく区間全体を検査。
   // 高架下を抜ける道路はそのまま。駅・車庫・JRの交差部などでは動く車や電線を省略する。
-  const clearSpan = urban ? (s0: number, l0: number, s1: number, l1: number, pad: number) => {
+  const clearSpan = pilot && !approvedSuburban ? (s0: number, l0: number, s1: number, l1: number, pad: number) => {
     const a = Math.min(s0, s1) - pad, b = Math.max(s0, s1) + pad;
     const l = Math.min(l0, l1) - pad, r = Math.max(l0, l1) + pad;
     return !nearLine(a, b, l, r) && !inReserved(a, b, l, r) &&
@@ -880,10 +892,10 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       for (let k = i ? 1 : 0; k <= m; k++) Q.push({ s: a.s + (c.s - a.s) * k / m, l: a.l + (c.l - a.l) * k / m, h: a.h + (c.h - a.h) * k / m });
     }
     // 元データの高さで照合する。架線を避ける補正後は別の層も同じ高さになる。
-    if (k >= 0) for (let i = 0; i + 1 < Q.length; i++) {
+    if (k >= 0 && highways[k][2] !== 1) for (let i = 0; i + 1 < Q.length; i++) {
       const a = Q[i], c = Q[i + 1];
       for (let j = 0; j < highways.length; j++) {
-        if (j === k || highways[j][0] !== w0 || !parallelDeck(highways[j][1] as number[], (a.s + c.s) / 2, (a.l + c.l) / 2, (a.h + c.h) / 2, c.s - a.s, c.l - a.l)) continue;
+        if (j === k || highways[j][2] === 1 || highways[j][0] !== w0 || !parallelDeck(highways[j][1] as number[], (a.s + c.s) / 2, (a.l + c.l) / 2, (a.h + c.h) / 2, c.s - a.s, c.l - a.l)) continue;
         if (j < k) a.merged = true; else a.wide = true;
       }
     }

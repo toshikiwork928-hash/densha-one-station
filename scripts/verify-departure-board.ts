@@ -2,12 +2,11 @@ import assert from 'node:assert/strict';
 import type { GameContext } from '../src/core/context';
 import { fmtClock } from '../src/core/dom';
 import { createState, departureTime } from '../src/game/state';
-import { namba, nambaUp } from '../src/route/routes/namba';
-import { shiokaze, shiokazeUp } from '../src/route/routes/shiokaze';
+import { ROUTES } from '../src/route';
 import { destOf } from '../src/route/service';
 import { buildTrack } from '../src/route/track';
 import { departureBoardInfo, facesSelectedTrack } from '../src/world/station-departure-board';
-for (const source of [namba,nambaUp,shiokaze,shiokazeUp]) {
+for (const source of Object.values(ROUTES)) {
   for (const id of ['local','express'] as const) {
     const route = structuredClone(source), state = createState(route,{stageId:'all',service:id,mode:'normal',vehicles:{}});
     const track = buildTrack(route), service = route.services?.find(s=>s.id===state.sel.service);
@@ -27,4 +26,4 @@ for (const source of [namba,nambaUp,shiokaze,shiokazeUp]) {
     }
   }
 }
-console.log('Departure boards: selected-platform, timetable, destination, no claims on passing or finished stops.');
+console.log('Departure boards on all courses: selected-platform, timetable, destination, no claims on passing or finished stops.');

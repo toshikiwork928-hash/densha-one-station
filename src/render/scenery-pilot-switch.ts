@@ -1,10 +1,8 @@
-// 単独コースに限定する。同じ街を通る通し運転や空港線には適用しない。
-export function isUrbanPilot(routeId: string): boolean {
-  return routeId === 'namba' || routeId === 'namba-up';
-}
+import { ROUTES } from '../route';
 
+// メニューから選べる全コースで改良景観と旧版を比較できる。
 export function supportsSceneryPilot(routeId: string): boolean {
-  return routeId === 'shiokaze' || routeId === 'shiokaze-up' || isUrbanPilot(routeId);
+  return Object.hasOwn(ROUTES, routeId);
 }
 
 const SCENERY_PREF = 'densha.scenery.v1';
@@ -24,12 +22,12 @@ export function attachSceneryPilotSwitch(routeId: string, layers: readonly Scene
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'scenery-pilot-switch view-option';
-  button.title = (isUrbanPilot(routeId) ? '堺〜なんば' : '泉大津〜堺') + 'の景観を比較。運転・カメラ・時間帯はそのまま';
+  button.title = 'このコースの景観を比較。運転・カメラ・時間帯はそのまま';
   let enabled = false;
   let failed = false;
 
   const refresh = () => {
-    button.textContent = failed ? '沿線景観：旧版（試験版を開けません）' : enabled ? '沿線景観：試験版' : '沿線景観：旧版';
+    button.textContent = failed ? '沿線景観：旧版（改良版を開けません）' : enabled ? '沿線景観：改良版' : '沿線景観：旧版';
     button.setAttribute('aria-pressed', String(enabled));
   };
   const select = (value: boolean) => {

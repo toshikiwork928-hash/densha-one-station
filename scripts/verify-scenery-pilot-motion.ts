@@ -29,7 +29,7 @@ function check(id: string) {
   layer.setEnabled(true);
   const frame = (t: number, dt = .1) => events.emit('frame', { dt, time: t, state: 'run' });
   frame(0, 0);
-  if (id === 'namba-kishiwada') {
+  if (id === 'no-such-course') {
     assert.equal(scene.getObjectByName('pilot-street-life'), undefined);
     assert.equal(direct, sun.intensity);
     return;
@@ -82,4 +82,4 @@ function check(id: string) {
   assert.ok(group.children.every(o => !o.visible));
   console.log(id, '600 steps: max 0.1 s displacement', maxStep.toFixed(2), 'm; pedestrian', walking.toFixed(1), 'm');
 }
-for (const id of ['shiokaze', 'shiokaze-up', 'namba', 'namba-up', 'namba-kishiwada']) check(id);
+for (const id of ['shiokaze', 'shiokaze-up', 'namba', 'namba-up', 'namba-kishiwada-up', 'airport-namba', 'mountain', 'no-such-course']) check(id);

@@ -213,3 +213,15 @@
   #titleShots span { display: none; }
   #titleShots button { font-size: 11px; padding-inline: 2px; }
 }
+
+/* 実際の時刻表に従う選択中の行路。通過駅を色だけで区別しない。 */
+.dispatchItinerary { margin-block: 10px; background: #071c31; border: 1px solid var(--border); border-radius: 5px; }
+.dispatchItinerary summary { padding: 12px; color: #e6f5ff; cursor: pointer; }
+.dispatchItinerary ol { list-style: none; margin: 0; padding: 0 12px 10px; }
+.dispatchItinerary li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); font-size: 13px; }
+.dispatchItinerary li::before { content: ''; margin: auto; width: 7px; height: 7px; background: var(--accent); border-radius: 100%; }
+.dispatchItinerary li[data-call="通過"]::before { background: transparent; border: 1px solid var(--muted); }
+.dispatchItinerary li span { color: var(--muted); white-space: nowrap; }
+.dispatchItinerary li[data-call="到着"]::before { background: #ffa34c; }
+#titleShots [data-shot-caption] { min-width: 10em; }
+@media (max-width: 640px) { #titleShots [data-shot-caption] { display: none; } }

@@ -72,10 +72,10 @@ export function registerDepartureBoard(ctx: GameContext, group: THREE.Group,
   ctx.events.on('depart', ({station}) => { if (station.name === name) refresh(); });
 }
 
-/** なんばは専用の大屋根に含まれ、標準のホーム生成を通らない。下りの発車ホームにだけ追加する。 */
+/** なんばは標準のホーム生成を通らない。空港・岸和田方面など発車コースの外部ホームに追加する。 */
 export function addNambaDepartureBoards(ctx: GameContext) {
-  if (ctx.route.id !== 'namba-up') return;
   const sta = ctx.route.stations[0];
+  if (sta?.name !== 'なんば' && sta?.name !== '難波') return;
   for (const p of sta.customPlatforms?.filter(x => x.external) ?? []) {
     const from = p.from ?? sta.platform.from, to = p.to ?? sta.platform.to;
     const sc = THREE.MathUtils.clamp(sta.stopS + 30, from + 14, to - 14);

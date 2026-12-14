@@ -69,7 +69,11 @@ export function pilotActors() {
       for (const mesh of meshes) mesh.count = 0;
     },
     end() {
-      if (people) profile.pose.needsUpdate = true;
+      if (people) {
+        profile.pose.clearUpdateRanges();
+        profile.pose.addUpdateRange(0, people * profile.pose.itemSize);
+        profile.pose.needsUpdate = true;
+      }
       for (const mesh of meshes) {
         mesh.visible = mesh.count > 0;
         if (!mesh.visible) continue;

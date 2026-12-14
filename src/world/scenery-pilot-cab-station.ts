@@ -1,4 +1,4 @@
-// 泉大津〜堺の駅と運転台。同じ位置・時刻で比較できるよう、走行状態には触らない。
+// 駅と運転台の高精細仕上げ。同じ位置・時刻で比較できるよう、走行状態には触らない。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import { supportsSceneryPilot, type SceneryPilotLayer } from '../render/scenery-pilot-switch';
@@ -13,6 +13,7 @@ interface Finishes {
   windscreen?: Repaint;
   trim?: THREE.MeshLambertMaterial;
   floor?: THREE.MeshLambertMaterial;
+  slab?: THREE.MeshLambertMaterial;
 }
 const finishes = new WeakMap<GameContext, Finishes>();
 function forRoute(ctx: GameContext) {
@@ -77,6 +78,57 @@ function platformTrim() {
   return new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
 }
 
+function floorMaterial(f: Finishes): THREE.MeshLambertMaterial {
+  if (!f.floor) {
+      const map = canvasTex(128, 128, (g) => {
+        g.fillStyle = '#929188'; g.fillRect(0,0,128,128);
+        for (let y=0;y<3;y++) for(let x=0;x<3;x++) {
+          const a = x*128/3, b = y*128/3, v = 193 + ((3*x+5*y)%7);
+          g.fillStyle = `rgb(${v},${v-1},${v-7})`; g.fillRect(a+1,b+1,128/3-2,128/3-2);
+          g.fillStyle = 'rgba(255,255,246,.20)'; g.fillRect(a+1,b+1,128/3-2,1);
+        }
+        for(let i=0;i<270;i++) {
+          const x=(i*73+i*i*3)%128, y=(i*49+i*i)%128;
+          g.fillStyle = i%4===0 ? 'rgba(245,243,238,.24)' : 'rgba(114,106,91,.09)';
+          g.fillRect(x,y,i%5===0 ? 2 : 1,1);
+        }
+      });
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      f.floor = new THREE.MeshLambertMaterial({ map });
+    }
+  return f.floor;
+}
+
+/** 専用ホームの舗装は元の床を差し替えず、線路にはみ出さない上面だけを一つのメッシュで描く。 */
+export function registerPlatformPaving(ctx: GameContext, group: THREE.Group, length: number,
+  spans: { cx: number; w: number }[]) {
+  const f = forRoute(ctx);
+  if (!f) return;
+  let mesh: THREE.Mesh | undefined;
+  f.stations.push(enabled => {
+    if (enabled && !mesh) {
+      const p: number[] = [], uv: number[] = [], idx: number[] = [];
+      const h = length / 2;
+      for (const { cx, w } of spans) {
+        const i = p.length / 3, left = cx - w / 2, right = cx + w / 2;
+        p.push(left,1.103,-h, left,1.103,h, right,1.103,h, right,1.103,-h);
+        uv.push(0,0, 0,length/1.8, w/1.8,length/1.8, w/1.8,0);
+        idx.push(i,i+1,i+2, i,i+2,i+3);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(p,3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
+      geo.setIndex(idx); geo.computeVertexNormals();
+      mesh = new THREE.Mesh(geo, floorMaterial(f));
+      mesh.name = 'pilot-platform-paving'; mesh.userData.noShadow = true;
+      const near = new THREE.Group(); near.add(mesh); group.add(near);
+      near.updateWorldMatrix(true, false);
+      cullByDistance(ctx, near, 115);
+    }
+    if (mesh) mesh.visible = enabled;
+  });
+}
+
 /** 上面のUVを実寸で割り、長いホームでも目地が引き伸ばされない。床の形やレールとの距離はそのまま。 */
 export function registerPlatformFloor(ctx: GameContext, mesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshLambertMaterial>) {
   const f = forRoute(ctx);
@@ -95,30 +147,14 @@ export function registerPlatformFloor(ctx: GameContext, mesh: THREE.Mesh<THREE.B
       uv.needsUpdate = true;
       prepared = true;
     }
-    if (!f.floor) {
-      const map = canvasTex(128, 128, (g) => {
-        g.fillStyle = '#929188'; g.fillRect(0,0,128,128);
-        for (let y=0;y<3;y++) for(let x=0;x<3;x++) {
-          const a = x*128/3, b = y*128/3, v = 193 + ((3*x+5*y)%7);
-          g.fillStyle = `rgb(${v},${v-1},${v-7})`; g.fillRect(a+1,b+1,128/3-2,128/3-2);
-          g.fillStyle = 'rgba(255,255,246,.20)'; g.fillRect(a+1,b+1,128/3-2,1);
-        }
-        for(let i=0;i<270;i++) {
-          const x=(i*73+i*i*3)%128, y=(i*49+i*i)%128;
-          g.fillStyle = i%4===0 ? 'rgba(245,243,238,.24)' : 'rgba(114,106,91,.09)';
-          g.fillRect(x,y,i%5===0 ? 2 : 1,1);
-        }
-      });
-      map.wrapS = map.wrapT = THREE.RepeatWrapping;
-      f.floor = original.clone(); f.floor.map = map; f.floor.color.set(0xffffff);
-    }
-    mesh.material = f.floor;
+    if (!f.slab) { f.slab = original.clone(); f.slab.map = floorMaterial(f).map; f.slab.color.set(0xffffff); }
+    mesh.material = f.slab;
   });
 }
 
 /** 片面・島式とも、既存の黄色帯と白線の真上だけに重ねる。階段口や線路には張り出さない。 */
 export function registerPlatformTrim(ctx: GameContext, group: THREE.Group, length: number,
-  edges: { tactile: number; white: number }[]) {
+  edges: { tactile: number; white: number; whiteHalfWidth?: number }[]) {
   const f = forRoute(ctx);
   if (!f) return;
   let mesh: THREE.Mesh | undefined;
@@ -134,7 +170,7 @@ export function registerPlatformTrim(ctx: GameContext, group: THREE.Group, lengt
       };
       for (const edge of edges) {
         strip(edge.tactile, 1.121, .15, 0);
-        strip(edge.white, 1.131, .125, .5);
+        strip(edge.white, 1.131, edge.whiteHalfWidth ?? .125, .5);
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));

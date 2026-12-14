@@ -9,6 +9,8 @@ import { GeoBatch, M, P, onLight } from './batch';
 import { canvasTex } from './canvas-tex';
 import { cullByDistance } from './cull';
 import { getTerrain } from './terrain';
+import { registerPlatformTrim } from './scenery-pilot-cab-station';
+import { registerDepartureBoard } from './station-departure-board';
 import type { MountainTerrain, StationYard } from './mountain-terrain';
 import { buildIsland, buildStation, nameTex, person } from './stations';
 
@@ -139,6 +141,12 @@ function haltStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: Stat
     P3.box(m, side * 2.3, yy + 1.11, .3, .02, l, 0xf2c200); // 点字ブロック
     P3.box(m, side * 1.85, yy + 1.115, .2, .03, l, 0xf4f4f4);
     P3.box(m, side * 4.85, yy + 1.7, .04, 1.1, l, 0x8a9096); // 柵
+    // 既存の床が10mごとに線形に沿うので、点字ブロックと縁石も同じ区切りで重ねる。
+    const segment = new THREE.Group();
+    const pos = P3.pos(m, 0);
+    segment.position.set(pos.x, yy, pos.z); segment.rotation.y = P3.yaw(m);
+    ctx.scene.add(segment);
+    registerPlatformTrim(ctx, segment, e - s, [{ tactile: side * 2.3, white: side * 1.85, whiteHalfWidth: .1 }]);
   }
   for (let s = s0; s <= s1; s += 2.5) P3.box(s, side * 4.85, T.trackY(s) + 1.6, .06, 1.0, .06, 0x6b7076);
   // 待合所（三方が壁、片流れ屋根、ベンチ）
@@ -158,6 +166,11 @@ function haltStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: Stat
     m.position.set(p.x, T.trackY(s) + 3.0, p.z); m.rotation.y = -t.phi - side * Math.PI / 2; ctx.scene.add(m);
   }
   onLight(ctx, f => { mat.emissiveIntensity = .05 + f * .75; });
+  const board = new THREE.Group(), boardAt = Math.min(sc + len * .24, s1 - 4);
+  const bpos = P3.pos(boardAt, 0);
+  board.position.set(bpos.x, T.trackY(boardAt), bpos.z); board.rotation.y = P3.yaw(boardAt);
+  ctx.scene.add(board);
+  registerDepartureBoard(ctx, board, sta.name, boardAt, side * 1.7, -side, side * 3.2, 0);
   for (let s = s0 + 8; s < s1; s += 22) P3.box(s, side * 4.5, T.trackY(s) + 2.6, .12, 3.0, .12, 0x8a9096);
   // ホームへ下りる階段（端）
   const se = s0 - 3;

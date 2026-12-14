@@ -77,7 +77,7 @@ export function buildWorld(ctx: GameContext): World {
   // 堺〜なんば専用（上り 'namba' と下り 'namba-up'。座標は上りのもの、world/namba-frame.ts）。ctx.rng を消費しない（他の路線の生成順に影響しない）
   const nctx = nambaFrame(ctx);
   if (nctx) {
-    buildNambaTerminal(nctx);
+    buildNambaTerminal(nctx, ctx);
     buildSuminoeDepot(nctx);
     buildSuminoeDepotTrains(nctx); // 留置の電車（描画のみ）
     buildNambaLandmarks(nctx);
