@@ -14,9 +14,11 @@ import { realTrainFor } from '../src/route/real-diagram';
 
 const introStations = new Set(['なんば', '難波', '堺', '岸和田', '泉佐野', '関西空港', '和歌山市']);
 const platformStations = new Set(['なんば', '難波', '和歌山市', '和歌山港', '関西空港']);
+const limitedDepartures = new Map<string, number>();
 let stages = 0, intros = 0, platformDepartures = 0, localCalls = 0, matched = 0, overrides = 0;
 const seenOrigins = new Set<string>();
 let example: ReturnType<typeof departureMessages> = [];
+const limitedExamples = new Map<string, { route: GameContext['route']; service: NonNullable<GameContext['service']>; state: GameContext['state']; index: number }>();
 for (const source of Object.values(ROUTES)) for (const time of ['morning','noon','evening','night'] as const) {
   const base = structuredClone(source); base.timeOfDay = time;
   for (const service of selectableServices(base)) {
@@ -33,16 +35,26 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
         const next = stops[j + 1];
         if (next && !isTerminus(r,i,svc)) {
           const intro = introStations.has(s.name) && svc.id !== 'local';
-          assert.deepEqual(lines.map(x => x.lang), intro ? ['ja-JP','en-US','ja-JP','en-US'] : ['ja-JP','en-US'], tag);
+          const priority = intro && (svc.id === 'express' || svc.id === 'airport');
+          assert.deepEqual(lines.map(x => x.lang), priority ? ['ja-JP','en-US','ja-JP','en-US'] : ['ja-JP','en-US'], tag);
           assert(lines[0].text.includes(spoken(next.s)), tag + lines[0].text);
           assert(lines[0].text.includes(`${spokenService(svc)}、${spokenDest(r,svc)}行きです。`), tag);
           assert(lines[1].text.includes(`This is the ${serviceEnglish(svc)} bound for ${destinationEnglish(r,svc)}.`), tag);
           assert.match(lines[1].text, /The next stop is/);
           assert.doesNotMatch(lines[1].text, /[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u, tag);
           if (intro) {
-            intros++; example = lines;
+            intros++;
             assert(lines[0].text.startsWith('お待たせいたしました。') && lines[0].text.includes(spokenDest(r,svc)), tag);
-            assert.match(lines[1].text,/The next stop is/); assert.match(lines[2].text,/優先座席/); assert.match(lines[3].text,/priority seats/);
+          }
+          if (priority) {
+            example = lines;
+            assert.match(lines[2].text,/優先座席/); assert.match(lines[3].text,/priority seats/);
+          } else {
+            for (const line of lines) assert.doesNotMatch(line.text, /優先座席|priority seats/i, tag);
+          }
+          if (intro && (svc.id === 'limited' || svc.id === 'southern')) {
+            limitedDepartures.set(svc.id, (limitedDepartures.get(svc.id) ?? 0) + 1);
+            limitedExamples.set(svc.id, { route: r, service: svc, state: st, index: i });
           }
           const atTerminal = platformStations.has(s.name);
           assert.equal(shouldCallDeparture(s, svc, false), atTerminal, tag);
@@ -81,6 +93,7 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
   }
 }
 assert.equal(seenOrigins.size,4); assert(intros && matched && localCalls);
+assert((limitedDepartures.get('limited') ?? 0) > 0 && (limitedDepartures.get('southern') ?? 0) > 0);
 assert.equal(departureAt({ ...ROUTES.shiokaze.stations[0], enterLoop:true, loopTrack:undefined, mainTrack:'3番線' }), departureCall);
 assert.equal(doorWarning,'扉が閉まります。ご注意ください。');
 // Web Speechの待ち行列に渡す順序を検査。実機の声質・読み上げ成功までは検査しない。
@@ -115,7 +128,18 @@ voice.sayPlatform('駅放送'); timers.shift()!(); assert.equal(spokenLines.leng
   assert.equal(spokenLines[2].text, 'キタスケマツ。');
   assert.equal(spokenLines[3].text, 'Kitasukematsu.');
 }
-console.log({ stages, intros, localCalls, platformDepartures, matched, overrides, seenOrigins });
+// 実際の発車イベントでも特急から優先座席案内が音声キューに入らない。
+for (const [id, { route, service, state, index }] of limitedExamples) {
+  const events = new EventBus();
+  attachSfx(events, { route, service, state, events } as GameContext);
+  spokenLines.length = 0;
+  events.emit('depart', { index, station: route.stations[index] });
+  assert.equal(timers.length, 1, id);
+  timers.shift()!();
+  assert.deepEqual(spokenLines.map(x => x.lang), ['ja-JP', 'en-US'], id);
+  for (const line of spokenLines) assert.doesNotMatch(line.text, /優先座席|priority seats/i, id);
+}
+console.log({ stages, intros, limitedDepartures, localCalls, platformDepartures, matched, overrides, seenOrigins });
 
 // 同じ駅で2本以上待つ場合を含め、到着前の案内と実停車後の案内が1本ずつ対になること。
 let visits = 0, connections = 0, passing = 0, startsInside = 0;

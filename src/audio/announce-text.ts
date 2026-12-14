@@ -88,7 +88,7 @@ export function departEnglish(route: Route, index: number, svc?: ServiceSpec, en
   return `${greeting}This is the ${serviceEnglish(svc)} bound for ${destinationEnglish(route, svc)}. The next stop is ${stationEnglish(next.sta)}.`;
 }
 
-/** 日本語の直後に英語を予約する。優先席案内は従来どおり指定駅だけ。 */
+/** 日本語の直後に英語を予約する。優先席案内は急行・空港急行が指定駅を発車したときだけ。 */
 export function departureMessages(route: Route, index: number, afterWait: boolean, svc?: ServiceSpec, stageStart = index === 0, end?: number): SpeechLine[] {
   const ja = departText(route, index, afterWait, svc, stageStart, end);
   if (!ja) return [];
@@ -96,7 +96,7 @@ export function departureMessages(route: Route, index: number, afterWait: boolea
     { lang: 'ja-JP', text: ja },
     { lang: 'en-US', text: departEnglish(route, index, svc, end) },
   ];
-  if (introAt(route, index, svc)) lines.push(...priority);
+  if ((svc?.id === 'express' || svc?.id === 'airport') && introAt(route, index, svc)) lines.push(...priority);
   return lines;
 }
 

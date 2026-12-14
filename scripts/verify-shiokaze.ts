@@ -44,7 +44,7 @@ for (const [code, pronunciation] of Object.entries({
   '20': 'twenty', '45': 'forty-five', '45-1': 'forty-five dash one', '86': 'eighty-six',
 })) assert.equal(spokenEnglish('NK' + code), 'N K ' + pronunciation);
 
-// 優等の4文は指定駅のみ。途中駅から始めても条件は同じ。ホームは日本語のみ。
+// 急行・空港急行の4文は指定駅のみ。特急には優先座席の案内を出さない。途中駅から始めても条件は同じ。ホームは日本語のみ。
 for (const source of Object.values(ROUTES)) {
   for (const service of source.services ?? []) {
     const route = structuredClone(source), svc = applyService(route, service.id)!;
@@ -53,7 +53,7 @@ for (const source of Object.values(ROUTES)) {
       if (route.stations[i].pass) continue;
       const ja = departText(route, i, false, svc, true), en = departEnglish(route, i, svc);
       const station = route.stations[i];
-      const intro = !!ja && superior && ['なんば', '難波', '堺', '岸和田', '泉佐野', '関西空港', '和歌山市'].includes(station.name);
+      const intro = !!ja && (svc.id === 'express' || svc.id === 'airport') && ['なんば', '難波', '堺', '岸和田', '泉佐野', '関西空港', '和歌山市'].includes(station.name);
       for (const first of [false, true]) {
         const lines = departureMessages(route, i, false, svc, first);
         assert.deepEqual(lines.map(x => x.lang), intro ? ['ja-JP', 'en-US', 'ja-JP', 'en-US'] : ja ? ['ja-JP', 'en-US'] : []);
