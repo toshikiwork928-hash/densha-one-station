@@ -97,7 +97,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
         core, brakes,
         vvvf: createVvvf(core, core.layers.traction,
           () => saved?.sound ?? (settings.value.traction === 'legacy' ? 'legacy' : tuning.sound),
-          () => !saved && settings.value.traction === 'legacy' ? legacyTuning : tuning.vvvf),
+          () => !saved && settings.value.traction === 'legacy' ? legacyTuning : tuning.vvvf, () => vehicle),
         resistance: createResistance(core, core.layers.traction, () => tuning),
         running: createRunning(core, () => ctx.route),
         station: createStation(core, brakes),

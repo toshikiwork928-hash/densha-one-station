@@ -2,6 +2,7 @@
 // 出力周波数 f ≈ 1.45 × km/h [Hz]（車輪径 860mm・歯車比 7・4極機を想定）
 // 低速: 非同期（キャリア固定ぎみ）→ 同期 27P→15P→9P→5P→3P → 1パルス。回生ブレーキは同じ梯子を逆に降りる
 import { NOTCH_EB } from '../core/config';
+import type { TrainKind } from '../route/types';
 import { harmonicWave, type AudioCore } from './engine';
 import type { TractionSound } from './settings';
 import { create8300Gear } from './gear';
@@ -48,7 +49,8 @@ export interface Vvvf {
 
 export function createVvvf(core: AudioCore, dest: AudioNode = core.run,
   getSound: () => InverterSound = () => 'soft',
-  getTuning: () => Partial<VvvfTuning> = () => neutralTuning): Vvvf {
+  getTuning: () => Partial<VvvfTuning> = () => neutralTuning,
+  getVehicleKind: () => TrainKind | undefined = () => undefined): Vvvf {
   const { ac } = core;
   const out = ac.createGain(); out.gain.value = 0; // インバータ動作中の音量
   const tone = ac.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 5200; tone.Q.value = .4;
@@ -76,7 +78,12 @@ export function createVvvf(core: AudioCore, dest: AudioNode = core.run,
   const carrierMix = ac.createGain(); carrierMix.gain.value = 1;
   const octave = ac.createGain(); octave.gain.value = 0;
   carrier2.connect(octave).connect(carrierMix);
-  // GTOの起動直後に強い3倍成分。2倍成分とは別に減衰させる。
+  // 8300系の低速非同期域に、890 Hz 付近と一緒に強く現れる約 1,780 Hz の成分。
+  const fourth = ac.createOscillator(), fourthGain = ac.createGain();
+  fourthGain.gain.value = 0;
+  fourth.connect(fourthGain).connect(carrierMix);
+  fourth.start();
+  // GTOの3倍成分。2倍成分とは別に配分する。
   const third = ac.createOscillator(), thirdGain = ac.createGain();
   third.setPeriodicWave(harmonicWave(ac, { 1: 1, 2: .24 }));
   thirdGain.gain.value = 0;
@@ -130,6 +137,8 @@ export function createVvvf(core: AudioCore, dest: AudioNode = core.run,
     const hitachiGto = sound === 'nankai-1000';
     const hitachiIgbt = sound === 'nankai-8300' || sound === 'nankai-9000' || sound === 'nankai-8000';
     const hitachi = hitachiGto || hitachiIgbt;
+    // ラピートが共有する旧来の音色は、1000系1036号車の録音だけを根拠に変えない。
+    const gtoOriginalLaunch = hitachiGto && getVehicleKind() === 'limited';
     const mix = getTuning();
     if (sound !== lastSound) {
       carrier.setPeriodicWave(legacy || gto || nankai ? carrierWave : softCarrierWave);
@@ -204,15 +213,18 @@ export function createVvvf(core: AudioCore, dest: AudioNode = core.run,
     // 発車時の録音で目立つ成分を速度で交代させる。同期域では2倍成分が段ごとに上昇する。
     const rise = smooth((kmh - 1.3) / 4.2);
     const secondLevel = !hitachi || one ? 0 : !m.pulses
-      ? hitachiGto ? .09 + .53 * rise : .49
+      ? hitachiGto ? (power && !gtoOriginalLaunch ? .45 + .17 * rise : .09 + .53 * rise) : .49
       : m.pulses >= 7 ? .39 : .22;
-    const thirdLevel = hitachiGto && power && !m.pulses ? .68 - .58 * rise : 0;
+    const thirdLevel = hitachiGto && power && !m.pulses
+      ? gtoOriginalLaunch ? .68 - .58 * rise : .15 - .07 * rise : 0;
     // 2倍成分の両側にも速度に従って開く側帯波を加える。
     const spread = hitachi ? .65 * secondLevel : legacy ? .22 : gto ? .18 : .065;
     am2Depth.gain.setTargetAtTime(spread * (mix.sideband ?? 1), now, .04);
     setF(third.frequency, 3 * fc);
     thirdGain.gain.setTargetAtTime(thirdLevel * (mix.carrier ?? 1), now, .035);
     octave.gain.setTargetAtTime(secondLevel * (mix.carrier ?? 1), now, .035);
+    if (sound === 'nankai-8300' && !m.pulses) setF(fourth.frequency, 4 * fc);
+    fourthGain.gain.setTargetAtTime(sound === 'nankai-8300' && !m.pulses ? .39 * (mix.carrier ?? 1) : 0, now, .035);
     setF(modF.frequency, f);
     setF(motor.frequency, f);
     setF(motorPair.frequency, f + kmh * hzPerKmh * .0025);

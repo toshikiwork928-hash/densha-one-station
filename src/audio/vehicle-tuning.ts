@@ -40,7 +40,8 @@ const appliedMixes: Partial<Record<TrainKind, {
   'commuter-old': { vvvf: { motor: 0, hum: 2, gear: 2 }, track: { roll: 1.21, rail: 1.35, wind: 1.39 } },
   'commuter-7100-restored': { vvvf: { motor: 0, hum: 2, gear: 2 }, track: { roll: 1.2, rail: 1.35, wind: 1.39 } },
   'commuter-2000': { vvvf: { sideband: .45, motor: .34, hum: 2, startHz: 798 } },
-  'commuter-9000': { vvvf: { sideband: .42, motor: .31, startHz: 445 } },
+  // 更新9000系の標準キャリアは実車録音・解析に合わせて車両プロファイルの600 Hzを使う。
+  'commuter-9000': { vvvf: { sideband: .42, motor: .31 } },
   'commuter-2300': { vvvf: { sideband: .42, motor: .39, startHz: 803 } },
   'southern-10000': { vvvf: { motor: 0, hum: 2, gear: 2 }, track: { roll: 1.32, rail: 1.28, wind: 1.3 } },
   'southern-12000': { vvvf: { sideband: .36, motor: .21, startHz: 445 } },

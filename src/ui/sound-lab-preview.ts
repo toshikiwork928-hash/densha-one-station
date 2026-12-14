@@ -21,7 +21,7 @@ export function createPreview(context: BaseAudioContext, train: TrainKind, getTu
   core.master.gain.value = .8;
   const engine = isResistance(train)
     ? createResistance(core, core.layers.traction, getTuning)
-    : createVvvf(core, core.layers.traction, () => getTuning().sound, () => getTuning().vvvf);
+    : createVvvf(core, core.layers.traction, () => getTuning().sound, () => getTuning().vvvf, () => train);
   const running = createRunning(core, () => tracks[getTrack()]);
   let distance = 0, previous = getTuning();
   const trackKeys = Object.keys(previous.track) as (keyof VehicleTuning['track'])[];
