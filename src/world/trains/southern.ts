@@ -134,8 +134,6 @@ export function paintSouthernSide(Lb: number, head: boolean, open = false): Shee
     s.glass(-hz + MID_DOOR + DOOR_W / 2 + .45, hz - 2.4, WIN[0], WIN[1], '#14181c', .06, ['#2a343f', '#0d1217']);
     smallWin(hz - 1.8, .6); smallWin(hz - .9, .6);
   }
-  // 号車札（文字なし）
-  s.rect(hz - 4.5, hz - 4.2, 3.28, 3.38, '#2b3138');
   return s.textures();
 }
 

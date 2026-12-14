@@ -269,7 +269,7 @@ function serviceColors(label: string): { background: string; text: string; under
   return { background: '#0b0b0b', text: '#fff' };
 }
 
-function paintService(g: CanvasRenderingContext2D, label: string, w: number, h: number) {
+export function paintService(g: CanvasRenderingContext2D, label: string, w: number, h: number) {
   const col = serviceColors(label);
   const shown = /ラピート/.test(label) ? 'ラピート' : label === '特急サザン' ? 'サザン' : label;
   g.fillStyle = col.background; g.fillRect(0, 0, w, h);

@@ -20,7 +20,7 @@ import { createCabCamera } from './render/camera';
 import { createEnvironment } from './env/environment';
 import { attachEnvSystem } from './env';
 import { buildWorld } from './world';
-import { attachSceneryPilotSwitch, supportsSceneryPilot } from './render/scenery-pilot-switch';
+import { enableImprovedScenery, supportsSceneryPilot } from './render/scenery-pilot-switch';
 import { attachPilotStatic } from './world/scenery-pilot-static';
 import { attachPilotMotion } from './world/scenery-pilot-motion';
 import { attachPilotCabStation } from './world/scenery-pilot-cab-station';
@@ -83,7 +83,7 @@ const game = createGame(ctx, selection => {
 const cab = createCabCamera(ctx);
 const envSystem = attachEnvSystem(ctx); // [B] 空・時間帯・天候・影・夜間照明
 if (supportsSceneryPilot(route.id)) {
-  attachSceneryPilotSwitch(route.id, [{ setEnabled: envSystem.setPilotLighting }, attachPilotStatic(ctx), attachPilotMotion(ctx), attachPilotCabStation(ctx)]);
+  enableImprovedScenery(route.id, [{ setEnabled: envSystem.setPilotLighting }, attachPilotStatic(ctx), attachPilotMotion(ctx), attachPilotCabStation(ctx)]);
 }
 releaseOsmData(); // 生成済みの景観は残る。読込済みの元データだけ手放す
 attachLookSwitch(ctx); // 標準 / イラストの切替。イラスト専用の処理は選んだ時だけ有効にする

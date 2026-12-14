@@ -5,6 +5,9 @@ export function attachKeyboard(actions: GameActions, target: Window = window): (
   const onKey = (e: KeyboardEvent) => {
     const k = e.code;
     if (document.querySelector('#overlay.landing')) return;
+    // 停止メニューでは Tab とボタンの Enter / Space をブラウザーへ渡す。
+    if (document.querySelector('#pauseOverlay:not([hidden])') &&
+        (k === 'Tab' || ((k === 'Enter' || k === 'Space') && e.target instanceof HTMLButtonElement))) return;
     // 設定画面では Tab はフォーカス移動、Enter / Space はフォーカス中のボタンを優先。
     if (document.querySelector('#overlay:not(.hidden) #backToLines') &&
         (k === 'Tab' || ((k === 'Enter' || k === 'Space') && e.target instanceof HTMLButtonElement))) return;

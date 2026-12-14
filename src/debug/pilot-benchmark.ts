@@ -8,7 +8,7 @@ export function attachPilotBenchmark(ctx: GameContext, panel: HTMLElement): void
   const output = document.createElement('output');
   output.setAttribute('aria-live', 'polite');
   button.onclick = () => {
-    const pilot = document.querySelector('.scenery-pilot-switch')?.getAttribute('aria-pressed') === 'true';
+    const pilot = true;
     const label = pilot ? '試験版' : '旧版';
     const s = Math.round(ctx.state.train.s);
     const view = ctx.cameraMode;

@@ -69,12 +69,12 @@ Three.js で運転台視点の3D表現・簡易列車物理・スコアリング
 
 ### 描画比較（試作）
 
-画面左下の「描画：イラスト / 標準」で即切替。走行状態・時間帯・天候は保持する。
+運転中は「一時停止」→「画面設定」で、描画を切り替えられる。沿線景観は改良版に統一。走行状態・時間帯・天候は保持する。
 イラスト描画は柔らかな3段階の直射光、冷色の環境光、車体の細い輪郭線と縁の陰影、地面の濃淡、建物の接地影、遠景の霞を追加する。
 夜・トンネルでは効果を弱める。モデル・信号色・運転処理は変更しない。
 
-- イラスト（既定）: `http://localhost:8765/?look=illustrated`
-- 元の描画: `http://localhost:8765/?look=standard`
+- イラスト（任意）: `http://localhost:8765/?look=illustrated`
+- 標準（軽量・既定）: `http://localhost:8765/?look=standard`
 - 実装: 切替ボタンと URL は `src/render/look-switch.ts`、イラスト専用の処理は `src/render/illustrated.ts`。依存追加なし。
 - 標準で始めた場合、`illustrated.ts`（別チャンク）は読み込まず、輪郭線・追加シェーダー・追加の毎フレーム処理を作らない。イラストを選んだ時に読み込んで有効にし、標準へ戻すと材質・輪郭線・コールバックを元に戻す。新しく出る車両は `train-models.ts` の登録口（`addTrainLookListener`）で現在の見た目に合わせる。
 - ソースごと戻す場合: `main.ts` の `attachLookSwitch`・`preloadLook` の import・呼出しを外し、`town-jp.ts` の `shadowChunks`・接地影生成/配置と `train-models.ts` の `train-shell` 命名を戻す。この節と追加ファイルも不要になる。今回の追加は1つのコミットにまとめてあるため、そのコミットを revert すれば車両展示・視点変更も含めて元へ戻せる。

@@ -400,19 +400,18 @@ body.paused #touch { opacity: .35; pointer-events: none; }
   #distPanel { bottom: 24%; min-width: 200px; } #dist { font-size: 44px; }
 }
 
-/* 描画設定は運転のタッチボタンと別に置き、縦持ちでも速度計に重ねない。 */
-.view-option { position: fixed; z-index: 30; left: 12px; bottom: 12px; min-height: 33px;
-  padding: 7px 12px; border: 1px solid #ffffff40; border-radius: 8px;
-  background: #14202de0; color: #edf3f6; font: 600 12px system-ui; cursor: pointer; }
-.scenery-pilot-switch { bottom: 48px; }
-@media (max-width: 640px), (max-height: 500px) and (any-pointer: coarse) {
-  .view-option { bottom: calc(8px + env(safe-area-inset-bottom)); left: calc(8px + env(safe-area-inset-left));
-    min-height: 40px; max-width: calc(100vw - 96px); padding: 5px 8px; font-size: 11px; }
-  .look-switch { width: 92px; overflow-wrap: anywhere; }
-  .look-switch:not(:focus):not(:hover) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .scenery-pilot-switch { left: calc(106px + env(safe-area-inset-left)); max-width: calc(100vw - 192px); }
-  body:has(#overlay:not(.hidden), #pauseOverlay:not([hidden])) .view-option { visibility: hidden; }
+/* 描画設定は走行中のHUDに重ねず、一時停止画面に置く。 */
+.pause-display { margin-top: 12px; padding: 9px 0 0; border-top: 1px solid var(--line); text-align: left; }
+#pauseViewOptions { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 5px; }
+.view-option { min-height: 44px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px;
+  background: #172433; color: var(--fg); font: 700 12px/1.35 system-ui; cursor: pointer; }
+.view-option:hover { background: #213446; }
+.view-option:focus-visible { outline: 2px solid #8fd3ff; outline-offset: 2px; }
+@media (max-height: 500px) {
+  .pauseCard { max-height: calc(100dvh - 32px); overflow: auto; }
+  .pause-display { margin-top: 8px; padding-top: 6px; }
+  .view-option { min-height: 40px; }
 }
 @media (max-width: 640px) and (orientation: portrait) {
-  #hud { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
+  #hud { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 }

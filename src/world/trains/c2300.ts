@@ -82,8 +82,6 @@ export function paint2300Side(Lb: number, head: boolean, open = false): SheetMap
     // ワンマン表示灯（乗務員扉の後ろ上）
     s.rect(f0 - .05, f0 + .25, 3.28, 3.38, '#202428', .3, .2);
   } else { drop(-e0 - .7); drop(-e0 - 1.75); }
-  // 号車札・行先の小窓（文字なし）
-  s.rect(DOORS[1] - 1.1, DOORS[1] - .75, 3.28, 3.38, '#22272d');
   return s.textures();
 }
 

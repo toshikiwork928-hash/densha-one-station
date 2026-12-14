@@ -6,8 +6,8 @@ import type { IllustratedLook } from './illustrated';
 type LookName = 'illustrated' | 'standard';
 type IllustratedModule = typeof import('./illustrated');
 
-/** URL の ?look=。standard だけが標準。それ以外（無指定を含む）はイラスト */
-const lookFromUrl = (): LookName => new URL(location.href).searchParams.get('look') === 'standard' ? 'standard' : 'illustrated';
+/** 指定がない場合は軽量な標準。明示的な ?look=illustrated だけでイラストを選ぶ。 */
+const lookFromUrl = (): LookName => new URL(location.href).searchParams.get('look') === 'illustrated' ? 'illustrated' : 'standard';
 
 let loading: Promise<IllustratedModule> | undefined;
 let loaded: IllustratedModule | undefined;
@@ -36,7 +36,7 @@ export function attachLookSwitch(ctx: GameContext): void {
   button.className = 'look-switch view-option';
   button.title = '描画を切替。走行状態はそのまま';
   const refresh = () => {
-    button.textContent = busy ? '描画：読み込み中…' : failed ? '描画：標準（イラストを読めない。もう一度押す）' : current === 'illustrated' ? '描画：イラスト' : '描画：標準';
+    button.textContent = busy ? '描画：読み込み中…' : failed ? '描画：標準（イラストの読み込みに失敗）' : current === 'illustrated' ? '描画：イラスト' : '描画：標準（軽量）';
     button.setAttribute('aria-pressed', String(current === 'illustrated'));
   };
 
@@ -72,6 +72,6 @@ export function attachLookSwitch(ctx: GameContext): void {
       history.replaceState(null, '', url);
     });
   });
-  refresh(); document.body.appendChild(button);
+  refresh(); document.getElementById('pauseViewOptions')?.append(button);
   void select(lookFromUrl());
 }
