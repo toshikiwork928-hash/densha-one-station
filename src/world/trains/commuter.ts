@@ -1,18 +1,15 @@
+import { windowSill } from './cab-glazing';
 // 通勤形 20m 級4扉（架空塗装の青帯＋橙線）
 //  new: ステンレス車体・黒い前面・中央貫通扉・角ばったスカート・シングルアーム
 //  old: 7100系。銀灰色の鋼製車体、屋根上の2灯前照灯、分散冷房、下枠交差形パンタグラフ
 //  6300系（ss = true）はステンレスの外板と菱形パンタグラフを使う。
 import * as THREE from 'three';
-import {
-  add8300Cab, BLUE_8300 as BLUE, DISPLAY_8300, face8300Geo, FRONT_BLUE_8300, FRONT_ORANGE_8300,
-  ORANGE_8300 as ORANGE, paint8300Cab, SECTION_8300_CAB,
-} from './c8300-cab';
 import { BLUE_7100, FRONT_BLUE_7100, FRONT_ORANGE_7100, ORANGE_7100, paint7100Side, RESTORED_LOWER } from './c7100-side';
 import { add7100Skirt, addWrapSkirt } from './c7100-skirt';
 import { SECTION_7100, paint7100Cab, add7100CornerSteps, add7100Gangway, add7100HeadlightShell, curve7100Shell, curve7100Z } from './c7100-cab';
-import { GeoBatch, M, P } from '../batch';
+import { GeoBatch, M, P, basePart } from '../batch';
 import {
-  Y0, adder, addCrossArm, addEndWall, addSingleArm, addUnderfloor, curvedCab, roundRings, shellGeo, sideSheet, sweepBand,
+  Y0, adder, addCrossArm, addEndWall, addSingleArm, addUnderfloor, capGeo, curvedCab, faceSheet, roundRings, shellGeo, sideSheet, sweepBand,
   type CarKind, type CarParts, type Ring, type SheetMaps, type V2,
 } from './common';
 
@@ -26,6 +23,18 @@ const HALFS: Record<CommuterVariant, V2[]> = { new: [[HW - .06, Y0], [HW, 1.5], 
 const DOORS = [-7.2, -2.4, 2.4, 7.2], DOOR_W = 1.3;
 /** 先頭車: 前端から乗務員扉の中心まで・扉幅・客用扉1の後ろへのずらし量 */
 const CREW_OFF = .55, CREW_W = .64, HEAD_SHIFT = .4;
+const BLUE = '#2f3fa8', ORANGE = '#f0961c';
+const FRONT_ORANGE = '#f58a32';
+// 8300系の実車写真に合わせ、青帯は貫通扉まで回さない。標識灯は赤/橙に使う同じ横長灯具。
+export const MARKER_8300 = { x: .99, y: 1.745, width: .355, height: .104 };
+const markerLens = (() => {
+  const ring = new THREE.Shape(), r = MARKER_8300.height / 2, mid = MARKER_8300.width / 2 - r;
+  ring.moveTo(mid, r); ring.absarc(-mid, 0, r, Math.PI / 2, Math.PI * 1.5, false);
+  ring.absarc(mid, 0, r, -Math.PI / 2, Math.PI / 2, false); ring.closePath();
+  const geometry = new THREE.ShapeGeometry(ring, 6);
+  const part = basePart(geometry); geometry.dispose(); return part;
+})();
+
 
 interface Look {
   r: number; base: [string, string]; roof: string; rough: number; metal: number;
@@ -36,7 +45,7 @@ const LOOK: Record<CommuterVariant, Look> = {
   new: {
     r: .24, base: ['#d3d7dc', '#b4bac1'], roof: '#a7acb2', rough: .38, metal: .75,
     topBand: [3.34, 3.48], topLine: [3.24, 3.33], lowBand: [1.66, 1.77], lowLine: [1.54, 1.64],
-    frontBand: FRONT_BLUE_8300, frontLine: FRONT_ORANGE_8300, win: [2.04, 2.93], door: '#c4c9cf', roofY: 3.55, // 側窓は実車の横長二枚窓。客用扉だけ縦長窓にする
+    frontBand: [1.58, 2.0], frontLine: [1.48, 1.55], win: [2.04, 2.93], door: '#c4c9cf', roofY: 3.55, // 側窓は実車の横長二枚窓。客用扉だけ縦長窓にする
   },
   old: {
     r: .3, base: ['#c6cbd6', '#b3b9c6'], roof: '#9fa4aa', rough: .42, metal: .12,
@@ -79,7 +88,7 @@ export function paintCommuterSide(v: CommuterVariant, Lb: number, head: boolean,
   if (head) {
     const zs = crewZ + CREW_W / 2 + .06, k = .62;
     sweepBand(s, Lb, L.frontLine, L.topLine, zs + .12, k, orange, ss ? .38 : .35, ss ? .12 : .1);
-    sweepBand(s, Lb, L.frontBand, L.topBand, zs, k, blue, ss ? .38 : .35, ss ? .12 : .1, v === 'new' ? -.03 : -.12);
+    sweepBand(s, Lb, L.frontBand, L.topBand, zs, k, blue, ss ? .38 : .35, ss ? .12 : .1, -.12);
   } else { band(L.topBand, blue); band(L.topLine, orange); }
   // 先頭車は社名の後ろから、中間車は車端から腰帯を引く。
   const lowStart = head ? (ss ? -.245 : -.278) * Lb + .53 : -hz;
@@ -111,7 +120,7 @@ export function paintCommuterSide(v: CommuterVariant, Lb: number, head: boolean,
         if (v === 'new') s.cabGlass(x - .175, x + .175, w0, w1, '#858b8b', .085, ['#758b87','#4a605e']);
         else s.glass(x - .22, x + .22, w0, w1, '#5a6067', .06);
       }
-    } else if (v === 'new') s.cabGlass(zc - .14, zc + .14, w0 + .22, w1, '#858b8b', .045, ['#758b87','#4a605e']);
+    } else if (v === 'new') s.cabGlass(zc - .14, zc + .14, w0 + .12, w1, '#858b8b', .045, ['#758b87','#4a605e']);
     else s.glass(zc - .2, zc + .2, w0, w1, '#5a6067', .03);
   };
   for (const d of doors) door(d, DOOR_W, true);
@@ -138,11 +147,7 @@ export function paintCommuterSide(v: CommuterVariant, Lb: number, head: boolean,
   }
   if (head) {
     door(crewZ, CREW_W, false);
-    if (v === 'new') {
-      // 前面から続く帯は乗務員扉の上にも通る。
-      s.rect(crewZ - CREW_W / 2, crewZ + CREW_W / 2, ...L.frontBand, blue, .35, .1);
-      s.rect(crewZ - CREW_W / 2, crewZ + CREW_W / 2, ...L.frontLine, orange, .35, .1);
-    } else if (ss) {
+    if (ss) {
       s.rect(crewZ - CREW_W / 2, crewZ + CREW_W / 2, ...L.frontBand, blue, .38, .12);
       s.rect(crewZ - CREW_W / 2, crewZ + CREW_W / 2, ...L.frontLine, orange, .38, .12);
       for (let y = L.frontBand[0]; y < L.frontBand[1] - .03; y += .067) {
@@ -166,13 +171,42 @@ export function paintCommuterSide(v: CommuterVariant, Lb: number, head: boolean,
     // 外板継ぎ目（コルゲートは地塗りの直後に描いた）
     for (let z = -hz + 1.6; z < hz; z += 2.9) s.rect(z, z + .015, Y0, L.roofY, 'rgba(0,0,0,.05)');
   } else if (v === 'old') for (let z = -hz + .2; z < hz; z += 2.1) s.rect(z, z + .02, Y0, 3.55, 'rgba(0,0,0,.06)'); // 外板継ぎ目
+  // 8300系の銀色の前面肩に、側面テクスチャの帯を回り込ませない。
+  // 丸みのある先端13cmと、そのすぐ後ろだけを塗装のない外板に戻す。
+  if (v === 'new' && head) s.rect(-hz - .02, -hz + .19, 1.465, 2.028, '#c5cacf', .38, .58);
   return s.textures();
 }
 
 /** 前面シート（ss = ステンレス無塗装の 6300系） */
 export function paintCommuterFace(v: CommuterVariant, ss = false): SheetMaps {
   if (v === 'old') return paint7100Cab(HW, YTOP, false, ss ? '6301' : '7157', ss);
-  return paint8300Cab(HW, YTOP);
+  const L = lookOf(v, ss), s = faceSheet(HW, YTOP);
+  const grd = s.c.createLinearGradient(0, 0, 0, s.H); grd.addColorStop(0, L.base[0]); grd.addColorStop(1, L.base[1]);
+  s.base(grd, L.rough, L.metal);
+  if (v === 'new') {
+    s.base('#e2e5e5', .34, .40);
+    for (const sx of [-1, 1]) {
+      const x = (a: number) => sx * a;
+      // 外へ行くほど上が丸く落ちる黒い面。中央の貫通扉は銀色の独立した面。
+      s.poly([[x(.485), 1.49], [x(1.22), 1.49], [x(1.25), 1.61], [x(1.26), 3.44],
+        [x(1.23), 3.51], [x(1.18), 3.559], [x(1.09), 3.597], [x(.485), 3.63]], '#202529', .30, .18);
+      s.cabGlass(x(.525), x(1.201), 2.24, 3.205, '', .025, ['#64746d', '#2d3938']);
+      s.rect(x(.508), x(1.226), ...L.frontBand, BLUE, .35, .15);
+      s.rect(x(.508), x(1.226), L.frontLine[0], L.frontBand[0], FRONT_ORANGE, .35, .1);
+      // 実車同様、灯具は下の白い部分ではなく青帯の中。外周を丸くした黒い枠を描く。
+      const {x:u,y,width,height} = MARKER_8300;
+      s.rect(x(u - width / 2 - .026), x(u + width / 2 + .026), y - height / 2 - .024, y + height / 2 + .024, '#161b1c', .28, .23, .06);
+      windowSill(s, x(.77), 2.095);
+    }
+    // 写真には社名やロゴがなく、前面には車番だけ。側面の表記には手を加えない。
+    s.rect(-.458, .458, 1.18, 3.342, '#e4e5e2', .37, .23, .065);
+    s.cabGlass(-.27, .27, 2.07, 3.025, '#adb2ae', .03);
+    s.text('8360', -.93, 1.928, .135, '#f4f5ef', 700);
+    // 前照灯は銀色面中央の黒い箱に2灯。
+    s.rect(-.40, .40, 3.43, 3.655, '#141718', .26, .2, .032);
+    s.rect(-.358, .358, 3.466, 3.617, '#33393a', .20, .23, .021);
+  }
+  return s.textures();
 }
 
 /** 1両分のジオメトリ */
@@ -181,11 +215,10 @@ export function buildCommuterCar(v: CommuterVariant, kind: CarKind, Lb: number, 
   // 6300系も7100系と同じく、前面の肩を中央扉から後退させた曲面形状を持つ。
   // 外板の材質・屋上機器・スカートは ss 側の実車差分をそのまま残す。
   const curvedOld = v === 'old';
-  const radius = curvedOld ? .20 : .22;
-  const hz = Lb / 2, head = kind === 'head', zf = -hz;
-  const HALF = curvedOld ? SECTION_7100 : head ? SECTION_8300_CAB : HALFS[v];
+  const radius = curvedOld ? .20 : .13;
+  const HALF = curvedOld ? SECTION_7100 : HALFS[v], hz = Lb / 2, head = kind === 'head', zf = -hz;
   const rings: Ring[] = [...(head ? roundRings(zf, radius, 1) : [{ z: -hz, inset: 0 }]), { z: hz, inset: 0 }];
-  const shell0 = shellGeo(HALF, rings, YTOP, Lb, head && !curvedOld ? .27 : 1);
+  const shell0 = shellGeo(HALF, rings, YTOP, Lb);
   const shell = curvedOld && head ? curve7100Shell(shell0, zf) : shell0;
   const b = new GeoBatch(), add = adder(b), lit = new GeoBatch(), tl = new GeoBatch(), gl = new GeoBatch();
   const glows: THREE.Vector3[] = [];
@@ -199,14 +232,29 @@ export function buildCommuterCar(v: CommuterVariant, kind: CarKind, Lb: number, 
   const mkL = new GeoBatch(), mkR = new GeoBatch();
   if (head) {
     face = curvedOld ? curvedCab(HALF, radius, YTOP, HW, (x, y) => curve7100Z(x, y, zf))
-      : face8300Geo(shell, HALF.length, YTOP, HW);
+      : capGeo(HALF, { z: zf, inset: radius }, YTOP, HW, -1);
     const z = zf - .005;
     if (v === 'new') {
-      add8300Cab(b, lit, tl, glows, zf);
-      const { x, y, w, h } = DISPLAY_8300;
-      led = mergeLed([[x, y, w]], zf - .009, h);
-      led2 = mergeLed([[-x, y, w]], zf - .009, h);
-      addWrapSkirt(b, zf, HW - .06, radius, 0xa9acae);
+      // 貫通扉の枠（銀の張り出し）
+      add7100Gangway(b, zf);
+      add(0, 1.21, z - .1, .9, .05, .22, 0x9da3aa); // 渡り板
+      for (const sx of [-1, 1]) {
+        lit.add('l', P.cyl, M(sx * .22, 3.541, z - .012, 0, .09, .016, .09, Math.PI / 2), 0xfff5d9);
+        glows.push(new THREE.Vector3(sx * .22, 3.541, z - .18));
+        const marker = sx > 0 ? mkL : mkR;
+        marker.add('l', markerLens, M(sx * MARKER_8300.x, MARKER_8300.y, z - .02, Math.PI), 0xffa12b);
+      }
+      // 先頭普通は実車写真と同じ左の灯具のみ。連結側は消灯、最後尾は既存の赤灯を使う。
+      marks = { l: mkL.geometry('l')!, r: mkR.geometry('l')! };
+      // 行先 LED（左右の黒い部分の上）
+      // 左（正面から見て +X 側）= 種別、右 = 行先
+      led = mergeLed([[.90, 3.42, .52]], zf - .003, .17);
+      led2 = mergeLed([[-.90, 3.42, .52]], zf - .003, .17);
+      // スカート（角ばった銀灰色）と連結器
+      addWrapSkirt(b, zf, HW - .06, radius, 0xc7cbce);
+
+      // ワイパー
+      for (const sx of [-1, 1]) add(sx * .83, 2.33, z - .04, .025, .53, .025, 0x202529, 0, 0, -sx * .50);
     } else {
       add7100Gangway(b, curve7100Z(0, 2.27, zf));
       add(0, 1.2, z - .12, .9, .05, .24, 0x8f959b);

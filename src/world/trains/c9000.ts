@@ -1,3 +1,4 @@
+import { add9000Coolers } from './c9000-ac';
 import { windowSill } from './cab-glazing';
 import { add7100Skirt } from './c7100-skirt';
 import { add7100Gangway } from './c7100-cab';
@@ -141,13 +142,7 @@ export function build9000Car(kind: CarKind, Lb: number, panZ: readonly number[])
   addEndWall(b, hz, HALF, YTOP, HW, 0xb9bec4);
   if (!head) addEndWall(b, -hz, HALF, YTOP, HW, 0xb9bec4);
   addUnderfloor(b, Lb, kind, { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
-  // パンタ: 中間電動車（モハ9001形）に下枠交差形を2基（Wikipedia「南海9000系電車」。位置は記載が無いので車体の両端寄り）。冷房装置はその間
-  for (const z of [-.37, -.17, .06, .29].map(f => f * Lb)) if (!panZ.some(p => Math.abs(z - p) < 1.6)) {
-    add(0, YTOP + .15, z, 1.5, .31, 2.15, 0xbac0c0);
-    for (const side of [-1, 1]) for (const offset of [-.48, .10, .66]) {
-      add(side * .756, YTOP + .15, z + offset, .016, .16, .37, 0x4c5356);
-    }
-  }
+  add9000Coolers(b, kind, Lb, YTOP);
   add(0, YTOP + .03, 0, .45, .06, Lb - 1.2, 0x868b91);
   for (const p of panZ) addCrossArm(b, p, YTOP - .02);
   return { shell, face, paint: b.geometry('paint')!, glass: undefined, led, head: lit.geometry('l') ?? undefined, marks: { l: marksL.geometry('l')!, r: marksR.geometry('l')! }, glows };
