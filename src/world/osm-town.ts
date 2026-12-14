@@ -7,6 +7,9 @@
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import { createRng } from '../core/rng';
+import { collectUtilityPoles } from './scenery-pilot-static-poles';
+import { collectCityBlocks } from './scenery-pilot-urban';
+import { isUrbanPilot, supportsSceneryPilot } from '../render/scenery-pilot-switch';
 import { ChunkedBatch, GeoBatch, M, P } from './batch';
 import { loopShape, loopZones, trackLines, trackSpan } from '../route/service';
 import { getTerrain, hash } from './terrain';
@@ -22,6 +25,7 @@ import { landmarkReservations } from './station-landmark';
 import type { TreeSpot } from './town-jp';
 import type { Route } from '../route/types';
 import { namba } from '../route/routes/namba';
+import { nambaSurfaceHighways } from './namba-highways';
 import { shiokaze } from '../route/routes/shiokaze';
 import { kishiwada } from '../route/routes/kishiwada';
 import { izumisano } from '../route/routes/izumisano';
@@ -34,6 +38,7 @@ import { buildRoadCollisionIndex, drawnRoadWidth } from './road-collision';
 import { airportHighwayRows, airportLinkRoads, bridgeReplacesHighway } from './airport-link-roads';
 import { airportWaterMask } from './airport-island';
 import { CUTTING_BANK_WIDTH } from './cuttings';
+import { registerPilotRoad } from './scenery-pilot-motion';
 
 export interface OsmData {
   source: string;
@@ -214,7 +219,8 @@ export function osmFor(route: Route): OsmData | null {
       for (let i = 0; i < pts.length; i += 2) { if (inR(pts[i])) keep.push(mapS(pts[i]), mapL(pts[i + 1])); else flush(); }
       flush();
     }
-    for (const h of data.highways ?? []) {
+    const surfaceHighways = data.highways ?? [];
+    for (const h of ds.id === 'namba' ? nambaSurfaceHighways(surfaceHighways) : surfaceHighways) {
       const pts = h[1] as number[], keep: number[] = [];
       const flush = () => { if (keep.length >= 6) out.highways!.push([h[0], rev ? reverseTriples(keep) : keep.slice()]); keep.length = 0; };
       for (let i = 0; i < pts.length; i += 3) { if (inR(pts[i])) keep.push(mapS(pts[i]), mapL(pts[i + 1]), pts[i + 2]); else flush(); }
@@ -607,6 +613,24 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   }
   // 開発時の確認用: ある位置に建物を置かない理由
   if (import.meta.env?.DEV) (globalThis as any).__osmWhy = (s: number, l: number) => ({ g: gap(s, l), near: nearLine(s - 4, s + 4, l - 4, l + 4), reserved: inReserved(s - 4, s + 4, l - 4, l + 4), blocked: blocked(s - 4, s + 4, l - 4, l + 4, gap(s, l)), occ: occ.has(ck(s, l)), road: roadNear0(s, l), areas: polys.filter(q => s >= q.s0 && s <= q.s1 && l >= q.l0 && l <= q.l1 && inPolyF(q.pts, s, l)).map(q => q.type) });
+  const pilot = supportsSceneryPilot(route.id), urban = isUrbanPilot(route.id);
+  const cityBlock = urban ? collectCityBlocks(ctx) : undefined;
+  // 複々線・支線と分岐器を含め、道路や配電線の両端だけでなく区間全体を検査。
+  // 高架下を抜ける道路はそのまま。駅・車庫・JRの交差部などでは動く車や電線を省略する。
+  const clearSpan = urban ? (s0: number, l0: number, s1: number, l1: number, pad: number) => {
+    const a = Math.min(s0, s1) - pad, b = Math.max(s0, s1) + pad;
+    const l = Math.min(l0, l1) - pad, r = Math.max(l0, l1) + pad;
+    return !nearLine(a, b, l, r) && !inReserved(a, b, l, r) &&
+      !T.nearCrossing((a + b) / 2, (b - a) / 2 + 12);
+  } : undefined;
+  const utilityPoles = pilot ? collectUtilityPoles(ctx, (s, l) => {
+    const g = gap(s, l);
+    const allowed = g > 8 && !onRoad(s, l) && !occ.has(ck(s, l)) &&
+      !nearLine(s - 1, s + 1, l - 1, l + 1) && !T.nearCrossing(s, 12) &&
+      !inReserved(s - 1, s + 1, l - 1, l + 1) && !blocked(s - 1, s + 1, l - 1, l + 1, g) &&
+      !underNear(s, l, 2) && !inSea(s, l, 2) && !T.riverNear(s, l, 2) && !waterFootprint(s, l, 1, 1);
+    return allowed ? T.terrainY(s, l) : undefined;
+  }, clearSpan) : undefined;
   let nB = 0;
   for (const row of [...osmB, ...filler]) {
     const [s, lat, len, wid, angDeg, lv0, tc] = row;
@@ -637,18 +661,20 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     if (type === 'i') wall = 0xb7bcbd;
     if (type === 'p') wall = 0xe3dfd2;
     if (type === 'r') wall = 0xd9cdb8;
-    b.add('body', P.boxB, M(0, 0, 0, 0, w, H, d), wall);
+    const finish = pilot && g < 100;
+    b.add('body', P.boxB, M(0, 0, 0, 0, w, H, d), wall, undefined, finish ? 'wall' : undefined);
     if (type === 'h' || type === 'r' || type === 'g') {
       // 切妻（社寺は濃い色の大きな屋根）
       const rh = Math.min(w, d) * (type === 'r' ? .45 : .32), along = w >= d;
-      b.add('body', P.gable, M(0, H, 0, along ? Math.PI / 2 : 0, (along ? d : w) + .8, rh, (along ? w : d) + .8), type === 'r' ? 0x3b3a36 : ROOF[Math.floor(h * 17 % 1 * ROOF.length)]);
+      b.add('body', P.gable, M(0, H, 0, along ? Math.PI / 2 : 0, (along ? d : w) + .8, rh, (along ? w : d) + .8), type === 'r' ? 0x3b3a36 : ROOF[Math.floor(h * 17 % 1 * ROOF.length)], undefined, finish ? 'roof' : undefined);
     } else if (type === 'i') {
       // 工場: ゆるい切妻の屋根
-      b.add('body', P.gable, M(0, H, 0, w >= d ? Math.PI / 2 : 0, Math.min(w, d) + .4, 1.6, Math.max(w, d) + .4), 0x8d9497);
+      b.add('body', P.gable, M(0, H, 0, w >= d ? Math.PI / 2 : 0, Math.min(w, d) + .4, 1.6, Math.max(w, d) + .4), 0x8d9497, undefined, finish ? 'roof' : undefined);
     } else {
       // 陸屋根: パラペットと塔屋
-      b.add('body', P.boxB, M(0, H, 0, 0, w + .2, .7, d + .2), 0xa8a59d);
+      b.add('body', P.boxB, M(0, H, 0, 0, w + .2, .7, d + .2), 0xa8a59d, undefined, finish ? 'wall' : undefined);
       if (lv >= 4 && w > 10) b.add('body', P.boxB, M(w * .2, H + .7, 0, 0, Math.min(5, w * .3), 2.4, Math.min(5, d * .4)), 0xc8c8c4);
+      if (g < 82) cityBlock?.(s, parent, w, d, lv, H + .7);
       // 窓の帯（線路側の面、近い大きな建物だけ）
       if (g < 160 && lv >= 2) {
         const n = Math.min(lv, 14), wins = Math.max(1, Math.floor(w / 4));
@@ -704,6 +730,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       const [ds, dl] = dirOf(C2, i), v = track.at(q, l, 0);
       v.y = ground(q) + T.reliefY(q, l) + DECK * riseAt(C2[i][0], C2[i][1], ds, dl, cw) - T.cutDepth(clampS(C2[i][0]), C2[i][1]) + dy; return v;
     });
+    if (caps) registerPilotRoad(ctx, Wp, C2, w, clearSpan);
     for (let i = 0; i + 1 < P2.length; i++) {
       const A = Wp[i], B = Wp[i + 1], dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1;
       const nx = -dz / L * w / 2, nz = dx / L * w / 2;
@@ -821,6 +848,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       ribbon(b, pc, w, .09 + (3 - cls) * .012, ROAD_COL[cls], true);
       if (cls <= 2 && w >= 7) for (const off of [-w / 2 + .5, w / 2 - .5]) ribbon(b, offsetLine(pc, off), .15, .14, 0xe2e2dc, false, pc, w);
       roadBridge(b, pc, w);
+      utilityPoles?.(pc, w);
     }
     nR++;
   }

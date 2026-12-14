@@ -1,7 +1,7 @@
 // サウンド統括: イベントを購読して各音源モジュールを鳴らす。AudioContext は最初のユーザー操作で生成
 // 構成: engine（バス・残響）/ vvvf・resistance（主回路。種別で切替）/ running（走行音）/ brakes（空気）/ station（駅）/ alarms（警報・警笛・踏切）
 //       ambience（天候・すれ違い）/ announce（車内放送 = Web Speech）/ settings（音量保存・UI）
-import { JOINT_INTERVAL } from '../core/config';
+import { DOOR_WARNING_LEAD, JOINT_INTERVAL } from '../core/config';
 import type { GameContext } from '../core/context';
 import type { EventBus } from '../core/events';
 import { createCore, type AudioCore } from './engine';
@@ -13,10 +13,10 @@ import { createBrakes, type Brakes } from './brakes';
 import { createStation, type StationSfx } from './station';
 import { createAlarms, type Alarms } from './alarms';
 import { createAmbience, type Ambience } from './ambience';
-import { departureCall, platformCall, usesDepartureBuzzer } from './platform-text';
+import { departureAt, departureCall, isDepartureWaitStation, platformCall, shouldCallDeparture } from './platform-text';
 import { createPlatformVoice } from './platform-voice';
-import { createAnnouncer } from './announce';
-import { stationEnglish, approachEnglish, approachText, departEnglish, departText } from './announce-text';
+import { createAnnouncer, type SpeechLine } from './announce';
+import { approachMessages, departureMessages, doorWarning } from './announce-text';
 import { createSettings, renderSettingsUi, type SettingsStore } from './settings';
 
 interface Parts {
@@ -39,11 +39,11 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     announcer.cancel();
     platform?.cancel();
   }
-  function playPlatform(ja: string, en = '') {
+  function playPlatform(ja: string, chime = false) {
     if (settings.value.muted || !settings.value.platform || !settings.value.master) return;
     stopAnnouncements();
-    const fallback = () => announcer.sayPlatform(ja, en);
-    if (platform) void platform.play(ja, en, fallback);
+    const fallback = (delay = 0) => announcer.sayPlatform(ja, delay);
+    if (platform) void platform.play(ja, chime, fallback);
     else fallback();
   }
   let ac: AudioContext | null = null, p: Parts | null = null;
@@ -122,13 +122,13 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
   }
 
   /** 車内放送: チャイム → 音声 */
-  function announce(japanese: string, english: string, delay = 0) {
+  function announce(lines: SpeechLine[], delay = 0) {
     if (p) {
       const t = p.core.now() + delay;
       p.core.tone(p.core.voice, 784, 1.1, .05, t, 'sine', .01);
       p.core.tone(p.core.voice, 1047, 1.4, .05, t + .32, 'sine', .01);
     }
-    announcer.sayBilingual(japanese, english, delay + 1.1);
+    announcer.saySequence(lines, delay + 1.1);
   }
 
   events.on('start', () => { stopAnnouncements(); ensure(); doorsOpen = false; });
@@ -151,32 +151,29 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     const ot = ctx.state.overtake;
     const afterWait = !!ot && ot.station === e.index && ot.localStopped;
     const first = e.index === ctx.state.fromIndex;
-    const text = departText(ctx.route, e.index, afterWait, ctx.service, first);
-    if (text) {
+    const lines = departureMessages(ctx.route, e.index, afterWait, ctx.service, first, ctx.state.endIndex);
+    if (lines.length) {
       departureChimeAt = ctx.state.t + delay;
-      announce(text, departEnglish(ctx.route, e.index, afterWait, ctx.service, first), delay);
+      announce(lines, delay);
     }
   });
   events.on('stationApproach', e => {
     if (e.stage !== 'announce') return;
     // 駅間が800 m未満でも、接近放送が発車放送を追い越さないようにする。
     const delay = Math.max(0, departureChimeAt + 1.5 - ctx.state.t);
-    announce(approachText(ctx.route, e.index, ctx.service), approachEnglish(ctx.route, e.index, ctx.service), delay);
+    announce(approachMessages(ctx.route, e.index, ctx.service, ctx.state.endIndex, ctx.state.fromIndex), delay);
   });
   events.on('platformAnnouncement', e => {
     if (e.opposite && (ctx.state.dwellT < 16 || ctx.state.doors !== 'open' || announcer.busy || platform?.busy)) return;
-    playPlatform(e.text, e.english);
+    playPlatform(e.text, e.chime);
   });
   events.on('stateChange', e => {
     if (e.to === 'dwell') departureSoundPlayed = false;
     if (e.to === 'title') silenceAll();
   });
   events.on('doorOpen', () => { doorsOpen = true; p?.station.door(true); });
-  events.on('doorClose', () => {
-    doorsOpen = false; p?.station.door(false);
-    stopAnnouncements();
-    announcer.say('ドアが閉まります。ご注意ください。', .2);
-  });
+  events.on('doorWarning', () => { stopAnnouncements(); announcer.say(doorWarning); });
+  events.on('doorClose', () => { doorsOpen = false; p?.station.door(false); });
   events.on('result', () => {
     if (!p) return;
     p.vvvf.silence(); p.resistance.silence(); p.alarms.atsBell(false); p.alarms.atsBuzzer(false);
@@ -233,21 +230,21 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
         flags['ownPlatform:' + index] = true;
         const sta = ctx.route.stations[index];
         const track = sta.enterLoop ? sta.loopTrack : sta.mainTrack;
-        events.emit('platformAnnouncement', platformCall(sta, !sta.pass, '電車', 'The train', track));
+        events.emit('platformAnnouncement', platformCall(!sta.pass, '電車', track));
       }
     }
     if (st === 'dwell' && doorsOpen && !departureSoundPlayed) {
-      const { target, dwellT, fromIndex, overtake, flags } = ctx.state;
+      const { target, dwellT, overtake, flags } = ctx.state;
       const sta = ctx.route.stations[target];
-      const waiting = ctx.service?.id === 'local' && overtake?.station === target && overtake.localStopped;
-      const buzzer = usesDepartureBuzzer(sta, target === fromIndex, !!waiting);
+      const waiting = ctx.service?.id === 'local' && overtake?.station === target && overtake.localStopped && isDepartureWaitStation(ctx.route, target);
+      const buzzer = shouldCallDeparture(sta, ctx.service, !!waiting);
       const key = 'departCall:' + target;
-      if (!flags[key] && dwellT <= (buzzer ? 14 : 8)) {
+      if (buzzer && !flags[key] && dwellT <= 14) {
         flags[key] = true;
-        playPlatform(departureCall, dwellT >= 12 ? stationEnglish(sta) + '. The train is departing.' : '');
+        playPlatform(departureAt(sta));
       }
       if (dwellT <= 5.6) {
-        if (buzzer) p.station.departureBuzzer(Math.min(5.2, dwellT - .4));
+        if (buzzer) p.station.departureBuzzer(dwellT - DOOR_WARNING_LEAD - .3);
         departureSoundPlayed = true;
       }
     }

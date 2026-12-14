@@ -1,7 +1,7 @@
 import offsets from '../assets/platform/offsets.json';
 import { spokenEnglish } from '../src/audio/announce';
 import { platformPhrases } from '../src/audio/platform-phrases';
-import { departureCall, platformCall, usesDepartureBuzzer } from '../src/audio/platform-text';
+import { departureCall, platformCall, shouldCallDeparture } from '../src/audio/platform-text';
 // 描画を伴わない運行回帰チェック。esbuild で Node 向けに束ねて実行する。
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ import { izumisanoMisaki, izumisanoMisakiUp } from '../src/route/routes/izumisan
 import { through, throughUp } from '../src/route/routes/through';
 import { namba, nambaUp, NAMBA_TRACKS } from '../src/route/routes/namba';
 import { misakiWakayamako, misakiWakayamakoUp } from '../src/route/routes/misaki-wakayamako';
-import { approachEnglish, approachText, departEnglish, departText } from '../src/audio/announce-text';
+import { approachEnglish, approachText, departEnglish, departText, departureMessages } from '../src/audio/announce-text';
 import { applyService, destOf, sameClass, selectableServices } from '../src/route/service';
 import { limitChanges } from '../src/route/speed-limits';
 import { buildTrack } from '../src/route/track';
@@ -44,27 +44,30 @@ for (const [code, pronunciation] of Object.entries({
   '20': 'twenty', '45': 'forty-five', '45-1': 'forty-five dash one', '86': 'eighty-six',
 })) assert.equal(spokenEnglish('NK' + code), 'N K ' + pronunciation);
 
-// 途中駅から始めても急行系だけが携帯電話を案内し、次の発車で繰り返さない。
+// 優等の4文は指定駅のみ。途中駅から始めても条件は同じ。ホームは日本語のみ。
 for (const source of Object.values(ROUTES)) {
   for (const service of source.services ?? []) {
     const route = structuredClone(source), svc = applyService(route, service.id)!;
-    const express = svc.id === 'express' || svc.id === 'airport';
+    const superior = svc.id !== 'local';
     for (let i = 0; i < route.stations.length; i++) {
       if (route.stations[i].pass) continue;
-      const ja = departText(route, i, false, svc, true), en = departEnglish(route, i, false, svc, true);
-      assert.equal(ja.includes('携帯電話'), express, ja);
-      assert.equal(/phone/i.test(en), express, en);
-      assert.ok(!/携帯電話/.test(departText(route, i, false, svc, false)));
-      assert.ok(!/phone/i.test(departEnglish(route, i, false, svc, false)));
+      const ja = departText(route, i, false, svc, true), en = departEnglish(route, i, svc);
       const station = route.stations[i];
-      const call = platformCall(station, true, '電車', 'The train');
+      const intro = !!ja && superior && ['なんば', '難波', '堺', '岸和田', '泉佐野', '関西空港', '和歌山市'].includes(station.name);
+      for (const first of [false, true]) {
+        const lines = departureMessages(route, i, false, svc, first);
+        assert.deepEqual(lines.map(x => x.lang), intro ? ['ja-JP', 'en-US', 'ja-JP', 'en-US'] : ja ? ['ja-JP'] : []);
+        assert.equal(lines.some(x => x.text.includes('優先座席')), intro);
+        assert.ok(lines.every(x => !/携帯電話|phone|女性専用/i.test(x.text)));
+      }
+      const call = platformCall(true, '電車');
       assert.match(approachEnglish(route, i, svc), /station number NK[0-9]{2}/, station.name);
-      for (const key of platformPhrases(call.text, call.english)) assert.ok(Object.hasOwn(offsets, key), key);
-      assert.match(call.english, /station number NK[0-9]{2}/, station.name);
+      for (const key of platformPhrases(call.text)) assert.ok(Object.hasOwn(offsets, key), key);
+      assert.ok(!('english' in call));
       assert.doesNotMatch(ja + approachText(route, i, svc) + call.text, /NK[0-9]/);
-      assert.equal(usesDepartureBuzzer(station, false, false), false);
-      assert.equal(usesDepartureBuzzer(station, false, true), true);
-      assert.equal(usesDepartureBuzzer(station, true, false), ['なんば', '難波', '和歌山市', '和歌山港', '関西空港'].includes(station.name));
+      const terminal = ['なんば', '難波', '和歌山市', '和歌山港', '関西空港'].includes(station.name);
+      assert.equal(shouldCallDeparture(station, svc, false), terminal);
+      assert.equal(shouldCallDeparture(station, svc, true), terminal || !superior);
       const english = en + approachEnglish(route, i, svc);
       assert.doesNotMatch(english, /[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u);
     }
@@ -438,7 +441,10 @@ if (process.argv.includes('--selection-only')) process.exit(0);
           createSignalSystem(selected, () => brakes++).update(1 / 30, true);
           assert.equal(brakes, dest === '和歌山市' ? 1 : 0, `${tag}/${v.id}/${stageId}和歌山市のATS`);
           assert.equal(got.destination, dest, `${tag}/${v.id}/${stageId}の行先`);
-          assert.ok(departText(q, 0, false, got).includes(`${dest === '和歌山市' ? 'ワカヤマシ' : 'ワカヤマコウ'}行きです`), `${tag}/${v.id}/${stageId}の放送`);
+          const dep = departText(q, sq.fromIndex, false, got, true, sq.endIndex);
+          if (v.id === 'local' || sq.fromIndex === city)
+            assert.ok(dep.includes(`${dest === '和歌山市' ? 'ワカヤマシ' : 'ワカヤマコウ'}行きです`), `${tag}/${v.id}/${stageId}の放送: ${dep}`);
+          else assert.ok(dep.startsWith('次は、') && !dep.includes('行きです。'), dep);
         }
         assert.ok(Math.abs(tr.pathLat(r.stations[last].stopS) + 3.9) < 1e-6, `${tag}/${v.id}和歌山港の自線は島式ホームの左の線`);
         assert.equal(r.stations[last].platform.side, 'R');
@@ -617,7 +623,7 @@ for (const route of [shiokaze, shiokazeUp]) {
   assert.ok(approachText(q, taka, sv).includes('タカイシで特急ラピートβの通過待ちをします。'), approachText(q, taka, sv));
   assert.ok(approachText(q, 9, sv).includes('イズミオオツで空港急行の待ち合わせをします。'), approachText(q, 9, sv));
   // 羽衣の到着前は高師浜線の乗り換え案内
-  assert.ok(approachText(q, q.stations.findIndex(s => s.name === '羽衣'), sv).includes('タカシノハマ線はお乗り換えください。'));
+  assert.ok(approachText(q, q.stations.findIndex(s => s.name === '羽衣'), sv).includes('タカシノハマ線とJR線はお乗り換えください。'));
 }
 // 待避の相手は実際の列車の種別（夜の堺 → 岸和田 6915: 高石はサザン、泉大津は空港急行）
 {
@@ -629,7 +635,7 @@ for (const route of [shiokaze, shiokazeUp]) {
 {
   const up = structuredClone(namba), sv = applyService(up, 'local')!, dn = structuredClone(nambaUp), sd = applyService(dn, 'local')!;
   const ix = (r: Route, n: string) => r.stations.findIndex(s => s.name === n);
-  assert.ok(approachText(up, ix(up, '新今宮'), sv).includes('JR線はお乗り換えです。'));
+  assert.ok(approachText(up, ix(up, '新今宮'), sv).includes('JR線はお乗り換えください。'));
   assert.ok(approachText(up, ix(up, '天下茶屋'), sv).includes('コウヤ線、地下鉄サカイスジ線、阪急キョウト・キタセンリ方面はお乗り換えください。'));
   assert.ok(approachText(dn, ix(dn, '天下茶屋'), sd).endsWith('。地下鉄サカイスジ線、阪急キョウト・キタセンリ方面はお乗り換えください。') || approachText(dn, ix(dn, '天下茶屋'), sd).includes('です。地下鉄サカイスジ線'), approachText(dn, ix(dn, '天下茶屋'), sd));
 }
@@ -844,12 +850,13 @@ for (const [route, parts] of [[throughUp, [shiokazeUp, kishiwada]], [through, [k
       assert.equal(sv.name, names[v.id], `${route.id}/${v.id}の種別名`);
       assert.equal(destOf(r, sv), dest);
       const dep = departText(r, 0, false, sv);
-      const label = { southern: '一部座席指定、特急、サザン、', limited: '特急、ラピートβ、', local: '普通車、', airport: '空港急行、', express: '急行、' }[v.id];
-      assert.ok(dep.includes(`この電車は、${label}${kana[dest]}行きです。`), dep);
+      const intro = ['堺', '岸和田', '泉佐野'].includes(r.stations[0].name);
+      if (sv.id === 'local' || intro) assert.ok(dep.includes(`${kana[dest]}行きです。`), dep);
+      else assert.ok(dep.startsWith('次は、') && !dep.includes('行きです。'), dep);
       assert.ok(!approachText(r, r.stations.length - 1, sv).includes('終点'), `${route.id}/${v.id}の終着駅は終点ではない`);
     }
   }
-  assert.ok(departText(...(() => { const r = structuredClone(kishiwada); return [r, 0, false, applyService(r, 'southern')] as const; })()).includes('次は、キシワダに停まります。'));
+  assert.ok(departText(...(() => { const r = structuredClone(kishiwada); return [r, 0, false, applyService(r, 'southern')] as const; })()).includes('次は、キシワダです。'));
   // 和歌山市行の急行は春木通過。空港急行のみ春木停車。
   for (const route of [shiokaze, shiokazeUp, kishiwada, kishiwadaUp, izumisano, izumisanoUp, throughUp, through]) {
     const a = route.services!.find(v => v.id === 'airport')!, e = route.services!.find(v => v.id === 'express')!;
@@ -884,13 +891,22 @@ for (const source of [kishiwada, kishiwadaUp, izumisano, izumisanoUp, throughUp,
     const finalSta = ctx.route.stations.at(-1)!, finalZone = loopZone(finalSta) ?? { inFrom: finalSta.platform.from - 160, outTo: finalSta.platform.to + 130 };
     let zoneMax = 0;
     const observedWaits = new Set<number>(), stopT: Record<number, number> = {}, arriveT: Record<number, number> = {};
-    const platformCalls: number[] = [];
-    ctx.events.on('platformAnnouncement', ({ text }) => {
+    const platformCalls: number[] = [], arrivals: number[] = [], connections: number[] = [];
+    ctx.events.on('platformAnnouncement', ({ text, arrived, chime }) => {
       assert.equal(ctx.state.state, 'dwell');
-      assert.match(text, /先に発車|通過します/);
       const o = ctx.state.overtake!;
+      if (arrived) {
+        assert.equal(o.stage, 'stopped'); assert.equal(o.v, 0);
+        assert.match(text, /^ただいま到着の電車は、.+行きです。$/);
+        arrivals.push(ctx.state.target); return;
+      }
+      assert.match(text, /到着いたします|通過します/);
+      assert.match(text, /黄色い点字タイル/);
+      assert.equal(chime, o.stopAt != null);
+      if (chime) connections.push(ctx.state.target);
       const distance = ctx.route.stations[o.station].platform.from - o.head;
-      assert.ok(distance > 0 && distance <= o.v * 12, 'ホーム進入直前に放送する');
+      assert.ok((distance > 0 && distance <= o.v * 12) || (o.seq > 0 && o.stage === 'brake' && distance <= 0),
+        'ホーム進入直前、またはホーム内から現れた後続の接続列車の減速中に放送する');
       platformCalls.push(ctx.state.target);
     });
     attachAutodrive(ctx, (sec, dt = 1 / 30, hook) => {
@@ -923,6 +939,7 @@ for (const source of [kishiwada, kishiwadaUp, izumisano, izumisanoUp, throughUp,
     assert.deepEqual([...observedWaits], service === 'local' ? waits : [], `${source.id}/${service}普通の待避`);
     const expectedCalls = ctx.service?.waits?.map(w => w.station)
       .filter(i => i > 0 && i >= ctx.state.fromIndex && i < ctx.state.endIndex) ?? [];
+    assert.deepEqual(arrivals, connections, '到着後の行先案内は実際の接続列車ごとに1回');
     assert.deepEqual(platformCalls, expectedCalls, `${source.id}/${service} 待避列車ごとに駅放送を1回流す`);
     for (const k of Object.keys(stopT)) {
       const gap = arriveT[+k] - stopT[+k];

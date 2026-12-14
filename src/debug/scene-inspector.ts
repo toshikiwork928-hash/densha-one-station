@@ -1,5 +1,7 @@
 // 開発時 ?inspect=1 のみ。走行処理を止めて実際のワールドを駅・構造物ごとに確認する。
 import type { GameContext } from '../core/context';
+import { supportsSceneryPilot } from '../render/scenery-pilot-switch';
+import { attachPilotBenchmark } from './pilot-benchmark';
 
 export function attachSceneInspector(ctx: GameContext): () => void {
   let overview = false;
@@ -32,7 +34,9 @@ export function attachSceneInspector(ctx: GameContext): () => void {
   cab.onclick = () => { overview = false; wide.setAttribute('aria-pressed', 'false'); ctx.cameraMode = 'cab'; ctx.events.emit('cameraMode', { mode: 'cab' }); };
   const wide = document.createElement('button'); wide.textContent = '景観俯瞰';
   wide.onclick = () => { overview = !overview; wide.setAttribute('aria-pressed', String(overview)); };
-  panel.append('景観確認 ', select, position, jump, cab, view, wide); document.body.append(panel);
+  panel.append('景観確認 ', select, position, jump, cab, view, wide);
+  if (supportsSceneryPilot(ctx.route.id)) attachPilotBenchmark(ctx, panel);
+  document.body.append(panel);
   ctx.cameraMode = 'outside'; move();
   return () => {
     // コンソールから任意の視点: __inspectCam = { s, lat, y, ls, llat, ly }（線路基準の位置と注視点）

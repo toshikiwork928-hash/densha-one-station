@@ -2,6 +2,7 @@
 // Kenney City Kit Commercial: https://kenney.nl （GitHubミラー経由、SHA固定。住宅は town-jp.ts で手続き生成）
 // Quaternius Nature pack / Buildings pack 3: https://quaternius.com （車両は emu.ts で手続き生成）
 import * as THREE from 'three';
+import { mobileDisplay } from '../env/settings';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -151,7 +152,7 @@ export function fallbackBox(color: number): PreparedModel {
   return { flat: merge([normalizePart(geo, null, new THREE.Color(color), false)]), textured: [], size: new THREE.Vector3(1, 1, 1) };
 }
 /** 素材が読めないときの木（幹＋細分した球の樹冠） */
-export function fallbackTree(): PreparedModel {
+export function fallbackTree(mobile = mobileDisplay()): PreparedModel {
   const parts: THREE.BufferGeometry[] = [];
   const trunk = new THREE.CylinderGeometry(.07, .1, .9, 6); trunk.translate(0, .45, 0);
   parts.push(normalizePart(trunk, null, new THREE.Color(0x5a4636), false));
@@ -160,7 +161,11 @@ export function fallbackTree(): PreparedModel {
     const g = new THREE.IcosahedronGeometry(r, 1); g.translate(x, y, z);
     parts.push(normalizePart(g, null, new THREE.Color(c), false));
   }
-  return { flat: merge(parts), textured: [], size: new THREE.Vector3(1.4, 2, 1.4) };
+  // 素材が取得できなかった場合も、スマホでは通常の木と同じ遠景処理を使えるようにする。
+  // 近景の樹冠（5個の球）と幹の形・色・配置はそのまま。
+  const size = new THREE.Vector3(1.4, 2, 1.4);
+  const lod = mobile ? lodShape(size, new THREE.Color(0x4a7336), new THREE.Color(0x5a4636)) : undefined;
+  return { flat: merge(parts), textured: [], size, lod };
 }
 
 export interface Placement { p: THREE.Vector3; yaw: number; k: number }

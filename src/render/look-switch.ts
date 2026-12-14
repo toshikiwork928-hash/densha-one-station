@@ -33,7 +33,7 @@ export function attachLookSwitch(ctx: GameContext): void {
   let request = 0;
   const button = document.createElement('button');
   button.type = 'button';
-  button.style.cssText = 'position:fixed;bottom:12px;left:12px;z-index:30;padding:7px 12px;border:1px solid #ffffff40;border-radius:8px;background:#14202de0;color:#edf3f6;font:600 12px system-ui;cursor:pointer';
+  button.className = 'look-switch view-option';
   button.title = '描画を切替。走行状態はそのまま';
   const refresh = () => {
     button.textContent = busy ? '描画：読み込み中…' : failed ? '描画：標準（イラストを読めない。もう一度押す）' : current === 'illustrated' ? '描画：イラスト' : '描画：標準';

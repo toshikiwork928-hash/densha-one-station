@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { FONT } from '../core/config';
 import type { GameContext } from '../core/context';
 import { createRng, type Rng } from '../core/rng';
-import { ChunkedBatch, GeoBatch, M, P, basePart, onLight } from './batch';
+import { ChunkedBatch, GeoBatch, M, P, basePart, onLight, type BasePart } from './batch';
 import { cullByDistance } from './cull';
 import { loopZone, seaSideOf, trackSpan } from '../route/service';
 import { coastalThirdTracks } from './coastal-stations';
@@ -15,6 +15,7 @@ import { isMountain } from './mountain-terrain';
 import { buildMountainScenery } from './mountain-scenery';
 import { buildOsmTown, osmSceneryFor } from './osm-town';
 import type { RoadApproaches } from './crossing-roads';
+import { collectPanes } from './scenery-pilot-static-windows';
 
 /** 木を置く位置（素材読込後に scenery.ts が配置） */
 export interface TreeSpot { s: number; lat: number; y: number; k: number; small?: boolean }
@@ -49,8 +50,8 @@ const TRUNK = basePart(new THREE.CylinderGeometry(.35, .5, 1, 5, 1, true));
 
 // ---- アトラス（看板・自販機・店内） ----
 type Rect = readonly [number, number, number, number];
-interface Atlas { tex: THREE.CanvasTexture; signs: Rect[]; conbini: Rect; vend: Rect[]; shop: Rect[]; pole: Rect }
-const SHOPS: [string, string, string][] = [
+interface Atlas { tex: THREE.CanvasTexture; signs: Rect[]; conbini: Rect; vend: Rect[]; shop: Rect[]; pole: Rect; pane?: ReturnType<typeof collectPanes> }
+export const SHOPS: [string, string, string][] = [
   ['ベーカリー 麦の穂', '#7a4a2a', '#fff4e0'], ['くすり', '#1c6fb8', '#fff'], ['そば処 さくら', '#2b2b2b', '#f5e6c8'],
   ['理容 ミナト', '#ffffff', '#c02020'], ['クリーニング', '#2a9a5a', '#fff'], ['不動産', '#f2f2f2', '#1d3d7a'],
   ['書店', '#5a3a7a', '#fff'], ['喫茶 汐風', '#3a2a20', '#f0d090'], ['居酒屋 波', '#8a1a1a', '#fff'], ['歯科', '#ffffff', '#2a7a9a'],
@@ -118,15 +119,21 @@ export class Kit {
   constructor(public b: GeoBatch, public rnd: Rng, public atlas: Atlas) {}
   pick<T>(a: readonly T[]): T { return a[Math.floor(this.rnd() * a.length)]; }
   box(x: number, y: number, z: number, w: number, h: number, d: number, col: number, ry = 0) { this.b.add('body', P.box, M(x, y, z, ry, w, h, d), col); }
+  /** 近景だけ、外壁・屋根とその他の部品を区別する。結合先・面数・元の色は不変。 */
+  shell(kind: 'wall' | 'roof', shape: BasePart, matrix: THREE.Matrix4, color: number) {
+    this.b.add('body', shape, matrix, color, undefined, this.atlas.pane ? kind : undefined);
+  }
   /** 窓（正面向き = face 'f'、背面 'b'、左 'l'、右 'r'）。lit 確率で夜に点灯 */
-  win(x: number, y: number, z: number, w: number, h: number, face: 'f' | 'b' | 'l' | 'r', litP = .45) {
+  win(x: number, y: number, z: number, w: number, h: number, face: 'f' | 'b' | 'l' | 'r', litP = .45, balcony = false) {
     const ry = face === 'f' ? Math.PI : face === 'b' ? 0 : face === 'l' ? -Math.PI / 2 : Math.PI / 2;
     // ガラス面の外周に細い影色の枠を置き、平面の窓でも外壁から一段奥まって見せる。
     const frame = face === 'f' ? [x, y, z + .006] : face === 'b' ? [x, y, z - .006] : face === 'l' ? [x + .006, y, z] : [x - .006, y, z];
     this.b.add('body', P.plane, M(frame[0], frame[1], frame[2], ry, w + .12, h + .12, 1), 0x4d5558);
     const lit = this.rnd() < litP;
     const col = lit ? this.pick([0xffd696, 0xfff0d0, 0xffc890, 0xe8f0ff]) : GLASS;
-    this.b.add(lit ? 'lit' : 'body', P.plane, M(x, y, z, ry, w, h, 1), col);
+    const pane = M(x, y, z, ry, w, h, 1);
+    this.b.add(lit ? 'lit' : 'body', P.plane, pane, col);
+    this.atlas.pane?.(this.b.parent, pane, lit ? col : 0, balcony);
   }
   sign(rect: Rect, x: number, y: number, z: number, w: number, h: number, ry = Math.PI) {
     this.b.add('sign', P.plane, M(x, y, z, ry, w, h, 1), 0xffffff, rect);
@@ -150,7 +157,7 @@ function house(k: Kit, w: number, d: number): void {
   const { rnd } = k, fh = 2.75, floors = rnd() < .85 ? 2 : 1, base = .35, H = base + floors * fh;
   const wall = k.pick(WALLS), roof = k.pick(ROOFS);
   k.box(0, base / 2, 0, w + .1, base, d + .1, 0x9d998f);
-  k.box(0, base + (H - base) / 2, 0, w, H - base, d, wall);
+  k.shell('wall', P.box, M(0, base + (H - base) / 2, 0, 0, w, H - base, d), wall);
   facadeShade(k, 0, H - .16, -d / 2 - .006, w - .18, .10, 0x8f8b83);
   // 屋根
   const o = .45, rt = rnd(), ridgeX = w >= d || rnd() < .7;
@@ -159,12 +166,12 @@ function house(k: Kit, w: number, d: number): void {
     // 切妻: 屋根板2枚＋妻壁
     const a = Math.atan2(rh, span / 2), sl = Math.hypot(rh, span / 2) + .1;
     for (const sg of [-1, 1]) {
-      if (ridgeX) k.b.add('body', P.box, M(0, H + rh / 2, sg * span / 4, 0, len, .16, sl, sg * a), roof);
-      else k.b.add('body', P.box, M(sg * span / 4, H + rh / 2, 0, 0, sl, .16, len, 0, -sg * a), roof);
+      if (ridgeX) k.shell('roof', P.box, M(0, H + rh / 2, sg * span / 4, 0, len, .16, sl, sg * a), roof);
+      else k.shell('roof', P.box, M(sg * span / 4, H + rh / 2, 0, 0, sl, .16, len, 0, -sg * a), roof);
     }
-    k.b.add('body', P.gable, M(0, H - .02, 0, ridgeX ? Math.PI / 2 : 0, span - o * 2, rh * .93, len - o * 2 - .05), wall); // 妻壁
+    k.shell('wall', P.gable, M(0, H - .02, 0, ridgeX ? Math.PI / 2 : 0, span - o * 2, rh * .93, len - o * 2 - .05), wall); // 妻壁
   } else {
-    k.b.add('body', P.cone4, M(0, H + rh / 2, 0, 0, w + o * 2, rh, d + o * 2), roof);
+    k.shell('roof', P.cone4, M(0, H + rh / 2, 0, 0, w + o * 2, rh, d + o * 2), roof);
   }
   // 窓・ドア（正面）
   const zf = -d / 2 - .02, n = Math.max(1, Math.floor(w / 2.7));
@@ -201,10 +208,10 @@ function house(k: Kit, w: number, d: number): void {
 function apartment(k: Kit, w: number, d: number): void {
   const { rnd } = k, fh = 2.8, floors = rnd() < .75 ? 2 : 3, H = .3 + floors * fh;
   const wall = k.pick([0xe9e6dd, 0xd6c8ae, 0xc9b49a, 0xbfc6cc, 0xe3d3bb]), rail = k.pick([0x7a5a42, 0x8a8f94, 0xe8e8e8, 0x44505a]);
-  k.box(0, H / 2, 0, w, H, d, wall);
+  k.shell('wall', P.box, M(0, H / 2, 0, 0, w, H, d), wall);
   facadeShade(k, 0, .3 + fh - .12, -d / 2 - .006, w - .12, .10, 0xaaa59c);
-  if (rnd() < .5) k.b.add('body', P.gable, M(0, H, 0, Math.PI / 2, d + .6, 1.2, w + .6), k.pick(ROOFS));
-  else k.box(0, H + .2, 0, w + .1, .4, d + .1, 0xbdb9b0);
+  if (rnd() < .5) k.shell('roof', P.gable, M(0, H, 0, Math.PI / 2, d + .6, 1.2, w + .6), k.pick(ROOFS));
+  else k.shell('wall', P.box, M(0, H + .2, 0, 0, w + .1, .4, d + .1), 0xbdb9b0);
   const zf = -d / 2, units = Math.max(2, Math.floor(w / 4.2));
   for (let f = 0; f < floors; f++) {
     const y0 = .3 + f * fh;
@@ -233,8 +240,8 @@ function apartment(k: Kit, w: number, d: number): void {
 /** マンション（中高層、バルコニー付き） */
 function mansion(k: Kit, w: number, d: number, floors: number): void {
   const { rnd } = k, fh = 2.95, H = .4 + floors * fh, wall = k.pick(MANSION);
-  k.box(0, H / 2, 0, w, H, d, wall);
-  k.box(0, H + .5, 0, w + .1, 1.0, d + .1, wall); // パラペット
+  k.shell('wall', P.box, M(0, H / 2, 0, 0, w, H, d), wall);
+  k.shell('wall', P.box, M(0, H + .5, 0, 0, w + .1, 1.0, d + .1), wall); // パラペット
   facadeShade(k, 0, H - .16, -d / 2 - .006, w - .15, .10, 0x8f8a82);
   k.box(w * .25, H + 1.6, d * .1, 3, 2.4, 3, 0xc8c8c4); // 塔屋
   if (rnd() < .5) k.box(-w * .25, H + 1.3, 0, 2.2, 1.6, 2.2, 0x9ab0c0); // 受水槽
@@ -250,7 +257,7 @@ function mansion(k: Kit, w: number, d: number, floors: number): void {
     k.box(0, y0 + .58, zf - 1.28, w, 1.0, .08, panel);
     for (let u = 0; u < units; u++) {
       const x = (u + .5) * w / units - w / 2;
-      k.win(x, y0 + 1.15, zf - .02, w / units * .62, 1.9, 'f', .42);
+      k.win(x, y0 + 1.15, zf - .02, w / units * .62, 1.9, 'f', .42, true);
       if (u > 0) k.box(x - w / units / 2, y0 + 1.2, zf - .65, .08, 2.1, 1.25, 0xcfcfcb);
       if (rnd() < .5) k.box(x + w / units * .33, y0 + .45, zf - .45, .75, .55, .28, 0xe4e2da);
     }
@@ -263,9 +270,9 @@ function mansion(k: Kit, w: number, d: number, floors: number): void {
 function shop(k: Kit, w: number, d: number): void {
   const { rnd } = k, floors = rnd() < .6 ? 2 : 3, fh = 2.9, H = .2 + floors * fh;
   const wall = k.pick([...WALLS, 0xc8b8a0, 0x9a8a7a]);
-  k.box(0, H / 2, 0, w, H, d, wall);
+  k.shell('wall', P.box, M(0, H / 2, 0, 0, w, H, d), wall);
   facadeShade(k, 0, H - .15, -d / 2 - .006, w - .18, .10, 0x86796f);
-  if (rnd() < .4) k.b.add('body', P.gable, M(0, H, 0, Math.PI / 2, d + .6, 1.3, w + .4), k.pick(ROOFS));
+  if (rnd() < .4) k.shell('roof', P.gable, M(0, H, 0, Math.PI / 2, d + .6, 1.3, w + .4), k.pick(ROOFS));
   else k.box(0, H + .3, -d / 2 + .1, w, .6, .2, wall);
   const zf = -d / 2 - .02;
   // 店頭ガラス（店内テクスチャ）
@@ -363,6 +370,7 @@ export function buildTown(ctx: GameContext): TownResult {
   const { track, route, scene } = ctx, T = getTerrain(ctx);
   const rnd = createRng(20240917);
   const atlas = buildAtlas();
+  atlas.pane = collectPanes(ctx);
   const chunks = new ChunkedBatch(300, new Set(['sign', 'wireMesh']));
   const shadowChunks = new ChunkedBatch(300, new Set(['shadow']));
   // 建物の接地影。地面に貼るだけなので低画質でも足元の浮きを抑えられる。
@@ -413,8 +421,8 @@ export function buildTown(ctx: GameContext): TownResult {
   const mats: Record<string, THREE.Material> = {
     body: new THREE.MeshLambertMaterial({ vertexColors: true }),
     lit: new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x3a434c }),
-    sign: new THREE.MeshLambertMaterial({ map: atlas.tex, emissiveMap: atlas.tex, emissive: 0xffffff, emissiveIntensity: .05 }),
-    road: new THREE.MeshLambertMaterial({ vertexColors: true }),
+    sign: new THREE.MeshLambertMaterial({ name: 'town-retail', map: atlas.tex, emissiveMap: atlas.tex, emissive: 0xffffff, emissiveIntensity: .05 }),
+    road: new THREE.MeshLambertMaterial({ name: 'town-pavement', vertexColors: true }),
     wireMesh: new THREE.MeshLambertMaterial({ map: meshMap, vertexColors: true, alphaTest: .35, side: THREE.DoubleSide }),
     fence: new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .38, depthWrite: false, side: THREE.DoubleSide }),
   };

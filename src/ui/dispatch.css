@@ -1,0 +1,215 @@
+/* 運転前だけに表示する行路表。列車・区間・ダイヤはシミュレーションと同じデータを使う。 */
+#overlay:has(.dispatchHead) {
+  --accent: #58c8ff;
+  --border: #9dc2de40;
+  --muted: #aec2d5;
+  padding: 18px 3vw 48px;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  background: linear-gradient(120deg, #031528c7, #05112078 72%, #020e21bb);
+}
+#overlay:has(.dispatchHead.line-airport) { --accent: #b9adff; }
+#overlay:has(.dispatchHead.line-mountain) { --accent: #6be6b5; }
+#card:has(.dispatchHead) {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(1100px, 100%);
+  height: min(790px, 100%);
+  background: linear-gradient(135deg, #102640fa, #061429fa 72%);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--accent);
+  overflow: hidden;
+}
+.dispatchHead {
+  display: grid; align-items: center; gap: 6px 32px;
+  grid-template-columns: 1fr auto;
+  padding: 12px 24px 17px;
+  background: linear-gradient(112deg, #16406c, #0b2039 61%, #113456);
+  border-bottom: 1px solid var(--border);
+}
+.dispatchLine { display: flex; align-items: center; gap: 12px; }
+.dispatchLine .backToLines { margin: 0; min-height: 34px; background: #071d37aa; border-color: var(--border); color: #deecff; font-size: 13px; }
+#overlay .dispatchLine h1 { font-size: 17px; letter-spacing: .08em; margin: 0; }
+.dispatchLine .svcBadge { font-size: 14px; line-height: 1.5; }
+.dispatchPath {
+  display: flex; align-items: center; gap: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.dispatchPath > div:last-child { text-align: right; }
+.dispatchPath b { display: block; font-size: clamp(23px, 2.4vw, 34px); letter-spacing: .05em; }
+.dispatchPath small { display: block; font-size: 14px; color: #cfe5fa; }
+.dispatchDistance { flex: 1; color: var(--accent); font-size: 15px; font-weight: 700; text-align: center; }
+.dispatchDistance small { font-size: 12px; font-weight: 400; }
+.dispatchRail {
+  height: 4px; margin: 8px 0; display: flex; align-items: center; justify-content: space-between;
+  background: var(--accent); box-shadow: 0 0 8px #6cd6ff4f;
+}
+.dispatchRail::before, .dispatchRail::after, .dispatchRail i {
+  content: ''; width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 2px solid #143659;
+}
+.dispatchRail::before, .dispatchRail::after { width: 10px; height: 10px; border: 3px solid var(--accent); }
+.dispatchRail::after { background: #ffb055; border-color: #fff; }
+.dispatchRail .pass { background: #103456; width: 5px; height: 5px; }
+.dispatchSpec { grid-area: 1 / 2 / 3 / 3; display: grid; gap: 6px; min-width: 235px; }
+.dispatchSpec button {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 13px; min-height: 44px; border-radius: 5px; background: #06172b99;
+  color: #b3cde4; font: inherit; font-size: 13px; border: 1px solid var(--border); cursor: pointer;
+}
+.dispatchSpec b { color: white; font-size: 15px; }
+.dispatchSpec b::after { content: ' ›'; color: var(--accent); margin-left: 5px; }
+.dispatchHead + .tabs { margin: 0; padding: 0 16px; background: #05142982; }
+.dispatchHead + .tabs button { min-height: 46px; letter-spacing: .12em; }
+.dispatchHead + .tabs .on { border-bottom-color: var(--accent); background: linear-gradient(transparent, #76c7ff1a); }
+.dispatchHead ~ .tabPane { min-height: 0; overflow: auto; padding: 12px 22px 18px; scrollbar-color: #486784 #101d32; }
+.dispatchGrid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+#panel-car .dispatchGrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr); }
+.dispatchGrid .selLbl {
+  margin-top: 10px; color: #d8eafa; font-size: 13px; font-weight: 700;
+  border-left: 3px solid var(--accent); padding-left: 8px; line-height: 1.2;
+}
+.dispatchGrid kbd { font-size: 11px; font-weight: 500; color: #aac5dd; background: transparent; }
+.dispatchGrid .sel { margin: 7px 0 13px; }
+.dispatchGrid .sel button, .dispatchGrid .preview-controls button {
+  color: #e1eefe; border-radius: 5px; border-color: var(--border); background: #192f48;
+  min-height: 39px; font-size: 13px; font-weight: 600;
+}
+.dispatchGrid .sel button small { color: #b6cbe2; font-weight: 400; font-size: 12px; margin-top: 3px; }
+.dispatchGrid .sel button.on, #panel-env .env-seg button.on {
+  background: linear-gradient(110deg, #22558b, #144277);
+  border-color: var(--accent); box-shadow: inset 3px 0 var(--accent); color: white;
+}
+.dispatchGrid .sel button.on small { color: #edf8ff; }
+#selSection, #selStage, #selMode { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+#selSection button, #selStage button { padding-inline: 5px; text-wrap: balance; }
+@media (max-width: 620px) { #selStage { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+#selStage button:only-child, #selStage [data-stage="all"] { grid-column: 1 / -1; }
+#selMode button { text-align: left; line-height: 1.45; }
+#panel-car .vehicle-choice { display: flex; align-items: center; gap: 10px; text-align: left; }
+#panel-car .vehicle-preview:not(.preview-big) { position: sticky; top: 0; background: #071526; border-color: var(--border); }
+#panel-car .vehicle-face { border-radius: 4px; }
+#panel-car .preview-controls button { flex: auto; }
+#panel-car .preview-heading { font-size: 14px; }
+#card .dispatchHint, #panel-car .sub { color: #c5d8ec; font-size: 13px; line-height: 1.55; margin: 5px 0; }
+#sectionDesc { min-height: 3.1em; }
+#panel-stage .brief { padding: 10px 12px; background: #030d214d; border-left: 3px solid #ffb05a; }
+.dispatchStart {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  border-top: 1px solid var(--border); padding: 12px 22px 0;
+}
+.dispatchStart .best { margin-left: 14px; font-size: 13px; color: #ffcf89; }
+#card .dispatchStart #go {
+  width: 40%; min-height: 50px; margin: 0; border-radius: 5px;
+  background: linear-gradient(105deg, #ffa34c, #ffc478); color: #10223a; letter-spacing: .08em;
+}
+#card .dispatchStart #go:enabled::after { content: '  〉〉'; letter-spacing: -.25em; }
+#card .dispatchStart #go:disabled { background: #283e56; color: #c9dbee; }
+.dispatchStart + p.credit { margin: 8px 0 10px; color: #a8bdd1; }
+#card:has(.dispatchHead) :is(button, input):focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+@media (hover: hover) {
+  .dispatchSpec button:hover, .dispatchGrid button:enabled:hover, #panel-env button:hover, .dispatchLine button:hover { background-color: #24486c; border-color: var(--accent); }
+  .dispatchStart #go:enabled:hover { filter: brightness(1.12); }
+}
+
+/* 時間帯と天候がわかる空。ゲームの描画ループには負荷をかけない。 */
+#panel-env .env-panel {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px 30px; padding: 12px 0; border: 0; background: transparent;
+}
+#panel-env .forecast {
+  position: relative; isolation: isolate; overflow: hidden; border-radius: 6px; border: 1px solid var(--border);
+  grid-row: 1 / 6; display: flex; flex-direction: column; justify-content: flex-end;
+  background: linear-gradient(#1678bf, #a2def9 64%, #396887);
+  padding: 26px;
+}
+#panel-env .forecast[data-sky="morning"] { background: linear-gradient(#407eae, #ffdaac 56%, #669cb8); }
+#panel-env .forecast[data-sky="evening"] { background: linear-gradient(#554785, #ff9c58 55%, #cf5651); }
+#panel-env .forecast[data-sky="night"] { background: linear-gradient(#050b23, #1f3e72 63%, #695973); }
+.forecast::before, .forecast::after { content: ''; position: absolute; z-index: -1; inset: 0; }
+.forecast::before { background: radial-gradient(circle at 71% 21%, #fffbd9 7%, #fff2ce52 7.5%, transparent 22%); }
+.forecast[data-weather="rain"]::before { background: repeating-linear-gradient(111deg, #08143244 0 8px, #d1edff58 9px, #06102a55 10px 21px); }
+.forecast[data-weather="snow"]::before { background: radial-gradient(circle, #fff 1px, transparent 2px) 0 0 / 25px 41px, radial-gradient(circle, #fff 1px, transparent 2px) 0 0 / 43px 27px; }
+.forecast[data-weather="fog"]::before { background: linear-gradient(#c1cfe088, #ebf5ffee 45%, #bcc8d988); }
+.forecast::after { background: linear-gradient(transparent, #071425d9 65%, #071425); }
+.forecast span { font-size: 13px; letter-spacing: .15em; }
+.forecast b { font-size: 32px; margin-block: 4px 18px; }
+.forecast small { font-size: 14px; line-height: 1.7; }
+#panel-env .env-lbl { font-size: 14px; }
+#panel-env .env-seg { flex: 1; border-radius: 5px; }
+#panel-env .env-seg button, #panel-env .env-rand { min-height: 48px; flex: 1; font-size: 15px; }
+#panel-env .env-rand { flex: 0 0 auto; }
+#panel-env .env-hint { line-height: 1.7; font-size: 13px; }
+@media (pointer: coarse) {
+  .dispatchGrid kbd { display: none; }
+  .dispatchGrid .sel button, .dispatchGrid .preview-controls button, .dispatchLine .backToLines { min-height: 44px; }
+}
+@media (max-width: 850px) {
+  #overlay:has(.dispatchHead) { padding: 6px 6px 48px; }
+  .dispatchHead { gap: 8px; padding: 10px 14px; }
+  .dispatchPath { gap: 10px; }
+  .dispatchSpec { min-width: 170px; }
+  .dispatchSpec button { padding: 7px; }
+  .dispatchSpec b { font-size: 13px; }
+  .dispatchHead ~ .tabPane { padding: 9px 12px; }
+  .dispatchGrid, #panel-car .dispatchGrid { grid-template-columns: minmax(0,1fr); gap: 0; }
+  #panel-car .vehicle-preview:not(.preview-big) { position: static; grid-row: 1; }
+  #panel-car .preview-stage { height: 170px; }
+  .dispatchStart { padding: 8px 12px; }
+  #card .dispatchStart #go { width: 50%; padding: 10px; min-height: 46px; font-size: 15px; }
+  .dispatchStart .best { display: block; margin: 0; font-size: 12px; }
+  .dispatchStart + p.credit { margin: 0 8px 5px; font-size: 10px; }
+  #panel-env .env-panel { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  #panel-env .forecast { grid-row: auto; padding: 15px; }
+  .forecast b { font-size: 22px; margin: 0; }
+  .forecast small { font-size: 12px; }
+  #panel-env .env-seg button { padding-inline: 6px; }
+}
+@media (max-width: 620px) {
+  .dispatchHead { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 10px; }
+  .dispatchLine { gap: 8px; flex-wrap: wrap; }
+  #overlay .dispatchLine h1 { font-size: 15px; }
+  .dispatchLine .svcBadge { font-size: 12px; }
+  .dispatchLine .backToLines { font-size: 12px; padding: 5px; }
+  .dispatchSpec { grid-area: auto; display: flex; }
+  .dispatchSpec button { flex: 1 1 auto; gap: 4px; font-size: 12px; }
+  .dispatchSpec b::after { margin-left: 1px; }
+  .dispatchPath b { font-size: clamp(15px, 5vw, 22px); }
+  .dispatchPath small, .dispatchDistance { font-size: 12px; }
+  .dispatchDistance small { font-size: 10px; }
+  .dispatchRail { margin: 6px 0; }
+  .dispatchHead + .tabs { padding: 0 2px; gap: 0; }
+  .dispatchHead + .tabs button { letter-spacing: 0; min-height: 44px; font-size: 13px; }
+  #selSection, #selMode { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  #selMode button:first-child { grid-column: 1 / -1; }
+  #panel-env .env-seg button, #panel-env .env-rand { font-size: 13px; padding-inline: 6px; }
+  #panel-env .env-lbl { width: 100%; }
+}
+@media (max-height: 570px) {
+  #card:has(.dispatchHead) { display: block; overflow: auto; }
+  .dispatchHead { padding: 6px 14px; }
+  .dispatchHead + .tabs { position: sticky; top: 0; z-index: 2; background: #081a30; }
+  .dispatchHead ~ .tabPane { overflow: visible; }
+  .dispatchStart { position: sticky; bottom: 0; padding: 6px 12px; background: #081a30; }
+  #card .dispatchStart #go { min-height: 42px; padding: 7px; }
+  .dispatchStart + p.credit { margin: 3px 5px; }
+}
+
+/* 路線選択とは独立したデモ列車の選択。 */
+#titleShots:not([hidden]) {
+  margin-top: 15px; padding: 4px; display: flex; align-items: center; gap: 4px;
+  border: 1px solid #a1c8f047; background: #061529ce; font-size: 12px;
+}
+#titleShots span { color: #c3d8ed; padding-inline: 8px; }
+#titleShots button {
+  flex: 1 0 auto; min-height: 44px; padding: 5px; cursor: pointer;
+  border: 1px solid transparent; background: transparent; color: white; font: inherit;
+}
+#titleShots [aria-pressed="true"][data-shot] { border-color: #78ccff; background: #134674; }
+#titleShots button:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+#titleShots button:hover { background-color: #24486c; }
+#titleShots [data-auto] { color: #ffcb89; }
+@media (max-width: 410px) {
+  #titleShots span { display: none; }
+  #titleShots button { font-size: 11px; padding-inline: 2px; }
+}

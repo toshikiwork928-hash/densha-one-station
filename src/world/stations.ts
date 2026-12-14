@@ -5,7 +5,9 @@ import { FONT } from '../core/config';
 import type { GameContext } from '../core/context';
 import type { Station, StationStructure } from '../route/types';
 import { basePart, GeoBatch, M, P, onLight } from './batch';
+import { registerNameboardFinish, registerPlatformFloor, registerPlatformTrim } from './scenery-pilot-cab-station';
 import { canvasTex } from './canvas-tex';
+import { addNambaDepartureBoards, registerDepartureBoard } from './station-departure-board';
 import { getTerrain } from './terrain';
 import { buildMountainStations } from './mountain-stations';
 import { T3_GAP, hagoromoSpec } from './hagoromo-branch';
@@ -16,7 +18,7 @@ import { addCanopyRoof, addCanopyBraces, addPlatformWall, architectureOf } from 
 import { isDaigakumae } from '../route/routes/misaki-wakayamako-daigakumae';
 import { sakaiAccessOpenings, sakaiConcourseLevel, sakaiSouthSign } from './sakai-station';
 
-const platMat = new THREE.MeshLambertMaterial({ color: 0xc9c5bc });
+const platMat = new THREE.MeshLambertMaterial({ name: 'platform-slab', color: 0xc9c5bc });
 const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const SHIRTS = [0x2d3a5a, 0xf0f0f0, 0x6a2a2a, 0x3a5a3a, 0xc8b89a, 0x222222, 0x8a9ab0, 0xd06a3a, 0x5a4a7a, 0xe8d0d8];
 const PANTS = [0x22262e, 0x3a3f4a, 0x4a3a2e, 0x6a6a70, 0x1a2a4a];
@@ -109,14 +111,41 @@ function vendingMachine(box: FixtureBox, x: number, z: number, facing: number) {
 }
 
 /** 駅名標のテクスチャ。左に「← prevName」、右に「nextName →」（板を表から見て）。userData に左右の駅名（点検用） */
-export function nameTex(sta: Station, prevName: string, nextName: string): THREE.CanvasTexture {
-  const tex = canvasTex(1024, 300, (g, w, h) => {
+export function nameTex(sta: Station, prevName: string, nextName: string, ctx?: GameContext): THREE.CanvasTexture {
+  const original = (g: CanvasRenderingContext2D, w: number, h: number) => {
     g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#e0588c'; g.fillRect(0, 196, w, 22);
     g.fillStyle = '#111'; g.textAlign = 'center'; g.font = `800 112px ${FONT}`; g.fillText(sta.name, w / 2, 130);
     if (sta.kana) { g.font = `600 34px ${FONT}`; g.fillText(sta.kana, w / 2, 178); }
     g.font = `600 40px ${FONT}`; g.textAlign = 'left'; g.fillText('← ' + prevName, 30, 268);
     g.textAlign = 'right'; g.fillText(nextName + ' →', w - 30, 268);
+  };
+  const tex = canvasTex(1024, 300, original);
+  if (ctx) registerNameboardFinish(ctx, enabled => {
+    const g = (tex.image as HTMLCanvasElement).getContext('2d')!;
+    g.save();
+    if (!enabled) original(g, 1024, 300);
+    else {
+      // 隣駅の左右は元の標識と同一。時刻や乗り場番号など推測が必要な表示は入れない。
+      const panel = g.createLinearGradient(0, 0, 0, 196);
+      panel.addColorStop(0, '#dddeda'); panel.addColorStop(.12, '#fffef6'); panel.addColorStop(1, '#f6f7f0');
+      g.fillStyle = panel; g.fillRect(0, 0, 1024, 300);
+      g.fillStyle = '#14273a'; g.textAlign = 'center'; g.font = `800 110px ${FONT}`;
+      g.fillText(sta.name, 512, sta.kana ? 123 : 140, 946);
+      if (sta.kana) { g.font = `600 39px ${FONT}`; g.fillText(sta.kana, 512, 176, 942); }
+      g.fillStyle = '#d54478'; g.fillRect(0, 191, 1024, 12);
+      g.fillStyle = '#18334b'; g.fillRect(0, 203, 1024, 97);
+      g.fillStyle = '#fffef7'; g.font = `700 49px ${FONT}`;
+      for (const [left, name] of [[true, prevName], [false, nextName]] as const) {
+        if (!name) continue;
+        g.textAlign = left ? 'left' : 'right'; g.fillText(name, left ? 92 : 932, 267, 397);
+        const x = left ? 38 : 986, d = left ? 1 : -1;
+        g.beginPath(); g.moveTo(x + d * 27, 225); g.lineTo(x, 247); g.lineTo(x + d * 27, 269);
+        g.strokeStyle = '#f5eeee'; g.lineWidth = 9; g.stroke();
+      }
+      g.strokeStyle = '#53595a'; g.lineWidth = 8; g.strokeRect(4, 4, 1016, 292);
+    }
+    g.restore(); tex.needsUpdate = true;
   });
   tex.userData.nameSign = { left: prevName, right: nextName };
   return tex;
@@ -136,10 +165,13 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const X = (x: number) => sx * x; // ホーム側を負とする横位置
   const grp = new THREE.Group(); grp.position.copy(track.at(sc, opt.lat ?? 0, 0)); grp.rotation.y = -t.phi; ctx.scene.add(grp);
   const plat = new THREE.Mesh(new THREE.BoxGeometry(5, 1.1, len), platMat); plat.position.set(X(-(1.6 + 2.5)), .55, 0); grp.add(plat);
+  registerPlatformFloor(ctx, plat);
   const b = new GeoBatch();
   const arch = architectureOf(sta.name);
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => b.add('body', P.box, M(X(x), y, z, 0, w, h, d), col);
   // 点字ブロック・白線・ホーム端
+  registerPlatformTrim(ctx, grp, len, [{ tactile: X(-2.3), white: X(-1.72) }]);
+  registerDepartureBoard(ctx, grp, sta.name, sc, (opt.lat ?? 0) + X(-1.6), sx, X(-3.55), -len * .23);
   box(-2.3, 1.11, 0, .3, .02, len, 0xf2c200);
   box(-1.72, 1.115, 0, .25, .03, len, 0xf4f4f4);
   box(-1.62, .9, 0, .06, .3, len, 0x9a968c);
@@ -255,7 +287,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
 
   // 駅名標（ホーム）・駅舎の看板
   // 板の表の右は、左側ホーム（sx = 1）では進行方向（次の駅）、右側ホームでは後ろ（前の駅）を向く
-  const tex = sx > 0 ? nameTex(sta, prevName, nextName) : nameTex(sta, nextName, prevName);
+  const tex = sx > 0 ? nameTex(sta, prevName, nextName, ctx) : nameTex(sta, nextName, prevName, ctx);
   const signMat = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .05 });
   for (const z of signs) {
     const bb = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.0), signMat);
@@ -297,7 +329,12 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   const slab = (x: number, width: number, from: number, to: number) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, 1.1, to-from), platformMat);
     mesh.position.set(x,.55,(from+to)/2); grp.add(mesh);
+    registerPlatformFloor(ctx, mesh);
   };
+  for (const face of [-1, 1]) {
+    if (PW >= 3.5) registerDepartureBoard(ctx, grp, sta.name, sc, lat + face * PW / 2, face,
+      face * (PW / 2 - 1.5), -len * .23);
+  }
   const sakai = sta.name === '堺';
   const sakaiSouth = sakai ? sakaiSouthSign(ctx.route) : 1;
   const sakaiOpenings = sakai ? sakaiAccessOpenings(ctx.route, len) : [];
@@ -328,6 +365,8 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     for (let z = -len / 2 + 3; z < len / 2; z += 3) box(0, 1.105, z, PW - 1.8, .008, .045, 0x878a87);
     for (const x of [-PW / 2 + .94, 0, PW / 2 - .94]) box(x, 1.106, 0, .045, .008, len - .08, 0x878a87);
   }
+  registerPlatformTrim(ctx, grp, len, [-1, 1].map(sx =>
+    ({ tactile: sx * (PW / 2 - .7), white: sx * (PW / 2 - .12) })));
   for (const sx of [-1, 1]) {
     const e = sx * PW / 2;
     box(e - sx * .7, 1.11, 0, .3, .02, len, 0xf2c200); // 点字ブロック
@@ -416,7 +455,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   const furnishing = above ? new THREE.MeshBasicMaterial({vertexColors:true,color:0xd4d4d0}) : bodyMat;
   b.build({ body: furnishing }, grp);
   // 左（-X）を向く面は表の右が後ろ（前の駅）、右（+X）を向く面は表の右が進行方向（次の駅）
-  const tex = nameTex(sta, nextName, prevName), tex2 = nameTex(sta, prevName, nextName);
+  const tex = nameTex(sta, nextName, prevName, ctx), tex2 = nameTex(sta, prevName, nextName, ctx);
   const signMats = [tex, tex2].map(tx => new THREE.MeshLambertMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: .05 }));
   for (const z of signs) for (const [k, sx] of [[0, -1], [1, 1]] as const) {
     // 島式ホームでは、それぞれの線路に表示面を向ける。
@@ -550,4 +589,5 @@ export function buildStations(ctx: GameContext): void {
     if (S?.link === 'footbridge' && L1 > 0) buildFootbridge(ctx, sta, [-4.1, L1 + 4.1]);
   });
   buildIndoorStations(ctx); // 屋内式の駅の大屋根・室内（Station.indoor）
+  addNambaDepartureBoards(ctx);
 }

@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { FONT, NOTCH_EB } from '../core/config';
 import type { GameContext } from '../core/context';
 import type { TrainKind } from '../route/types';
+import { registerCabFinish } from './scenery-pilot-cab-station';
 import { createCabMonitor } from './cab-monitor';
 
 type Instrument = 'speed' | 'brake' | 'reservoir' | 'current' | 'voltage';
@@ -38,45 +39,74 @@ const desks: Record<TrainKind, Desk> = {
   'limited-30000': { ...threeDial, width: 1.24, dial: '#e0d6bd', color: 0x444345, low: true },
 };
 
-function artwork(w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) {
+function artwork(w: number, h: number, paint: (g: CanvasRenderingContext2D, pilot: boolean) => void, pilotHeight = h) {
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const g = canvas.getContext('2d')!;
-  paint(g);
+  paint(g, false);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  return { g, texture };
+  // 描画の切替時だけ同じキャンバスを初期化。旧版の座標変換や書体を引き継がない。
+  const repaint = (pilot: boolean) => {
+    const height = pilot ? pilotHeight : h;
+    if (canvas.height !== height) texture.dispose(); // 前の寸法のWebGLストレージを使い回さない
+    canvas.height = height;
+    paint(g, pilot); texture.needsUpdate = true;
+  };
+  return { g, texture, repaint };
 }
 
 function dialArt(type: Instrument, paper: string) {
   const [max, unit] = scales[type];
-  return artwork(256, 256, g => {
+  return artwork(256, 256, (g, pilot) => {
     const gradient = g.createRadialGradient(96, 83, 4, 128, 128, 128);
     gradient.addColorStop(0, '#f4f0e4'); gradient.addColorStop(.78, paper); gradient.addColorStop(1, '#8c8e82');
     g.fillStyle = gradient; g.fillRect(0, 0, 256, 256);
     g.translate(128, 128);
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = 'bold 17px Arial';
+    if (pilot) {
+      const labels = { speed: '速度', brake: 'ブレーキ', reservoir: '元空気だめ', current: '電流', voltage: '電圧' };
+      // 針の回転角、目盛りの位置と上限は変更しない。反射は計器の縁に限定。
+      g.fillStyle = '#323835'; g.font = `700 17px ${FONT}`; g.fillText(labels[type], 0, -36, 112);
+      g.strokeStyle = '#6d7068'; g.lineWidth = 2;
+      g.beginPath(); g.arc(0, 0, 116, 0, 2 * Math.PI); g.stroke();
+      const glint = g.createLinearGradient(-100, -68, 102, 81);
+      glint.addColorStop(0, '#fffce4'); glint.addColorStop(.44, '#77786e');
+      glint.addColorStop(.66, '#303432'); glint.addColorStop(1, '#d6dddc');
+      g.strokeStyle = glint; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 119, 0, 2 * Math.PI); g.stroke();
+      const sky = g.createLinearGradient(0, -111, 0, -48);
+      sky.addColorStop(0, '#e0f9ffaf'); sky.addColorStop(1, '#e0f9ff00');
+      g.fillStyle = sky; g.beginPath(); g.arc(0, 0, 114, Math.PI * 1.14, Math.PI * 1.86); g.fill();
+      g.fillStyle = '#4d514b';
+      for (const x of [-35, 35]) {
+        g.beginPath(); g.arc(x, 68, 3.8, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#e5e7e1'; g.fillRect(x - 2.8, 67, 5.6, 1.6); g.fillStyle = '#4d514b';
+      }
+    }
+    g.font = pilot ? 'bold 18px Arial' : 'bold 17px Arial';
     for (let i = 0; i <= 60; i++) {
       const angle = (-135 + i * 4.5) * Math.PI / 180;
       g.save(); g.rotate(angle);
       g.fillStyle = i >= 54 && type === 'speed' ? '#96382e' : '#272928';
-      g.fillRect(-1.1, -113, i % 5 === 0 ? 3 : 1.5, i % 5 === 0 ? 15 : 6);
+      const width = pilot ? (i % 5 === 0 ? 4 : 2) : (i % 5 === 0 ? 3 : 1.5);
+      g.fillRect(pilot ? -width / 2 : -1.1, -113, width, i % 5 === 0 ? 15 : 6);
       g.restore();
       if (i % 10 === 0) {
         g.fillStyle = '#242624';
         g.fillText(String(Math.round(max * i / 60)), 82 * Math.sin(angle), -82 * Math.cos(angle));
       }
     }
-    g.font = '16px Arial'; g.fillText(unit, 0, 52);
-  }).texture;
+    g.font = pilot ? 'bold 17px Arial' : '16px Arial'; g.fillText(unit, 0, 52);
+  });
 }
 
 export function createCabInstruments(ctx: GameContext, root: THREE.Group, kind: TrainKind) {
   const spec = desks[kind];
+  let pilot = false;
+  const finishes: ((enabled: boolean) => void)[] = [];
   const paint = new THREE.MeshStandardMaterial({ color: spec.color, roughness: .69 });
   // 結晶塗装の細かな濃淡と、筐体の縁に回る光を表す。
-  const finish = artwork(512, 128, g => {
+  const finish = artwork(512, 128, (g, detailed) => {
     const shade = g.createLinearGradient(0, 0, 0, 128);
     shade.addColorStop(0, '#ffffff'); shade.addColorStop(.12, '#efefef');
     shade.addColorStop(.85, '#dedede'); shade.addColorStop(1, '#aaaaaa');
@@ -87,7 +117,13 @@ export function createCabInstruments(ctx: GameContext, root: THREE.Group, kind: 
       g.fillStyle = i % 2 ? 'rgba(35,35,35,.10)' : 'rgba(255,255,255,.24)';
       g.fillRect(seed & 511, (seed >>> 16) & 127, 1, 1);
     }
+    if (detailed) {
+      // 板金の折り返し。スイッチと計器の隙間にも細い面取りの反射を残す。
+      g.strokeStyle = '#151a1c60'; g.lineWidth = 1.5; g.strokeRect(6, 5, 500, 118);
+      g.strokeStyle = '#ffffff70'; g.lineWidth = 1; g.strokeRect(7, 6, 498, 116);
+    }
   });
+  finishes.push(finish.repaint);
   paint.map = finish.texture;
   const rubber = new THREE.MeshStandardMaterial({ color: 0x292a27, roughness: .84 });
   const steel = new THREE.MeshStandardMaterial({ color: 0xa5a7a1, roughness: .38, metalness: .32 });
@@ -105,7 +141,9 @@ export function createCabInstruments(ctx: GameContext, root: THREE.Group, kind: 
     return part(parent, new THREE.CylinderGeometry(r, r, h, 32), mat, x, y, z);
   }
   function gauge(parent: THREE.Object3D, type: Instrument, x: number, y: number, r: number) {
-    const tex = dialArt(type, spec.dial);
+    const dial = dialArt(type, spec.dial), tex = dial.texture;
+    tex.name = 'cab-dial-' + type;
+    finishes.push(dial.repaint);
     const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: .22, roughness: .55 });
     lampFaces.push(mat);
     part(parent, new THREE.CircleGeometry(r, 48), mat, x, y, .006);
@@ -143,11 +181,19 @@ export function createCabInstruments(ctx: GameContext, root: THREE.Group, kind: 
   for (const x of [left + .025, -left - .025]) for (const y of [-1, 1]) {
     part(panel, new THREE.CircleGeometry(.006, 10), steel, x, y * (height / 2 - .027), .001);
   }
-  const labels = artwork(512, 48, g => {
+  const hasSwitches = spec.gauges.length < 5 && !spec.digital;
+  const labels = artwork(512, 48, (g, detailed) => {
+    if (hasSwitches && detailed) {
+      g.fillStyle = '#171d20'; g.fillRect(0, 0, 512, 128);
+      g.strokeStyle = '#838887'; g.lineWidth = 6; g.strokeRect(4, 4, 504, 120);
+      g.fillStyle = '#eee9cd'; g.textAlign = 'center'; g.font = `700 77px ${FONT}`;
+      g.fillText('戸 閉 灯', 256, 92);
+      return;
+    }
     g.fillStyle = '#c5b994'; g.fillRect(0, 0, 512, 48);
     g.fillStyle = '#302f2d'; g.textAlign = 'center'; g.font = `22px ${FONT}`; g.fillText('計 器 灯　　運 転 台', 256, 32);
-  });
-  part(panel, new THREE.PlaneGeometry(.15, .014), new THREE.MeshBasicMaterial({map: labels.texture}), -.06, -height / 2 + .015, .001);
+  }, 128);
+  const label = part(panel, new THREE.PlaneGeometry(.15, .014), new THREE.MeshBasicMaterial({map: labels.texture}), -.06, -height / 2 + .015, .001);
 
   // 行路表示器と運転支援モニター。形状と明るさを分け、前方の視界を空ける。
   const monitorX = spec.digital ? panel.position.x + spec.width / 2 - .085 : .255;
@@ -226,14 +272,40 @@ export function createCabInstruments(ctx: GameContext, root: THREE.Group, kind: 
         }
       }
     }
+    if (spec.digital && pilot) {
+      // ガラス上端の映り込み。数字と目盛りは覆わず、表示値が変わったときだけ更新する。
+      const reflection = g.createLinearGradient(0, 0, 24, 60);
+      reflection.addColorStop(0, '#d4f1f339'); reflection.addColorStop(1, '#d4f1f300');
+      g.fillStyle = reflection; g.fillRect(0, 0, 512, 68);
+      g.strokeStyle = '#9badad73'; g.lineWidth = 2; g.strokeRect(2, 2, 508, 188);
+    }
     readout.texture.needsUpdate = true;
   }
   const door = new THREE.MeshBasicMaterial();
   const lampX = spec.digital ? .44 : -left - .085;
   part(panel, new THREE.CircleGeometry(.013, 20), rubber, lampX, -.087, .007);
   part(panel, new THREE.CircleGeometry(.009, 20), door, lampX, -.087, .009);
-  if (spec.gauges.length < 5 && !spec.digital) {
-    const switches = artwork(512, 64, g => {
+  if (hasSwitches) {
+    const switches = artwork(512, 64, (g, detailed) => {
+      if (detailed) {
+        // 既存の9個を3列に並べ、650px程度の画面でも下端に隠れにくくする。装飾のみ。
+        const names = ['計器灯', '室内灯', '前照灯', 'ワイパー', '曇り止', '換気', '放送', '連絡', '予備'];
+        g.fillStyle = '#151918'; g.fillRect(0, 0, 512, 512);
+        g.strokeStyle = '#646b67'; g.lineWidth = 7; g.strokeRect(4, 4, 504, 504);
+        g.textAlign = 'center'; g.font = `700 36px ${FONT}`;
+        names.forEach((name, i) => {
+          const x = 96 + (i % 3) * 160, y = 14 + Math.floor(i / 3) * 162;
+          g.fillStyle = '#dedfcb'; g.fillText(name, x, y + 42, 145);
+          g.fillStyle = '#050708'; g.fillRect(x - 50, y + 53, 100, 100);
+          const cap = g.createLinearGradient(0, y + 60, 0, y + 145);
+          cap.addColorStop(0, '#a4aaa5'); cap.addColorStop(.13, '#545957');
+          cap.addColorStop(.58, '#3d4140'); cap.addColorStop(1, '#17191a');
+          g.fillStyle = cap; g.fillRect(x - 41, y + 60, 82, 85);
+          g.fillStyle = i === 3 ? '#eab565' : i === 6 ? '#97bd8c' : '#b5bab4';
+          g.fillRect(x - 20, y + 78, 40, 9);
+        });
+        return;
+      }
       g.fillStyle = '#242725'; g.fillRect(0, 0, 512, 64);
       for (let i = 0; i < 9; i++) {
         const x = 15 + i * 54;
@@ -242,9 +314,20 @@ export function createCabInstruments(ctx: GameContext, root: THREE.Group, kind: 
         g.fillRect(x + 5, 14, 24, 12);
         g.fillStyle = '#373c38'; g.fillRect(x + 5, 32, 24, 13);
       }
+    }, 512);
+    switches.texture.name = 'cab-switches';
+    const bank = part(panel, new THREE.PlaneGeometry(.37, .033), new THREE.MeshBasicMaterial({ map: switches.texture }), 0, -.098, .005);
+    finishes.push(switches.repaint, labels.repaint, enabled => {
+      bank.position.set(enabled ? left + .095 : 0, enabled ? .002 : -.098, .005);
+      bank.scale.set(enabled ? .142 / .37 : 1, enabled ? .142 / .033 : 1, 1);
+      label.position.set(enabled ? lampX : -.06, enabled ? -.048 : -height / 2 + .015, .001);
+      label.scale.set(enabled ? .68 : 1, enabled ? 1.85 : 1, 1);
     });
-    part(panel, new THREE.PlaneGeometry(.37, .033), new THREE.MeshBasicMaterial({ map: switches.texture }), 0, -.098, .005);
   }
+  registerCabFinish(ctx, enabled => {
+    pilot = enabled; lastDigits = '';
+    for (const repaint of finishes) repaint(enabled);
+  });
 
   // 手前の左右にある主幹制御器とブレーキ弁は、それぞれの操作域で動かす。
   function controller(x: number, right: boolean) {

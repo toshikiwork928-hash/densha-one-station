@@ -20,13 +20,17 @@ export function buildEnvPanel(api: EnvPanelApi): HTMLElement {
     const row = document.createElement('div'); row.className = 'env-row';
     row.innerHTML = `<span class="env-lbl">${label}</span>`;
     const box = document.createElement('div'); box.className = 'env-seg';
+    box.setAttribute('role', 'group'); box.setAttribute('aria-label', label);
     for (const k of keys) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = names[k]; b.dataset.k = k;
-      b.onclick = () => { apply(k); b.blur(); refresh(); };
+      b.onclick = () => { apply(k); refresh(); };
       box.appendChild(b);
     }
     row.appendChild(box);
-    (row as any).__sync = () => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === cur()));
+    (row as any).__sync = () => box.querySelectorAll('button').forEach(b => {
+      const active = b.dataset.k === cur();
+      b.classList.toggle('on', active); b.setAttribute('aria-pressed', String(active));
+    });
     return row;
   }
 
@@ -38,24 +42,36 @@ export function buildEnvPanel(api: EnvPanelApi): HTMLElement {
   const rInt = document.createElement('div'); rInt.className = 'env-row';
   rInt.innerHTML = '<span class="env-lbl">強さ</span>';
   const slider = document.createElement('input');
-  slider.type = 'range'; slider.min = '0'; slider.max = '1'; slider.step = '0.05';
+  slider.setAttribute('aria-label', '天候の強さ'); slider.type = 'range'; slider.min = '0'; slider.max = '1'; slider.step = '0.05';
   slider.oninput = () => api.set({ intensity: Number(slider.value) });
   slider.onchange = () => slider.blur();
   rInt.appendChild(slider);
 
   const rand = document.createElement('button'); rand.type = 'button'; rand.className = 'env-rand'; rand.textContent = 'ランダム';
-  rand.onclick = () => { api.random(); rand.blur(); refresh(); };
+  rand.onclick = () => { api.random(); refresh(); };
   rQual.appendChild(rand);
 
   const hint = document.createElement('div'); hint.className = 'env-hint';
   hint.textContent = 'Shift+T 時間帯 / Shift+Y 天候 / X ワイパー（走行中も可）';
   if (mobileDisplay()) hint.textContent += '。スマホでは全画質で動的影なし・描画解像度を制限';
 
-  root.append(rTime, rWeather, rInt, rQual, hint);
+  const forecast = document.createElement('div');
+  forecast.className = 'forecast';
+  forecast.innerHTML = '<span>運転条件</span><b></b><small></small>';
+  root.append(forecast, rTime, rWeather, rInt, rQual, hint);
 
   function refresh() {
     for (const r of [rTime, rWeather, rQual]) (r as any).__sync();
     const s = api.get();
+    forecast.dataset.sky = s.timeOfDay;
+    forecast.dataset.weather = s.weather;
+    forecast.querySelector('b')!.textContent = `${TIME_LABEL[s.timeOfDay]}・${WEATHER_LABEL[s.weather]}`;
+    forecast.querySelector('small')!.textContent = {
+      clear: '晴れの日はブレーキの利きを確かめるのに最適です。',
+      rain: '雨で車輪が滑りやすくなります。手前からブレーキをかけましょう。',
+      snow: '雪では雨よりも車輪が滑りやすくなります。早めに減速しましょう。',
+      fog: '霧で見通しが悪くなります。信号や速度制限に注意しましょう。',
+    }[s.weather];
     slider.value = String(s.intensity);
     slider.disabled = s.weather === 'clear';
   }

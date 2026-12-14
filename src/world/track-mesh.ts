@@ -109,6 +109,7 @@ export function buildTrackMesh(ctx: GameContext): void {
   const TS0 = route.extent.from, TS1 = route.extent.to;
   const matBallast = new THREE.MeshLambertMaterial({ color: 0x98938b, map: ballastTexture(), vertexColors: true, side: THREE.DoubleSide });
   const matRail = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, vertexColors: true, metalness: .8, roughness: .35, side: THREE.DoubleSide });
+  matRail.name = 'running-rails';
   const matSleeper = new THREE.MeshLambertMaterial({ color: 0x6b6259 });
   // 島式1面2線駅の区間は線路が左右へ開く（S字）ので断面を s ごとに求める。それ以外は直線の押し出し
   const isl = islandZones(route);

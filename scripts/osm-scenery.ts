@@ -501,7 +501,7 @@ function mergeRoads(els: OsmEl[]): OsmEl[] {
   // includes は要素数×道路数の線形探索になり、空港島の大規模タイルで数分かかる。
   const roadSet = new Set(roads);
   const rest = els.filter(e => !roadSet.has(e));
-  const keyOf = (e: OsmEl) => { const t = e.tags!; return `${roadClass(t)}|${t.name ?? ''}|${isElevated(t) ? 1 : 0}|${t.bridge === 'yes' ? 1 : 0}|${t.lanes ?? ''}`; };
+  const keyOf = (e: OsmEl) => { const t = e.tags!; return `${roadClass(t)}|${t.name ?? ''}|${isElevated(t) ? 1 : 0}|${t.bridge === 'yes' ? 1 : 0}|${isUnderpass(t) ? 'below' : 'surface'}|${t.lanes ?? ''}`; };
   const keys = roads.map(keyOf);
   const firsts: number[] = [];
   const lines = joinLines(roads.map(r => r.geometry!), i => keys[i], firsts);
@@ -519,7 +519,8 @@ const roadWidth = (t: Record<string, string>) => {
 /** ペデストリアンデッキ・高い所を通る歩道（歩道で、橋・層 1 以上） */
 const isDeckWay = (t: Record<string, string>) => /^(footway|pedestrian)$/.test(t.highway ?? '') && !!t.bridge && Number(t.layer ?? 0) >= 1;
 /** 線路をくぐる道路（トンネル・地下の層）か */
-const isUnderpass = (t: Record<string, string>) => !!t.highway && (/^(yes|culvert|building_passage)$/.test(t.tunnel ?? '') || Number(t.layer ?? 0) < 0);
+const isUnderpass = (t: Record<string, string>) => !!t.highway &&
+  (/^(yes|culvert|building_passage)$/.test(t.tunnel ?? '') || t.covered === 'yes' || Number(t.layer ?? 0) < 0);
 /** 都市高速（阪神高速など）は高架として別に描く */
 const isElevated = (t: Record<string, string>) => /^motorway/.test(t.highway ?? '');
 
@@ -1068,7 +1069,7 @@ async function main() {
   const counts: Record<string, number> = {};
   const inS = (p: V[]) => p.some(([s]) => s >= S0 && s <= S1);
   // 都市高速の本線の点（ランプの高い側の判定）
-  const mwNodes = new Set(els.filter(e => e.type === 'way' && e.tags?.highway === 'motorway').flatMap(e => (e.geometry ?? []).map(g => `${g.lat},${g.lon}`)));
+  const mwNodes = new Set(els.filter(e => e.type === 'way' && e.tags?.highway === 'motorway' && !isUnderpass(e.tags)).flatMap(e => (e.geometry ?? []).map(g => `${g.lat},${g.lon}`)));
   const highways: [number, number[]][] = [], decks: [number, number[]][] = [];
   // 川・水路の線（デッキと歩道橋を見分ける）
   const waterLines = els.filter(e => e.type === 'way' && e.geometry && (e.tags?.waterway || e.tags?.natural === 'water')).map(e => e.geometry!);
@@ -1082,6 +1083,8 @@ async function main() {
     if (el.type === 'node') continue;
     if (t.railway === 'tram' || t.railway === 'light_rail') continue;
     if (t.railway === 'rail') continue;
+    // 高速道路でも地下区間は地上の桁や路面にしない。上下線は元の地図データの層を保つ。
+    if (isElevated(t) && isUnderpass(t)) continue;
     const roadBridge = isRoadOverTrack(el);
     const isArea = !t.building && !t.highway, farOk = isArea || isElevated(t) || roadBridge;
     for (const ring of rings(el)) {

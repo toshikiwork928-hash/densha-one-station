@@ -9,6 +9,7 @@ import { buildCommuterCar, paintCommuterFace, paintCommuterSide, HW, YTOP } from
 import { buildLimitedCar, paintLimitedSide, HW_L } from './trains/limited';
 import { build2300Car, paint2300Face, paint2300Side } from './trains/c2300';
 import { buildSouthernCar, ledSouthernTexture, paintSouthernFace, paintSouthernSide } from './trains/southern';
+import { C1000_SIGN, panelFor1000 } from './trains/c1000-side-display';
 import { buildNewLiveryCar, paintNewLiveryFace, paintNewLiverySide } from './trains/c1000';
 import { build30000Car, paint30000Face, paint30000Side } from './trains/c30000';
 import { build9000Car, paint9000Face, paint9000Side } from './trains/c9000';
@@ -319,23 +320,22 @@ function addSideDisplays(body: THREE.Group, kind: TrainKind, label: string, dest
   const combined = kind === 'commuter-old' || kind === 'commuter-7100-restored' || kind === 'commuter-9000' || kind === 'commuter-new' || kind === 'southern-12000';
   if (!split && !combined) return;
   const rollsign = kind === 'commuter-old' || kind === 'commuter-7100-restored';
-  const x = kind === 'commuter-2000' ? 1.40 : 1.46, y = kind === 'commuter-2000' ? 3.20 : 3.21;
-  // 1000系: 車体中央の2枚の窓（扉 ±2.4m の間。ガラスの中心は ±0.47m、幅 0.82m。trains/c1000.ts）の上に、種別と行先の2枠をそれぞれ窓の中心に合わせて置く
-  const signs = kind === 'commuter-1000'
-    ? [{ z: -.47, w: .76, mat: ledMatPart('type', label, dest) }, { z: .47, w: .76, mat: ledMatPart('dest', label, dest) }]
-    : split
-    ? [{ z: -.48, w: .48, mat: ledMatPart('type', label, dest) },
-      { z: .48, w: .48, mat: ledMatPart('dest', label, dest) }]
+  const compact = kind === 'commuter-1000' ? C1000_SIGN : undefined;
+  const x = compact ? 1.445 : split ? 1.40 : 1.46, y = compact?.y ?? (split ? 3.20 : 3.21);
+  const signs = split
+    ? [{ z: -(compact?.center ?? .48), w: compact?.width ?? .48, mat: ledMatPart('type', label, dest) },
+      { z: compact?.center ?? .48, w: compact?.width ?? .48, mat: ledMatPart('dest', label, dest) }]
     : [{ z: 0, w: rollsign ? .60 : kind === 'commuter-new' || kind === 'southern-12000' ? 1.55 : 1.20,
       mat: ledMat(label, dest, kind === 'commuter-new' || kind === 'southern-12000' ? 1 / 3 : .47, rollsign) }];
   for (const side of [-1, 1]) for (const sign of signs) {
     const z = split ? -side * sign.z : sign.z;
     const frame = new THREE.Mesh(sideDisplayFrame, sideDisplayFrameMat);
-    frame.position.set(side * x, y, z); frame.scale.set(.035, rollsign ? .19 : .29, sign.w + .07);
+    frame.position.set(side * x, y, z); frame.scale.set(.035, compact?.frameHeight ?? (rollsign ? .19 : .29), compact?.frameWidth ?? sign.w + .07);
     frame.name = 'side-display-frame'; body.add(frame);
-    const panel = new THREE.Mesh(sideDisplayPlane, sign.mat);
+    const face = compact ? panelFor1000(sign.z < 0 ? label : dest, sideDisplayPlane) : sideDisplayPlane;
+    const panel = new THREE.Mesh(face, sign.mat);
     panel.rotation.y = side * Math.PI / 2;
-    panel.position.set(side * (x + .021), y, z); panel.scale.set(sign.w, rollsign ? .15 : .23, 1);
+    panel.position.set(side * (x + .021), y, z); panel.scale.set(sign.w, compact?.height ?? (rollsign ? .15 : .23), 1);
     panel.name = 'side-display'; body.add(panel);
   }
 }

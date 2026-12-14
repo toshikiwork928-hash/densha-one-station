@@ -8,12 +8,15 @@ import { courseMenu } from '../route/course-menu';
 import { lineFromHash, lineOfRoute } from './lines';
 import type { GameResult } from '../game/scoring';
 import { safetyDeductions } from '../game/scoring';
-import { MODE_LABEL, findStage, stagesOf, type GameMode } from '../game/state';
+import { MODE_LABEL, departureTime, findStage, stagesOf, type GameMode } from '../game/state';
 import { carsOf, serviceOf, unitsLabel } from '../route/service';
 import { playerVehicleOptions, selectedFormation, selectedVehicleKind } from '../route/player-vehicles';
 import { formationVariants } from '../route/formation-kinds';
 import type { ServiceSpec, TrainKind } from '../route/types';
 import { createVehiclePreview } from './vehicle-preview';
+import { TIME_LABEL, WEATHER_LABEL } from '../env/settings';
+import { createTitleReel } from './title-reel';
+import './dispatch.css';
 
 /** 種別の説明（停車駅・編成） */
 const svcDesc = (route: GameContext['route'], v: ServiceSpec) => {
@@ -53,23 +56,30 @@ const MODE_DESC: Record<GameMode, string> = {
   timeOnly: '定時と安全のみ採点',
 };
 
-export function attachOverlay(ctx: GameContext): void {
+export function attachOverlay(ctx: GameContext) {
   const { route, events } = ctx, st = ctx.state;
   const line = lineOfRoute(route.id);
+  const reel = createTitleReel(ctx, line.id);
   const overlay = $('overlay'), card = $('card');
   let lastResult: GameResult | null = null;
   let lastRecord: { isNew: boolean; prevTotal?: number } = { isNew: false };
+
+  // ポインターで設定を変えた直後の Enter は、従来通り出発に使えるようにする。
+  card.addEventListener('click', e => {
+    if (e.detail && !overlay.classList.contains('landing') && e.target instanceof Element)
+      e.target.closest('button')?.blur();
+  }, true);
 
   function bindGo() { $('go').onclick = () => ctx.actions.startOrRetry(); }
 
   // タイトルのタブ（再描画しても選択を保持）
   type Tab = 'stage' | 'car' | 'rec' | 'env' | 'sound' | 'keys';
-  const TABS: [Tab, string][] = [['stage', '運転'], ['car', '車両'], ['rec', '記録'], ['env', '環境'], ['sound', '音'], ['keys', '操作']];
+  const TABS: [Tab, string][] = [['stage', '運転'], ['car', '車両'], ['env', '環境'], ['rec', '記録'], ['sound', '音'], ['keys', '操作']];
   let tab: Tab = 'stage';
   let gallery: ReturnType<typeof createVehiclePreview> | undefined;
   function showTab(t: Tab) {
     tab = t;
-    card.querySelectorAll<HTMLElement>('[data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
+    card.querySelectorAll<HTMLElement>('[data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', String(b.dataset.tab === t)); b.tabIndex = b.dataset.tab === t ? 0 : -1; });
     card.querySelectorAll<HTMLElement>('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== t; });
     if (t === 'car') {
       const svc = serviceOf(route, st.sel.service);
@@ -114,7 +124,9 @@ export function attachOverlay(ctx: GameContext): void {
             <span class="lineCardMeta">${l.sections?.length ? `${l.sections.length}区間から選択` : `${l.dirs.length}方向から選択`}</span>
           </button>`).join('')}
         </div>
-      </nav>`;
+      </nav>
+      <div id="titleShots" role="group" aria-label="背景の走行シーン"></div>`;
+    reel.mount($('titleShots'));
     renderLineCards();
     const choices = Array.from(card.querySelectorAll<HTMLButtonElement>('[data-line]'));
     choices.find(b => b.dataset.line === line.id)?.focus({ preventScroll: true });
@@ -139,6 +151,12 @@ export function attachOverlay(ctx: GameContext): void {
 
   function showTitle() {
     const ready = ctx.assetsReady;
+    // 設定変更による再描画の際に、スクロール位置とキーボード操作の起点を失わない。
+    const oldPane = card.querySelector<HTMLElement>('.tabPane:not([hidden])');
+    const scrollTop = oldPane?.scrollTop ?? 0;
+    const focus = card.querySelector<HTMLElement>(':focus');
+    const attrs = focus?.getAttributeNames().filter(k => k.startsWith('data-')) ?? [];
+    const selector = attrs.map(k => `[${k}="${CSS.escape(focus!.getAttribute(k)!)}"]`).join('');
     const stage = findStage(route, st.sel.stageId);
     const first = route.stations[stage.from], last = route.stations[stage.to];
     const passes = route.stations.filter((x, i) => x.pass && i > stage.from && i < stage.to).map(x => x.name);
@@ -158,37 +176,57 @@ export function attachOverlay(ctx: GameContext): void {
     const svcs = menu.services.map(v => `<button data-service="${v.id}" aria-pressed="${v.id === service}" class="svc-${v.id} ${v.id === service ? 'on' : ''}">${v.name}</button>`).join('');
     const wait = svc?.waits?.filter(w => w.station > stage.from && w.station < stage.to)
       .map(w => { const p = serviceOf(route, w.passedBy); return `<b>${route.stations[w.station].name}で${p?.name ?? ''}の${p?.stops.includes(w.station) ? '待ち合わせ' : '通過待ち'}</b>（出発信号が進行になってから発車）`; }).join('、') ?? '';
-    const stages = stagesOf(route).map(s => `<button data-stage="${s.id}" class="${s.id === stage.id ? 'on' : ''}">${s.label}${s.label === '全線通し' ? `<small>${route.stations[s.from].name} → ${route.stations[s.to].name}</small>` : ''}</button>`).join('');
-    const modes = (Object.keys(MODE_LABEL) as GameMode[]).map(m => `<button data-mode="${m}" class="${m === st.sel.mode ? 'on' : ''}">${MODE_LABEL[m]}<small>${MODE_DESC[m]}</small></button>`).join('');
+    const stages = stagesOf(route).map(s => `<button data-stage="${s.id}" aria-pressed="${s.id === stage.id}" class="${s.id === stage.id ? 'on' : ''}">${s.label}${s.label === '全線通し' ? `<small>${route.stations[s.from].name} → ${route.stations[s.to].name}</small>` : ''}</button>`).join('');
+    const modes = (Object.keys(MODE_LABEL) as GameMode[]).map(m => `<button data-mode="${m}" aria-pressed="${m === st.sel.mode}" class="${m === st.sel.mode ? 'on' : ''}">${MODE_LABEL[m]}<small>${MODE_DESC[m]}</small></button>`).join('');
+    const km = ((last.stopS - first.stopS) / 1000).toFixed(1);
+    const via = route.stations.slice(stage.from + 1, stage.to);
+    const panel = (k: Tab) => `class="tabPane" data-pane="${k}" role="tabpanel" id="panel-${k}" aria-labelledby="tab-${k}" ${k === tab ? '' : 'hidden'}`;
     overlay.classList.remove('hidden', 'landing');
     card.innerHTML = `
-    <header class="titleHead">
-      <div>
-
-        <h1>${line.name} 運転シミュレーター</h1>
+    <header class="dispatchHead line-${line.id}">
+      <div class="dispatchLine">
+        <button type="button" class="backToLines" id="backToLines">‹　路線一覧</button>
+        <h1>${line.name}</h1>
+        ${svc ? `<span class="svcBadge svc-${svc.id}">${svc.name}</span>` : ''}
       </div>
-      <button type="button" class="backToLines" id="backToLines">路線一覧</button>
+      <div class="dispatchPath">
+        <div><b>${first.name}</b><small>${fmtClock(route.startClock + departureTime(route, stage.from))} 発</small></div>
+        <div class="dispatchDistance">${km} km
+          <div class="dispatchRail" aria-hidden="true">${via.map(x => `<i class="${x.pass ? 'pass' : ''}"></i>`).join('')}</div>
+          <small>途中停車 ${stops.length}駅</small>
+        </div>
+        <div><b>${last.name}</b><small>${fmtClock(route.startClock + last.scheduledArrival)} 着</small></div>
+      </div>
+      <div class="dispatchSpec">
+        ${svc ? `<button data-jump="car">車両<b>${unitLabel(selectedVehicleKind(svc), svc.cars)}</b></button>` : ''}
+        <button data-jump="env">環境<b id="dispatchWeather">${TIME_LABEL[ctx.envState.timeOfDay]}・${WEATHER_LABEL[ctx.envState.weather]}</b></button>
+      </div>
     </header>
-    <div class="route"><span>${first.name}</span><span class="bar"></span><span>${last.name}</span></div>
-    <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button type="button" role="tab" data-tab="${k}">${n}</button>`).join('')}</div>
-    <div class="tabPane" data-pane="stage">
-      ${svcs ? `<div class="selLbl">種別（Tab）</div><div class="sel" id="selService">${svcs}</div>` : ''}
-      ${sections ? `<div class="selLbl">区間</div><div class="sel" id="selSection">${sections.map(x => `<button data-section="${x.id}" class="${x.id === section?.id ? 'on' : ''}">${x.name}<small>${x.desc}</small></button>`).join('')}</div>` : ''}
-      <div class="selLbl">方向</div><div class="sel" id="selDir">${directions.map(d => `<button data-dir="${d.id}" class="${d.id === route.id ? 'on' : ''}">${d.label}<small>${d.desc}</small></button>`).join('')}</div>
-      ${svc ? `<p class="sub">${svc.name}　${svcDesc(route, svc)}</p>` : ''}
-      <div class="selLbl">ステージ（← →）</div><div class="sel" id="selStage">${stages}</div>
-      <div class="selLbl">モード（↑ ↓）</div><div class="sel" id="selMode">${modes}</div>
-      <p class="brief">${first.name}を定刻に発車し、${last.name}の<b>停止位置ピッタリ</b>に<b>定刻どおり</b>止めよう。${notes ? notes + '。' : ''}${wait ? wait + '。' : ''}信号（YG 65 / Y 45 / R 停止）に従うこと。</p>
-      <div class="best">${best ? `自己ベスト ${best.total}点（${best.rank}）${best.date}` : '自己ベスト なし'}</div>
+    <div class="tabs" role="tablist" aria-label="運転設定">${TABS.map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" id="tab-${k}" aria-controls="panel-${k}">${n}</button>`).join('')}</div>
+    <div ${panel('stage')}>
+      <div class="dispatchGrid">
+        <div>
+          ${svcs ? `<div class="selLbl">種別 <kbd>K</kbd></div><div class="sel" id="selService">${svcs}</div>` : ''}
+          ${sections ? `<div class="selLbl">区間</div><div class="sel" id="selSection">${sections.map(x => `<button data-section="${x.id}" aria-pressed="${x.id === section?.id}" aria-description="${x.desc}" class="${x.id === section?.id ? 'on' : ''}">${x.name}</button>`).join('')}</div>
+            <p id="sectionDesc" class="dispatchHint">${section?.desc ?? ''}</p>` : ''}
+          <div class="selLbl">方向</div><div class="sel" id="selDir">${directions.map(d => `<button data-dir="${d.id}" aria-pressed="${d.id === route.id}" class="${d.id === route.id ? 'on' : ''}">${d.label}<small>${d.desc}</small></button>`).join('')}</div>
+        </div>
+        <div>
+          <div class="selLbl">ステージ <kbd>← →</kbd></div><div class="sel" id="selStage">${stages}</div>
+          ${svc ? `<p class="dispatchHint">${svc.name}　${svcDesc(route, svc)}</p>` : ''}
+          <div class="selLbl">モード <kbd>↑ ↓</kbd></div><div class="sel" id="selMode">${modes}</div>
+          <p class="brief">${st.lateStart ? `${first.name}を${st.lateStart}秒遅れで発車。` : `${first.name}を定刻に発車。`}${last.name}${st.sel.mode === 'timeOnly' ? 'に' : 'の<b>停止位置ピッタリ</b>に'}<b>定刻どおり</b>止めよう。${notes ? notes + '。' : ''}${wait ? wait + '。' : ''}信号（YG 65 / Y 45 / R 停止）に従うこと。</p>
+        </div>
+      </div>
     </div>
-    <div class="tabPane" data-pane="car" hidden>${vehiclePane(svc)}</div>
-    <div class="tabPane" data-pane="rec" hidden>${recordPane()}</div>
-    <div class="tabPane" data-pane="env" hidden></div>
-    <div class="tabPane" data-pane="sound" hidden></div>
-    <div class="tabPane" data-pane="keys" hidden>
+    <div ${panel('car')}>${vehiclePane(svc)}</div>
+    <div ${panel('rec')}>${recordPane()}</div>
+    <div ${panel('env')}></div>
+    <div ${panel('sound')}></div>
+    <div ${panel('keys')}>
       <table class="keys">
         <tr><td><kbd>↑</kbd> <kbd>W</kbd> / <kbd>↓</kbd> <kbd>S</kbd></td><td>力行側 / ブレーキ側へ1段</td></tr>
-        <tr><td><kbd>Tab</kbd> / <kbd>← →</kbd> / <kbd>↑ ↓</kbd></td><td>タイトルで 種別 / ステージ / モード</td></tr>
+        <tr><td><kbd>K</kbd> / <kbd>← →</kbd> / <kbd>↑ ↓</kbd></td><td>タイトルで 種別 / ステージ / モード</td></tr>
         <tr><td>マウスのホイール / 中ボタン</td><td>奥へ回すと力行側、手前へ回すとブレーキ側へ1段 / ノッチオフ（運転中）</td></tr>
         <tr><td><kbd>N</kbd> / <kbd>Space</kbd></td><td>ノッチオフ / 非常ブレーキ（減点）</td></tr>
         <tr><td><kbd>A</kbd></td><td>ATS 確認（B4 以上で）</td></tr>
@@ -201,11 +239,28 @@ export function attachOverlay(ctx: GameContext): void {
       <p class="sub">途中駅はドアが閉まったら力行で発車。ゲームパッド対応（L3 でレバーモード）。タッチ端末は画面右下のボタン。</p>
     </div>
     <div id="titleExtra" hidden></div>
-    <button class="btn" id="go" ${ready ? '' : 'disabled'}>${ready ? '出発（Enter）' : '3D素材を読み込み中…'}</button>
+    <footer class="dispatchStart">
+      <div><b>${MODE_LABEL[st.sel.mode]}</b><span class="best">${best ? `自己ベスト ${best.total}点（${best.rank}）${best.date}` : '自己ベスト なし'}</span></div>
+      <button class="btn" id="go" ${ready ? '' : 'disabled'}>${ready ? '出発（Enter）' : '3D素材を読み込み中…'}</button>
+    </footer>
     <p class="sub credit">3D素材: Kenney / Quaternius（CC0）。店名・塗装は架空。実在の路線・駅を参考にした概形</p>`;
     bindGo();
     $('backToLines').onclick = () => { location.hash = ''; };
-    card.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => b.onclick = () => { showTab(b.dataset.tab as Tab); b.blur(); });
+    const tabs = Array.from(card.querySelectorAll<HTMLButtonElement>('[data-tab]'));
+    tabs.forEach((b, i) => {
+      b.onclick = () => showTab(b.dataset.tab as Tab);
+      b.onkeydown = e => {
+        const delta = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!delta) return;
+        e.preventDefault(); e.stopPropagation();
+        const next = tabs[(i + delta + tabs.length) % tabs.length];
+        next.focus(); next.click();
+      };
+    });
+    card.querySelectorAll<HTMLButtonElement>('[data-jump]').forEach(b => b.onclick = e => {
+      showTab(b.dataset.jump as Tab);
+      if (!e.detail) card.querySelector<HTMLButtonElement>('.tabs .on')?.focus();
+    });
     card.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(b => b.onclick = () => {
       const list = stagesOf(route), cur = list.findIndex(s => s.id === st.sel.stageId), to = list.findIndex(s => s.id === b.dataset.stage);
       ctx.actions.selectStage(to - cur);
@@ -213,6 +268,11 @@ export function attachOverlay(ctx: GameContext): void {
     card.querySelectorAll<HTMLButtonElement>('[data-service]').forEach(b => b.onclick = () => {
       const cur = menu.services.findIndex(v => v.id === service), to = menu.services.findIndex(v => v.id === b.dataset.service);
       if (to !== cur) ctx.actions.selectService(to - cur);
+    });
+    // 選択前にも候補区間の見どころを読めるようにする。
+    card.querySelectorAll<HTMLButtonElement>('[data-section]').forEach(b => {
+      b.onmouseenter = b.onfocus = () => { $('sectionDesc').textContent = b.getAttribute('aria-description'); };
+      b.onmouseleave = b.onblur = () => { $('sectionDesc').textContent = section?.desc ?? ''; };
     });
     // 区間の切替: 同じ名前の方向（上り/下り）があればそれ、無ければ区間の既定の方向で再読込
     card.querySelectorAll<HTMLButtonElement>('[data-section]').forEach(b => b.onclick = () => {
@@ -248,6 +308,8 @@ export function attachOverlay(ctx: GameContext): void {
     extra.querySelectorAll('.audio-settings').forEach(e => pane('sound').appendChild(e));
     while (extra.firstChild) pane('stage').appendChild(extra.firstChild);
     showTab(tab);
+    pane(tab).scrollTop = scrollTop;
+    if (selector) card.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
   }
 
   /** 車両タブ: 選択中の種別の車種・両数 */
@@ -269,14 +331,14 @@ export function attachOverlay(ctx: GameContext): void {
     }).join('');
     const order = svc.units.length > 1 ? svc.units.map((n, i) => unitLabel(svc.unitKinds?.[i] ?? svc.kind, n)).join(' ＋ ') : '';
     const formationHint = forms.some(u => u.length > 1 && u[0] >= 4) && svc.id !== 'southern' ? '（なんば側から）' : '';
-    return `<div class="selLbl"><span class="svcBadge svc-${svc.id}">${svc.id === 'southern' && kind === 'southern-12000' ? 'サザンプレミアム' : svc.name}</span> の${svc.id === 'southern' ? '座席指定車（和歌山方）' : '車両'}</div>
+    return `<div class="dispatchGrid"><div><div class="selLbl"><span class="svcBadge svc-${svc.id}">${svc.id === 'southern' && kind === 'southern-12000' ? 'サザンプレミアム' : svc.name}</span> の${svc.id === 'southern' ? '座席指定車（和歌山方）' : '車両'}</div>
       <div class="sel col" id="selKind">${kb}</div>
       ${fb}
       <div class="selLbl">編成${forms.length < 2 ? '（固定）' : ''}${formationHint}</div><div class="sel" id="selCars">${cb}</div>
       ${opt.platformLimit ? '<p class="sub">停車駅近くの踏切を塞がないよう、この区間では6両まで選べます。</p>' : ''}
       ${order ? `<p class="sub">進行方向の先頭から　${order}</p>` : ''}
-      <div class="vehicle-preview"></div>
-      <p class="sub">駅では「${svc.cars >= 8 ? '6・8' : svc.cars}両」の停止位置目標に先頭を合わせます。</p>`;
+      <p class="sub">駅では「${svc.cars >= 8 ? '6・8' : svc.cars}両」の停止位置目標に先頭を合わせます。</p>
+      </div><div class="vehicle-preview"></div></div>`;
   }
 
   /** 記録タブ: 自己ベスト（種別×区間）と最近のプレイ */
@@ -355,11 +417,15 @@ export function attachOverlay(ctx: GameContext): void {
     if (st.state !== 'title') ctx.actions.toTitle();
     renderTitle();
   });
+  events.on('envChange', ({ timeOfDay, weather }) => {
+    const badge = card.querySelector('#dispatchWeather');
+    if (badge) badge.textContent = `${TIME_LABEL[timeOfDay]}・${WEATHER_LABEL[weather]}`;
+  });
   events.on('assetsProgress', ({ done, total }) => {
     const b = document.getElementById('go');
     if (b && !ctx.assetsReady) b.textContent = `3D素材を読み込み中… ${done}/${total}`;
   });
-  events.on('assetsReady', () => { if (st.state === 'title') renderTitle(); });
+  events.on('assetsReady', () => { if (st.state === 'title' && !overlay.classList.contains('landing')) renderTitle(); });
   events.on('reset', () => { if (st.state === 'title') renderTitle(); });
   events.on('stateChange', ({ to }) => { if (to === 'run' || to === 'dwell') overlay.classList.add('hidden'); });
   events.on('result', r => {
@@ -377,4 +443,5 @@ export function attachOverlay(ctx: GameContext): void {
     if (mode === 'replay') overlay.classList.add('hidden');
     else { lastRecord = { isNew: false }; showResult(lastResult); }
   });
+  return reel.frame;
 }

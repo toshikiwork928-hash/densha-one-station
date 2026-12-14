@@ -3,6 +3,7 @@ import type { GameContext } from '../core/context';
 import { placeCar } from './emu';
 import { buildCabShell, cabEyeLift, cabSeatOffset, leadingCabKind } from './cab-shell';
 import { createCabInstruments } from './cab-instruments';
+import { registerWindscreenFinish } from './scenery-pilot-cab-station';
 
 function releaseCab(group: THREE.Group) {
   const materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>();
@@ -26,7 +27,7 @@ export function createCab(ctx: GameContext): void {
   root.name = 'cab3d';
   ctx.scene.add(root);
   let body: THREE.Group | undefined;
-  let parkedWiper: THREE.Object3D | undefined;
+  let shell: ReturnType<typeof buildCabShell>;
   let instruments: ReturnType<typeof createCabInstruments>;
   function rebuild() {
     const kind = leadingCabKind(ctx);
@@ -38,7 +39,8 @@ export function createCab(ctx: GameContext): void {
     body = new THREE.Group();
     body.name = kind;
     body.position.y = cabEyeLift(kind);
-    parkedWiper = buildCabShell(body, kind);
+    shell = buildCabShell(body, kind);
+    registerWindscreenFinish(ctx, shell.setGlassEnabled);
     const controls = new THREE.Group();
     controls.position.x = cabSeatOffset(kind);
     body.add(controls);
@@ -60,7 +62,8 @@ export function createCab(ctx: GameContext): void {
     rear.copy(ctx.track.pathAt(s - 17, 0, 0));
     placeCar(root, front, rear);
     root.position.copy(ctx.track.pathAt(s, 0, 0));
-    if (parkedWiper) parkedWiper.visible = !ctx.env?.overlayWiperVisible;
+    if (shell.parkedWiper) shell.parkedWiper.visible = !ctx.env?.overlayWiperVisible;
+    shell.updateGlass(Math.max(ctx.light.night, ctx.light.tunnel));
     instruments.update(dt, time);
   });
 }

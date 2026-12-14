@@ -139,16 +139,35 @@ export function createPrecip(scene: THREE.Scene, renderer: THREE.WebGLRenderer):
   for (const o of [rain, snow]) { o.frustumCulled = false; o.visible = false; o.renderOrder = 10; o.userData.noShadow = true; scene.add(o); }
   rain.name = 'env-rain'; snow.name = 'env-snow';
   let rainN = 0, snowN = 0, time = 0;
+  // 晴れ・霧で開始する場合は粒子用の配列を確保しない。天候の切替中は雨と雪を併用し、
+  // 短いトンネルや設定の往復で作り直さないよう、非表示が続いた時だけ解放する。
+  const idleLimit = 8;
+  let dry = 0;
+  function particles(obj: THREE.LineSegments | THREE.Points, create: (count: number) => THREE.BufferGeometry) {
+    let capacity = 0, idle = 0;
+    return (count: number, dt: number) => {
+      idle = obj.visible ? 0 : idle + dt;
+      const needed = obj.visible ? count : idle >= idleLimit ? 0 : capacity;
+      if (needed === capacity) return;
+      obj.geometry.dispose();
+      obj.geometry = needed ? create(needed) : new THREE.BufferGeometry();
+      capacity = needed;
+    };
+  }
+  const prepareRain = particles(rain, rainGeometry), prepareSnow = particles(snow, snowGeometry);
 
   return {
-    configure(rc, sc) {
-      if (rc !== rainN) { rain.geometry.dispose(); rain.geometry = rainGeometry(rc); rainN = rc; }
-      if (sc !== snowN) { snow.geometry.dispose(); snow.geometry = snowGeometry(sc); snowN = sc; }
-    },
+    configure(rc, sc) { rainN = rc; snowN = sc; },
     update(dt, cam, trainVel, rainAmt, snowAmt, light, pr) {
       time += dt;
       rain.visible = rainAmt > .01; snow.visible = snowAmt > .01;
-      if ((rain.visible || snow.visible) && occFrame++ % 3 === 0) renderOcclusion(cam);
+      prepareRain(rainN, dt); prepareSnow(snowN, dt);
+      if (!rain.visible && !snow.visible) {
+        if (occFrame && (dry += dt) >= idleLimit) { occRT.dispose(); occFrame = 0; }
+        return;
+      }
+      if (dry > 0) { dry = 0; occFrame = 0; }
+      if (occFrame++ % 3 === 0) renderOcclusion(cam);
       if (rain.visible) {
         const o = rainU.uOffset.value.addScaledVector(rainU.uVel.value, dt);
         // 精度維持のため箱サイズで巻き戻す

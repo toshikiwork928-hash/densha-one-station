@@ -1,4 +1,5 @@
 import { windowSill } from './cab-glazing';
+import { C1000_SIGN, C1000_UPPER_BANDS } from './c1000-side-display';
 import { FRONT_2039_BLUE, FRONT_2039_ORANGE, paint2039Side } from './c2000-side';
 import { add7100Skirt } from './c7100-skirt';
 // 1000系（モブ。本線の対向列車・留置車両）・2000系（モブ。高野線の 8両と支線の 2両）と、前面の上半分が後ろへ傾いた車両の共通部品（30000系も使う）
@@ -70,7 +71,7 @@ export type NewLiveryModel = '1000' | '2000';
 /** 帯（7100系と同じ。world/trains/commuter.ts の LOOK.old）。2000系は屋根が低いので幕板の帯を下げる（Spec.top） */
 const L7100 = {
   base: ['#c6cbd6', '#b3b9c6'] as [string, string], blue: '#2f3fa8', orange: '#f0961c',
-  topBand: [3.4, 3.65] as V2, topLine: [3.26, 3.37] as V2, lowBand: [1.44, 1.53] as V2, lowLine: [1.34, 1.43] as V2,
+  lowBand: [1.44, 1.53] as V2, lowLine: [1.34, 1.43] as V2,
   frontBand: [1.47, 1.88] as V2, frontLine: [1.34, 1.43] as V2,
 };
 
@@ -92,7 +93,7 @@ const SPEC: Record<NewLiveryModel, Spec> = {
     // 左右端の後退は小さくして、中央の貫通扉より側窓がわずかに湾曲する形を保つ。
     hw: 1.45, ytop: 3.84, half: [[1.39, Y0], [1.45, 1.5], [1.45, (Y0 + 3.84) / 2], ...ROOF(1.45, 3.84)], slant: { depth: .22, bow: .10, hw: 1.45, ytop: 3.84 }, r: .2,
     doors: [-7.2, -2.4, 2.4, 7.2], doorW: 1.3, win: [2.08, 2.90], roofY: 3.7,
-    base: ['#eef0ef', '#d3d5d6'], rough: .39, metal: .16, top: [L7100.topBand, L7100.topLine],
+    base: ['#eef0ef', '#d3d5d6'], rough: .39, metal: .16, top: C1000_UPPER_BANDS,
     crewOff: .86, crewW: .60, fwin: [1.94, 3.58], face: '#e9ebec', num: '1510',
   },
   '2000': {
@@ -150,7 +151,13 @@ export function paintNewLiverySide(m: NewLiveryModel, Lb: number, head: boolean,
   for (let i = 1; i < D.length; i++) window((D[i - 1] + D[i]) / 2, 1.82, true);
   window((D[3] + dw + hz) / 2, .86, false);
   if (!head) window((-hz + D[0] - dw) / 2, .86, false);
-  s.rect(D[1] - .9, D[1] - .55, 3.28, 3.38, '#22272d'); // 号車札（文字なし）
+  // 1002号の両側面では扉上の大きな黒札ではなく、車体中央から車体長の約23%ずつ離れた窓上に小さな部品が見える。
+  // 左右共通の側面シートなので、左右で異なる部品の外形は同じ小さな枠で近似する。
+  for (const z of [-.226 * Lb, .226 * Lb]) {
+    const y = C1000_SIGN.y;
+    s.rect(z - .06, z + .06, y - .075, y + .075, '#b5bdc3', .35, .45, .03);
+    s.rect(z - .035, z + .035, y - .05, y + .05, '#292f39', .28, .15, .025);
+  }
   return s.textures();
 }
 

@@ -1,6 +1,7 @@
 // 手続き生成用のジオメトリ結合器。部品（箱・円柱など）を行列＋頂点色付きで積み、マテリアル別に1メッシュへまとめる
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
+import { mobileDisplay } from '../env/settings';
 
 /** 結合元の部品形状（非インデックス化済み配列） */
 export interface BasePart { pos: Float32Array; nrm: Float32Array; uv: Float32Array; count: number }
@@ -42,7 +43,11 @@ export function M(x: number, y: number, z: number, ry = 0, sx = 1, sy = 1, sz = 
 
 const _c = new THREE.Color(), _nm = new THREE.Matrix3(), _v = new THREE.Vector3();
 
+/** 近景の一部分だけ後からUVを割り当てるための、結合後の頂点範囲。 */
+export interface PartRange { first: number; count: number; tag: string }
+
 class Buf {
+  ranges?: PartRange[];
   pos: number[] = []; nrm: number[] = []; uv: number[] = []; col: number[] = [];
 }
 
@@ -52,7 +57,7 @@ export class GeoBatch {
   /** 親行列（ローカル座標系で部品を積むとき用） */
   parent: THREE.Matrix4 | null = null;
   private tmp = new THREE.Matrix4();
-  constructor(public uvKeys: Set<string> = new Set()) {}
+  constructor(public uvKeys: Set<string> = new Set(), private compactNormals = false) {}
 
   private buf(key: string): Buf {
     let b = this.bufs.get(key);
@@ -61,8 +66,9 @@ export class GeoBatch {
   }
 
   /** uvRect = [u0, v0, u1, v1]（アトラスの一部を貼る） */
-  add(key: string, part: BasePart, m: THREE.Matrix4, color: THREE.ColorRepresentation = 0xffffff, uvRect?: readonly number[]): void {
+  add(key: string, part: BasePart, m: THREE.Matrix4, color: THREE.ColorRepresentation = 0xffffff, uvRect?: readonly number[], tag?: string): void {
     const b = this.buf(key), wantUv = this.uvKeys.has(key);
+    if (tag) (b.ranges ??= []).push({ first: b.pos.length / 3, count: part.count, tag });
     const mm = this.parent ? this.tmp.multiplyMatrices(this.parent, m) : m;
     _nm.getNormalMatrix(mm); _c.set(color);
     const cr = Math.round(_c.r * 255), cg = Math.round(_c.g * 255), cb = Math.round(_c.b * 255);
@@ -108,9 +114,17 @@ export class GeoBatch {
     if (!b || !b.pos.length) return null;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nrm, 3));
+    if (this.compactNormals) {
+      // 静的な沿線の単位法線のみを符号付き16bitにする。GPUは正規化して従来と同じvec3として読む。
+      // 座標やUVは元の精度を維持。大きなFloat32配列を一時的に作らず、直接詰める。
+      const packed = new Int16Array(b.nrm.length);
+      for (let i = 0; i < packed.length; i++)
+        packed[i] = Math.round(Math.min(1, Math.max(-1, b.nrm[i])) * 32767);
+      g.setAttribute('normal', new THREE.BufferAttribute(packed, 3, true));
+    } else g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nrm, 3));
     if (b.uv.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
     g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(b.col), 3, true));
+    if (b.ranges) g.userData.partRanges = b.ranges;
     g.computeBoundingSphere();
     return g;
   }
@@ -133,11 +147,11 @@ export class GeoBatch {
 /** s 方向にチャンク分けしたバッチ（視錐台カリング用） */
 export class ChunkedBatch {
   private chunks = new Map<number, GeoBatch>();
-  constructor(private size = 300, private uvKeys: Set<string> = new Set()) {}
+  constructor(private size = 300, private uvKeys: Set<string> = new Set(), private compactNormals = mobileDisplay()) {}
   at(s: number): GeoBatch {
     const k = Math.floor(s / this.size);
     let b = this.chunks.get(k);
-    if (!b) { b = new GeoBatch(this.uvKeys); this.chunks.set(k, b); }
+    if (!b) { b = new GeoBatch(this.uvKeys, this.compactNormals); this.chunks.set(k, b); }
     return b;
   }
   /** チャンクごとに Group を作って target へ追加（距離カリングの単位） */

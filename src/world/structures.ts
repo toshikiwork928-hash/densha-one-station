@@ -12,7 +12,7 @@ import { buildMountainSpan, buildRockSheds } from './mountain-structures';
 import { hagoromoDeckEdge, hagoromoParapetGap } from './hagoromo-branch';
 import { sakaiAccessOpenings } from './sakai-station';
 
-const concrete = new THREE.MeshLambertMaterial({ color: 0xc4c0b6, side: THREE.DoubleSide });
+const concrete = new THREE.MeshLambertMaterial({ name: 'viaduct-concrete', color: 0xc4c0b6, side: THREE.DoubleSide });
 
 /** 待避線の分岐と相対式ホームを包む床版外縁。横断形を変えて高欄を線路から離す。 */
 export function coastalDeckBounds(ctx: GameContext): (s: number) => [number, number] {
@@ -159,11 +159,14 @@ export function buildStructures(ctx: GameContext): void {
           }
           for (const [c0, c1] of cuts) spans = spans.flatMap(([a, b]) => b <= c0 || a >= c1 ? [[a, b]] : [[a, c0], [c1, b]].filter(([x, y]) => y - x > 1));
         }
-        for (const [s0, s1] of spans) scene.add(extrudeFn(track, s => {
-          const [left, right] = bounds(s), a = side < 0 ? left : right - .25, b = a + .25;
-          const h = wallH;
-          return [[a, .02], [a, h], [b, h], [b, .02]];
-        }, s0, s1, 2, concrete));
+        for (const [s0, s1] of spans) {
+          const wall = extrudeFn(track, s => {
+            const [left, right] = bounds(s), a = side < 0 ? left : right - .25, b = a + .25;
+            return [[a, .02], [a, wallH], [b, wallH], [b, .02]];
+          }, s0, s1, 2, concrete);
+          wall.name = 'viaduct-parapet';
+          scene.add(wall);
+        }
       }
       // 橋台（盛土との境）
       for (const s of [st.from, st.to]) {

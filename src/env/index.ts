@@ -4,6 +4,7 @@ import type { GameContext } from '../core/context';
 import type { EnvState } from '../core/events';
 import { computeLook, copyLook, createLook, lerpLook } from './look';
 import { createNightLights } from './night-lights';
+import { createPilotLighting } from './pilot-lighting';
 import { createPrecip } from './precip';
 import {
   QUALITY_LABEL, QUALITY_SPEC, TIMES, TIME_LABEL, WEATHERS, WEATHER_LABEL,
@@ -19,6 +20,7 @@ import { seaSideOf } from '../route/service';
 
 export interface EnvSystem {
   get(): EnvSettings;
+  setPilotLighting(enabled: boolean): void;
   set(p: Partial<EnvSettings>): void;
 }
 
@@ -27,6 +29,7 @@ const TUNNEL_FOG = new THREE.Color(0x0b0c0e);
 export function attachEnvSystem(ctx: GameContext): EnvSystem {
   const { scene, renderer, camera, events, env, track } = ctx;
   let settings = loadSettings();
+  let pilot: ReturnType<typeof createPilotLighting> | undefined;
 
   // 既存の背景色は霧色と共有。スカイドームが上に描かれる
   const branchSide = seaSideOf(ctx.route);
@@ -179,8 +182,9 @@ export function attachEnvSystem(ctx: GameContext): EnvSystem {
     ctx.light.night = cur.night; ctx.light.tunnel = tb;
 
     // 光源
-    env.sun.color.copy(cur.sunColor); env.sun.intensity = cur.sunInt * out;
-    env.hemi.color.copy(cur.hemiSky); env.hemi.groundColor.copy(cur.hemiGround);
+    const look = pilot?.apply(cur, out) ?? cur;
+    env.sun.color.copy(look.sunColor); env.sun.intensity = look.sunInt * out;
+    env.hemi.color.copy(look.hemiSky); env.hemi.groundColor.copy(look.hemiGround);
     env.hemi.intensity = cur.hemiInt * (1 - .8 * tb);
     // 霧・背景
     fogCol.copy(cur.horizon).lerp(TUNNEL_FOG, tb);
@@ -188,11 +192,12 @@ export function attachEnvSystem(ctx: GameContext): EnvSystem {
     env.fog.near = THREE.MathUtils.lerp(cur.fogNear, 2, tb);
     env.fog.far = THREE.MathUtils.lerp(cur.fogFar, 180, tb);
     renderer.toneMappingExposure = cur.exposure * (1 + .25 * tb);
-    sky.apply(cur, fogCol, time, tb);
+    sky.apply(look, fogCol, time, tb, pilot?.skyPower);
 
     const tr = ctx.state.train, tp = track.trackAt(tr.s);
     focus.copy(track.at(tr.s + 35, 0, 0));
     shadows.update(focus, cur.sunDir);
+    pilot?.updateShadows(focus, renderer.shadowMap.enabled);
     lights.update(hasIndoor ? Math.max(cur.lamps, tb) : cur.lamps, Math.max(cur.headlight, tb)); // 屋内式の駅の中はホーム照明を点ける
 
     // 降水（トンネル内は止める）
@@ -213,5 +218,12 @@ export function attachEnvSystem(ctx: GameContext): EnvSystem {
     if ((fbTimer += dt) > .5) { fbTimer = 0; fallbackPanel(); }
   });
 
-  return { get: () => settings, set: p => apply(p) };
+  return {
+    get: () => settings, set: p => apply(p),
+    setPilotLighting(enabled) {
+      // 初回の新旧選択時に材質を一度だけ準備し、イラスト表示の加工より先に登録する。
+      pilot ??= createPilotLighting(scene);
+      pilot.setEnabled(enabled);
+    },
+  };
 }

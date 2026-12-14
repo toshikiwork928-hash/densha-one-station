@@ -399,3 +399,20 @@ body.paused #touch { opacity: .35; pointer-events: none; }
 @media (min-width: 900px) and (min-height: 600px) and (max-height: 760px) and (any-pointer: fine) {
   #distPanel { bottom: 24%; min-width: 200px; } #dist { font-size: 44px; }
 }
+
+/* 描画設定は運転のタッチボタンと別に置き、縦持ちでも速度計に重ねない。 */
+.view-option { position: fixed; z-index: 30; left: 12px; bottom: 12px; min-height: 33px;
+  padding: 7px 12px; border: 1px solid #ffffff40; border-radius: 8px;
+  background: #14202de0; color: #edf3f6; font: 600 12px system-ui; cursor: pointer; }
+.scenery-pilot-switch { bottom: 48px; }
+@media (max-width: 640px), (max-height: 500px) and (any-pointer: coarse) {
+  .view-option { bottom: calc(8px + env(safe-area-inset-bottom)); left: calc(8px + env(safe-area-inset-left));
+    min-height: 40px; max-width: calc(100vw - 96px); padding: 5px 8px; font-size: 11px; }
+  .look-switch { width: 92px; overflow-wrap: anywhere; }
+  .look-switch:not(:focus):not(:hover) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .scenery-pilot-switch { left: calc(106px + env(safe-area-inset-left)); max-width: calc(100vw - 192px); }
+  body:has(#overlay:not(.hidden), #pauseOverlay:not([hidden])) .view-option { visibility: hidden; }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  #hud { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
+}

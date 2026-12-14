@@ -6,7 +6,7 @@ import { createRidgeTexture } from './ridges';
 
 export interface SkyDome {
   mesh: THREE.Mesh;
-  apply(look: Look, fogColor: THREE.Color, time: number, dim?: number): void;
+  apply(look: Look, fogColor: THREE.Color, time: number, dim?: number, skyPower?: number): void;
   setOctaves(n: number): void;
 }
 
@@ -20,7 +20,7 @@ void main() {
 
 const frag = /* glsl */`
 uniform vec3 uZenith, uHorizon, uFog, uSunDir, uSunColor, uCloudLit, uCloudShade, uAmb, uSunLit;
-uniform float uSunSize, uSunDisc, uCover, uStars, uTime, uDim, uMtnVis, uSunLow, uSnow, uCumulus, uCirrus, uStratus;
+uniform float uSkyPower, uSunSize, uSunDisc, uCover, uStars, uTime, uDim, uMtnVis, uSunLow, uSnow, uCumulus, uCirrus, uStratus;
 uniform vec3 uMtnAlb[4];
 uniform vec2 uSunH;
 uniform float uCoastal;
@@ -51,7 +51,7 @@ void main() {
   vec3 d = normalize(vDir);
   float h = d.y;
   float pixAng = length(fwidth(d));                            // 1 ピクセルの角度（積雲の mip 選択用）
-  vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.55));
+  vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), uSkyPower));
   float sd = max(dot(d, uSunDir), 0.0);
   // 太陽周辺の散乱光（雲量で弱まる）
   float clear = 1.0 - uCover * 0.85;
@@ -211,7 +211,7 @@ export function createSkyDome(scene: THREE.Scene, octaves: number, theme: 'coast
     uSunH: { value: new THREE.Vector2(0, -1) }, uRidge: { value: createRidgeTexture(theme === 'mountain' ? 1.6 : 1) },
     uMtnVis: { value: 1 }, uSunLow: { value: 0 }, uSnow: { value: 0 },
     uCoastal: { value: coastalEast ? 1 : 0 }, uCoastalEast: { value: coastalEast ?? new THREE.Vector2(1, 0) },
-    uSunSize: { value: .04 }, uSunDisc: { value: 1 }, uCover: { value: .3 }, uStars: { value: 0 }, uTime: { value: 0 }, uDim: { value: 0 },
+    uSkyPower: { value: .55 }, uSunSize: { value: .04 }, uSunDisc: { value: 1 }, uCover: { value: .3 }, uStars: { value: 0 }, uTime: { value: 0 }, uDim: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms, vertexShader: vert, fragmentShader: frag,
@@ -224,7 +224,8 @@ export function createSkyDome(scene: THREE.Scene, octaves: number, theme: 'coast
   scene.add(mesh);
   return {
     mesh,
-    apply(look, fogColor, time, dim = 0) {
+    apply(look, fogColor, time, dim = 0, skyPower = .55) {
+      uniforms.uSkyPower.value = skyPower;
       uniforms.uDim.value = dim;
       if (!atlas.step(4)) cumulusFade = 0; else cumulusFade = Math.min(1, cumulusFade + .02);
       uniforms.uZenith.value.copy(look.zenith); uniforms.uHorizon.value.copy(look.horizon); uniforms.uFog.value.copy(fogColor);

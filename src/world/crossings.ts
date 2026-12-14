@@ -84,7 +84,7 @@ export function buildCrossings(ctx: GameContext, oncoming: OncomingSystem, appro
   const { scene, track, route, events } = ctx, T = getTerrain(ctx);
   const list = route.crossings ?? [];
   if (!list.length) return;
-  const roadMat = new THREE.MeshLambertMaterial({ color: 0x55575b });
+  const roadMat = new THREE.MeshLambertMaterial({ name: 'crossing-road', color: 0x55575b });
   const lineMat = new THREE.MeshLambertMaterial({ color: 0xeeeeee });
   const rts: CrossingRt[] = [];
 

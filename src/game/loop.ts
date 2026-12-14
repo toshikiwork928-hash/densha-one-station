@@ -1,6 +1,6 @@
 // ゲーム進行: 状態遷移・走行ステップ・停止判定。演出（音・HUD）はイベント経由
 import {
-  ANNOUNCE_DIST, DOOR_CLOSE_TIME, ORIGIN_DWELL, START_CLOCK, JOINT_INTERVAL, NEAR_DIST, NOTCH_EB, NOTCH_MAX, NOTCH_MIN,
+  ANNOUNCE_DIST, DOOR_CLOSE_TIME, DOOR_WARNING_LEAD, ORIGIN_DWELL, START_CLOCK, JOINT_INTERVAL, NEAR_DIST, NOTCH_EB, NOTCH_MAX, NOTCH_MIN,
   OVERRUN_FAIL, OVERSPEED_MARGIN, STOP_CONFIRM, STOP_ZONE,
 } from '../core/config';
 import type { GameActions, GameContext } from '../core/context';
@@ -173,7 +173,13 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
           (o.head - o.len < sta.platform.to || waitsAt(route, ctx.service, st.target)[o.seq + 1])) {
         st.dwellT = Math.max(st.dwellT, 15);
       }
-      if ((st.dwellT -= dt) > 0) return;
+      st.dwellT -= dt;
+      const warned = 'doorWarning:' + st.target;
+      if (st.dwellT <= DOOR_WARNING_LEAD && !st.flags[warned]) {
+        st.flags[warned] = true;
+        events.emit('doorWarning', { index: st.target, station: sta });
+      }
+      if (st.dwellT > 0) return;
       st.doors = 'closing';
       st.doorCloseT = DOOR_CLOSE_TIME;
       events.emit('doorClose', { index: st.target, station: sta });

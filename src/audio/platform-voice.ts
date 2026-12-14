@@ -31,7 +31,7 @@ export function createPlatformVoice(ac: BaseAudioContext, destination: AudioNode
   room.buffer = platformImpulse(ac);
   hp.connect(lp).connect(level).connect(destination);
   lp.connect(room).connect(wet).connect(level);
-  const active = new Set<AudioBufferSourceNode>();
+  const active = new Set<AudioScheduledSourceNode>();
   let generation = 0, pending = false;
   // 元のサンプリング周波数で保持し、再生時に出力機器の周波数へ変換する。
   const url = new URL('../../assets/platform/announcements.mp3', import.meta.url);
@@ -55,19 +55,31 @@ export function createPlatformVoice(ac: BaseAudioContext, destination: AudioNode
       level.gain.setTargetAtTime(volume, ac.currentTime, .025);
       wet.gain.setTargetAtTime(echo * .72, ac.currentTime, .025);
     },
-    async play(ja: string, en: string, fallback: () => void) {
+    async play(ja: string, chime: boolean, fallback: (delay: number) => void) {
       cancel();
       const token = generation;
       pending = true;
-      const parts = platformPhrases(ja, en);
+      const parts = platformPhrases(ja);
+      const start = ac.currentTime;
+      // 接続時だけ、同じホーム放送バスで三音チャイム。ポーズ・消音・取消も音声と共通。
+      if (chime) [784, 659, 1047].forEach((freq, i) => {
+        const t = start + i * .29, osc = ac.createOscillator(), gain = ac.createGain();
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(.12, t + .015);
+        gain.gain.exponentialRampToValueAtTime(.0001, t + .62);
+        osc.connect(gain).connect(hp);
+        osc.onended = () => { active.delete(osc); osc.disconnect(); gain.disconnect(); };
+        active.add(osc); osc.start(t); osc.stop(t + .65);
+      });
+      const speechAt = start + (chime ? 1.15 : 0);
       const buffer = await Promise.race([ready, new Promise<null>(resolve => setTimeout(() => resolve(null), 1200))]);
       if (token !== generation) return;
       pending = false;
       if (!buffer || parts.some(key => !Object.hasOwn(clips, key))) {
-        fallback();
+        fallback(Math.max(0, speechAt - ac.currentTime));
         return;
       }
-      let at = ac.currentTime + .025;
+      let at = Math.max(ac.currentTime + .025, speechAt);
       for (const key of parts) {
         const [start, length] = clips[key];
         const source = ac.createBufferSource();

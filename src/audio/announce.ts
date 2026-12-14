@@ -4,7 +4,8 @@ export interface Announcer {
   readonly busy: boolean;
   say(text: string, delaySec?: number, lang?: 'ja-JP' | 'en-US'): void;
   sayBilingual(ja: string, en: string, delaySec?: number): void;
-  sayPlatform(ja: string, en: string): void;
+  saySequence(items: SpeechLine[], delaySec?: number): void;
+  sayPlatform(ja: string, delaySec?: number): void;
   cancel(): void;
   setVolume(v: number, platform: number): void;
   /** 一時停止: 予約中の放送の残り時間を保持し、読み上げ中の放送は止める（再開時にその文を最初から読み直す） */
@@ -25,7 +26,8 @@ export function spokenEnglish(text: string): string {
   });
 }
 type SpeechLanguage = 'ja-JP' | 'en-US';
-interface SpeechItem { text: string; lang: SpeechLanguage; platform?: boolean }
+export interface SpeechLine { text: string; lang: SpeechLanguage }
+interface SpeechItem extends SpeechLine { platform?: boolean }
 interface Pending { id: number; at: number; items: SpeechItem[]; left: number }
 
 export function createAnnouncer(): Announcer {
@@ -67,7 +69,7 @@ export function createAnnouncer(): Announcer {
     } catch { /* 無視 */ }
   }
   function schedule(items: SpeechItem[], delaySec: number) {
-    if (!synth || (items[0].platform ? platformVolume : volume) <= 0) return;
+    if (!synth || !items.length || (items[0].platform ? platformVolume : volume) <= 0) return;
     const p: Pending = { id: 0, at: performance.now() + delaySec * 1000, items, left: delaySec * 1000 };
     timers.push(p);
     if (paused) return;
@@ -85,10 +87,11 @@ export function createAnnouncer(): Announcer {
     sayBilingual(ja, en, delaySec = 0) {
       schedule([{ text: ja, lang: 'ja-JP' }, { text: en, lang: 'en-US' }], delaySec);
     },
-    sayPlatform(ja, en) {
-      const items: SpeechItem[] = [{ text: ja, lang: 'ja-JP', platform: true }];
-      if (en) items.push({ text: en, lang: 'en-US', platform: true });
-      schedule(items, 0);
+    saySequence(items, delaySec = 0) {
+      schedule(items, delaySec);
+    },
+    sayPlatform(ja, delaySec = 0) {
+      schedule([{ text: ja, lang: 'ja-JP', platform: true }], delaySec);
     },
     cancel() {
       while (timers.length) clearTimeout(timers.pop()!.id);

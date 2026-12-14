@@ -3,7 +3,7 @@
 // 優等列車は普通が駅に近づく間に後方から追い付く形で現れる（普通が停まる前に本線ホームを通り過ぎないよう間隔を保つ）
 import type { GameContext } from '../core/context';
 import { carLenOf, loopZone, serviceOf, stationStopS } from '../route/service';
-import { connectingCall } from '../audio/platform-text';
+import { arrivedCall, connectingCall, connectionService } from '../audio/platform-text';
 import { sakaiLayout } from '../route/sakai-layout';
 import type { Route, ServiceSpec } from '../route/types';
 
@@ -93,6 +93,8 @@ export interface Overtake {
 export function createOvertake(ctx: GameContext): Overtake {
   const { route, events } = ctx, st = ctx.state;
   const sigs = route.signals ?? [];
+  const announcedService = (o: NonNullable<typeof st.overtake>) =>
+    connectionService(route, o.station, serviceOf(route, o.passedBy)!, o.seq, st.fromIndex, st.endIndex);
   const banner = (text: string, sec = 3) => events.emit('banner', { text, sec });
 
   /** 優等列車を出現させる（普通がこの駅へ向かっている間 / 駅から始めるとき / 前の列車が抜けた後）。arriveIn = 到着までの秒数、seq = この駅で何本目か */
@@ -189,9 +191,17 @@ export function createOvertake(ctx: GameContext): Overtake {
       // 先頭がホームに入るおよそ12秒前に、後続列車ごとに一度だけ案内する。
       const remaining = route.stations[o.station].platform.from - o.head;
       const key = 'platform:' + o.station + ':' + o.seq;
-      if (o.localStopped && !st.flags[key] && o.v > 1 && remaining > 0 && remaining <= o.v * 12) {
+      // 2本目以降は停止20秒前から描画するため、初期位置が既にホーム内の場合がある。
+      // そのときは最初の減速フレームで案内し、停車後・再加速中には流さない。
+      const startsInside = o.seq > 0 && o.stage === 'brake' && remaining <= 0;
+      if (o.localStopped && !st.flags[key] && o.v > 1 && (remaining > 0 || startsInside) && remaining <= o.v * 12) {
         st.flags[key] = true;
-        events.emit('platformAnnouncement', connectingCall(route, o.station, serviceOf(route, o.passedBy)!));
+        events.emit('platformAnnouncement', connectingCall(route, o.station, announcedService(o)));
+      }
+      // 接続列車が実際に停車してから種別と行先を案内する。通過列車では流さない。
+      if (o.localStopped && o.stage === 'stopped' && !st.flags[key + ':arrived']) {
+        st.flags[key + ':arrived'] = true;
+        events.emit('platformAnnouncement', arrivedCall(route, announcedService(o)));
       }
       if (!o.cleared && o.head - o.len > z.outTo + CLEAR_DIST) {
         const next = waitsAt(route, serviceOf(route, st.sel.service), o.station)[o.seq + 1];

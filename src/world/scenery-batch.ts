@@ -2,9 +2,12 @@
 // 個体ごとの視錐台カリングは BatchedMesh 側。木は距離で簡易形状へ切替え、遠方は非表示
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
+import { mobileDisplay } from '../env/settings';
 import type { Placement, PreparedModel } from './assets';
 
 const LOD_NEAR = 240;  // 初回の詳細/簡易形状の境界 [m]
+const MOBILE_NEAR = 160; // 小さな木でも接近時140m以内は必ず詳細形状
+const MOBILE_PX = 16;   // 樹冠の画面上のおよその高さ・幅 [描画ピクセル]
 const LOD_MARGIN = 20; // 境界付近で視点が動いても樹冠を往復切替しない
 const TREE_FAR = 1400; // これより遠い木は描かない [m]
 const FAR_MARGIN = 50;
@@ -12,9 +15,9 @@ const FAR_MARGIN = 50;
 export interface SceneryItem { model: PreparedModel; pl: Placement }
 
 interface Group { map: THREE.Texture | null; geos: Map<THREE.BufferGeometry, { list: Placement[]; lod?: THREE.BufferGeometry }> }
-interface LodEntry { bm: THREE.BatchedMesh; id: number; x: number; z: number; full: number; lod: number; g: number; vis: boolean }
+interface LodEntry { span: number; bm: THREE.BatchedMesh; id: number; x: number; z: number; full: number; lod: number; g: number; vis: boolean }
 
-export function buildSceneryBatches(ctx: GameContext, items: SceneryItem[]): THREE.BatchedMesh[] {
+export function buildSceneryBatches(ctx: GameContext, items: SceneryItem[], mobile = mobileDisplay()): THREE.BatchedMesh[] {
   const groups = new Map<string, Group>();
   const add = (key: string, map: THREE.Texture | null, geo: THREE.BufferGeometry, pl: Placement, lod?: THREE.BufferGeometry) => {
     let g = groups.get(key);
@@ -51,8 +54,9 @@ export function buildSceneryBatches(ctx: GameContext, items: SceneryItem[]): THR
         const id = bm.addInstance(full);
         bm.setMatrixAt(id, m4.compose(pl.p, q.setFromEuler(e3.set(0, pl.yaw, 0)), sc.setScalar(pl.k)));
         bm.getBoundingSphereAt(full, sphere); bounds.union(sphere.applyMatrix4(m4));
+        const span = 2 * sphere.radius;
         if (lod >= 0) { bm.getBoundingSphereAt(lod, sphere); bounds.union(sphere.applyMatrix4(m4)); }
-        if (lod >= 0) lods.push({ bm, id, x: pl.p.x, z: pl.p.z, full, lod, g: full, vis: true });
+        if (lod >= 0) lods.push({ span, bm, id, x: pl.p.x, z: pl.p.z, full, lod, g: full, vis: true });
       }
     }
     bm.boundingSphere = bounds;
@@ -66,12 +70,16 @@ export function buildSceneryBatches(ctx: GameContext, items: SceneryItem[]): THR
   let initialized = false;
   const update = () => {
     const c = ctx.camera.position;
+    // 木の包含球の直径から、小画面で遠景形状に切り替えてよい距離を見積もる。
+    // 端末の回転や望遠時にも追従する。表示中の木を消す距離とPCの境界は従来のまま。
+    const focal = mobile ? ctx.renderer.domElement.height * .5 * Math.abs(ctx.camera.projectionMatrix.elements[5]) : 0;
     for (const L of lods) {
       const d2 = (L.x - c.x) ** 2 + (L.z - c.z) ** 2;
       const far = !initialized || L.vis ? TREE_FAR : TREE_FAR - FAR_MARGIN;
       const vis = d2 < far * far;
       if (vis !== L.vis) { L.bm.setVisibleAt(L.id, vis); L.vis = vis; }
-      const near = !initialized ? LOD_NEAR : L.g === L.full ? LOD_NEAR + LOD_MARGIN : LOD_NEAR - LOD_MARGIN;
+      const limit = mobile ? THREE.MathUtils.clamp(L.span * focal / MOBILE_PX, MOBILE_NEAR, LOD_NEAR) : LOD_NEAR;
+      const near = !initialized ? limit : L.g === L.full ? limit + LOD_MARGIN : limit - LOD_MARGIN;
       const g = d2 > near * near ? L.lod : L.full;
       if (vis && g !== L.g) { L.bm.setGeometryIdAt(L.id, g); L.g = g; }
     }

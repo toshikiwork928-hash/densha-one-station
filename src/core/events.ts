@@ -6,7 +6,7 @@ import type { TrainState } from '../sim/train';
 
 export interface EventMap {
   /** 毎フレーム（状態に関係なく）。描画系の更新用 */
-  frame: { dt: number; time: number; state: GameStateName; titleHead?: number };
+  frame: { dt: number; time: number; state: GameStateName; titleHead?: number; titleModel?: 'rapit' | 'southern' };
   /** 走行シミュレーション1ステップ後（state==='run' のときのみ） */
   tick: { dt: number; train: Readonly<TrainState> };
   /** ゲーム状態遷移 */
@@ -49,6 +49,8 @@ export interface EventMap {
   /** [A] ドア開閉（停車駅の dwell 中） */
   doorOpen: { index: number; station: Station };
   doorClose: { index: number; station: Station };
+  /** ドアがまだ開いている間に、戸閉めを予告 */
+  doorWarning: { index: number; station: Station };
   /** [G] ドアが閉まり切った（戸閉灯点灯。これ以降に力行で発車できる） */
   doorsClosed: { index: number; station: Station };
   /** [A] 信号現示の変化（自列車が次に見る信号） */
@@ -72,7 +74,7 @@ export interface EventMap {
   /** [G] 待避中に後続列車が本線を通過（0..1 の近さ。風切り音用。通過中は毎フレーム） */
   overtakePass: { proximity: number };
   /** [G] ホームに接近する自列車・後続列車・対向列車の案内 */
-  platformAnnouncement: { text: string; english: string; opposite?: boolean };
+  platformAnnouncement: { text: string; chime?: boolean; arrived?: boolean; opposite?: boolean };
 }
 
 export type SignalAspect = 'R' | 'Y' | 'YG' | 'G';

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { TrainKind } from '../route/types';
 import type { GameContext } from '../core/context';
 import { GeoBatch, M, P } from './batch';
+import { canvasTex } from './canvas-tex';
 
 interface CabShell {
   wall: number;
@@ -81,6 +82,44 @@ export function buildCabShell(root: THREE.Group, kind: TrainKind) {
     }
   }
   for (const {x, w} of windows) glaze(face, x, 0, w, h, p.radius, 0);
+  // 半透明の反射だけを実際の窓穴の形に重ねる。世界の再レンダリングや遮光の全画面フィルターは使わない。
+  const glass: THREE.Shape[] = windows.map(({ x, w }) => rounded(new THREE.Shape(), x + .015, .015, w - .03, h - .03, p.radius) as THREE.Shape);
+  let reflected: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshBasicMaterial> | undefined;
+  function setGlassEnabled(enabled: boolean) {
+    if (enabled && !reflected) {
+      const geo = new THREE.ShapeGeometry(glass, 8);
+      const pos = geo.attributes.position, uv = geo.attributes.uv;
+      for(let i=0; i<pos.count; i++) uv.setXY(i, (pos.getX(i) + 1.55) / 3.1, pos.getY(i) / h);
+      uv.needsUpdate = true;
+      const map = canvasTex(256, 128, (g,w,h) => {
+        const lower = g.createLinearGradient(0, h * .65, 0, h);
+        lower.addColorStop(0,'rgba(107,147,168,0)'); lower.addColorStop(1,'rgba(134,171,184,.42)');
+        g.fillStyle = lower; g.fillRect(0, h * .65, w, h * .35);
+        for (const [x,y,r] of [[52,107,16],[89,113,15],[125,117,13]]) {
+          const a = g.createRadialGradient(x,y,r*.45,x,y,r);
+          a.addColorStop(0,'rgba(224,184,92,.03)'); a.addColorStop(.67,'rgba(224,184,92,.28)');
+          a.addColorStop(1,'rgba(224,184,92,0)');
+          g.fillStyle = a; g.fillRect(x-r,y-r,r*2,r*2);
+        }
+        const soft = g.createLinearGradient(0,0,w,h);
+        soft.addColorStop(0,'rgba(228,246,255,0)'); soft.addColorStop(.27,'rgba(228,246,255,.20)');
+        soft.addColorStop(.37,'rgba(228,246,255,0)');
+        g.fillStyle = soft; g.fillRect(0,0,w,h);
+      });
+      const mat = new THREE.MeshBasicMaterial({ map, transparent:true, opacity:.11, depthWrite:false,
+        color:0xffffff, toneMapped:false, side:THREE.DoubleSide });
+      reflected = new THREE.Mesh(geo,mat);
+      reflected.name = 'pilot-windscreen-reflection';
+      reflected.position.z = .017;
+      reflected.userData.noShadow = true;
+      front.add(reflected);
+    }
+    if (reflected) reflected.visible = enabled;
+  }
+  function updateGlass(dark: number) {
+    if (reflected?.visible) reflected.material.opacity = .12 + .15 * THREE.MathUtils.clamp(dark, 0, 1);
+  }
+
   if (gangway) {
     const bottom = -1.17, height = h - bottom + .085;
     face.holes.push(rounded(new THREE.Path(), doorLeft, bottom, doorWidth, height, .035));
@@ -93,6 +132,7 @@ export function buildCabShell(root: THREE.Group, kind: TrainKind) {
     const lo = kind === 'commuter-1000' ? -.24 : kind === 'commuter-2300' ? .15 : .03;
     const border = kind === 'commuter-2300' ? .14 : .09;
     glaze(leaf, doorLeft + border, lo, doorWidth - 2 * border, h - lo - .105, .048, -.045);
+    glass.push(rounded(new THREE.Shape(), doorLeft + border + .017, lo + .018, doorWidth - 2 * border - .034, h - lo - .141, .043) as THREE.Shape);
     plate(leaf, material(new THREE.Color(p.wall).multiplyScalar(.85).getHex(), .55), .044, -.058);
     const fittings = new GeoBatch();
     const hardware = (x: number, y: number, z: number, w: number, ht: number, d: number, color: number) =>
@@ -249,5 +289,5 @@ export function buildCabShell(root: THREE.Group, kind: TrainKind) {
       batch.add('paint', P.cyl, M(x + dx, y + dy, -1.145, 0, .009, .006, .009, Math.PI / 2), 0xb9bbb5);
   }
   batch.build({ paint: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 }) }, root);
-  return parkedWiper;
+  return { parkedWiper, setGlassEnabled, updateGlass };
 }

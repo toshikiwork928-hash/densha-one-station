@@ -20,6 +20,10 @@ import { createCabCamera } from './render/camera';
 import { createEnvironment } from './env/environment';
 import { attachEnvSystem } from './env';
 import { buildWorld } from './world';
+import { attachSceneryPilotSwitch, supportsSceneryPilot } from './render/scenery-pilot-switch';
+import { attachPilotStatic } from './world/scenery-pilot-static';
+import { attachPilotMotion } from './world/scenery-pilot-motion';
+import { attachPilotCabStation } from './world/scenery-pilot-cab-station';
 import { releaseOsmData } from './world/osm-town';
 import { loadCourseData } from './ui/course-loading';
 import { attachSfx } from './audio/sfx';
@@ -70,7 +74,6 @@ const ctx: GameContext = {
 ctx.state.sel.routeId = route.id; // 選択の保存（路線ごと）に使う
 
 const world = buildWorld(ctx);
-releaseOsmData(); // 生成済みの景観は残る。読込済みの元データだけ手放す
 const game = createGame(ctx, selection => {
   if (lineFromHash()?.id !== lineOf(route.id)?.id) return false;
   saveSelection(selection);
@@ -78,11 +81,15 @@ const game = createGame(ctx, selection => {
   return true;
 });
 const cab = createCabCamera(ctx);
-attachEnvSystem(ctx); // [B] 空・時間帯・天候・影・夜間照明
+const envSystem = attachEnvSystem(ctx); // [B] 空・時間帯・天候・影・夜間照明
+if (supportsSceneryPilot(route.id)) {
+  attachSceneryPilotSwitch(route.id, [{ setEnabled: envSystem.setPilotLighting }, attachPilotStatic(ctx), attachPilotMotion(ctx), attachPilotCabStation(ctx)]);
+}
+releaseOsmData(); // 生成済みの景観は残る。読込済みの元データだけ手放す
 attachLookSwitch(ctx); // 標準 / イラストの切替。イラスト専用の処理は選んだ時だけ有効にする
 attachSfx(ctx.events, ctx);
 attachHud(ctx);
-attachOverlay(ctx);
+const titleFrame = attachOverlay(ctx);
 attachKeyboard(ctx.actions);
 attachTouch(ctx.actions);
 attachMouse(ctx.actions);
@@ -96,24 +103,14 @@ const clock = new THREE.Clock();
 /** 描画系の時刻 [s]。一時停止中は進めない（踏切の点滅・揺れ・雲なども止める） */
 let viewTime = 0;
 let inspectScene: (() => void) | undefined;
-// 路線一覧では選択中の編成が減速して停まる。運転位置とダイヤは動かさない。
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const overlay = $('overlay');
-let arrivalTime = 0;
 function step(dt: number, time: number) {
   game.update(dt);
   const landing = !inspectScene && ctx.state.state === 'title' && overlay.classList.contains('landing');
-  arrivalTime = landing ? Math.min(9, arrivalTime + dt) : 0;
-  const approach = Math.max(0, Math.min(30, ctx.state.train.s - route.trainLength - route.extent.from));
-  const titleHead = landing ? ctx.state.train.s - (reducedMotion.matches ? 0 : approach * (1 - arrivalTime / 9) ** 2) : undefined;
-  ctx.events.emit('frame', { dt, time, state: ctx.state.state, titleHead });
+  const demo = landing ? titleFrame(dt) : undefined;
+  ctx.events.emit('frame', { dt, time, state: ctx.state.state, ...demo });
   env.update(dt, time);
-  if (titleHead != null) {
-    const side = route.stations[ctx.state.fromIndex].platform.side === 'R' ? 1 : -1;
-    camera.position.copy(ctx.track.pathAt(titleHead + 6, side * 3.2, 2.45));
-    camera.lookAt(ctx.track.pathAt(titleHead - 2, 0, 2.2));
-    camera.setViewOffset(innerWidth, innerHeight, innerWidth >= 800 ? -innerWidth * .205 : 0, 0, innerWidth, innerHeight);
-  } else {
+  if (!landing) {
     if (camera.view?.enabled) camera.clearViewOffset();
     cab.update(time);
   }

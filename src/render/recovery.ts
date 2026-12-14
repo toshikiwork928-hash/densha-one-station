@@ -33,7 +33,7 @@ export function installRenderRecovery(canvas: HTMLCanvasElement) {
     const detail = document.createElement('p'); detail.textContent = message + ' 低画質へ戻した。プレイ記録・車両選択は保持。';
     const retry = document.createElement('button'); retry.textContent = '低画質で再読み込み';
     retry.style.cssText = 'font:inherit;padding:16px 24px;border-radius:8px';
-    retry.onclick = () => { const url = new URL(location.href); url.searchParams.set('safe', '1'); location.replace(url.href); };
+    retry.onclick = () => { const url = new URL(location.href); url.searchParams.set('safe', '1'); url.searchParams.set('scenery', 'legacy'); location.replace(url.href); };
     panel.append(title, detail, retry); document.body.append(panel);
   };
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('GPUの描画接続が失われた。'); });

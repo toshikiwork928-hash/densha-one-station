@@ -40,7 +40,29 @@ export function createPlayerTrain(ctx: GameContext): PlayerTrain {
   onLight(ctx, (n, t) => setTrainNight(Math.max(n, t)));
 
   const p1 = new THREE.Vector3(), p2 = new THREE.Vector3();
-  ctx.events.on('frame', ({ titleHead }) => {
+  // デモ編成は初めて表示するときにだけ作る。材質・形状は実際の列車と共有する。
+  const demos = new Map<'rapit' | 'southern', TrainCar[]>();
+  let visible = cars;
+  function demoCars(model: 'rapit' | 'southern') {
+    const cached = demos.get(model);
+    if (cached) return cached;
+    const nambaFirst = front7169ForRoute(route.id);
+    const set = model === 'rapit'
+      ? createTrainSet('limited', 6, ctx.renderer, { label: '特急ラピート', dest: nambaFirst ? 'なんば' : '関西空港', nambaFirst })
+      : createTrainSet('southern-10000', 8, ctx.renderer, {
+        label: '特急サザン', dest: nambaFirst ? 'なんば' : '和歌山市', nambaFirst, units: [4, 4],
+        unitKinds: nambaFirst ? ['commuter-old', 'southern-10000'] : ['southern-10000', 'commuter-old'],
+      });
+    demos.set(model, set);
+    return set;
+  }
+  ctx.events.on('frame', ({ titleHead, titleModel }) => {
+    const shown = titleModel ? demoCars(titleModel) : cars;
+    if (shown !== visible) {
+      group.clear();
+      for (const c of shown) group.add(c.object);
+      visible = shown;
+    }
     const s = titleHead ?? ctx.state.train.s;
     group.visible = titleHead != null || ctx.cameraMode !== 'cab';
     if (!group.visible) return;
@@ -48,7 +70,7 @@ export function createPlayerTrain(ctx: GameContext): PlayerTrain {
     const open = ctx.state.doors === 'open';
     // ホーム側（進行方向に対して）だけ開ける。待避線に入ると右側
     const side = route.stations[ctx.state.target]?.platform.side;
-    for (const c of cars) {
+    for (const c of shown) {
       c.setDoors(open, side);
       sc -= c.length / 2;
       const bogie = bogieOffset(c.length), a = sc + bogie, b = sc - bogie;

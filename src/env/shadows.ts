@@ -48,31 +48,40 @@ export function createShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
 
   return {
     configure(en, ms, ib) {
-      enabled = en;
-      if (ib !== budget) { budget = ib; this.tagScene(true); }
+      const retag = en && (!enabled || ib !== budget);
+      enabled = en; budget = ib;
+      if (retag) this.tagScene(true);
       renderer.shadowMap.enabled = en;
       renderer.shadowMap.type = ms >= 2048 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
       sun.castShadow = en;
-      if (ms && ms !== size) {
-        size = ms; sun.shadow.mapSize.set(ms, ms);
+      if (ms !== size) {
+        size = ms;
+        if (ms) sun.shadow.mapSize.set(ms, ms);
         sun.shadow.map?.dispose(); sun.shadow.map = null as unknown as THREE.WebGLRenderTarget;
       }
       renderer.shadowMap.needsUpdate = true;
     },
     update(focus, sunDir) {
+      if (!enabled || !size) {
+        sun.target.position.copy(focus);
+        sun.position.copy(focus).addScaledVector(sunDir, DIST);
+        sun.target.updateMatrixWorld();
+        return;
+      }
       // 光の座標系で中心をテクセル格子にスナップ
       fwd.copy(sunDir).negate();
       right.set(0, 1, 0).cross(fwd); if (right.lengthSq() < 1e-6) right.set(1, 0, 0); right.normalize();
       up.copy(fwd).cross(right).normalize();
-      const texel = (HALF * 2) / Math.max(1, size);
+      const texel = (HALF * 2) / size;
       const a = Math.round(focus.dot(right) / texel) * texel, b = Math.round(focus.dot(up) / texel) * texel, c = focus.dot(fwd);
-      if (enabled && size) snapped.copy(right).multiplyScalar(a).addScaledVector(up, b).addScaledVector(fwd, c);
-      else snapped.copy(focus);
+      snapped.copy(right).multiplyScalar(a).addScaledVector(up, b).addScaledVector(fwd, c);
       sun.target.position.copy(snapped);
       sun.position.copy(snapped).addScaledVector(sunDir, DIST);
       sun.target.updateMatrixWorld();
     },
     tagScene(force = false) {
+      // スマホでは動的な影を使わないので、2秒ごとの全シーン走査も不要。再有効化時に全件を設定する。
+      if (!enabled) return;
       scene.traverse(o => {
         if (!force && o.userData.__envShadow) return;
         o.userData.__envShadow = true;
