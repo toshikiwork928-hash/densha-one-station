@@ -161,7 +161,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     if (e.stage !== 'announce') return;
     // 駅間が800 m未満でも、接近放送が発車放送を追い越さないようにする。
     const delay = Math.max(0, departureChimeAt + 1.5 - ctx.state.t);
-    announce(approachMessages(ctx.route, e.index, ctx.service, ctx.state.endIndex, ctx.state.fromIndex), delay);
+    announce(approachMessages(ctx.route, e.index), delay);
   });
   events.on('platformAnnouncement', e => {
     if (e.opposite && (ctx.state.dwellT < 16 || ctx.state.doors !== 'open' || announcer.busy || platform?.busy)) return;

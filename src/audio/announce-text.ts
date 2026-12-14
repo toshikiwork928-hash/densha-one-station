@@ -2,8 +2,7 @@
 // 駅名は読み間違いを避けるため、かな（カタカナに直して）で渡す
 import type { SpeechLine } from './announce';
 import type { Route, ServiceSpec, Station } from '../route/types';
-import { destOf, serviceOf } from '../route/service';
-import { scheduledConnection } from './connection-info';
+import { destOf } from '../route/service';
 
 /** 駅名標に合わせた英語駅名。未収録の駅は入力名を返す。 */
 const STATION_EN: Record<string, string> = {
@@ -23,8 +22,9 @@ const codes: Record<string, string> = {
   ...Object.fromEntries(numbered.map((name, i) => [name, String(i + 1).padStart(2, '0')])),
   難波: '01', 二色ノ浜: '27', 和歌山港: '45-1', 橋本: '77', 九度山: '80', 高野下: '81', 紀伊神谷: '85', 極楽橋: '86',
 };
-export function stationEnglish(s: Station): string {
-  const name = STATION_EN[s.name] ?? s.name;
+const englishName = (s: Station): string => STATION_EN[s.name] ?? s.name;
+function stationEnglish(s: Station): string {
+  const name = englishName(s);
   return codes[s.name] ? name + ', station number NK' + codes[s.name] : name;
 }
 const SERVICE_EN = { express: 'Express', airport: 'Airport Express', limited: 'Limited Express Rapi:t', southern: 'Limited Express Southern', local: 'Local' };
@@ -50,8 +50,7 @@ export const spokenDest = (route: Route, svc?: ServiceSpec): string =>
 
 /** 車内とホームで共通の読み方を使い、特急の種別と愛称の間に間を置く。 */
 export const spokenService = (svc?: ServiceSpec): string => {
-  if (!svc) return '';
-  if (svc.name === '普通') return '普通車';
+  if (!svc || svc.name === '普通') return '普通車';
   return svc.name.replace(/^特急(?=.)/, '特急、');
 };
 
@@ -72,140 +71,42 @@ function nextStop(route: Route, index: number, svc?: ServiceSpec, end = route.st
   }
 }
 
-/** 優等の挨拶と行先は指定駅に限る。単にステージの先頭という理由では追加しない。 */
+/** 発車後は毎回、種別 → 行先 → 次の停車駅の順。通過駅や区間外の駅は読まない。 */
 export function departText(route: Route, index: number, afterWait: boolean, svc?: ServiceSpec, stageStart = index === 0, end?: number): string {
   const next = nextStop(route, index, svc, end);
   if (!next || route.stations[index].pass) return '';
   const nextName = (isTerminus(route, next.index, svc) ? '終点、' : '') + spoken(next.sta);
-  const nextCall = `次は、${nextName}です。`;
-  if (introAt(route, index, svc))
-    return `お待たせいたしました。${spokenService(svc)}、${spokenDest(route, svc)}行きです。${nextCall}`;
-  if (superior(svc)) return nextCall;
-  const greeting = afterWait ? 'お待たせいたしました。' : stageStart ? '南海電鉄をご利用くださいましてありがとうございます。' : '';
-  const destination = stageStart ? spokenDest(route, svc) + '行きです。' : '';
-  return greeting + destination + nextCall;
+  const greeting = afterWait || introAt(route, index, svc) ? 'お待たせいたしました。'
+    : stageStart && !superior(svc) ? '南海電鉄をご利用くださいましてありがとうございます。' : '';
+  return `${greeting}${spokenService(svc)}、${spokenDest(route, svc)}行きです。次は、${nextName}です。`;
 }
 
 export function departEnglish(route: Route, index: number, svc?: ServiceSpec, end?: number): string {
-  if (!introAt(route, index, svc) || route.stations[index].pass) return '';
   const next = nextStop(route, index, svc, end);
-  if (!next) return '';
-  return `Thank you for waiting. This is the ${serviceEnglish(svc)} bound for ${destinationEnglish(route, svc)}. The next stop is ${stationEnglish(next.sta)}.`;
+  if (!next || route.stations[index].pass) return '';
+  const greeting = introAt(route, index, svc) ? 'Thank you for waiting. ' : '';
+  return `${greeting}This is the ${serviceEnglish(svc)} bound for ${destinationEnglish(route, svc)}. The next stop is ${stationEnglish(next.sta)}.`;
 }
 
-/** 優先席の案内は挨拶の日英両方の後。4文を一つの予約にまとめ、途中に別の案内を挟まない。 */
+/** 日本語の直後に英語を予約する。優先席案内は従来どおり指定駅だけ。 */
 export function departureMessages(route: Route, index: number, afterWait: boolean, svc?: ServiceSpec, stageStart = index === 0, end?: number): SpeechLine[] {
   const ja = departText(route, index, afterWait, svc, stageStart, end);
   if (!ja) return [];
-  const lines: SpeechLine[] = [{ lang: 'ja-JP', text: ja }];
-  const en = departEnglish(route, index, svc, end);
-  if (en) lines.push({ lang: 'en-US', text: en }, ...priority);
+  const lines: SpeechLine[] = [
+    { lang: 'ja-JP', text: ja },
+    { lang: 'en-US', text: departEnglish(route, index, svc, end) },
+  ];
+  if (introAt(route, index, svc)) lines.push(...priority);
   return lines;
 }
 
-/** 乗り換え案内（駅名 → 文。towardNamba = なんば方面へ行く列車、dest = 列車の行先） */
-const TRANSFERS: Record<string, (towardNamba: boolean, dest: string) => string> = {
-  なんば: () => '地下鉄線、近鉄線、阪神線はお乗り換えください。',
-  新今宮: () => 'JR線はお乗り換えください。',
-  岸里玉出: () => 'シオミバシ線はお乗り換えください。',
-  住吉大社: () => 'ハンカイ線はお乗り換えください。',
-  天下茶屋: n => n ? 'コウヤ線、地下鉄サカイスジ線、阪急キョウト・キタセンリ方面はお乗り換えください。' : '地下鉄サカイスジ線、阪急キョウト・キタセンリ方面はお乗り換えください。',
-  羽衣: () => 'タカシノハマ線とJR線はお乗り換えください。',
-  貝塚: () => 'ミズマ線はお乗り換えください。',
-  みさき公園: () => 'タナガワ線はお乗り換えください。',
-  紀ノ川: () => 'カダ線はお乗り換えください。',
-  // 和歌山港へ行く列車（急行・サザン）は和歌山港線をそのまま走るので、加太線と JR 和歌山線だけを案内する
-  和歌山市: (_, dest) => dest === '和歌山港' ? 'カダ線、JRワカヤマ線はお乗り換えください。' : 'カダ線、ワカヤマコウ線、JRワカヤマ線はお乗り換えください。',
-  和歌山港: () => 'ナンカイフェリーはお乗り換えください。',
-};
-export function transferPhrase(route: Route, index: number, svc?: ServiceSpec): string {
-  if (changeToAirportLine(route, index, svc)) return '空港線はお乗り換えください。';
-  const name = route.stations[index].name;
-  const f = TRANSFERS[name === '難波' ? 'なんば' : name];
-  if (!f) return '';
-  const dest = svc?.destination ?? route.stations[route.stations.length - 1].name;
-  return f(dest === 'なんば' || dest === '難波', dest);
-}
+/** 到着前は終点でも駅名のみ。番線、駅番号、乗り換えなどは付けない。 */
+export const approachText = (route: Route, index: number): string => `${spoken(route.stations[index])}。`;
+export const approachEnglish = (route: Route, index: number): string => `${englishName(route.stations[index])}.`;
 
-function changeToAirportLine(route: Route, index: number, svc?: ServiceSpec) {
-  return route.stations[index].name === '泉佐野' && destOf(route, svc) !== '関西空港'
-    && route.stations[index - 1]?.name !== 'りんくうタウン' && route.stations[index + 1]?.name !== 'りんくうタウン';
-}
-
-/** 到着前に駅名を復唱。扉の位置・番線は種別を適用した後のホームから取る。 */
-export function approachText(route: Route, index: number, svc?: ServiceSpec, end?: number, from?: number): string {
-  const sta = route.stations[index], name = spoken(sta), side = sta.platform.side === 'L' ? '左' : '右';
-  const tr = sta.enterLoop ? sta.loopTrack : sta.mainTrack, track = tr ? `${tr}に到着します。` : '';
-  const transfer = transferPhrase(route, index, svc);
-  const exit = `出口は${side}側です。`;
-  if (isTerminus(route, index, svc))
-    return `みなさま、本日も南海電鉄をご利用くださいましてありがとうございました。終点、${name}、${name}です。${track}${transfer}${exit}お忘れ物をなさいませんようご注意ください。`;
-  const next = superior(svc) ? nextStop(route, index, svc, end) : undefined;
-  const following = next ? `${name}の次は、${spoken(next.sta)}に停まります。` : '';
-  const wait = waitPhrase(route, svc, index, from, end).replace(/^当駅で/, `${name}で`);
-  return `${name}、${name}です。${transfer}${track}${following}${exit}${wait}`;
-}
-
-/** 駅手前の英語放送。終点、出口側、乗換、待避を案内する。 */
-export function approachEnglish(route: Route, index: number, svc?: ServiceSpec): string {
-  const sta = route.stations[index], side = sta.platform.side === 'L' ? 'left' : 'right';
-  const tr = sta.enterLoop ? sta.loopTrack : sta.mainTrack, track = tr ? `, platform ${tr.replace(/番線$/, '')}` : '';
-  const dest = svc?.destination ?? route.stations[route.stations.length - 1].name;
-  const transfer: Record<string, string> = {
-    なんば: 'Please change trains here for the subway, Kintetsu and Hanshin lines.',
-    新今宮: 'Please change here for the JR lines.',
-    天下茶屋: dest === 'なんば' || dest === '難波' ? 'Please change here for the Koya Line, the Subway Sakaisuji Line, and the Hankyu Kyoto and Senri Lines.' : 'Please change here for the Subway Sakaisuji Line and the Hankyu Kyoto and Senri Lines.',
-    岸里玉出: 'Please change here for the Shiomibashi Line.', 住吉大社: 'Please change here for the Hankai Line.',
-    泉佐野: changeToAirportLine(route, index, svc) ? 'Please change here for the Airport Line.' : '',
-    羽衣: 'Please change here for the Takashinohama and JR lines.', 貝塚: 'Please change here for the Mizuma Line.', みさき公園: 'Please change here for the Tanagawa Line.', 紀ノ川: 'Please change here for the Kada Line.',
-    和歌山市: dest === '和歌山港' ? 'Please change here for the Kada Line and the JR Wakayama Line.' : 'Please change here for the Kada Line, the Wakayamako Line, and the JR Wakayama Line.',
-    和歌山港: 'Please change here for the Nankai Ferry.',
-  };
-  const change = transfer[sta.name === '難波' ? 'なんば' : sta.name];
-  const extra = change ? ' ' + change : '';
-  const wait = waitEnglish(route, svc, index);
-  const terminal = isTerminus(route, index, svc);
-  const arrival = `We will soon be arriving at ${stationEnglish(sta)}${track}. ${terminal ? 'This is our final stop. ' : ''}Doors open on the ${side}.`;
-  return [arrival + extra, terminal ? 'Please remember to take all your belongings with you when you get off the train.' : '', wait].filter(Boolean).join(' ');
-}
-
-export function approachMessages(route: Route, index: number, svc?: ServiceSpec, end?: number, from?: number): SpeechLine[] {
-  const lines: SpeechLine[] = [{ lang: 'ja-JP', text: approachText(route, index, svc, end, from) }];
-  if (superior(svc)) lines.push({ lang: 'en-US', text: approachEnglish(route, index, svc) });
-  return lines;
-}
-
-// 区間の終端であっても、相手列車が停車しない駅を「接続」とは案内しない。
-export function waitPhrase(route: Route, svc: ServiceSpec | undefined, index: number, from?: number, end?: number): string {
-  if (svc?.id === 'local' && from !== undefined && end !== undefined) {
-    const waits = svc.waits?.filter(w => w.station === index) ?? [];
-    const list = waits.map((w, seq) => {
-      const nominal = serviceOf(route, w.passedBy);
-      return nominal && { nominal, actual: scheduledConnection(route, index, nominal, seq, from, end) };
-    }).filter((x): x is NonNullable<typeof x> => !!x);
-    if (list.length) {
-      const pass = list.filter(x => !x.nominal.stops.includes(index)).map(x => x.actual?.name ?? x.nominal.name);
-      const meet = list.filter(x => x.nominal.stops.includes(index));
-      const known = meet.filter(x => x.actual?.destination).map(x => `${spokenService(x.actual)}、${spokenDest(route, x.actual)}行き`);
-      const other = meet.filter(x => !x.actual?.destination).map(x => x.nominal.name);
-      return [pass.length ? `当駅で${pass.join('と')}の通過待ちをします。` : '',
-        known.length ? `${pass.length ? '' : '当駅で'}${known.join('と')}に接続します。` : '',
-        other.length ? `${pass.length || known.length ? '' : '当駅で'}${other.join('と')}との待ち合わせをします。` : ''].join('');
-    }
-  }
-  const list = (svc?.waits ?? []).filter(x => x.station === index).map(w => serviceOf(route, w.passedBy)).filter((x): x is ServiceSpec => !!x);
-  if (!list.length) return '';
-  const passes = list.filter(p => !p.stops.includes(index)).map(p => p.name), meets = list.filter(p => p.stops.includes(index)).map(p => p.name);
-  const parts = [passes.length ? `${passes.join('と')}の通過待ち` : '', meets.length ? `${meets.join('と')}の待ち合わせ` : ''].filter(Boolean);
-  return `当駅で${parts.join('と')}をします。`;
-}
-
-/** 普通列車の待避・待ち合わせを英語で案内する。 */
-export function waitEnglish(route: Route, svc: ServiceSpec | undefined, index: number): string {
-  const list = (svc?.waits ?? []).filter(x => x.station === index).map(w => serviceOf(route, w.passedBy)).filter((x): x is ServiceSpec => !!x);
-  if (!list.length) return '';
-  const passes = list.filter(p => !p.stops.includes(index)).map(serviceEnglish);
-  const meets = list.filter(p => p.stops.includes(index)).map(serviceEnglish);
-  const parts = [passes.length ? `waiting for ${passes.join(' and ')} to pass` : '', meets.length ? `waiting for a ${meets.join(' and ')} connection` : ''].filter(Boolean);
-  return `At this station, we are ${parts.join(' and ')}. `;
+export function approachMessages(route: Route, index: number): SpeechLine[] {
+  return [
+    { lang: 'ja-JP', text: approachText(route, index) },
+    { lang: 'en-US', text: approachEnglish(route, index) },
+  ];
 }

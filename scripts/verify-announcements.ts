@@ -1,4 +1,4 @@
-// node_modules/.bin/esbuild scripts/verify-announcements.ts --bundle --platform=node --outfile=/tmp/announcements.cjs && node /tmp/announcements.cjs
+// node_modules/.bin/esbuild scripts/verify-announcements.ts --bundle --platform=node --format=esm --outfile=/tmp/announcements.mjs && node /tmp/announcements.mjs
 import assert from 'node:assert/strict';
 import { EventBus } from '../src/core/events';
 import type { GameContext } from '../src/core/context';
@@ -7,7 +7,8 @@ import { ROUTES } from '../src/route';
 import { applyService, selectableServices } from '../src/route/service';
 import { createState, stagesOf } from '../src/game/state';
 import { createAnnouncer } from '../src/audio/announce';
-import { approachMessages, departureMessages, doorWarning, isTerminus, spoken, spokenDest } from '../src/audio/announce-text';
+import { attachSfx } from '../src/audio/sfx';
+import { approachMessages, departureMessages, doorWarning, isTerminus, spoken, spokenDest, spokenService, destinationEnglish, serviceEnglish } from '../src/audio/announce-text';
 import { arrivedCall, connectingCall, connectionService, departureAt, departureCall, shouldCallDeparture } from '../src/audio/platform-text';
 import { realTrainFor } from '../src/route/real-diagram';
 
@@ -32,8 +33,12 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
         const next = stops[j + 1];
         if (next && !isTerminus(r,i,svc)) {
           const intro = introStations.has(s.name) && svc.id !== 'local';
-          assert.deepEqual(lines.map(x => x.lang), intro ? ['ja-JP','en-US','ja-JP','en-US'] : ['ja-JP'], tag);
+          assert.deepEqual(lines.map(x => x.lang), intro ? ['ja-JP','en-US','ja-JP','en-US'] : ['ja-JP','en-US'], tag);
           assert(lines[0].text.includes(spoken(next.s)), tag + lines[0].text);
+          assert(lines[0].text.includes(`${spokenService(svc)}、${spokenDest(r,svc)}行きです。`), tag);
+          assert(lines[1].text.includes(`This is the ${serviceEnglish(svc)} bound for ${destinationEnglish(r,svc)}.`), tag);
+          assert.match(lines[1].text, /The next stop is/);
+          assert.doesNotMatch(lines[1].text, /[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u, tag);
           if (intro) {
             intros++; example = lines;
             assert(lines[0].text.startsWith('お待たせいたしました。') && lines[0].text.includes(spokenDest(r,svc)), tag);
@@ -47,11 +52,13 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
             seenOrigins.add(s.name); platformDepartures++;
           }
         } else assert.deepEqual(lines, [], tag);
-        const approach = approachMessages(r,i,svc,st.endIndex,st.fromIndex);
-        assert.equal(approach[0].text.includes('終点、'), isTerminus(r,i,svc), tag);
-        assert(approach[0].text.includes(s.platform.side === 'L' ? '左側' : '右側'), tag);
+        const approach = approachMessages(r,i);
+        assert.deepEqual(approach.map(x=>x.lang), ['ja-JP','en-US'], tag);
+        assert.equal(approach[0].text, spoken(s) + '。', tag);
+        assert.match(approach[1].text, /^[\p{Script=Latin} -]+\.$/u, tag);
+        assert.doesNotMatch(approach[1].text, /station number|platform|doors open|final stop/i, tag);
         if (svc.id === 'local') {
-          assert.equal(approach.length, 1, tag); localCalls++;
+          localCalls++;
           const waits = svc.waits?.filter(w => w.station === i) ?? [];
           for (const [seq, wait] of waits.entries()) {
             const passer = r.services!.find(v => v.id === wait.passedBy)!;
@@ -65,10 +72,7 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
               matched++; if (passer.destination !== encounter[0].dest) overrides++;
               assert.equal(actual.destination,encounter[0].dest,tag);
               assert(arrivedCall(r,actual).text.includes(spokenDest(r,actual)),tag);
-              if (actual.stops.includes(i) && !isTerminus(r,i,svc)) {
-                assert.match(approach[0].text, /に接続します/, tag);
-                assert.ok(approach[0].text.includes(spokenDest(r,actual)), tag);
-              }
+
             }
           }
         }
@@ -83,13 +87,34 @@ assert.equal(doorWarning,'扉が閉まります。ご注意ください。');
 const timers: (() => void)[] = [], spokenLines: {text: string;lang: string}[] = [];
 Object.assign(globalThis, {
   window: { speechSynthesis: { getVoices:()=>[], speak:(u: {text:string; lang:string})=>spokenLines.push(u), cancel(){} },
-    setTimeout: (f:()=>void) => timers.push(f) },
+    addEventListener() {}, setTimeout: (f:()=>void) => timers.push(f) },
   SpeechSynthesisUtterance: class { constructor(public text: string) {} },
 });
 const voice = createAnnouncer();
 voice.saySequence(example); assert.equal(timers.length,1);
 timers.shift()!(); assert.deepEqual(spokenLines.map(u=>u.lang), ['ja-JP','en-US','ja-JP','en-US']);
 voice.sayPlatform('駅放送'); timers.shift()!(); assert.equal(spokenLines.length,5); assert.equal(spokenLines[4].lang,'ja-JP');
+// 発車・接近イベントから音声 API までの順序。普通の途中駅でも英語を省略しない。
+{
+  const route = structuredClone(ROUTES.shiokaze);
+  const service = applyService(route, 'local')!;
+  const state = createState(route, { stageId: 'all', service: 'local', mode: 'normal', vehicles: {} });
+  const events = new EventBus();
+  attachSfx(events, { route, service, state, events } as GameContext);
+  const from = route.stations.findIndex(s => s.name === '松ノ浜');
+  const to = route.stations.findIndex(s => s.name === '北助松');
+  spokenLines.length = 0;
+  events.emit('depart', { index: from, station: route.stations[from] });
+  events.emit('stationApproach', { index: to, station: route.stations[to], remain: 400, stage: 'announce' });
+  events.emit('stationApproach', { index: to, station: route.stations[to], remain: 200, stage: 'near' });
+  assert.equal(timers.length, 2);
+  timers.shift()!(); timers.shift()!();
+  assert.deepEqual(spokenLines.map(x => x.lang), ['ja-JP', 'en-US', 'ja-JP', 'en-US']);
+  assert.match(spokenLines[0].text, /普通車、ナンバ行きです。次は、キタスケマツです。/);
+  assert.match(spokenLines[1].text, /^This is the Local bound for Namba\. The next stop is Kitasukematsu/);
+  assert.equal(spokenLines[2].text, 'キタスケマツ。');
+  assert.equal(spokenLines[3].text, 'Kitasukematsu.');
+}
 console.log({ stages, intros, localCalls, platformDepartures, matched, overrides, seenOrigins });
 
 // 同じ駅で2本以上待つ場合を含め、到着前の案内と実停車後の案内が1本ずつ対になること。
