@@ -61,7 +61,7 @@ for (const source of Object.values(ROUTES)) {
         assert.ok(lines.every(x => !/携帯電話|phone|女性専用/i.test(x.text)));
       }
       const call = platformCall(true, '電車');
-      assert.match(approachEnglish(route, i), /^[\p{Script=Latin} -]+\.$/u, station.name);
+      assert.match(approachEnglish(route, i), /^[\p{Script=Latin} -]+(?:, station number NK\d{2}(?:-\d+)?)?\.$/u, station.name);
       for (const key of platformPhrases(call.text)) assert.ok(Object.hasOwn(offsets, key), key);
       assert.ok(!('english' in call));
       assert.doesNotMatch(ja + approachText(route, i) + call.text, /NK[0-9]/);
@@ -942,7 +942,7 @@ if (routeOnly) process.exit(0);
     assert.equal(tr.limitAt(r.stations[0].stopS + 100), v.id === 'local' ? 45 : r.lineLimit, `namba/${v.id}の堺の分岐器制限`);
     assert.equal(sv.destination, 'なんば');
     assert.equal(approachText(r, 8), spoken(r.stations[8]) + '。');
-    assert.equal(approachEnglish(r, 8), 'Namba.');
+    assert.equal(approachEnglish(r, 8), 'Namba, station number NK01.');
   }
   const ids = route.signals!.map(g => g.id);
   assert.equal(new Set(ids).size, ids.length, '信号 id の重複なし');

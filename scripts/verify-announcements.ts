@@ -13,6 +13,22 @@ import { arrivedCall, connectingCall, connectionService, departureAt, departureC
 import { realTrainFor } from '../src/route/real-diagram';
 
 const introStations = new Set(['なんば', '難波', '堺', '岸和田', '泉佐野', '関西空港', '和歌山市']);
+// 実在駅は両場面で駅番号が必要。練習用の架空駅には番号を付けない。
+const fictionalStations = new Set(['桜ヶ丘', 'みなと川']);
+const stationNumber = /, station number (NK\d{2}(?:-\d+)?)(?=\.)/;
+const expectedNumbers: Record<string, string> = {
+  なんば: 'NK01', 難波: 'NK01', 新今宮: 'NK03', 堺: 'NK11', 湊: 'NK12',
+  北助松: 'NK18', 関西空港: 'NK32', 和歌山市: 'NK45', 和歌山港: 'NK45-1',
+  橋本: 'NK77', 九度山: 'NK80', 極楽橋: 'NK86',
+};
+const observedStations = new Set<string>();
+for (const route of Object.values(ROUTES)) for (const [index, station] of route.stations.entries()) {
+  const text = approachMessages(route, index)[1].text;
+  const code = stationNumber.exec(text)?.[1];
+  assert.equal(!!code, !fictionalStations.has(station.name), route.id + '/' + station.name);
+  if (expectedNumbers[station.name]) assert.equal(code, expectedNumbers[station.name]);
+  observedStations.add(station.name);
+}
 const platformStations = new Set(['なんば', '難波', '和歌山市', '和歌山港', '関西空港']);
 const limitedDepartures = new Map<string, number>();
 let stages = 0, intros = 0, platformDepartures = 0, localCalls = 0, matched = 0, overrides = 0;
@@ -41,6 +57,8 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
           assert(lines[0].text.includes(`${spokenService(svc)}、${spokenDest(r,svc)}行きです。`), tag);
           assert(lines[1].text.includes(`This is the ${serviceEnglish(svc)} bound for ${destinationEnglish(r,svc)}.`), tag);
           assert.match(lines[1].text, /The next stop is/);
+          const nextNumber = stationNumber.exec(lines[1].text)?.[1];
+          assert.equal(nextNumber, stationNumber.exec(approachMessages(r,next.i)[1].text)?.[1], tag);
           assert.doesNotMatch(lines[1].text, /[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u, tag);
           if (intro) {
             intros++;
@@ -67,8 +85,11 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
         const approach = approachMessages(r,i);
         assert.deepEqual(approach.map(x=>x.lang), ['ja-JP','en-US'], tag);
         assert.equal(approach[0].text, spoken(s) + '。', tag);
-        assert.match(approach[1].text, /^[\p{Script=Latin} -]+\.$/u, tag);
-        assert.doesNotMatch(approach[1].text, /station number|platform|doors open|final stop/i, tag);
+        const code = stationNumber.exec(approach[1].text)?.[1];
+        assert.equal(!!code, !fictionalStations.has(s.name), tag);
+        if (expectedNumbers[s.name]) assert.equal(code, expectedNumbers[s.name], tag);
+        assert.match(approach[1].text, /^[\p{Script=Latin} -]+(?:, station number NK\d{2}(?:-\d+)?)?\.$/u, tag);
+        assert.doesNotMatch(approach[1].text, /platform|doors open|final stop/i, tag);
         if (svc.id === 'local') {
           localCalls++;
           const waits = svc.waits?.filter(w => w.station === i) ?? [];
@@ -126,7 +147,7 @@ voice.sayPlatform('駅放送'); timers.shift()!(); assert.equal(spokenLines.leng
   assert.match(spokenLines[0].text, /普通車、ナンバ行きです。次は、キタスケマツです。/);
   assert.match(spokenLines[1].text, /^This is the Local bound for Namba\. The next stop is Kitasukematsu/);
   assert.equal(spokenLines[2].text, 'キタスケマツ。');
-  assert.equal(spokenLines[3].text, 'Kitasukematsu.');
+  assert.equal(spokenLines[3].text, 'Kitasukematsu, station number N K eighteen.');
 }
 // 実際の発車イベントでも特急から優先座席案内が音声キューに入らない。
 for (const [id, { route, service, state, index }] of limitedExamples) {
@@ -139,7 +160,7 @@ for (const [id, { route, service, state, index }] of limitedExamples) {
   assert.deepEqual(spokenLines.map(x => x.lang), ['ja-JP', 'en-US'], id);
   for (const line of spokenLines) assert.doesNotMatch(line.text, /優先座席|priority seats/i, id);
 }
-console.log({ stages, intros, limitedDepartures, localCalls, platformDepartures, matched, overrides, seenOrigins });
+console.log({ stages, intros, limitedDepartures, localCalls, platformDepartures, matched, overrides, seenOrigins, stations: observedStations.size });
 
 // 同じ駅で2本以上待つ場合を含め、到着前の案内と実停車後の案内が1本ずつ対になること。
 let visits = 0, connections = 0, passing = 0, startsInside = 0;
