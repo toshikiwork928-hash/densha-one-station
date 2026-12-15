@@ -32,7 +32,7 @@ for (const route of Object.values(ROUTES)) {
     const map = osmFor(route)!;
     const geometry = (highways: typeof safe) => {
       let pieces = 0;
-      const batch = { add: (_key: string, _geom: unknown, _matrix: unknown, color: number) => {
+      const batch = { add() {}, addColored() {}, addTris: (_key: string, _positions: unknown, color: number) => {
         if (color === 0x9fa09a) pieces++;
       } };
       const chunks = { at: () => batch };

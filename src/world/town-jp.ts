@@ -549,6 +549,7 @@ export function buildTown(ctx: GameContext): TownResult {
     // ---- 線路沿いの道路・電柱・電線・柵 ----
     const roadOk = (s: number) => !tunnelNear(s, 30) && !T.low(s) && !platSide(sd, s, 20) && !loopNear(s, 20) && !thirdNear(sd, s, 20) && !towerNear(sd, s - 6, s + 6) && flatOk(s) && levelAt(s, latOf(sd, 13)) && levelAt(s, latOf(sd, 16.5));
     const dA = 10.5, dB = 15.5, la = latOf(sd, dA), lb = latOf(sd, dB);
+    const paved: [number, number][] = [];
     let walkable: [number, number][] = [];
     const flushTraffic = () => {
       if (walkable.length < 2) { walkable = []; return; }
@@ -579,6 +580,7 @@ export function buildTown(ctx: GameContext): TownResult {
       });
       const envelope = paveRoad(b, path, samples, dB - dA, 3, () => 0);
       reserveRoad(ctx, path, envelope);
+      paved.push([s, e]);
       if (samples.every(([q]) => roadOk(q) && !T.structureAt(q, 6) && !T.nearCrossing(q, 12))) {
         if (walkable.at(-1)?.[0] !== s) flushTraffic();
         walkable.push(...(walkable.length ? samples.slice(1) : samples));
@@ -651,6 +653,12 @@ export function buildTown(ctx: GameContext): TownResult {
         if (type === 'house' || type === 'apt' || type === 'farm') {
           const zfl = -(setback + dep / 2) + .15, gate = (rnd() - .5) * (lotW - 3);
           const hedge = rnd() < .3, hgt = hedge ? 1.2 : .9 + rnd() * .5, col = hedge ? 0x3f6a3a : k.pick([0xa9a69c, 0xb4b0a6, 0x9c998f]);
+          // 地図のない区間では実際に生成した道路・正面の塀・門を結ぶ。山腹や農地はそのまま。
+          if (!ri && !MT && z !== 'rural' && paved.some(([a, b]) => a <= s && b >= s + lotW)) {
+            const depth = setback + d0 - dB;
+            k.b.add('body', P.plane, M(0, .017, -dep / 2 - setback / 2, 0, lotW, setback + .4, 1, -Math.PI / 2), hedge ? 0x788769 : 0x918d83);
+            k.b.add('body', P.plane, M(gate, .042, -dep / 2 - depth / 2, 0, 1.4, depth, 1, -Math.PI / 2), 0xb6b1a5);
+          }
           const segs: [number, number][] = [[-lotW / 2, gate - .8], [gate + .8, lotW / 2]];
           for (const [a, b2] of segs) if (b2 - a > .3) {
             k.box((a + b2) / 2, hgt / 2, zfl, b2 - a, hgt, .15, col);

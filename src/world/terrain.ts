@@ -335,7 +335,7 @@ export function buildTerrain(ctx: GameContext): Terrain {
   // 大都市（route.urban）は舗装・空き地の灰色がちの地面
   const gc = new THREE.Color(route.airportBridge ? 0x99998b : route.urban ? 0x9a9a8e : 0x7fa05a), dirt = new THREE.Color(0x9a9270), forestC = new THREE.Color(0x48663a);
   // OSM の沿線データで街並みを作るコース（海沿いの市街地）は、線路から約 500m まで町の地面の色（舗装・空き地）
-  const town = !route.urban && !!osmSceneryFor(route), townC = new THREE.Color(0x9a9886);
+  const town = !route.urban && !!osmSceneryFor(route), townC = new THREE.Color(0x96958c);
   // 川（橋の範囲と OSM の水面）がある s の範囲は、溝の形を出せるよう細かい格子で作る（lat 4m・s 5m）。ほかは従来の格子
   const spans = T.riverSpans().filter(sp => sp[1] > S0 && sp[0] < S1);
   const denseLatOf = (fine: [number, number] | null) => {

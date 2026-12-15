@@ -1,6 +1,7 @@
 // 地図の道路と、地図がない区間の生活道路で共用する断面。単位は m。
 import type { Vector3 } from 'three';
 import type { GeoBatch } from './batch';
+import type { Opening } from './street-network';
 
 export const STREET = 0x666764;
 const AVENUE = 0x606265, PATH = 0x818078, DRAIN = 0x888780, EDGE = 0xcac9bd;
@@ -29,7 +30,7 @@ export function clippedStreets(pts: number[], lo: number, hi: number, mapS: (s: 
 /** 踏切幅から沿道の幅へ。停止線・待機車両の下では道の向きを直角に保つ。 */
 export function joinCrossing(pc: number[], head: boolean, s: number, edge: number, side: -1 | 1) {
   const start = head ? 0 : pc.length - 2, step = head ? 2 : -2;
-  const transition = Math.min(29, 14 + Math.abs(pc[start] - s));
+  const transition = Math.min(36, 20 + Math.abs(pc[start] - s));
   let previous = -1;
   // もとの折れ線を残し、踏切に近い部分だけ横ずれを滑らかに吸収する。
   for (let i = start; i >= 0 && i < pc.length; i += step) {
@@ -37,7 +38,7 @@ export function joinCrossing(pc: number[], head: boolean, s: number, edge: numbe
     // 線路と平行な枝道や折り返した先の街路まで引き寄せない。
     if (x >= transition || x < 0 || x <= previous) break;
     previous = x;
-    const u = Math.max(0, (x - 4) / (transition - 4));
+    const u = Math.max(0, (x - 8) / (transition - 8));
     pc[i] = s + (pc[i] - s) * u * u * (3 - 2 * u);
   }
   const l = edge + side * CROSSING_END;
@@ -53,7 +54,7 @@ type Point = [number, number, number];
  */
 export function paveRoad(
   batch: GeoBatch, path: Vector3[], sl: [number, number][], width: number, cls: number,
-  edgeSlope: (i: number, nx: number, nz: number) => number, startWidth = width, endWidth = width,
+  edgeSlope: (i: number, nx: number, nz: number) => number, startWidth = width, endWidth = width, openings?: Opening[],
 ) {
   let envelope = Math.max(width, startWidth, endWidth);
   if (path.length < 2) return envelope;
@@ -73,7 +74,20 @@ export function paveRoad(
   };
   const taper = (a: Vector3, b: Vector3, w: number) =>
     w === width ? 0 : (w - width) * .5 * Math.max(0, 1 - a.distanceTo(b) / 12);
-  let prev: Point[] | undefined;
+  let prev: Point[] | undefined, along = 0;
+  const strip = (a: Point[], b: Point[], left: boolean, right: boolean) => {
+    const n = bands.length, mid = Math.floor(n / 2);
+    const at = (p: Point[], j: number): Point => (left && j === 0 || right && j === n)
+      ? [p[j][0], p[j][1] + .046, p[j][2]] : p[j];
+    for (let k = 0; k < n; k++) {
+      // 交差面は側溝の落ち込みも埋め、舗装と同じ高さ・同じ頂点色でつなぐ。
+      if (left && k < mid || right && k > mid) continue;
+      const lo = left && k === mid ? 0 : k, hi = right && k === mid ? n : k + 1;
+      const A = at(a, lo), B = at(b, lo), C = at(a, hi), D = at(b, hi);
+      triangle(bands[k], A, B, C);
+      triangle(bands[k], C, B, D);
+    }
+  };
   let incoming = turn(0);
   for (let i = 0; i < path.length; i++) {
     const p = path[i], next = i + 1 < path.length ? turn(i) : incoming;
@@ -95,9 +109,24 @@ export function paveRoad(
       ...(striped ? [point(-radius + .49), point(-radius + .63), point(radius - .63), point(radius - .49)] : []),
       point(radius - gutter), point(radius, -.046),
     ];
-    if (prev) for (let k = 0; k < bands.length; k++) {
-      triangle(bands[k], prev[k], row[k], prev[k+1]);
-      triangle(bands[k], prev[k+1], row[k], row[k+1]);
+    if (prev) {
+      const end = along + Math.hypot(sl[i][0] - sl[i-1][0], sl[i][1] - sl[i-1][1]);
+      const holes = detailed && openings?.filter(h => h.to > along && h.from < end);
+      if (!holes || !holes.length) strip(prev, row, false, false);
+      else {
+        const cuts = holes.flatMap(h => [h.from, h.to]).filter(d => d > along && d < end).sort((a,b) => a-b);
+        let from = along, a = prev;
+        for (const to of [...cuts, end]) {
+          if (to <= from) continue;
+          const t = (to - along) / (end - along);
+          const b = to === end ? row : prev.map((p,k) => p.map((v,j) => v + (row[k][j] - v) * t) as Point);
+          const d = (from + to) / 2;
+          const open = (side: number) => holes.some(h => h.side === side && h.from <= d && h.to >= d);
+          strip(a, b, open(-1), open(1));
+          from = to; a = b;
+        }
+      }
+      along = end;
     }
     prev = row; incoming = next;
   }

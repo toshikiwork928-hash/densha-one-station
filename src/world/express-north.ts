@@ -143,6 +143,28 @@ function appla(b: GeoBatch): void {
 
 /** 直線と半円を結んだ走路。曲線部の外縁を高くしてバンクをつける。 */
 function keirin(b: GeoBatch): void {
+  // 第1駐車場はメインスタンドの後ろ、忠岡側。場内の通路と植栽で列を分けて見せる。
+  // https://chalionkun.com/access/ の配置図に基づく概形。駐車台数と列は描画用に縮約。
+  const surface = (x: number, z: number, w: number, d: number, y: number, col: number) =>
+    b.add('body', P.plane, M(x, y, z, 0, w, d, 1, -Math.PI / 2), col);
+  surface(0, 111, 171, 62, .09, 0x747976);
+  surface(0, 83, 171, 5, .13, 0xb2afa6);
+  const cars = [0xd8d9d5, 0x424947, 0x888e8d, 0xe3e4e2, 0x8a4c42, 0x4d5d71];
+  for (const x of [-71, -17, 37]) {
+    for (const z of [96, 113, 130]) {
+      surface(x + 21, z, 43, 10.6, .12, 0x828581);
+      for (let i = 0; i <= 15; i++) {
+        surface(x + i * 2.8, z, .14, 10.2, .155, 0xc3c3b9);
+        if (i === 15) continue;
+        const seed = Math.imul(x * 919 + z * 311 + i * 47, 0x9e3779b1) >>> 8;
+        if (seed % 6) continue;
+        const px = x + i * 2.8 + 1.4, pz = z + (seed % 7 < 3 ? -2.55 : 2.55);
+        box(b, px, .22, pz, 1.76, .69, 4.15, cars[(seed >>> 9) % cars.length]);
+        box(b, px, .91, pz, 1.54, .55, 2.58, 0x424c54);
+      }
+    }
+    box(b, x - 2, .08, 112.5, 1.35, .7, 43, 0x627554);
+  }
   const innerRadius = (400 - 2 * 76) / (2 * Math.PI);
   const band = (offset: number, lift: number) => {
     const points: THREE.Vector3[] = [];

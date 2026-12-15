@@ -15,6 +15,7 @@
     "verify:scenery": "esbuild scripts/verify-scenery-lod.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-scenery-lod.mjs --log-level=warning && node node_modules/.cache/verify-scenery-lod.mjs",
     "verify:road-collision": "esbuild scripts/verify-road-collision.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/verify-road-collision.mjs --log-level=warning && node node_modules/.cache/verify-road-collision.mjs",
     "verify:crossing-approach": "esbuild scripts/verify-crossing-approach.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-crossing-approach.mjs --log-level=warning && node node_modules/.cache/verify-crossing-approach.mjs",
+    "verify:street-network": "esbuild scripts/verify-street-network.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-street-network.mjs --log-level=warning && node node_modules/.cache/verify-street-network.mjs",
     "verify:routes": "esbuild scripts/verify-shiokaze.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-shiokaze.mjs --log-level=warning && node node_modules/.cache/verify-shiokaze.mjs",
     "verify:oncoming": "esbuild scripts/verify-oncoming.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-oncoming.mjs --log-level=warning --loader:.css=empty && node node_modules/.cache/verify-oncoming.mjs",
     "oncoming:meets": "esbuild scripts/oncoming-meets.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/oncoming-meets.mjs --log-level=warning --loader:.css=empty && node node_modules/.cache/oncoming-meets.mjs",
@@ -25,7 +26,8 @@
     "geometry:misaki-wakayamako": "esbuild scripts/slice-south-geometry.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/slice-south-geometry.mjs --log-level=warning && node node_modules/.cache/slice-south-geometry.mjs",
     "real:diagram": "esbuild scripts/real-diagram.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/real-diagram.mjs --log-level=warning --loader:.css=empty && node node_modules/.cache/real-diagram.mjs",
     "verify:real-diagram": "esbuild scripts/verify-real-diagram-times.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-real-diagram-times.mjs --log-level=warning && node node_modules/.cache/verify-real-diagram-times.mjs",
-    "verify:announcements": "esbuild scripts/verify-announcements.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-announcements.mjs --log-level=warning && node node_modules/.cache/verify-announcements.mjs"
+    "verify:announcements": "esbuild scripts/verify-announcements.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-announcements.mjs --log-level=warning && node node_modules/.cache/verify-announcements.mjs",
+    "benchmark:roads": "esbuild scripts/benchmark-road-scenery.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/benchmark-road-scenery.mjs --log-level=warning && node node_modules/.cache/benchmark-road-scenery.mjs"
   },
   "dependencies": {
     "three": "^0.170.0"

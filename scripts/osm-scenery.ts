@@ -9,6 +9,7 @@
 // ここでも同じく、OSM の線路の中心線に沿った距離を、駅の中心どうしの間で線形に伸縮してゲームの s にする。
 // 横位置は中心線からの符号付き距離（進行方向の右が正）に、ゲーム側の本線群の中心の横位置を足す。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolveBridgeEnds } from '../src/world/viaduct-graph';
 import { namba } from '../src/route/routes/namba';
 import { shiokaze } from '../src/route/routes/shiokaze';
 import { kishiwada } from '../src/route/routes/kishiwada';
@@ -1128,7 +1129,7 @@ async function main() {
           let cur: number[] = [];
           const flush = () => { if (cur.length >= 6) highways.push([r1(w), cur]); cur = []; };
           if (roadBridge) {
-            // 道路橋: OSM の橋の way は橋だけ（取り付けの道は地上の way）なので、両端を同じ向きに 120m 延ばし、延長の端を地上にして 5% で上げる
+            // 地上への仮の取付部。全車道がそろったら、別の桁につながる側は resolveBridgeEnds で実ノードまで戻す。
             const base = ring2.map(g => toSL(g.lat, g.lon, true)).filter((p): p is V => !!p);
             if (base.length >= 2) {
               const dir = (a: V, b: V): V => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; };
@@ -1194,7 +1195,7 @@ async function main() {
     /** 道路: [等級 1=幹線 2=主要 3=生活, 幅 m, 名前, s,lat の並び] */
     roads,
     /** 高架の都市高速: [幅 m, s,lat,高さ の並び] */
-    highways,
+    highways: resolveBridgeEnds(highways),
     /** 駅のペデストリアンデッキ: [幅 m, s,lat の並び]（高さは描画側。world/osm-town.ts） */
     decks,
     /** 面: [種類, s,lat の並び（反時計回り）] */

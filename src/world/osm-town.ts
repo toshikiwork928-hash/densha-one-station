@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import { createRng } from '../core/rng';
+import { buildParcels } from './house-parcels';
 import { collectUtilityPoles } from './scenery-pilot-static-poles';
 import { collectCityBlocks } from './scenery-pilot-urban';
 import { supportsSceneryPilot } from '../render/scenery-pilot-switch';
@@ -33,9 +34,14 @@ import { misakiWakayamako } from '../route/routes/misaki-wakayamako';
 import { izumisanoMisaki } from '../route/routes/izumisano-misaki';
 import { airport } from '../route/routes/airport';
 import { seaMaskOf, type CoastData } from './coast-field';
+import { linkSplitCrossings, streetOpenings, type Street } from './street-network';
+import { alignStationStreets } from './station-streets';
 import { crossingSpans, type RoadApproaches } from './crossing-roads';
 import { buildRoadCollisionIndex, drawnRoadWidth } from './road-collision';
-import { airportHighwayRows, airportLinkRoads, bridgeReplacesHighway } from './airport-link-roads';
+import { airportHighwayRows, airportLinkRoads } from './airport-link-roads';
+import { resolveBridgeEnds } from './viaduct-graph';
+import { buildViaducts } from './viaducts';
+import { buildingRoof } from './viaduct-clearance';
 import { airportWaterMask } from './airport-island';
 import { CUTTING_BANK_WIDTH } from './cuttings';
 import { registerPilotRoad } from './scenery-pilot-motion';
@@ -205,8 +211,9 @@ export function osmFor(route: Route): OsmData | null {
   for (const ds of DATASETS) {
     const frame = sectionFrame(ds.base, route);
     if (!frame) continue;
-    const data = loaded.get(ds.id);
-    if (!data) throw new Error(`沿線データ ${ds.id} が未読込（loadOsmFor を待つ）`);
+    const raw = loaded.get(ds.id);
+    if (!raw) throw new Error(`沿線データ ${ds.id} が未読込（loadOsmFor を待つ）`);
+    const data = ds.base === kishiwada ? alignStationStreets(raw) : raw;
     const { rev, lo, hi, mapS, mapL, inR } = frame;
     for (const b of data.buildings) if (inR(b[0])) out.buildings.push([mapS(b[0]), mapL(b[1]), ...b.slice(2)]);
     for (const r of data.roads) {
@@ -220,7 +227,7 @@ export function osmFor(route: Route): OsmData | null {
       for (let i = 0; i < pts.length; i += 2) { if (inR(pts[i])) keep.push(mapS(pts[i]), mapL(pts[i + 1])); else flush(); }
       flush();
     }
-    const surfaceHighways = data.highways ?? [];
+    const surfaceHighways = resolveBridgeEnds(data.highways ?? []);
     for (const h of ds.id === 'namba' ? nambaSurfaceHighways(surfaceHighways) : surfaceHighways) {
       const pts = h[1] as number[], keep: number[] = [];
       // 綾園高架橋は上下の車道が近いが、取付部で分かれる。短い並走区間だけを
@@ -452,6 +459,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     if (tramBlocks(route, s0, s1, l0, l1, road)) return true;
     for (const st of route.stations) {
       if (s1 < st.platform.from - 12 || s0 > st.platform.to + 12) continue;
+      // 相対式の2駅では、中央の駅舎・広場とホームの裏柵の外を通る地図上の側道は残す。
+      if (road && !st.structure && (st.name === '忠岡' || st.name === '春木') && g >= 8 &&
+          (sd > 0 || Math.abs((st.platform.from + st.platform.to) / 2 - s) > 25)) continue;
       if (g < (elevated(s) ? 12 : st.loop ? 44 : 24)) return true;
     }
     return false;
@@ -498,7 +508,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const waterPolys = polys.filter(q => q.type === 'water');
   // 建物・樹木の中心だけでなく、足元の外接矩形が水面に入る場合も除外する。
   // OSM の川は細長い面が多く、中心や四隅だけの判定では面を横切る建物を取りこぼす。
-  const waterFootprint = (s: number, l: number, hs: number, hl: number) => {
+  const waterFootprint = (s: number, l: number, hs: number, hl: number, areas = waterPolys) => {
     const s0 = s - hs, s1 = s + hs, l0 = l - hl, l1 = l + hl;
     const cross = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number) => {
       if (Math.max(ax, bx) < Math.min(cx, dx) || Math.min(ax, bx) > Math.max(cx, dx) || Math.max(ay, by) < Math.min(cy, dy) || Math.min(ay, by) > Math.max(cy, dy)) return false;
@@ -506,7 +516,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       const cd = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx), cb = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
       return ab * ad <= 0 && cd * cb <= 0;
     };
-    return waterPolys.some(q => {
+    return areas.some(q => {
       if (s1 < q.s0 || s0 > q.s1 || l1 < q.l0 || l0 > q.l1) return false;
       if (inPolyF(q.pts, s, l) || inPolyF(q.pts, s0, l0) || inPolyF(q.pts, s0, l1) || inPolyF(q.pts, s1, l0) || inPolyF(q.pts, s1, l1)) return true;
       // 水面の頂点が矩形内にある場合に加え、矩形の辺を水面の辺が貫く場合も拾う。
@@ -525,7 +535,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const approaches: RoadApproaches = new Map();
   const gates = crossingSpans(ctx), middle = (L0 + L1) / 2;
   for (const { c } of gates) approaches.set(c.id, [false, false]);
-  const lanes: { pc: number[]; cls: number; w: number; first: number; last: number }[] = [];
+  const lanes: Street[] = [];
   for (const r of data.roads) {
     const cls = r[0] as number, w = drawnRoadWidth(cls, r[1] as number), pts = r[3] as number[];
     if (pts.length < 4) continue;
@@ -587,6 +597,14 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     nR++;
   }
 
+  linkSplitCrossings(lanes, gates, approaches, (s, l, width) => {
+    const h = width / 2;
+    return !elevated(s) && Math.abs(T.trackY(s) - ground(s)) < .5 && gap(s, l) >= h + 3 &&
+      // 取付部は線路に直角。幅は s 方向だけで、横位置には本線の建築限界を二重に足さない。
+      !inReserved(s - h, s + h, l - h, l + h, true) && !blocked(s - h, s + h, l - 1, l + 1, gap(s, l) - h, true) &&
+      !inSea(s, l, h) && !underHill(s, l) && !underNear(s, l, h) && !T.riverNear(s, l, h);
+  });
+
   // ================= 建物 =================
   const airportZone = (s: number) => !!bridge && s >= bridge.from - (bridge.islandAtStart ? 2800 : 2700)
     && s <= bridge.to + (bridge.islandAtStart ? 2700 : 2800);
@@ -601,6 +619,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const [s, l, t, m] = raw as number[];
     reserveRoad(ctx, [track.at(s, l, 0), track.at(t, m, 0)], width as number);
   }
+  const viaducts = buildViaducts(ctx, data.highways ?? [], K.chunks, {
+    ground, gap, nearLine, inReserved, underNear, streets,
+  });
   const roadNear0 = buildRoadIndex(data), onRoad = streets.point;
   /** 建物の外形（中心 s, lat・長さ・幅・角度 a）のうち、道路の帯に入る割合（1m 前後の格子で数える） */
   const roadOverlap = (s: number, lat: number, len: number, wid: number, a: number) => {
@@ -633,6 +654,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     if (nearRiver(s, lat, hs, hl) || waterFootprint(s, lat, hs, hl)) return false; // 川・池の上
     if (underNear(s, lat, Math.max(hs, hl) + 2)) return false; // 線路をくぐる道路の掘り下げ
     if (half < 12 && roadNear0(s, lat)) return false; // 写し方のずれで道路に載った小さな建物
+    // 桁の下に収まる低い建物は残し、梁・柱・桁と実際に干渉する建物は補完住宅も含めて除く。
+    const eaves = g < NEAR ? 2.8 : 1;
+    if (viaducts.obstructs(s, lat, Math.max(3, len) + eaves, Math.max(3, wid) + eaves, a, buildingRoof(row, g < NEAR))) return false;
     // 外形が道路の帯（描く幅）に多くかかる建物（写し方のずれ・外接長方形の張り出し・細長い長屋が道路にかかる）。小さな建物は 15%、大きな建物は 30% を超えたら置かない
     if (airportRoadCollision && airportZone(s)) {
       const w = Math.max(3, len), d = Math.max(3, wid);
@@ -691,6 +715,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       if (q.type !== 'lot' || nCar > 2500) continue;
       for (let s = q.s0 + 3; s < q.s1 - 2; s += 2.8) for (let l = q.l0 + 4; l < q.l1 - 3; l += 6.5) {
         if (crnd() < .38 || !inPolyF(q.pts, s, l) || gap(s, l) < 8 || gap(s, l) > 180 || inReserved(s - 2, s + 2, l - 3, l + 3) || nearLine(s - 2, s + 2, l - 3, l + 3) || waterFootprint(s, l, .9, 2.2) || roadNear0(s, l) || streets.intersectsBuilding(s, l, 1.7, 4.3, 0) || underNear(s, l, 3)) continue;
+        if (viaducts.obstructs(s, l, 1.7, 4.3, 0, 1.55)) continue;
         const p = track.at(s, l, 0), t = track.trackAt(s), b = K.chunks.at(s); b.parent = null;
         const col = CAR[Math.floor(crnd() * CAR.length)], yaw = -t.phi; // 長さ（局所 x）を線路に直角に
         b.add('body', P.boxB, M(p.x, ground(s) + .15, p.z, yaw, 4.3, .8, 1.7), col);
@@ -709,7 +734,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const clearSpan = pilot && !approvedSuburban ? (s0: number, l0: number, s1: number, l1: number, pad: number) => {
     const a = Math.min(s0, s1) - pad, b = Math.max(s0, s1) + pad;
     const l = Math.min(l0, l1) - pad, r = Math.max(l0, l1) + pad;
-    return !nearLine(a, b, l, r) && !inReserved(a, b, l, r) &&
+    // 取付路の桁下で高さを確保できない部分には、地上を走る車を入れない。
+    return !viaducts.obstructs((a + b) / 2, (l + r) / 2, b - a, r - l, 0, 3.5) &&
+      !nearLine(a, b, l, r) && !inReserved(a, b, l, r) &&
       !T.nearCrossing((a + b) / 2, (b - a) / 2 + 12);
   } : undefined;
   const utilityPoles = pilot ? collectUtilityPoles(ctx, (s, l) => {
@@ -718,10 +745,34 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       !nearLine(s - 1, s + 1, l - 1, l + 1) && !T.nearCrossing(s, 12) &&
       !inReserved(s - 1, s + 1, l - 1, l + 1) && !blocked(s - 1, s + 1, l - 1, l + 1, g) &&
       !underNear(s, l, 2) && !inSea(s, l, 2) && !T.riverNear(s, l, 2) && !waterFootprint(s, l, 1, 1);
-    return allowed ? T.terrainY(s, l) : undefined;
+    return allowed && !viaducts.obstructs(s, l, 2.4, 2.4, 0, 11) ? T.terrainY(s, l) : undefined;
   }, clearSpan) : undefined;
+  // 建物を置けても、敷地の端が線路・橋脚・用水路・校庭などにかかる場合は地表を残す。
+  const buildings = [...osmB, ...filler];
+  const occupiedAreas = new Map<number, typeof polys>();
+  for (const q of polys) if (NOFILL.has(q.type)) {
+    for (let i = Math.floor((q.s0 - 40) / 64); i <= Math.floor((q.s1 + 40) / 64); i++) {
+      const a = occupiedAreas.get(i);
+      if (a) a.push(q); else occupiedAreas.set(i, [q]);
+    }
+  }
+  const empty: typeof polys = [];
+  const parcelLanes = [...lanes, ...gates.map(({ c, lo, hi }) => {
+    const w = (c.roadWidth ?? 6) + 2;
+    return { pc: [c.s, lo - 10, c.s, hi + 10], cls: 0, w, first: w, last: w };
+  })];
+  const parcels = buildParcels(ctx, K.chunks, buildings, parcelLanes, (s, l, hs, hl) => {
+    const s0 = s - hs, s1 = s + hs, l0 = l - hl, l1 = l + hl;
+    if (nearLine(s0, s1, l0, l1) || inReserved(s0, s1, l0, l1) || blocked(s0, s1, l0, l1, gap(s,l) - hl)) return false;
+    if (viaducts.obstructs(s, l, hs * 2, hl * 2, 0, 1.4)) return false;
+    if (airportZone(s) || underHill(s, l) || route.noInfill?.some(z => s0 < z.to && s1 > z.from)) return false;
+    if (route.cuttings?.some(c => s0 < c.to && s1 > c.from && gap(s,l) - hl < (c.offset ?? 6.5) + CUTTING_BANK_WIDTH)) return false;
+    if (inSea(s, l, Math.max(hs, hl)) || underNear(s, l, Math.max(hs, hl)) || nearRiver(s, l, hs, hl)) return false;
+    return !waterFootprint(s, l, hs, hl, occupiedAreas.get(Math.floor(s / 64)) ?? empty);
+  }, ground, (s, l) => l < 2 ? span(s)[0] - 5.2 : span(s)[1] + 5.2);
+  if (import.meta.env?.DEV) (globalThis as any).__parcels = parcels;
   let nB = 0;
-  for (const row of [...osmB, ...filler]) {
+  for (const row of buildings) {
     const [s, lat, len, wid, angDeg, lv0, tc] = row;
     const a = angDeg * Math.PI / 180;
     const type = String.fromCharCode(tc), g = gap(s, lat);
@@ -754,7 +805,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     b.add('body', P.boxB, M(0, 0, 0, 0, w, H, d), wall, undefined, finish ? 'wall' : undefined);
     if (type === 'h' || type === 'r' || type === 'g') {
       // 切妻（社寺は濃い色の大きな屋根）
-      const rh = Math.min(w, d) * (type === 'r' ? .45 : .32), along = w >= d;
+      const rh = Math.min(5.8, Math.min(w, d) * (type === 'r' ? .45 : .32)), along = w >= d;
       b.add('body', P.gable, M(0, H, 0, along ? Math.PI / 2 : 0, (along ? d : w) + .8, rh, (along ? w : d) + .8), type === 'r' ? 0x3b3a36 : ROOF[Math.floor(h * 17 % 1 * ROOF.length)], undefined, finish ? 'roof' : undefined);
     } else if (type === 'i') {
       // 工場: ゆるい切妻の屋根
@@ -835,7 +886,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       }
     }
   };
-  for (const { pc, cls, w, first, last } of lanes) {
+  const openings = streetOpenings(lanes, (s, l) => !underNear(s, l, 2) && !T.riverNear(s, l, 3));
+  for (const lane of lanes) {
+    const { pc, cls, w, first, last } = lane;
     const b = K.chunks.at(pc[0]); b.parent = null;
     const sl = resample(pc, w).map(k => pointAt(pc, k));
     const dy = .09 + (3 - cls) * .012;
@@ -848,99 +901,12 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const envelope = paveRoad(b, road, sl, w, cls, (i, nx, nz) => {
       const s = sl[i][0], t = track.trackAt(s);
       return (nx * t.rz - nz * t.rx) * (ground(s + 1) - ground(s - 1)) * .5;
-    }, first, last);
+    }, first, last, openings.get(lane));
     reserveRoad(ctx, road, envelope);
     registerPilotRoad(ctx, road, sl, w, clearSpan);
     roadBridge(b, pc, w);
     utilityPoles?.(pc, w);
   }
-  // 高架の都市高速（阪神高速など）
-  // 高架の道路（都市高速の上下線は別の way）。上下線の中心線が近い（12m 未満）区間は、後の way の桁を描かず、先の way を 1 本の太い桁（16.5m）にする。
-  // 描くと幅 10m の桁が 4m ほどずれて二重に重なる（堺〜難波の大和川橋梁の阪神高速）
-  const highways = data.highways ?? [];
-  // 同じ高さで並走する車道だけ桁を共有する。接続点で前後に続く道路や、上下に交差する道路は別の桁を持つ。
-  const parallelDeck = (pts: number[], s: number, l: number, h: number, ds: number, dl: number) => {
-    for (let i = 3; i < pts.length; i += 3) {
-      const x = pts[i - 3], y = pts[i - 2], dx = pts[i] - x, dy = pts[i + 1] - y, len2 = dx * dx + dy * dy;
-      if (!len2 || Math.abs(ds * dx + dl * dy) < .96 * Math.hypot(ds, dl) * Math.sqrt(len2)) continue;
-      const u = ((s - x) * dx + (l - y) * dy) / len2;
-      if (u < 0 || u > 1 || Math.abs(h - (pts[i - 1] + (pts[i + 2] - pts[i - 1]) * u)) > 1.5) continue;
-      if (Math.hypot(s - x - u * dx, l - y - u * dy) < 12) return true;
-    }
-    return false;
-  };
-  const rinku = bridge && route.stations.find(st => st.name === 'りんくうタウン');
-  const buildHighway = (w0: number, pts: number[], k = -1) => {
-    const w = w0;
-    const n = pts.length / 3;
-    const P3: { s: number; l: number; h: number }[] = [];
-    for (let i = 0; i < n; i++) P3.push({ s: pts[i * 3], l: pts[i * 3 + 1], h: pts[i * 3 + 2] });
-    // 細かく分ける（線路の曲がりに沿わせる）
-    const Q: { s: number; l: number; h: number; skip?: boolean; merged?: boolean; wide?: boolean }[] = [];
-    for (let i = 0; i + 1 < P3.length; i++) {
-      const a = P3[i], c = P3[i + 1], m = Math.max(1, Math.ceil(Math.hypot(c.s - a.s, c.l - a.l) / 10));
-      for (let k = i ? 1 : 0; k <= m; k++) Q.push({ s: a.s + (c.s - a.s) * k / m, l: a.l + (c.l - a.l) * k / m, h: a.h + (c.h - a.h) * k / m });
-    }
-    // 元データの高さで照合する。架線を避ける補正後は別の層も同じ高さになる。
-    if (k >= 0 && highways[k][2] !== 1) for (let i = 0; i + 1 < Q.length; i++) {
-      const a = Q[i], c = Q[i + 1];
-      for (let j = 0; j < highways.length; j++) {
-        if (j === k || highways[j][2] === 1 || highways[j][0] !== w0 || !parallelDeck(highways[j][1] as number[], (a.s + c.s) / 2, (a.l + c.l) / 2, (a.h + c.h) / 2, c.s - a.s, c.l - a.l)) continue;
-        if (j < k) a.merged = true; else a.wide = true;
-      }
-    }
-    // 線路の上・近くは架線の上を越える高さへ上げ、前後は 6% の勾配でならす。地上へ下りるランプが線路に近い所は描かない
-    const sc = (q: number) => Math.max(route.extent.from, Math.min(route.extent.to, q));
-    // りんくうタウンの横断通路は3階ホームの下を通る。一般の跨線道路とは上下関係が逆になる。
-    const underRinku = rinku && P3.some((a,i) => {
-      const b = P3[i + 1];
-      return b && a.s > rinku.platform.from && a.s < rinku.platform.to
-        && (a.l - 2) * (b.l - 2) <= 0 && Math.abs(b.l - a.l) > Math.abs(b.s - a.s);
-    });
-    for (const q of Q) {
-      if (underRinku) {
-        q.h = Math.min(q.h, Math.max(0, T.trackY(sc(q.s)) - ground(q.s) - 4.8));
-        continue;
-      }
-      if (gap(q.s, q.l) > w / 2 + 15 && !nearLine(q.s - w / 2 - 6, q.s + w / 2 + 6, q.l - w / 2 - 6, q.l + w / 2 + 6)) continue;
-      if (q.h < 4) { q.skip = true; continue; }
-      q.h = Math.max(q.h, T.trackY(sc(q.s)) - ground(q.s) + 10);
-    }
-    const dist = (a: { s: number; l: number }, b: { s: number; l: number }) => Math.hypot(a.s - b.s, a.l - b.l);
-    for (let i = 1; i < Q.length; i++) if (Q[i].h > 4) Q[i].h = Math.max(Q[i].h, Q[i - 1].h - .06 * dist(Q[i], Q[i - 1]));
-    for (let i = Q.length - 2; i >= 0; i--) if (Q[i].h > 4) Q[i].h = Math.max(Q[i].h, Q[i + 1].h - .06 * dist(Q[i], Q[i + 1]));
-    let acc = 30;
-    for (let i = 0; i + 1 < Q.length; i++) {
-      const a = Q[i], c = Q[i + 1];
-      if (a.s < S0 || a.s > S1 || a.skip || c.skip || a.merged) continue;
-      // 関西国際空港連絡橋の道路桁は専用景観と重なるため、OSMの同区間だけ省く。
-      const mid = (a.s+c.s)/2;
-      if (bridge && bridgeReplacesHighway(bridge, mid, (a.l+c.l)/2, w0)) continue;
-      const A = track.at(a.s, a.l, 0), B = track.at(c.s, c.l, 0);
-      A.y = ground(a.s) + a.h; B.y = ground(c.s) + c.h;
-      const dx = B.x - A.x, dz = B.z - A.z, dyv = B.y - A.y, L = Math.hypot(dx, dz);
-      if (L < .5) continue;
-      const yaw = Math.atan2(dx, dz), pitch = -Math.atan2(dyv, L), mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, mz = (A.z + B.z) / 2;
-      const b = K.chunks.at(a.s); b.parent = null;
-      const Ls = Math.hypot(L, dyv) + .3, cx = Math.cos(yaw), sx = Math.sin(yaw), w = a.wide ? Math.max(w0, 16.5) : w0;
-      reserveRoad(ctx, [A, B], w);
-      b.add('body', P.box, M(mx, my - .9, mz, yaw, w, 1.8, Ls, pitch), 0x9fa09a);           // 桁
-      b.add('body', P.box, M(mx, my + .02, mz, yaw, w - .6, .08, Ls, pitch), 0x505357);    // 舗装
-      for (const sd of [-1, 1]) b.add('body', P.box, M(mx + cx * sd * (w / 2 - .2), my + .5, mz - sx * sd * (w / 2 - .2), yaw, .4, 1.0, Ls, pitch), 0xb4b5ae); // 壁高欄
-      // 橋脚（約 30m ごと。線路・建築限界には置かない）
-      acc += L;
-      if (acc >= 30 && a.h > 3) {
-        const g = gap(a.s, a.l);
-        if (g > 4 + w * .4 && !nearLine(a.s - 2, a.s + 2, a.l - 2, a.l + 2) && !inReserved(a.s - 2, a.s + 2, a.l - 2, a.l + 2)) {
-          acc = 0;
-          const y0 = T.terrainY(clampS(a.s), a.l); // 川の中は川底から立てる
-          b.add('body', P.boxB, M(A.x, y0, A.z, yaw, 2.4, ground(a.s) + a.h - 1.8 - y0, 2.4), 0xaeada5);
-          b.add('body', P.box, M(A.x, A.y - 2.4, A.z, yaw, w * .85, 1.2, 2.6), 0xaeada5);
-        }
-      }
-    }
-  };
-  (data.highways ?? []).forEach((hw, k) => buildHighway(hw[0] as number, hw[1] as number[], k));
   // 駅のペデストリアンデッキ: 地面から 6.5m（駅の2階の改札の高さの概形）の床・手すり・柱。線路の帯の上は描かない（駅の通路は駅のモジュール）
   const DECK_H = 6.5;
   for (const dk of data.decks ?? []) {
