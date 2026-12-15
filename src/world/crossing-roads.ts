@@ -1,5 +1,6 @@
 import type { GameContext } from '../core/context';
 import { trackSpan } from '../route/service';
+import { WK } from '../route/routes/misaki-wakayamako-wakayama';
 import { coastalThirdTracks } from './coastal-stations';
 import { loopTracks } from './track-mesh';
 
@@ -20,6 +21,12 @@ export function crossingSpans(ctx: GameContext) {
       for (const t of thirds) if (s >= t.from && s <= t.to) {
         lo = Math.min(lo, t.lat(s)); hi = Math.max(hi, t.lat(s));
       }
+    }
+    // 和歌山市の JR 取り付き線は走行対象の extraTracks ではなく、構内モジュールが描く。
+    // 新和歌浦梅原線の側道の2踏切は、この線路にも床板を敷き、遮断機を外側へ出す。
+    if (/mw120(?:43|59)$/.test(c.id)) {
+      if (c.id.includes('umw')) hi = Math.max(hi, 4 - WK.jrLat);
+      else lo = Math.min(lo, WK.jrLat);
     }
     return { c, lo, hi };
   });

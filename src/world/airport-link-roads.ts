@@ -9,19 +9,26 @@ export function airportLinkRoadLat(bridge: Bridge, s: number, side: number): num
   return 2 + side * (7.4 + 17 * flare ** 2);
 }
 
-// airport.json の本土側10m道路・島側13.5m道路の接続点。橋側の幅と向きを滑らかにつなぐ。
+// airport.json の本土側10m道路・島側13.5m道路の接続断面。
+// 島側は、OSM の折れ線を10m以下に細分して旧桁を省くときの端点。
+const LINK_ENDS = [
+  { land: 'main', ds: -266.8, lat: -35.7, slope: 2.2 / 54.4, width: 10 },
+  { land: 'main', ds: -267.3, lat: -23, slope: 2.8 / 55.9, width: 10, rise: 16.738 },
+  { land: 'island', ds: 402.825, lat: 204.375, slope: 10.3 / 34.5, width: 13.5 },
+  { land: 'island', ds: 400.766666667, lat: 236.933333333, slope: 7.7 / 23.2, width: 13.5 },
+] as const;
+
 export function bridgeApproaches(bridge: Bridge) {
-  return [
-    { shore: bridge.from, ds: -267, target: -35.7, width: 10, side: -1 },
-    { shore: bridge.from, ds: -267, target: -23, width: 10, side: 1 },
-    { shore: bridge.to, ds: 400, target: 203.5, width: 13.5, side: -1 },
-    { shore: bridge.to, ds: 400, target: 236.7, width: 13.5, side: 1 },
-  ].map(({shore, ds, target, width, side}) => {
+  return LINK_ENDS.map(({land, ds, lat, slope, width, ...opts}, i) => {
+    const shore = land === 'main' ? bridge.from : bridge.to, side = i % 2 ? 1 : -1;
     const start = airportLinkRoadLat(bridge, shore, side);
-    const count = Math.ceil(Math.abs(ds) / 10);
-    return Array.from({length: count + 1}, (_, i) => {
-      const u = i / count, blend = u * u * (3 - 2 * u);
-      return {s: shore + ds * u, lat: start + (target - start) * blend, width: 14.72 + (width - 14.72) * u, blend};
+    const count = Math.ceil(Math.abs(ds) / 10), fromTangent = -Math.abs(ds) * side * 34 / 520;
+    return Array.from({length: count + 1}, (_, j) => {
+      const u = j / count, blend = u * u * (3 - 2 * u);
+      // 両端の接線も既存の桁に合わせる。
+      const l = start + (lat - start) * blend + fromTangent * u * (1-u)**2 + slope * ds * u**2 * (u-1);
+      return {s: shore + ds * u, lat: l, width: 14.72 + (width - 14.72) * blend,
+        blend, slope, rise: 'rise' in opts ? opts.rise : 12};
     });
   });
 }

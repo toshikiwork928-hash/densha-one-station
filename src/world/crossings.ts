@@ -1,5 +1,6 @@
 // 踏切（route.crossings）: 道路・遮断機・警報灯・踏切警標。自列車/対向列車の接近で鳴動し crossing イベントを出す
 import * as THREE from 'three';
+import { emitParkedCar } from './parked-car';
 import { crossingSpans, type RoadApproaches } from './crossing-roads';
 import type { GameContext } from '../core/context';
 import type { GameStateName } from '../game/state';
@@ -9,7 +10,7 @@ import { cullByDistance } from './cull';
 import type { OncomingSystem } from './oncoming';
 import { getTerrain, gridAlong } from './terrain';
 import { CROSSING_END, STREET } from './road-profile';
-import { reserveRoad } from './road-verge';
+import { onPavement, reserveRoad } from './road-verge';
 
 const APPROACH = 600; // 自列車の鳴動開始距離 [m]
 const ONCOMING_APPROACH = 450;
@@ -70,14 +71,10 @@ function buildMachine(withArm: boolean, armLen: number, lensA: THREE.Material, l
 const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const armMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 
-/** 待機中の乗用車（簡易） */
+/** 踏切手前の待機車両 */
 function buildCar(color: number): THREE.Group {
   const b = new GeoBatch(), g = new THREE.Group();
-  b.add('body', P.boxB, M(0, .3, 0, 0, 1.7, .65, 4.2), color);
-  b.add('body', P.boxB, M(0, .95, .2, 0, 1.5, .55, 2.2), color);
-  b.add('body', P.boxB, M(0, 1.0, .2, 0, 1.52, .42, 2.0), 0x2a333c);
-  for (const x of [-.75, .75]) for (const z of [-1.3, 1.3]) b.add('body', P.cyl, M(x, .32, z, 0, .62, .2, .62, 0, Math.PI / 2), 0x1a1a1a);
-  for (const x of [-.6, .6]) b.add('body', P.box, M(x, .62, -2.11, 0, .3, .12, .02), 0xfff3d0);
+  emitParkedCar(b, 0, 0, 0, 0, color);
   b.build({ body: bodyMat }, g);
   return g;
 }
@@ -107,10 +104,18 @@ export function buildCrossings(ctx: GameContext, oncoming: OncomingSystem, appro
         [L1 + 2.6, railY], [L1 + 6.5, roadY], [right, roadY + T.reliefY(s, right)]];
     };
     scene.add(gridAlong(track, c.s - w / 2, c.s + w / 2, 1, prof, roadMat));
+    // 地図上の接続フラグがない時は踏切自体の舗装を登録する前に周囲を調べる。
+    const waitLeft = leftRoad || !rightRoad && (onPavement(ctx, track.at(c.s,left,0),.55) ||
+      !onPavement(ctx, track.at(c.s,right,0),.55));
     reserveRoad(ctx, [track.at(c.s, left, 0), track.at(c.s, right, 0)], w);
     // 踏切板（ゴム）
-    const pad = gridAlong(track, c.s - w / 2 - .3, c.s + w / 2 + .3, 1, s => [[L0 - 1.2, T.trackY(s) + .375], [L1 + 1.2, T.trackY(s) + .375]], new THREE.MeshLambertMaterial({ color: 0x3a3a3a }));
-    scene.add(pad);
+    // 和歌山市のJRと本線の間は十数mの舗装路。線路がない所に黒いゴム板を延ばさない。
+    const mats = /mw120(?:43|59)$/.test(c.id)
+      ? L0 < -1 ? [[L0, L0], [0, L1]] : [[L0, 4], [L1, L1]]
+      : [[L0, L1]];
+    const rubber = new THREE.MeshLambertMaterial({ color: 0x3a3a3a });
+    for (const [a, b] of mats) scene.add(gridAlong(track, c.s - w / 2 - .3, c.s + w / 2 + .3, 1,
+      s => [[a - 1.2, T.trackY(s) + .375], [b + 1.2, T.trackY(s) + .375]], rubber));
     // 進入する左側の車線にのみ停止線。生活道路に白線を並べず、歩行者用には描かない。
     const t = track.trackAt(c.s);
     if (!c.foot) {
@@ -141,9 +146,26 @@ export function buildCrossings(ctx: GameContext, oncoming: OncomingSystem, appro
     });
     // 待機車両（鳴動中のみ表示）
     const car = buildCar([0xd8dde2, 0x2b2f36, 0x9a2020, 0x3a5a8a, 0xf0f0f0][rts.length % 5]);
-    car.position.copy(track.at(c.s + w / 4, L0 - 10.7, 0));
-    car.position.y = T.groundY(c.s + w / 4) + .09;
-    car.rotation.y = -track.trackAt(c.s).phi - Math.PI / 2; // 線路へ向く
+    // 生活道路のみの区間も、車道のある踏切では車を待たせる。
+    const side = waitLeft ? -1 : 1;
+    car.name = 'waiting-car';
+    // 紀伊神谷の林道は単車線。急カーブに後輪を乗り上げず、停止線のすぐ手前で待つ。
+    const forestLane = c.id.endsWith('x6620');
+    const stopS = c.s - side * (forestLane ? .48 : w / 4);
+    const stopL = (side < 0 ? L0 : L1) + side * (forestLane ? 9.8 : 10.7);
+    car.position.copy(track.at(stopS, stopL, 0));
+    // 取付道路のない側は prof の 6.5m 地点から外端までが直線勾配。
+    const approachY = (s: number, l: number) => {
+      if (forestLane) return T.trackY(s) + .046;
+      if (waitLeft ? leftRoad : rightRoad) return T.groundY(s) + T.reliefY(s,l) + .095;
+      const delta = Math.abs(l - (waitLeft ? L0 : L1));
+      return T.groundY(s) + .086 + T.reliefY(s,waitLeft ? left : right) * (delta - 6.5) / (end(false) - 6.5);
+    };
+    car.position.y = approachY(stopS, stopL);
+    car.rotation.order = 'YXZ';
+    car.rotation.y = -track.trackAt(stopS).phi - side * Math.PI / 2; // +Z を線路へ
+    car.rotation.x = -Math.atan2(approachY(stopS,stopL-side)-approachY(stopS,stopL+side),2);
+    car.rotation.z = -side * Math.atan2(approachY(stopS+1,stopL)-approachY(stopS-1,stopL),2);
     car.visible = false;
     if (!c.foot) cg.add(car); // 歩行者専用の踏切には車を出さない
     cullByDistance(ctx, cg, 1000);
@@ -153,7 +175,7 @@ export function buildCrossings(ctx: GameContext, oncoming: OncomingSystem, appro
   const ON = new THREE.Color(0xff2a1a), OFF = new THREE.Color(0x3a0c08);
   let night = 0;
   onLight(ctx, n => { night = n; });
-  events.on('reset', () => { for (const r of rts) { if (r.active) events.emit('crossing', { id: r.id, s: r.s, active: false, distance: r.s - ctx.state.train.s }); r.active = false; r.arm = 0; } });
+  events.on('reset', () => { for (const r of rts) { if (r.active) events.emit('crossing', { id: r.id, s: r.s, active: false, distance: r.s - ctx.state.train.s }); r.active = false; r.car.visible = false; r.arm = 0; } });
 
   events.on('frame', ({ dt, time }) => {
     const { s } = ctx.state.train;

@@ -105,9 +105,11 @@ export type Opening = { from: number; to: number; side: number };
 /**
  * 舗装帯の交点。地図上で既に交差している道路だけが対象。長い街路が別のwayに
  * 分かれていても、側溝と外側線は実際に接続する側だけ、相手の道幅の分だけ開ける。
- * 3m刻みの点の組合せを総当たりしない。近景だけを対象に生成時に一度だけ計算する。
+ * 3m刻みの点の組合せを総当たりしない。通常の舗装は近景だけ、河岸の橋は別途その到達範囲で計算する。
  */
-export function streetOpenings(lanes: Street[], atGrade: (s: number, l: number) => boolean) {
+export function streetOpenings(lanes: Street[], atGrade: (s: number, l: number) => boolean, reach = 90, tipInset = .1) {
+  const limit = reach + tipInset;
+  const stride = 2 * Math.ceil(limit / 18) + 1;
   const grid = new Map<number, Section[]>(), result = new Map<Street, Opening[]>();
   function open(a: Section, b: Section, u: number, v: number, sin: number, cos: number) {
     const d = a.before + u * a.len;
@@ -129,10 +131,16 @@ export function streetOpenings(lanes: Street[], atGrade: (s: number, l: number) 
     if (Math.abs(det) < .42 * k) return; // 併走や浅い合流は交差点ではない。
     const s = b.s - a.s, l = b.l - a.l;
     const u = (s * b.dl - l * b.ds) / det, v = (s * a.dl - l * a.ds) / det;
-    // 端点の丸めのみを吸収。別の袋小路から道路を延ばさない。
-    if (u < -.1 / a.len || u > 1 + .1 / a.len || v < -.1 / b.len || v > 1 + .1 / b.len) return;
+    // 通常は丸め誤差だけを吸収。河岸の丁字では、舗装が本線の内側まで
+    // 到達していても、枝道の終点が中心線より少し手前になっていることがある。
+    // 片方が本当に端点で、もう一方の線分上に着地するときだけ許す。
+    const within = (f: Section, t: number, inset: number) =>
+      t * f.len >= -(f.i === 0 ? inset : .1) &&
+      (t-1)*f.len <= (f.i+4 === f.street.pc.length ? inset : .1);
+    if (!(within(a,u,.1) && within(b,v,Math.min(tipInset,a.street.w/4))) &&
+        !(within(b,v,.1) && within(a,u,Math.min(tipInset,b.street.w/4)))) return;
     const x = a.s + a.ds * u, y = a.l + a.dl * u;
-    if (Math.abs(y) > 90 || !atGrade(x, y)) return;
+    if (Math.abs(y) > reach || !atGrade(x, y)) return;
     const cos = (a.ds * b.ds + a.dl * b.dl) / k;
     open(a, b, u, v, det / k, cos);
     open(b, a, v, u, -det / k, cos);
@@ -146,13 +154,13 @@ export function streetOpenings(lanes: Street[], atGrade: (s: number, l: number) 
       const len = Math.hypot(ds, dl);
       const a = { street, s, l, ds, dl, len, before, i };
       before += len;
-      if (len < .05 || Math.min(l, l + dl) > 91 || Math.max(l, l + dl) < -91) continue;
-      const x0 = Math.floor((Math.min(s, s + ds) - .1) / 18), x1 = Math.floor((Math.max(s, s + ds) + .1) / 18);
-      const y0 = Math.floor(Math.max(-91, Math.min(l, l + dl) - .1) / 18);
-      const y1 = Math.floor(Math.min(91, Math.max(l, l + dl) + .1) / 18);
+      if (len < .05 || Math.min(l, l + dl) > limit || Math.max(l, l + dl) < -limit) continue;
+      const x0 = Math.floor((Math.min(s, s + ds) - tipInset) / 18), x1 = Math.floor((Math.max(s, s + ds) + tipInset) / 18);
+      const y0 = Math.floor(Math.max(-limit, Math.min(l, l + dl) - tipInset) / 18);
+      const y1 = Math.floor(Math.min(limit, Math.max(l, l + dl) + tipInset) / 18);
       const seen = new Set<Section>();
       for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
-        const key = x * 32 + y, cell = grid.get(key) ?? [];
+        const key = x * stride + y, cell = grid.get(key) ?? [];
         for (const b of cell) if (!seen.has(b)) { test(a, b); seen.add(b); }
         cell.push(a); grid.set(key, cell);
       }

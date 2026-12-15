@@ -11,6 +11,8 @@ import { getTerrain } from './terrain';
 import { buildAirportAircraft } from './airport-aircraft';
 import { airportLinkRoadLat, bridgeApproaches } from './airport-link-roads';
 import { buildRinkuCanopy } from './rinku-canopy';
+import { GeoBatch } from './batch';
+import { deckSections, sweepDeck } from './viaduct-profile';
 
 function airportInboundFrame(ctx: GameContext): GameContext | null {
   if (!ctx.route.airportBridge?.islandAtStart) return ctx;
@@ -97,28 +99,67 @@ export function buildAirportTerminal(ctx: GameContext): void {
     parts.span(track.at(start,-4,-1.55),track.at(start,8,-1.55),3.2,1.35,steel);
     parts.draw(scene,'airport-link-bridge');
   }
-  const terrain = getTerrain(base), approaches = new AirportParts();
+  const terrain = getTerrain(base), supports = new AirportParts();
+  const approach = new THREE.Group();
+  approach.name = 'airport-road-approach';
+  const pavement = new GeoBatch();
   for (const points of bridgeApproaches(bridge)) {
     const first = points[0], last = points[points.length - 1];
-    const startY = track.trackAt(first.s).y + 9.3, endY = terrain.groundY(last.s) + 12;
-    const at = (p: typeof first, edge: number, h: number) => {
-      const position = track.at(p.s, p.lat + edge * (p.width / 2 - .24), 0);
-      const y = startY + (endY - startY) * p.blend;
-      const railGap = Math.abs(p.lat - 2) - 2 - p.width / 2;
-      const lift = 1 - THREE.MathUtils.smoothstep(railGap, 7, 17);
-      position.y = y + lift * Math.max(0, track.trackAt(p.s).y + 9.3 - y) + h;
-      return position;
+    const startY = track.trackAt(first.s).y + 9.84;
+    // 北側の本土車線は分岐先のデッキが架線を避ける勾配で約4.74m持ち上がる。
+    // 段差をつくらず、他の3端と同じく実際の桁端の高さに納める。
+    const endY = terrain.dryY(last.s) + last.rise;
+    const grade = points.map(p => {
+      const y = startY + (endY - startY) * p.blend, railGap = Math.abs(p.lat - 2) - 2 - p.width / 2;
+      const lift = (1 - THREE.MathUtils.smoothstep(railGap, 7, 17)) * (1 - p.blend ** 6);
+      return { s: p.s, l: p.lat, h: y + lift * Math.max(0, track.trackAt(p.s).y + 9.84 - y) };
+    });
+    // 同じ断面から舗装・ガードレール・車線を描く。箱桁を並べたときの扇形の隙間がない。
+    const profile = deckSections(track, () => 0, grade, first.width);
+    const inward = first.s < last.s ? 1 : -1;
+    // 車線が始まる橋台では箱桁と同じ接線、地図側では相手の折れ線の接線にそろえる。
+    const setTangent = (index: number, t: THREE.Vector3) => {
+      const q = profile[index], length = Math.hypot(t.x,t.z);
+      q.nx = t.z / length;
+      q.nz = -t.x / length;
     };
-    for (let i = 1; i < points.length; i++) {
-      const a = points[i-1], b = points[i];
-      approaches.span(at(a,0,0), at(b,0,0), (a.width + b.width)/2, 1.2, 0x727f82);
-      for (const side of [-1,1]) approaches.span(at(a,side,1.1), at(b,side,1.1), .42, 1, 0xbcc3be);
-      if (i % 6 === 0 && (a.lat < -9 || a.lat > 13)) {
-        const top = at(a,0,-.6), foot = top.clone();
+    const neighborS = first.s - inward * span / 6, side = first.lat < 2 ? -1 : 1;
+    const start = track.at(first.s, first.lat, 0);
+    setTangent(0, start.clone().sub(track.at(neighborS, roadAt(neighborS,side), 0)));
+    const tip = profile.at(-1)!;
+    const continuation = track.at(last.s + inward, last.lat + last.slope * inward, 0);
+    setTangent(profile.length-1, continuation.sub(track.at(last.s,last.lat,0)));
+    // 数cmの縁が開かないよう、路面だけを両岸の桁にほんの少し重ねる。
+    const cover = (q: typeof tip, sign: number) => ({ ...q, x: q.x + q.nz * sign * .16, z: q.z - q.nx * sign * .16, y: q.y + .006 });
+    const startCover = cover(profile[0],1), endCover = cover(tip,-1);
+    if (inward < 0) profile.reverse();
+    let distance = 0;
+    for (let j = 0; j < profile.length; j++) {
+      const q = profile[j], k = first.s > last.s ? profile.length - 1 - j : j;
+      q.radius = points[k].width / 2;
+      q.joined = true;
+      if (inward < 0) { q.nx *= -1; q.nz *= -1; }
+    }
+    const makeCover = (q: typeof tip, end: typeof tip) => ({ ...end, nx: q.nx, nz: q.nz, radius: q.radius, joined: true });
+    if (inward > 0) {
+      profile.unshift(makeCover(profile[0],startCover));
+      profile.push(makeCover(profile.at(-1)!,endCover));
+    } else {
+      profile.unshift(makeCover(profile[0],endCover));
+      profile.push(makeCover(profile.at(-1)!,startCover));
+    }
+    for (let i = 1; i < profile.length; i++) {
+      const a = profile[i-1], b = profile[i], length = Math.hypot(a.x-b.x, a.z-b.z);
+      sweepDeck(pavement, a, b, distance, length);
+      distance += length;
+      if (i % 6 === 0 && (a.l < -9 || a.l > 13)) {
+        const top = new THREE.Vector3(a.x, a.y - 1.8, a.z), foot = top.clone();
         foot.y = Math.min(-2, terrain.groundY(a.s));
-        approaches.span(foot,top,2.4,2.8,concrete);
+        supports.span(foot, top, 2.4, 2.8, concrete);
       }
     }
   }
-  approaches.draw(scene,'airport-road-approach');
+  pavement.build({ body: new THREE.MeshLambertMaterial({ vertexColors: true }) }, approach);
+  scene.add(approach);
+  supports.draw(scene,'airport-road-piers');
 }

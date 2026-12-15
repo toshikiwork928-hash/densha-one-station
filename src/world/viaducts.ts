@@ -1,6 +1,7 @@
 import type { GameContext } from '../core/context';
 import { M, P, type ChunkedBatch } from './batch';
 import { getTerrain } from './terrain';
+import { portDeck, type PortFork } from './port-interchange';
 import { reserveRoad } from './road-verge';
 import { bridgeReplacesHighway } from './airport-link-roads';
 import type { buildRoadCollisionIndex } from './road-collision';
@@ -19,6 +20,7 @@ type Limits = {
   underNear(s: number, l: number, m: number): boolean;
   streets: ReturnType<typeof buildRoadCollisionIndex>;
   surfaceStreets?: readonly Street[];
+  port?: PortFork;
 };
 
 /** 桁の高さと範囲を先に確定し、下道・線路を外して橋脚を置いた後、家屋の配置側へ空間を渡す。 */
@@ -143,6 +145,7 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
       profile[i].radius = Math.max(wide, profile[i].radius);
       profile[i + 1].radius = Math.max(wide, profile[i + 1].radius);
     }
+    const fork = limits.port && portDeck(limits.port, highways[k], profile, track, ground);
     const draw = () => {
       let distance = 0;
       for (let i = 0; i + 1 < Q.length; i++) {
@@ -150,7 +153,7 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
         if (a.skip || c.skip || a.merged) continue;
         // 関空連絡橋の道路桁は専用景観と重なるため、OSM の同区間だけ省く。
         if (bridge && bridgeReplacesHighway(bridge, (a.s + c.s) / 2, (a.l + c.l) / 2, w)) continue;
-        distance = span(profile[i], profile[i + 1], distance, distance === 0);
+        distance = span(fork?.(i,i+1) ?? profile[i], fork?.(i+1,i) ?? profile[i+1], distance, distance === 0);
       }
     };
     if (highways[k][2] === 1) profiles.push({ path: profile, draw });

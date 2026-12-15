@@ -1,5 +1,6 @@
 // 北部区間の施設の中心・向き・低層棟の外形は沿線データ（© OpenStreetMap contributors）に合わせる。
 import * as THREE from 'three';
+import { emitParkedCar } from './parked-car';
 import type { LandmarkModel, LandmarkSite } from './station-landmark';
 import { basePart, GeoBatch, M, P } from './batch';
 
@@ -161,8 +162,7 @@ function keirin(b: GeoBatch): void {
         const px = x + i * 2.8 + 1.4, pz = z + (seed % 7 < 3 ? -2.55 : 2.55);
         // 第一駐車場への車路脇は空ける。逆方向の線形差でも車の鼻が車路に出ない。
         if (z === 130 && px > -64 && px < -54) continue;
-        box(b, px, .22, pz, 1.76, .69, 4.15, cars[(seed >>> 9) % cars.length]);
-        box(b, px, .91, pz, 1.54, .55, 2.58, 0x424c54);
+        emitParkedCar(b, px, .12, pz, pz<z ? Math.PI : 0, cars[(seed >>> 9) % cars.length], false);
       }
     }
     box(b, x - 2, .08, 112.5, 1.35, .7, 43, 0x627554);
@@ -193,12 +193,32 @@ function keirin(b: GeoBatch): void {
   };
   const inside = band(-2, 0);
   box(b, 0, 0, 0, 179, .14, 161, 0xa8aa9e);
-  ring(inside.map(() => new THREE.Vector3()), inside, 0x819958);
-  ring(inside, band(0, .12), 0xbe7461);
-  ring(band(0, .12), band(.26, .15), 0xf5eacf);
-  ring(band(.26, .15), band(8.2, 3.8), 0x638da1);
-  ring(band(8.2, 3.8), band(8.6, 3.9), 0xe8e4d3);
-  ring(band(8.6, 3.9), band(9.4, 0), 0xadb5b0);
+  ring(inside.map(() => new THREE.Vector3()), inside, 0x829d59);
+  // 刈り目の帯は内周の半円に合わせて短くする。中央は空けて、走路と色を分ける。
+  for (let x=-68; x<=68; x+=8.5) {
+    const end = Math.max(0, Math.abs(x)+2.15-38);
+    surface(x,0,4.2,2*Math.sqrt((innerRadius-5.3)**2-end**2),.25,0x789653);
+  }
+  ring(band(-5,.025),band(-3.1,.028),0xaaa994);
+  ring(band(-3,.04),band(-2.7,.04),0xede8d9);
+  ring(inside,band(0,.12),0xbd7864);
+  // バンクの斜面に白線を重ねず、各帯の境界の高さを一致させる。
+  const course: [number,number][] = [[0,.12],[.28,.15],[2.2,1.03],[2.48,1.16],[6.4,2.96],[6.65,3.07],[8.2,3.8],[8.6,3.9],[9.4,0]];
+  const colors = [0xf4edda,0x6992a3,0xdce4df,0x5a8196,0xabcbd0,0x598296,0xe8e4d3,0xadb5b0];
+  let last = band(...course[0]);
+  for (let i=1;i<course.length;i++) {
+    const edge = band(course[i][0],course[i][1]);
+    ring(last,edge,colors[i-1]);
+    last = edge;
+  }
+  const tilt = Math.atan(.45*(3.8-.15)/(8.2-.28));
+  b.add('body',P.box,M(13,.22+.45*1.98+.04,innerRadius+4.24,0,.51,.045,8.12,-tilt),0xf3eddb);
+  // 周回路の内側に小さな審判台、外側にゴール側の標識。
+  box(b,13,.22,30,4.6,1.9,4.7,0xd9d7c7);
+  box(b,13,2.12,30,4.4,1.42,4.5,0x385361);
+  box(b,13,3.54,30,5.4,.28,5.4,0xe0ded2);
+  box(b,13,.15,49.1,.32,6.3,.33,0xe1ded1);
+  box(b,13,5.92,49.1,.9,.75,.35,0xb9513c);
   // 大型映像装置をバンクの反対側に立てる。
   for (const x of [-4.5, 4.5]) box(b, x, 0, -52, .75, 4.3, .75, 0x838987);
   box(b, 0, 4.3, -52, 13.5, 6, 1.1, 0x5e676a);
@@ -215,10 +235,44 @@ function keirin(b: GeoBatch): void {
   for (let row = 0; row < 5; row++) box(b, 0, 0, 49 + row, 77, 1.1 + row * .7, 1.2, 0x889da0);
   box(b, -57, 0, -58, 31, 5.2, 13, 0xcdcabe);
   box(b, -57, 5.2, -58, 32, .55, 14, 0xa1aaa4);
+  // 屋根に隠れていた観客席を道路側の入口、外壁、庇と一体で組み立てる。
+  // 第1駐車場への通路（z=80以降）は空ける。芝や走路には建物を置かない。
+  for (const s of [-1,1]) {
+    box(b,41*s,.14,62,3.9,9.2,13.5,0xc0c2ba);
+    box(b,41*s,9.34,62,4.3,.27,14,0x717e85);
+    for (const y of [2.8,5.5,8.2]) box(b,42.98*s,y,62,.15,.88,11,0x425660);
+  }
+  for (let x=-36;x<=36;x+=6) {
+    box(b,x,13,59,.28,.18,26.6,0xb7bbb8);
+    box(b,x,.14,71.24,.38,11.86,.51,0xd4d1be);
+    if (x===36) continue;
+    for (const y of [1.06,6.55]) box(b,x+3,y,71.04,5.56,2.7,.18,0x425965);
+    box(b,x+3,4.4,72.6,5.95,.33,3.55,0x5b7f8d);
+    box(b,x+3,4.73,74.16,5.95,.27,.22,0xcac8ad);
+  }
+  for (const s of [-1,1]) {
+    box(b,27*s,13,62,8.8,1.85,5.6,0x939e9e);
+    for (let i=-1;i<=1;i++) box(b,27*s+i*2.68,14.85,62,2.22,.24,4.5,0x68757c);
+  }
+  box(b,0,11.48,45.5,83,.68,.52,0x3a6378);
+  box(b,0,11.48,72.5,83,.68,.52,0x3a6378);
+  for (let i=0;i<6;i++) {
+    const x = -5.35 + i*1.76;
+    box(b,x,6.5,-51.31,1.28,.81,.045,[0xedece5,0xb34144,0x68869d,0xe4be54,0x648554,0xd9814b][i]);
+    box(b,x,5.32,-51.31,.92,.15,.045,0xe5e4d5);
+  }
+  for (let i=-3;i<=3;i++) {
+    const x=i*7;
+    box(b,x,.15,-65,.15,6.3,.15,0x8c9796);
+    box(b,x+.87,4.4,-65,1.6,1.34,.14,i%2 ? 0xb95449 : 0x3e758b);
+  }
+  // ホームストレートの両端。投光器の背面と発光面を分け、夜も設置方向が分かるようにする。
   for (const x of [-65, 65]) {
     for (const z of [-42, 42]) {
       box(b, x, 0, z, .95, 22, .95, 0x939997);
-      box(b, x, 21.5, z, 5.8, 1.9, .8, 0xe4e1cc);
+      box(b, x, 21.5, z, 5.8, 1.9, .8, 0x707d80);
+      for (let i=-2;i<=2;i++) for (let j=0;j<=1;j++)
+        b.add('lit',P.boxB,M(x+i*1.08,21.64+j*.85,z-.43*Math.sign(z),0,.87,.7,.13),0xe9e5d1);
     }
   }
 }

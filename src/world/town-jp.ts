@@ -402,6 +402,7 @@ export function buildTown(ctx: GameContext): TownResult {
   // 駅直結タワー（低層棟・歩廊）の敷地。その側の道路・住宅は置かない。
   const towers = towerZones(route);
   const towerNear = (sd: number, from: number, to: number) => towers.some(t => t.side === sd && from < t.to && to > t.from);
+  const kudoyama = MT && route.stations.find(st => st.name === '九度山')?.platform;
   const flatOk = (s: number) => !MT || MT.flat(s) > .97;
   const levelAt = (s: number, lat: number) => !MT || Math.abs(MT.terrainY(s, lat) - MT.groundY(s)) < .9;
   const wires = new Map<number, number[]>();
@@ -527,6 +528,7 @@ export function buildTown(ctx: GameContext): TownResult {
   for (const sd of [-1, 1]) for (let from = S0; from + 6 <= S1; from += 6) {
     const to = from + 6, s = from + 3, lat = fenceLat(sd, s, osm ? 3.8 : 7.8);
     if (T.structureAt(s, 3) || T.nearStation(s, 5) || T.nearCrossing(s, 5)) continue;
+    if (kudoyama && Math.abs(s - (kudoyama.from - 6)) <= 5) continue; // 階段前の歩道
     if (sd > 0 && route.stations.some(st => st.platformOpp && s >= st.platform.from + st.platformOpp - 5 && s <= st.platform.to + st.platformOpp + 5)) continue;
     if (towerNear(sd, from, to) || tramBlocks(route, from, to, lat - .3, lat + .3, 'fence')) continue;
     if ([from, s, to].some(q => onPavement(ctx, track.at(q, lat, 0), .55))) continue;
@@ -547,7 +549,9 @@ export function buildTown(ctx: GameContext): TownResult {
   }
   for (const sd of osm ? [] : [-1, 1]) {
     // ---- 線路沿いの道路・電柱・電線・柵 ----
-    const roadOk = (s: number) => !tunnelNear(s, 30) && !T.low(s) && !platSide(sd, s, 20) && !loopNear(s, 20) && !thirdNear(sd, s, 20) && !towerNear(sd, s - 6, s + 6) && flatOk(s) && levelAt(s, latOf(sd, 13)) && levelAt(s, latOf(sd, 16.5));
+    // 九度山の片面ホームは線路から5m以内。両側の生活道（中心13m）だけ通し、電柱・車は駅前に出さない。
+    const roadOk = (s: number, paving = false) => !tunnelNear(s, 30) && !T.low(s) &&
+      (!platSide(sd, s, 20) || paving && !!kudoyama && s >= kudoyama.from-20 && s <= kudoyama.to+20) && !loopNear(s, 20) && !thirdNear(sd, s, 20) && !towerNear(sd, s - 6, s + 6) && flatOk(s) && levelAt(s, latOf(sd, 13)) && levelAt(s, latOf(sd, 16.5));
     const dA = 10.5, dB = 15.5, la = latOf(sd, dA), lb = latOf(sd, dB);
     const paved: [number, number][] = [];
     let walkable: [number, number][] = [];
@@ -555,7 +559,7 @@ export function buildTown(ctx: GameContext): TownResult {
       if (walkable.length < 2) { walkable = []; return; }
       const points = walkable.map(([q, l]) => {
         const pos = track.at(q, l, 0);
-        pos.y = T.groundY(q) + .07;
+        pos.y = T.terrainY(q, l) + .09; // 舗装と同じ法面・標高で走らせる
         return pos;
       });
       registerPilotRoad(ctx, points, walkable, dB - dA, undefined, true);
@@ -563,7 +567,7 @@ export function buildTown(ctx: GameContext): TownResult {
     };
     for (let s = S0; s < S1; s += 40) {
       const e = Math.min(S1, s + 40);
-      if (![s, s+(e-s)*.25, (s+e)/2, s+(e-s)*.75, e].every(roadOk)) { flushTraffic(); continue; }
+      if (![s, s+(e-s)*.25, (s+e)/2, s+(e-s)*.75, e].every(q => roadOk(q,true))) { flushTraffic(); continue; }
       if (T.riverNear((s + e) / 2, (la + lb) / 2, Math.hypot(e - s, lb - la) / 2)) { flushTraffic(); continue; }
       if (tramBlocks(route, s, e, la, lb, true)) { flushTraffic(); continue; }
       const b = chunks.at(s); b.parent = null;
@@ -720,7 +724,7 @@ export function buildTown(ctx: GameContext): TownResult {
   }
 
   // 山岳線の山林・谷川・構造物まわり・山の集落
-  if (MT) buildMountainScenery(ctx, MT, { chunks, trees, kit: (b, r) => new Kit(b, r, atlas), house, farmhouse });
+  if (MT) buildMountainScenery(ctx, MT, approaches, { chunks, trees, kit: (b, r) => new Kit(b, r, atlas), house, farmhouse });
   const group = new THREE.Group(); group.name = 'town'; scene.add(group);
   // 遠方のチャンクは距離で非表示（家屋は 1.6km 先でほぼ点、電線は 900m 先で見えない）
   for (const g of chunks.build(mats, group)) cullByDistance(ctx, g, 1600);

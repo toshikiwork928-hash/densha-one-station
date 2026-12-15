@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import type { TrainKind } from '../route/types';
+import { platformClearance } from './platform-clearance';
 import type { pilotActors } from './scenery-pilot-actors';
 
 type Actors = ReturnType<typeof pilotActors>;
@@ -32,26 +33,7 @@ function doorLayout(kind: TrainKind) {
   }
 }
 
-// ホーム群の結合済み頂点から、待ち列の範囲に柱・ベンチ・既存客がいないことを調べる。
-// 調べるのは開扉直後の一度だけ。点字ブロックや上屋は判定の高さの外。
-function clearLane(slab: Slab, local: THREE.Vector3, side: number) {
-  const z = slab.position.z + local.z;
-  const floor = slab.position.y + slab.geometry.parameters.height / 2;
-  const edge = slab.position.x - side * slab.geometry.parameters.width / 2;
-  for (const obj of slab.parent!.children) {
-    if (!(obj instanceof THREE.Mesh) || obj.name !== 'body') continue;
-    const pos = obj.geometry.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i) - floor;
-      if (y < .1 || y > 1.92 || Math.abs(pos.getZ(i) - z) > 1.28) continue;
-      const x = (pos.getX(i) - edge) * side;
-      if (x >= 0 && x < 2.01) return false;
-    }
-  }
-  return true;
-}
-
-function findDoors(ctx: GameContext, slabs: Slab[], shell: THREE.Mesh, side: number) {
+function findDoors(ctx: GameContext, slabs: Slab[], shell: THREE.Mesh, side: number, clearance: ReturnType<typeof platformClearance>) {
   const kind = ctx.service?.kind ?? 'commuter-new';
   const layout = doorLayout(kind);
   const doors: Door[] = [];
@@ -68,7 +50,7 @@ function findDoors(ctx: GameContext, slabs: Slab[], shell: THREE.Mesh, side: num
       const gap = -side * local.x - width / 2, drop = local.y - height / 2;
       if (gap < .02 || gap > .48 || drop < -.03 || drop > .52 || Math.abs(local.z) > depth / 2 - 3) continue;
       const normal = new THREE.Vector3(side, 0, 0).transformDirection(slab.matrixWorld);
-      if (normal.dot(outward) < .999 || !clearLane(slab, local, side)) continue;
+      if (normal.dot(outward) < .999 || !clearance.queue(slab, local.z, side)) continue;
       doors.push({ sill, outward, along, gap, drop, side, alighted: false });
       break;
     }
@@ -77,7 +59,7 @@ function findDoors(ctx: GameContext, slabs: Slab[], shell: THREE.Mesh, side: num
   return doors;
 }
 
-export function pilotBoarding(ctx: GameContext) {
+export function pilotBoarding(ctx: GameContext, clearance = platformClearance(ctx)) {
   const train = ctx.scene.getObjectByName('playerTrain');
   const slabs: Slab[] = [];
   ctx.scene.traverse(o => {
@@ -106,7 +88,7 @@ export function pilotBoarding(ctx: GameContext) {
     const open = st.state === 'dwell' && st.target === opened && st.doors === 'open' && st.train.v === 0 &&
       shell instanceof THREE.Mesh && Array.isArray(shell.material) &&
       shell.material[side > 0 ? 0 : 1]?.userData.doorsOpen === true;
-    if (!doors && open && elapsed >= 0 && elapsed < 6.4) doors = findDoors(ctx, slabs, shell, side);
+    if (!doors && open && elapsed >= 0 && elapsed < 6.4) doors = findDoors(ctx, slabs, shell, side, clearance);
     if (!doors?.length) return 0;
     let count = 0;
     for (let i = 0; i < doors.length; i++) {

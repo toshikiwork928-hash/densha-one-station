@@ -145,7 +145,7 @@ export function buildHagurazakiDepot(ctx: GameContext): void {
     const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe2b0, toneMapped: false });
     const lamps: THREE.Matrix4[] = [];
     // 留置線の間の通路（1・2番の間と 4・5番の間）。梯子線が横切る範囲と洗浄線の屋根の柱は避ける
-    for (let s = depotS(2490); s <= depotS(3080); s += 45) for (const lat of [yardLat(1) - DEPOT.pitch / 2, yardLat(4) - DEPOT.pitch / 2]) {
+    for (let s = depotS(2490); s <= DEPOT.bumper - 5; s += 45) for (const lat of [yardLat(1) - DEPOT.pitch / 2, yardLat(4) - DEPOT.pitch / 2]) {
       if (s > depotS(2690) && s < depotS(2780)) continue;
       boxAt('s', s, lat, 0, .22, 10, .22, 0x6e7377);
       const p = track.at(s, lat + 1, 10.1), t = track.trackAt(s);

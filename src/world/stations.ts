@@ -1,6 +1,8 @@
 // 駅（ホーム・上屋・駅名標・ベンチ・柵・駅舎・駅前広場・人）。route.stations から生成
 // ホーム照明の光源・発光体は環境担当（env/night-lights.ts）
 import * as THREE from 'three';
+import { stationPlaza } from './station-forecourt';
+import { emitParkedCar } from './parked-car';
 import { FONT } from '../core/config';
 import type { GameContext } from '../core/context';
 import type { Station, StationStructure } from '../route/types';
@@ -166,7 +168,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const grp = new THREE.Group(); grp.position.copy(track.at(sc, opt.lat ?? 0, 0)); grp.rotation.y = -t.phi; ctx.scene.add(grp);
   const plat = new THREE.Mesh(new THREE.BoxGeometry(5, 1.1, len), platMat); plat.position.set(X(-(1.6 + 2.5)), .55, 0); grp.add(plat);
   registerPlatformFloor(ctx, plat);
-  const b = new GeoBatch();
+  const b = GeoBatch.station();
   const arch = architectureOf(sta.name);
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => b.add('body', P.box, M(X(x), y, z, 0, w, h, d), col);
   // 点字ブロック・白線・ホーム端
@@ -223,7 +225,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   }
 
   // 駅舎・駅前広場（ホーム裏、中央付近）。高架駅は地上（gy）に置き、ホームへ上がる階段を付ける
-  const bw = 26, bd = 10, bx = -(7.2 + bd / 2), gy = opt.elevatedDy ?? 0;
+  const bd = 10, bx = -(7.2 + bd / 2), gy = opt.elevatedDy ?? 0;
   if (gy) {
     b.parent = new THREE.Matrix4().makeTranslation(0, gy, 0);
     // 高架下からホームへの階段室
@@ -233,17 +235,13 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   // 駅舎の位置: 局所 +z = s の減る向き（なんば寄り）。構成（structure）が無ければ中央。ends = 両端に小さな駅舎を1棟ずつ
   const stc = sta.structure, endPos = opt.end ?? stc?.end ?? 'center', wood = (opt.style ?? stc?.style) === 'wood-western';
   const link = opt.link ?? stc?.link;
-  const bwU = endPos === 'ends' ? 14 : wood ? 20 : bw;
-  const bzs = endPos === 'ends' ? [len / 2 - bwU / 2 - 4, -(len / 2 - bwU / 2 - 4)] : [endPos === 'namba' ? len / 2 - bwU / 2 - 8 : endPos === 'wakayama' ? -(len / 2 - bwU / 2 - 8) : 0];
+  const { bwU,bzs,pz,plazaX0,plazaX1,plazaL } = stationPlaza(len,endPos,wood);
   // 階段口（跨線橋・地下道への降り口）の位置: 駅舎の反対側の少し内側。構成が無い駅は従来どおり対向側ホームだけ（len の 18%）
   const linkZ = endPos === 'namba' ? bzs[0] - bwU / 2 - 14 : endPos === 'wakayama' ? bzs[0] + bwU / 2 + 14 : endPos === 'ends' ? 0 : len * .18;
   const drawStairs = (!stc && opt.minimal) || (!!stc && link === 'underpass');
   if (!opt.minimal) {
-  const pz = bzs.reduce((q, w) => q + w, 0) / bzs.length;
-  // 広場の舗装: 駅舎の外側（線路から 17.6m より外）だけ、長さは駅舎の前（駅舎の幅 + 30m）。ホームの裏には敷かない（舗装がホームに接していた。2026-11-04）
-  const plazaX0 = 7.2 + bd + .4, plazaX1 = 35, plazaL = Math.min(len * .9, (endPos === 'ends' ? len * .9 : bwU + 30));
-  b.add('body', P.plane, M(X(-(plazaX0 + plazaX1) / 2), .04, pz, 0, plazaX1 - plazaX0, plazaL, 1, -Math.PI / 2), 0x6a6c70); // 広場の舗装
-  for (let z = -plazaL * .35; z < plazaL * .35; z += 3) box(-28, .06, pz + z, 4.5, .02, .1, 0xeeeeee); // 駐車枠
+  b.add('body', P.plane, M(X(-(plazaX0 + plazaX1) / 2), .083, pz, 0, plazaX1 - plazaX0, plazaL, 1, -Math.PI / 2), 0x6a6c70); // 広場の舗装
+  for (let z = -plazaL * .35; z < plazaL * .35; z += 3) box(-28, .103, pz + z, 4.5, .02, .1, 0xeeeeee); // 駐車枠
   for (const bz of bzs) {
     if (wood) {
       // 洋風木造駅舎（淡輪: 1925年竣工。屋根は黒）
@@ -260,12 +258,10 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
     for (let z = -bwU / 2 + 2; z < bwU / 2 - 1; z += 3.2) if (Math.abs(z) > 5 || bwU < 18) box(bx - bd / 2 - .02, 5.4, bz + z, .04, 1.3, 2, 0x2b343d);
   }
   // 広場の人・タクシー・バス停
-  for (let k = 0; k < 10; k++) person(b, rnd, X(-(19 + rnd() * 8)), pz + (rnd() - .5) * Math.min(40, plazaL), rnd() * 6);
+  for (let k = 0; k < 10; k++) person(b, rnd, X(-(19 + rnd() * 4)), pz + (rnd() - .5) * Math.min(40, plazaL), rnd() * 6);
   for (const z of [-14, -9]) {
-    b.add('body', P.boxB, M(X(-25), .25, pz + z, 0, 1.7, .7, 4.4), 0xd8c020);
-    b.add('body', P.boxB, M(X(-25), .95, pz + z + .2, 0, 1.5, .55, 2.2), 0xd8c020);
-    box(-25, 1.25, pz + z + .2, 1.52, .4, 2.0, 0x2a333c);
-    box(-25, 1.6, pz + z + .3, .3, .15, .5, 0xf4f4f4);
+    emitParkedCar(b, X(-24.4), .083, pz + z, 0, 0xd8b63c, true, 0);
+    box(-24.4, 1.603, pz + z - .25, .38, .16, .22, 0xf4f4f4);
   }
   box(-20, 1.3, pz + 14, .1, 2.6, .1, 0x777777); box(-20, 2.5, pz + 14, .05, .5, .5, 0x2a7ab8);
   // 駐輪場
@@ -357,7 +353,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     for (const side of [-1,1]) slab(side*(PW+2)/4,(PW-2)/2,accessZ-4.6,accessZ+4.6);
   } else if (sakai) slabWithSakaiOpenings();
   else slab(0,PW,-len/2,len/2);
-  const b = new GeoBatch();
+  const b = GeoBatch.station();
   const arch = architectureOf(sta.name);
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => b.add('body', P.box, M(x, y, z, 0, w, h, d), col);
   if (above) {
@@ -473,7 +469,7 @@ function buildIslandConcourse(ctx: GameContext, sta: Station, loopLat: number, c
   const { track } = ctx;
   const sc = (sta.platform.from + sta.platform.to) / 2, t = track.trackAt(sc);
   const grp = new THREE.Group(); grp.position.copy(track.at(sc, 0, 0)); grp.rotation.y = -t.phi; ctx.scene.add(grp);
-  const b = new GeoBatch();
+  const b = GeoBatch.station();
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => b.add('body', P.box, M(x, y, z, 0, w, h, d), col);
   // 駅舎（外側の線路の外、2階で跨線橋につながる）
   const bd = compact ? 10 : 12, bw = compact ? 22 : 24, bx = loopLat - (compact ? 2.8 : 3.2) - bd / 2, plazaW = compact ? 16 : 24;
@@ -518,7 +514,7 @@ export function buildFootbridge(ctx: GameContext, sta: Station, lats: number[]):
   const z = e === 'namba' ? len * .25 : e === 'wakayama' ? -len * .25 : 0;
   const s = sc - z, t = track.trackAt(s);
   const grp = new THREE.Group(); grp.name = 'footbridge'; grp.position.copy(track.at(s, 0, 0)); grp.rotation.y = -t.phi; ctx.scene.add(grp);
-  const b = new GeoBatch(), yb = 7.6, H = 3.0;
+  const b = GeoBatch.station(), yb = 7.6, H = 3.0;
   const box = (x: number, y: number, zz: number, w: number, h: number, d: number, col: number) => b.add('body', P.boxB, M(x, y, zz, 0, w, h, d), col);
   box((lo + hi) / 2, yb, 0, hi - lo, H, 3.4, 0xdedad0); // 通路（壁）
   box((lo + hi) / 2, yb + H, 0, hi - lo + .6, .3, 4.0, 0x6b7680); // 屋根

@@ -45,7 +45,7 @@ export function buildWakayamashi(ctx: GameContext): void {
   const matRail = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: .8, roughness: .35, side: THREE.DoubleSide });
   const matSleeper = new THREE.MeshLambertMaterial({ color: 0x6b6259 });
   const matBody = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const batch = new GeoBatch();
+  const batch = GeoBatch.station();
   const boxAt = (s: number, lat: number, y: number, w: number, h: number, d: number, color: number, key = 'c') => {
     const p = track.at(s, lat, y), t = track.trackAt(s);
     batch.add(key, P.boxB, M(p.x, p.y, p.z, -t.phi, w, h, d), color);

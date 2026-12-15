@@ -17,6 +17,11 @@ const key = (i: number, j: number) => i * 65536 + j;
 
 export function reserveRoad(ctx: GameContext, points: readonly Point[], width: number): void {
   audits.get(ctx)?.(points, width);
+  reserveParking(ctx, points, width);
+}
+
+/** 駐車マスも植栽の除外範囲に入れる。道路の接続検査には含めない。 */
+export function reserveParking(ctx: GameContext, points: readonly Point[], width: number): void {
   let grid = cells.get(ctx);
   if (!grid) cells.set(ctx, grid = new Map());
   const r = width / 2;

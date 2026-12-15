@@ -5,6 +5,7 @@ import { createRng } from '../core/rng';
 import { supportsSceneryPilot, type SceneryPilotLayer } from '../render/scenery-pilot-switch';
 import { MAX_CARS, MAX_WALKERS, pilotActors } from './scenery-pilot-actors';
 import { pilotAtmosphere } from './scenery-pilot-atmosphere';
+import { platformClearance } from './platform-clearance';
 import { pilotBoarding } from './scenery-pilot-boarding';
 import { mobileDisplay } from '../env/settings';
 import { streetOccupancy } from './street-occupancy';
@@ -16,6 +17,7 @@ interface Road {
   width: number;
   bounds: THREE.Box3;
   platformSide?: number;
+  crossGrade?: number[];
 }
 const roads = new WeakMap<GameContext, Road[]>();
 const paints = [0xe3e4df, 0xb2bdc6, 0x3f5773, 0x763e43, 0x495951, 0x48505c, 0xf6f0df];
@@ -23,7 +25,7 @@ const coats = [0xc7ab83, 0xb7c7cd, 0x95544b, 0x46545e, 0x5b7465, 0x51485f, 0xe3d
 
 /** 欠落した道を推測で延ばさず、実際に描いた路面の切れ目・高さを引き継ぐ。 */
 export function registerPilotRoad(ctx: GameContext, points: THREE.Vector3[], sl: [number, number][], width: number,
-  clearSpan?: (s0: number, l0: number, s1: number, l1: number, pad: number) => boolean, generatedRoad = false) {
+  clearSpan?: (s0: number, l0: number, s1: number, l1: number, pad: number) => boolean, generatedRoad = false, crossGrade?: number[]) {
   if (!supportsSceneryPilot(ctx.route.id) || width < 4.5) return;
   const paths = roads.get(ctx) ?? [];
   roads.set(ctx, paths);
@@ -31,7 +33,7 @@ export function registerPilotRoad(ctx: GameContext, points: THREE.Vector3[], sl:
   function split(end: number) {
     if (length >= 25) {
       const part = points.slice(start, end + 1);
-      paths.push({ points: part, lengths, length, width, bounds: new THREE.Box3().setFromPoints(part) });
+      paths.push({ points: part, lengths, length, width, crossGrade: crossGrade?.slice(start, end+1), bounds: new THREE.Box3().setFromPoints(part) });
     }
     start = end; length = 0; lengths = [0];
   }
@@ -53,11 +55,13 @@ export function registerPilotRoad(ctx: GameContext, points: THREE.Vector3[], sl:
   split(points.length - 1);
 }
 
-function sample(road: Road, d: number, p: THREE.Vector3) {
+export function sampleStreet(road: Road, d: number, p: THREE.Vector3) {
   let i = 1;
   while (i < road.lengths.length - 1 && road.lengths[i] < d) i++;
   const a = road.lengths[i - 1], b = road.lengths[i];
-  p.lerpVectors(road.points[i - 1], road.points[i], (d - a) / (b - a));
+  const t = (d-a)/(b-a);
+  p.lerpVectors(road.points[i - 1], road.points[i], t);
+  return road.crossGrade ? (road.crossGrade[i-1] ?? 0)*(1-t) + (road.crossGrade[i] ?? 0)*t : 0;
 }
 
 // 等速部分の前後を等加速度でつなぐ。始点と終点で速度が 0 になり、終端を越えない。
@@ -71,21 +75,27 @@ function travel(t: number, speed: number, duration: number, ramp: number) {
 
 // 通常のホームでは既存の乗客は中央 80% に配置される。端の空きだけを使い、
 // 階段の開口などで分割された床・細いホームには置かない。点字ブロックの内側で列車を待つ。
-function platformPaths(ctx: GameContext): Road[] {
+function platformPaths(ctx: GameContext, clear: ReturnType<typeof platformClearance>): Road[] {
   const out: Road[] = [];
   ctx.scene.traverse(o => {
     if (!(o instanceof THREE.Mesh) || o.material.name !== 'platform-slab' || !(o.geometry instanceof THREE.BoxGeometry)) return;
     const { width, height, depth } = o.geometry.parameters;
     if (depth < 200 || width < 5) return;
     const side = o.position.x > 0 ? -1 : 1;
-    const points = [-.5, -.4].map(z => o.localToWorld(new THREE.Vector3(side * .85, height / 2, depth * z)));
+    const lane = clear.walk(o as THREE.Mesh<THREE.BoxGeometry>, side);
+    if (!lane) return;
+    // place は両端に2.5mの余白を取る。実際に歩く範囲は検査済みの z0〜z1。
+    const points = [lane.z0-2.5,lane.z1+2.5].map(z => o.localToWorld(new THREE.Vector3(lane.x, height / 2, z)));
     const length = points[0].distanceTo(points[1]);
     out.push({ points, lengths: [0, length], length, width, bounds: new THREE.Box3().setFromPoints(points), platformSide: side });
   });
   return out;
 }
 
-function chooseStreets(ctx: GameContext) {
+// 車線の幅が変わる路肩・折返し側の余裕を残す。
+export function driveOffset(width: number) { return Math.min(1.35, width * .2); }
+
+export function takePilotStreets(ctx: GameContext, clear = platformClearance(ctx)) {
   const paths = roads.get(ctx) ?? [];
   roads.delete(ctx);
   // 交差する経路には同時に車を配置しない。長い通りを先に確保する。
@@ -93,7 +103,7 @@ function chooseStreets(ctx: GameContext) {
   const reserve = streetOccupancy();
   const selected = paths.sort((a, b) => b.length - a.length)
     .filter(road => reserve(road.bounds.clone().expandByScalar(2)));
-  return [...selected, ...platformPaths(ctx)].map(road => {
+  return [...selected, ...platformPaths(ctx, clear)].map(road => {
     const dir = rng() > .5 ? 1 : -1;
     const drive = road.width >= 7 ? 6.2 + 2 * rng() : 4.1 + 1.6 * rng();
     return {
@@ -107,7 +117,7 @@ function chooseStreets(ctx: GameContext) {
 
 // 世界座標のセルごとに、表示半径内へ来うる街路だけを持つ。長い通しコースでも
 // 毎フレーム全線を調べず、候補順は従来の街路順のままなので描画上限の挙動も同じ。
-type Street = ReturnType<typeof chooseStreets>[number];
+type Street = ReturnType<typeof takePilotStreets>[number];
 const STREET_RADIUS = 190, STREET_CELL = 190;
 function streetCells(streets: Street[]): Map<string, Street[]> {
   const cells = new Map<string, Street[]>();
@@ -125,11 +135,12 @@ function streetCells(streets: Street[]): Map<string, Street[]> {
 
 export function attachPilotMotion(ctx: GameContext): SceneryPilotLayer {
   if (!supportsSceneryPilot(ctx.route.id)) return { setEnabled() {} };
-  const streets = chooseStreets(ctx), cells = streetCells(streets);
+  const clear = platformClearance(ctx);
+  const streets = takePilotStreets(ctx, clear), cells = streetCells(streets);
   const mobile = mobileDisplay(), frustum = new THREE.Frustum(), viewProjection = new THREE.Matrix4();
   const bounds = new THREE.Box3();
   let moving = new Set<Street>(), active = new Set<Street>();
-  const air = pilotAtmosphere(ctx), boarding = pilotBoarding(ctx);
+  const air = pilotAtmosphere(ctx), boarding = pilotBoarding(ctx, clear);
   const p = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
   let actors: ReturnType<typeof pilotActors> | undefined;
   let enabled = false;
@@ -137,13 +148,14 @@ export function attachPilotMotion(ctx: GameContext): SceneryPilotLayer {
   // 路肩を歩く人と、反対側を左側通行で走る車。向きは車軸間の接線に合わせる。
   function place(road: Road, d: number, lateral: number, turn: number, car: boolean) {
     const half = car ? 1.25 : .48;
-    sample(road, d, p);
-    sample(road, d - half, a); sample(road, d + half, b);
+    const slope = sampleStreet(road, d, p);
+    const start = sampleStreet(road,d-half,a), end = sampleStreet(road,d+half,b);
+    a.y += lateral*start; b.y += lateral*end;
     b.sub(a);
     const heading = Math.atan2(b.x, b.z);
-    p.x += lateral * Math.cos(heading); p.z -= lateral * Math.sin(heading); p.y += .016;
+    p.x += lateral * Math.cos(heading); p.z -= lateral * Math.sin(heading); p.y += lateral * slope + (car ? .004 : .016);
     const pitch = -Math.atan2(b.y, Math.hypot(b.x, b.z)) * Math.cos(turn);
-    actors!.place(p, heading + turn, pitch, car);
+    actors!.place(p, heading + turn, pitch, car, true, car ? Math.atan(slope) * Math.cos(turn) : 0);
   }
 
   ctx.events.on('reset', () => { for (const s of moving) s.carTime = 0; moving.clear(); });
@@ -173,7 +185,7 @@ export function attachPilotMotion(ctx: GameContext): SceneryPilotLayer {
         const t = s.carTime - s.delay, duration = (road.length - 10) / drive + 2.5;
         const d = 5 + travel(t, drive, duration, 2.5);
         if (visible) {
-          place(road, dir > 0 ? d : road.length - d, dir * Math.min(1.9, road.width * .21), dir > 0 ? 0 : Math.PI, true);
+          place(road, dir > 0 ? d : road.length - d, dir * driveOffset(road.width), dir > 0 ? 0 : Math.PI, true);
           actors.car(s.paint, s.van, t > duration - 2.5 && t < duration + 1);
           nc++;
         }

@@ -48,11 +48,19 @@ export interface PartRange { first: number; count: number; tag: string }
 
 class Buf {
   ranges?: PartRange[];
+  stationEnds?: number[];
   pos: number[] = []; nrm: number[] = []; uv: number[] = []; col: number[] = [];
 }
 
 /** マテリアルキー別に部品を積む。uv は uvKeys に含まれるキーのみ保持（メモリ節約） */
 export class GeoBatch {
+  /** 駅構内のみ部品の境界を残す。描画メッシュは分割せず、歩行時の空間判定に使う。 */
+  static station() {
+    const b = new GeoBatch();
+    b.stationParts = true;
+    return b;
+  }
+  private stationParts = false;
   private bufs = new Map<string, Buf>();
   /** 親行列（ローカル座標系で部品を積むとき用） */
   parent: THREE.Matrix4 | null = null;
@@ -68,6 +76,7 @@ export class GeoBatch {
   /** uvRect = [u0, v0, u1, v1]（アトラスの一部を貼る） */
   add(key: string, part: BasePart, m: THREE.Matrix4, color: THREE.ColorRepresentation = 0xffffff, uvRect?: readonly number[], tag?: string): void {
     const b = this.buf(key), wantUv = this.uvKeys.has(key);
+    if (this.stationParts) (b.stationEnds ??= []).push(b.pos.length / 3 + part.count);
     if (tag) (b.ranges ??= []).push({ first: b.pos.length / 3, count: part.count, tag });
     const mm = this.parent ? this.tmp.multiplyMatrices(this.parent, m) : m;
     _nm.getNormalMatrix(mm); _c.set(color);
@@ -124,6 +133,7 @@ export class GeoBatch {
     } else g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nrm, 3));
     if (b.uv.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
     g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(b.col), 3, true));
+    if (b.stationEnds) g.userData.stationEnds = Uint32Array.from(b.stationEnds);
     if (b.ranges) g.userData.partRanges = b.ranges;
     g.computeBoundingSphere();
     return g;

@@ -17,17 +17,22 @@ export const T1_LAT = -9.2;
 export const depotS = (s: number): number => s + 33 + (s - 2326) * 14 / 778;
 export const LEAD_FROM = 1990, LEAD_TO_FULL = 2080, LEAD_END = depotS(2335);
 
+// 旧い寸法では検修庫・柵と留置線が、OSM の幅9mの道路 (s=3034 の踏切)
+// を横切っていた。ゲーム用の構内南端だけを道路の手前に収める。
+// 1番線・分岐・梯子線・洗浄線の位置と、留置線の本数は変更しない。
+const southFence = 3014;
+
 export const DEPOT = {
   /** 梯子線（斜めの引上げ線）の始点 s と、s あたりの横位置の変化（左へ） */
   ladderS: depotS(2330), ladderSlope: .2,
   /** 留置線の本数・線間隔・1本目の横位置（OSM は約14本。ゲームでは13本） */
   count: 13, pitch: 4.2, lat0: -13.4,
-  /** 留置線の車止め（南西端）の s。入口から約 724m */
-  bumper: depotS(3085),
+  /** 留置線の車止め（南西端）の s。道路幅と余裕を確保 */
+  bumper: southFence - 19,
   /** 検修庫（建物の中に入る線）: 留置線 shedFrom〜count-1 番（0 始まり）、s の範囲 */
-  shedFrom: 8, shedS0: depotS(2850), shedS1: depotS(3098),
+  shedFrom: 8, shedS0: southFence - 195, shedS1: southFence - 6,
   /** 構内の柵 */
-  fenceLat: -73, fenceSouth: depotS(3104), fenceWest: -5.8, fenceNorth: depotS(2326),
+  fenceLat: -73, fenceSouth: southFence, fenceWest: -5.8, fenceNorth: depotS(2326),
 };
 
 /** k 番目の留置線の横位置 */

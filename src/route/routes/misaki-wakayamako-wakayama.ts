@@ -127,7 +127,11 @@ const EXTRA: ExtraTrack[] = [
 /** 景観（建物・道路・木）を置かない範囲。和歌山市駅の構内・車庫・JR・駅前、JR の取り付き（加太線の分岐は kadaBranch） */
 const RESERVED: NonNullable<Route['reserved']> = [
   { from: 11640, to: 11990, lat0: -66, lat1: -8 },
-  { from: 11990, to: 12720, lat0: -80, lat1: 64 },
+  // 跨線橋の両脇に地上の踏切がある。駅舎と検修庫の幅で構内北端まで塞ぐと、
+  // 新和歌浦梅原線の側道・住宅が丸ごと消える。ここは JR と本線の帯だけを確保。
+  // 広がる引上げ線・3/6番線の離隔は extraTracks の実際の位置で判定する。
+  { from: WK.jr, to: 12314, lat0: WK.jrLat - 5, lat1: 7 },
+  { from: 12314, to: 12720, lat0: -80, lat1: 64 },
 ];
 
 /** 下り（みさき公園 → 和歌山港）の路線データへ、和歌山側の景観・配線を足す。reverseRoute より前に呼ぶ */

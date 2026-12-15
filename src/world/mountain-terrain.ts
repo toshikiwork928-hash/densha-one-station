@@ -152,6 +152,7 @@ export function makeMountainTerrain(route: Route, track: Track): MountainTerrain
     for (const t of tunnels) w = Math.max(w, smooth(1 - Math.max(t.from - s, s - t.to, 0) / m));
     return w;
   };
+  const kamiya = route.crossings?.find(c => c.id.endsWith('x6620'));
   const terms = yards.filter(y => y.kind === 'terminal');
   for (let k = 0; k < N; k++) {
     const s = A0 + k * STEP, cs = canon(s), side = valley(s);
@@ -177,6 +178,18 @@ export function makeMountainTerrain(route: Route, track: Track): MountainTerrain
       L = Math.max(L, SHELF + (y.left - SHELF) * w); Rr = Math.max(Rr, SHELF + (y.right - SHELF) * w);
       const need = (side > 0 ? y.right : y.left) + 22; // 川は構内の外
       if (cross >= 1 && Math.abs(r) < need) r = side * (Math.abs(r) + (need - Math.abs(r)) * w);
+    }
+    // 紀伊神谷だけは踏切の両側に道路の平場が必要。谷側は転回場の手前で絞り、
+    // 山側は駅までの道と宅地の位置だけを切る。谷川の中心・鉄道の縦断は変えない。
+    if (kamiya) {
+      const d = (s - kamiya.s) * latSign;
+      const bench = (a: number, b: number, width: number) =>
+        SHELF + (width - SHELF) * smooth(1 - Math.max(a - d, d - b, 0) / 24);
+      const valleyRoad = bench(-89, 20, 20.2);
+      let uphill = bench(-18, 258, 20.6);
+      for (const h of [59,109,182]) uphill = Math.max(uphill, bench(h-19,h+19,33.5));
+      L = Math.max(L, climbing ? valleyRoad : uphill);
+      Rr = Math.max(Rr, climbing ? uphill : valleyRoad);
     }
     // 頭端駅: 谷底（川は構内のすぐ脇、浅い）
     let tw = 0;

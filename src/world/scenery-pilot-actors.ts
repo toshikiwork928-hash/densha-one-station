@@ -83,8 +83,8 @@ export function pilotActors() {
       }
     },
     // +Z を正面とする。傾斜は車と影にのみ適用し、歩行者は上体をまっすぐ保つ。
-    place(p: THREE.Vector3, yaw: number, pitch: number, car: boolean, contact = true) {
-      world.copy(M(p.x, p.y, p.z, yaw, 1, 1, 1, pitch));
+    place(p: THREE.Vector3, yaw: number, pitch: number, car: boolean, contact = true, roll = 0) {
+      world.copy(M(p.x, p.y, p.z, yaw, 1, 1, 1, pitch, roll));
       if (contact) shade(M(0, .012, 0, 0, car ? 2.65 : .86, car ? 5.35 : 1.15, 1, -Math.PI / 2), 0xffffff);
       if (!car) world.copy(M(p.x, p.y, p.z, yaw));
     },
@@ -92,12 +92,22 @@ export function pilotActors() {
       const h = van ? .78 : .58;
       box(M(0, .52, 0, 0, 1.63, .59, 3.94), paint);
       box(M(0, .855, .01, 0, 1.59, .14, 3.77), paint);
-      box(M(0, .9 + h / 2, -.26, 0, 1.5, h, van ? 2.94 : 2.32), GLASS);
-      box(M(0, .93 + h, -.26, 0, 1.53, .09, van ? 2.97 : 2.36), paint);
+      // 上部を短くし、前後のガラスを屋根まで傾ける。既存のインスタンスだけを使用。
+      const rear = van ? -1.59 : -1.17, nose = van ? .88 : .64;
+      box(M(0, .9 + h / 2, (rear+nose)/2, 0, 1.5, h, nose-rear), GLASS);
+      for (const end of sides) {
+        const run = end > 0 ? (van ? .39 : .57) : (van ? .18 : .4);
+        const top = end > 0 ? nose : rear;
+        // 上端は屋根に収め、下端だけボンネットへ延ばす。窓脇に隙間を残さない。
+        const glass = M(0,.9+h/2,top-end*.018,0,1.48,h,run+.036);
+        glass.elements[6] = -end * run;
+        box(glass, GLASS);
+      }
+      box(M(0, .93 + h, (rear+nose)/2, 0, 1.53, .09, nose-rear+.055), paint);
       box(M(0, .49, 1.976, 0, .86, .15, .025), DARK);
       for (const side of sides) {
         box(M(side * .748, .9 + h / 2, -.28, 0, .048, h, .105), DARK);
-        box(M(side * .736, .9 + h / 2, van ? -1.66 : -1.36, 0, .062, h, .14), paint);
+        box(M(side * .736, .9 + h / 2, rear+.04, 0, .062, h, .14), paint);
         box(M(side * .84, 1.04, .68, 0, .17, .11, .17), paint);
         lamp(M(side * .55, .681, 1.98, 0, .39, .12, .024), 0xffeed0);
         lamp(M(side * .59, .685, -1.98, 0, .33, .135, .024), braking ? 0xff3d25 : 0xa12c24);

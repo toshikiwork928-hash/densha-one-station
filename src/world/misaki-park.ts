@@ -12,6 +12,9 @@ import { GeoBatch, M, P, onLight } from './batch';
 import { canvasTex } from './canvas-tex';
 import { cullByDistance } from './cull';
 import { person } from './stations';
+import { reserveRoad } from './road-verge';
+import { paveRoad } from './road-profile';
+import { emitParkedCar } from './parked-car';
 import { getTerrain } from './terrain';
 
 export const isMisakiPark = (sta: Station): boolean => sta.name === 'みさき公園' && sta.layout === 'custom';
@@ -68,16 +71,18 @@ export function buildMisakiParkStation(ctx: GameContext, sta: Station): void {
     box(far + s * 1.5, gy + 4.0, 0, 3.0, .15, 12, 0x8a9096);
     for (let z = -bw / 2 + 3; z < bw / 2 - 2; z += 3.4) if (Math.abs(z) > 5.6) box(far + s * .03, gy + h * .68, z, .06, 1.5, 2.2, 0x2b343d);
     // 広場の舗装と人
-    b.add('body', P.plane, M(far + s * 14, gy + .04, 0, 0, 28, bw * 1.5, 1, -Math.PI / 2), 0x6a6c70);
-    b.parent = new THREE.Matrix4().makeTranslation(0, gy, 0);
-    for (let k = 0; k < 8; k++) person(b, rnd, far + s * (3 + rnd() * 14), (rnd() - .5) * bw * 1.2, rnd() * 6);
+    b.add('body', P.plane, M(far + s * 14, gy + .078, 0, 0, 28, bw * 1.5, 1, -Math.PI / 2), 0xaaa694);
+    b.parent = new THREE.Matrix4().makeTranslation(0, gy+.22, 0);
+    for (let k = 0; k < 8; k++) person(b, rnd, far + s * (1 + rnd() * 1.7), (rnd() - .5) * bw * 1.2, rnd() * 6);
     b.parent = null;
     return { far, name, s, h };
   };
   // 西側（5番線・多奈川線の側）がみさき公園出口（遊園地跡の側）、東側が東出口
   const W = building(west, west > 0 ? hi : lo, 14, 36, 8, 0xe8e4da, 0x6b7680, 'みさき公園駅');
   const E = building(-west as -1 | 1, west > 0 ? lo : hi, 10, 24, 6.5, 0xdcd8cc, 0x6b7680, 'みさき公園駅 東出口');
-  b.build({ body: new THREE.MeshLambertMaterial({ vertexColors: true }) }, grp);
+  plazas(ctx,grp,b,gy,west,W.far,E.far);
+  const finish = new THREE.MeshLambertMaterial({ vertexColors:true });
+  b.build({ body:finish, road:finish },grp);
 
   // 看板
   const mats: THREE.MeshLambertMaterial[] = [];
@@ -93,4 +98,181 @@ export function buildMisakiParkStation(ctx: GameContext, sta: Station): void {
   }
   onLight(ctx, f => { for (const m of mats) m.emissiveIntensity = .05 + f * .75; });
   cullByDistance(ctx, grp, 900);
+}
+
+// みさき公園側はコミュニティバスの広場、東側は市街地につながる送迎車の広場。
+// 駅舎以外も同じ座標で上下反転する。園路、店舗、植栽、乗り場の配置はゲーム用の概形。
+function plazas(ctx: GameContext, grp: THREE.Group, b: GeoBatch, gy: number,
+  west: number, W: number, E: number): void {
+  const X = (l: number) => 2 + west*(l-2), Z = (d: number) => -west*d;
+  const w = X(W), e = X(E); // 下り基準での改札口の位置
+  const box = (l:number, d:number, y:number, width:number, length:number, height:number, color:number) =>
+    b.add('body',P.boxB,M(X(l),gy+y,Z(d),0,width,height,length),color);
+  const disc = (l:number, d:number, y:number, r:number, height:number, color:number) =>
+    b.add('body',P.cyl,M(X(l),gy+y+height/2,Z(d),0,r*2,height,r*2),color);
+  const trees = createRng(3370);
+  const tree = (l:number, d:number, h:number) => {
+    disc(l,d,.08,.14,h*.71,0x655140);
+    const tone = [0x486e39,0x5a803c,0x729342,0x385e35][Math.floor(trees()*4)];
+    b.add('body',P.sphere,M(X(l),gy+h*.8,Z(d),trees()*6,h*.81,h*.78,h*.87),tone);
+    b.add('body',P.sphere,M(X(l+.6),gy+h*.72,Z(d+.64),trees()*6,h*.62,h*.57,h*.65),0x608443);
+  };
+  const reserve = (points:[number,number][], width:number) => {
+    const path = points.map(([l,d]) => new THREE.Vector3(X(l),gy+.14,Z(d)).applyMatrix4(grp.matrix));
+    reserveRoad(ctx,path,width);
+  };
+  grp.updateMatrix();
+  // 公園の面（地上5cm）より上に舗装。東口の取付道路だけは隣の道路と少し重ねる。
+  const ribbon = (points:[number,number][], width:number, y=.15) => {
+    const path = points.map(([l,d])=>new THREE.Vector3(X(l),gy+y,Z(d)));
+    const envelope = paveRoad(b,path,points,width,3,()=>0);
+    reserve(points,envelope);
+  };
+  const loop = (side:number, door:number, run:number) => {
+    const x = door+side*16;
+    const arc = (d:number, sign:number) => Array.from({length:15},(_,i): [number,number] =>
+      [x+sign*7*Math.cos(i*Math.PI/14),d+sign*7*Math.sin(i*Math.PI/14)]);
+    ribbon([[x+7,-1],...arc(run,1),...arc(-run,-1),[x+7,0]],6.3);
+    box(x,0,.078,7.4,run*2,.14,0xbdbbae);
+    box(x,0,.22,6.85,run*2,.08,0x83985f);
+    for (const s of [-1,1]) {
+      disc(x,run*s,.082,3.72,.129,0xbdbbae);
+      disc(x,run*s,.215,3.4,.078,0x83985f);
+      tree(x,run*s,5.6);
+    }
+    for (let d=8;d<run-3;d+=8) for (const s of [-1,1]) tree(x,d*s,4.3+trees());
+    box(door+side*2.9,0,.074,5.8,(run+9)*2,.14,0xc4bba8);
+    box(door+side*5.7,0,.21,.2,(run+8)*2,.066,0xe1ddd2);
+    for (let i=-4;i<=4;i++) {
+      // 歩道から中央島、島から園路・商店側へ続く横断帯
+      for (const a of [9,23]) box(door+side*a,i*.72,.165,5.4,.34,.017,0xdcdacb);
+    }
+    box(x,0,.294,7.7,6.6,.032,0xc5bdac);
+    for (let d=-run;d<=run;d+=4) box(door+side*4.5,d,.222,.28,3.9,.018,0xd6ad48);
+    // 列車からも見える乗り場の上屋・ベンチ・路線色の縁取り
+    for (const s of [-1,1]) {
+      const d = s*(run-3), l=door+side*3.7;
+      for (const a of [-4,0,4]) box(l,d+a,.21,.17,.17,2.77,0x737b79);
+      box(l,d,2.92,3.7,10,.25,0xd0d1cc);
+      box(l+side*1.86,d,2.92,.08,10,.18,side>0?0x39898d:0x385578);
+      box(l,d+.15,.44,.5,4,.24,0x84593c);
+      box(l+side*1.25,d-3.6,.21,.09,.09,2.4,0x6e6961);
+      box(l+side*1.25,d-3.6,2.03,.14,.73,.66,0x3c676d);
+    }
+  };
+  loop(1,w,19);
+  loop(-1,e,14);
+
+  // 東口。2区間で元の地図の端がずれるので、どちらも残っている道路の内側へ取り付ける。
+  // 通し運転の境界では北側が泉佐野側の座標、南側が和歌山側の座標になる。
+  const north = ctx.route.stations.some(s => s.name === '泉佐野');
+  ribbon([[e-23,-9],[-54,-9],[-62,-11],[-70,-12]],6.2,.153);
+  const east = e-16;
+  ribbon([[east,-21],[east,-31],[-42,-42],[-42,-75],[-40,-91]],5.8,.158);
+  if (north) ribbon([[-42,-74],[-54,-74],[-70,-76]],5.5,.159);
+  else ribbon([[-42,-40],[-59,-40],[-69,-40]],6,.16);
+  ribbon([[east,21],[east,38],[-41,49],[-41,81],[-39,99],[-39,116]],5.6,.16);
+  // 地図の道路は駅敷地で二つに切れる。両端を東口側道でつなぎ直す。
+  ribbon([[-57,-10],[-57,north?-74:-40]],4.8,.156);
+  // 西口。ホール側の回送スペースと車寄せ、園路へつながる並木。
+  ribbon([[w+16,26],[w+16,39],[w+14,54],[w+14,93]],6.2,.158);
+  ribbon([[w+16,-26],[w+16,-44],[w+11,-57],[w+11,-83]],6,.159);
+  box(w+14,98,.08,17,14,.06,0x75776f);
+  box(w+11,-87,.078,17,12,.065,0x73756d);
+  box(w+28,0,.079,5.6,130,.091,0xc8bda5);
+  for (let i=-6;i<=6;i++) if (i) {
+    tree(w+30,i*9,4.8+trees()*2);
+    box(w+30,i*9,.17,1.7,4.6,.32,0x7f8f52);
+  }
+  // 園の入口を示す門柱とゲート
+  for (const d of [-63,63]) {
+    for (const l of [w+27,w+30]) box(l,d,.1,.52,.65,4.6,0x77634c);
+    box(w+28,d,4.32,6.1,1.5,.55,0x446e67);
+  }
+
+  // 沿道の低い店、連続する舗装と駐輪場。裏側が線路、ガラスと庇を街路側へ向ける。
+  const shop = (l:number,d:number,face:number,span:number,h:number,color:number,trim:number) => {
+    box(l,d,.072,16,span+3,.047,0xa9a596);
+    box(l,d,.105,10,span,h,color);
+    box(l,d,h+.1,10.65,span+.65,.33,0x596168);
+    box(l+5.04*face,d,.38,.11,span-1.1,2.35,0x41515b);
+    box(l+5.8*face,d,2.85,1.8,span+.1,.24,trim);
+    for (let t=1.5;t<span;t+=3.15) {
+      box(l+5.12*face,d-span/2+t,.4,.09,.13,2.3,0xc1c1b9);
+      if (h>5) for (const f of [-1,1]) box(l+5.035*f,d-span/2+t,4,.1,1.7,1.45,0x48545d);
+    }
+    box(l-2,d+span*.19,h+.43,2.4,3,.91,0x9da5a4);
+  };
+  shop(29,53,1,20,6.4,0xd6c9aa,0x337f81);
+  shop(28,78,1,17,3.8,0xdecdbb,0xaf6542);
+  shop(28,-52,1,23,4.2,0xc1c3ba,0x487080);
+  shop(-26,-56,-1,21,6.9,0xcabca7,0x526782);
+  shop(-26,50,-1,25,4.3,0xe7dcca,0xa9683b);
+  shop(-26,79,-1,17,6.5,0xd2c8bd,0x53847b);
+  for (const [l,d,len] of [[37,53,20],[36,78,17],[36,-52,23],[-34,-56,21],[-34,50,25],[-34,79,17]]) {
+    box(l+(l>0?2:-2),d,.081,6.1,len+3,.053,0xb6ad9a);
+  }
+
+  shop(30,103,1,15,4.7,0xe3dfcf,0x4c677a);
+  box(37.5,103,.078,5.4,10,.051,0xadab9e);
+  // 駐輪場。屋根を公園側の並木と改札口の間へ向ける。
+  for (const d of [-34,33]) {
+    box(w+1,d,.076,7.6,12,.083,0x989b96);
+    for (const off of [-5,0,5]) box(w+.6,d+off,.155,.12,.12,2.51,0x727b7d);
+    box(w+1,d,2.62,7.3,11.9,.18,0x77888b);
+    for (let i=-4;i<=4;i++) {
+      box(w-1,d+i,.23,2.5,.055,.44,0x3a484c);
+      box(w-1.5,d+i,.63,.06,.46,.067,0x535756);
+    }
+  }
+  // 和歌山方面の地図には公園駐車場の入口がある。分割点の北側だけを含む場合は車庫前で転回する。
+  if (ctx.route.stations.some(s => s.name === '和歌山市')) {
+    ribbon([[w+14,97],[56,97],[67.5,97]],5.6,.158);
+  }
+  // 回送車庫。駅広場の行き止まりは道路の切断面ではなく、建物・車寄せに納める。
+  box(w+11,-99,.085,15.2,12.2,4.7,0xbebba9);
+  box(w+11,-99,4.785,15.9,12.9,.35,0x5b686a);
+  for (const l of [w+7,w+11,w+15]) {
+    box(l,-92.8,.12,3.6,.25,3.85,0x424a4e);
+    box(l,-92.55,3.97,3.7,.42,.23,0x9c563f);
+  }
+  box(w+14,106,.08,15,2.2,.69,0x647c49);
+  // 商店の向かいと駅寄りの植込み。道路際は玄関までを舗装する。
+  for (const [d,l,roof] of [[35,-52,0x535869],[55,-53,0x734f47],[78,-52,0x494a47]]) {
+    box(l,d,.08,14.4,17.8,.046,0x8a955d);
+    box(l,d,.126,8.1,11.3,5.52,0xc8bda8);
+    b.add('body',P.cone4,M(X(l),gy+6.72,Z(d),0,9.2,2.3,12.4),roof);
+    for (const floor of [1,3.85]) for (const off of [-3,0,3]) box(l+4.07,d+off,floor,.08,1.8,1.06,0x485359);
+    box(l+4.11,d,.13,.12,1.5,2.1,0x6c5141);
+    box(l+7.15,d,.095,6.1,2.5,.038,0xa9a793);
+    tree(l+4.7,d+6,4.3);
+  }
+  for (const [l,a,z] of [[-18,-98,-25],[-18,27,95],[20,-97,-28],[20,29,115],[-50,-66,-20]]) {
+    box(l,(a+z)/2,.074,4.5,z-a,.04,0x859962);
+    for(let d=a+3;d<z-2;d+=9+trees()*7) tree(l+trees()-.5,d,3.5+trees()*2.7);
+  }
+
+  // 路外の小さな平面駐車場と送迎待ちの車
+  const parking = (x:number,d:number) => {
+    box(x,d,.076,24,19,.063,0x87887f);
+    for (let i=-3;i<=3;i++) {
+      box(x+8,d+i*2.6,.141,5.4,.1,.023,0xe1ddcd);
+      if (i===3 || i===-1 || i===2) continue;
+      const c = [0x7a8a91,0xe3e0d8,0x35485b,0xc2cbc7,0x6f3231][i+3];
+      emitParkedCar(b,X(x+8),gy+.146,Z(d+i*2.6+1.3),-west*Math.PI/2,c);
+    }
+    for (const side of [-1,1]) tree(x-10,d+side*7,4.8);
+  };
+  parking(-39,119);
+  parking(-40,-95);
+
+  // 小型バス。客は乗降場にとどめ、車道の真ん中には散らさない。
+  const bus = w+8;
+  box(bus,12,.41,2.27,7.6,2.35,0xe7e1d3);
+  box(bus,12,.85,2.3,7.63,.45,0x318584);
+  box(bus,12,1.43,2.31,7.65,1.09,0x344851);
+  box(bus,12,2.75,2.1,7.2,.13,0xd1d5d0);
+  for (const dz of [-2.5,2.5]) for (const dl of [-1.08,1.08])
+    b.add('body',P.cyl,M(X(bus+dl),gy+.54,Z(12+dz),0,.81,.22,.81,0,Math.PI/2),0x333835);
+  for (const dz of [-3.5,-1.9,-.45,1,2.5,3.55]) box(bus,12+dz,1.43,2.33,.08,1.1,0xd9dbd2);
 }

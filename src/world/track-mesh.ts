@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import type { Track } from '../route/track';
-import { islandOffset, islandZones, loopShape, loopZones, profileTransitions, trackLines, type LoopZone } from '../route/service';
+import { islandOffset, islandZones, loopShape, loopZones, profileTransitions, trackLines, type LoopZone, type TrackLine } from '../route/service';
 import { cullByDistance } from './cull';
+import { surveyedBranch } from './branch-frames';
 
 const GAUGE = 0.535; // 軌間の半分 [m]
 /** 分岐器の長枕木を使う線間隔の上限 [m]。枕木長 2.0m より十分広がったら各線の独立した枕木に分ける（長枕木の長さ = 線間隔 + 2.0） */
@@ -36,7 +37,7 @@ export function extrudeAlong(track: Track, profile: [number, number][], s0: numb
 }
 
 /** 断面が s で変わる押し出しメッシュ（待避線・分岐器用）。fn(s) = [横位置, 高さ][]（点数一定） */
-export function extrudeFn(track: Track, fn: (s: number) => [number, number][], s0: number, s1: number, step: number, mat: THREE.Material,
+export function extrudeFn(track: Pick<Track, 'trackAt'>, fn: (s: number) => [number, number][], s0: number, s1: number, step: number, mat: THREE.Material,
   tone?: (s: number, profileIndex: number) => number): THREE.Mesh {
   const n = Math.ceil((s1 - s0) / step) + 1, m = fn(s0).length;
   const uv = tone === ballastTone ? new Float32Array(n * m * 2) : undefined;
@@ -254,32 +255,65 @@ function buildExtraTracks(ctx: GameContext, matBallast: THREE.Material, matRail:
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3();
   const red = new THREE.MeshLambertMaterial({ color: 0xc8322a }), white = new THREE.MeshLambertMaterial({ color: 0xeeeeee });
   const steel = new THREE.MeshLambertMaterial({ color: 0x4a4d52 });
-  for (const l of extras) {
+  const branches = new Map<TrackLine, ReturnType<typeof surveyedBranch>>();
+  for (const [index, line] of extras.entries()) {
+    const id = route.extraTracks![index].id;
+    if (id === 'kada' || id === 'kada-b') branches.set(line, surveyedBranch(track, line));
+  }
+  const wk6 = extras.find((_, i) => route.extraTracks![i].id === 'wk-6');
+  for (const [index, l] of extras.entries()) {
     if (l.to - l.from < 1) continue;
-    const others = lines.filter(o => o !== l);
-    /** s で最も近い他の線の横位置 */
-    const near = (s: number) => {
-      let best = Infinity, lat = l.lat(s);
-      for (const o of others) if (s >= o.from && s <= o.to) { const d = o.lat(s) - lat; if (Math.abs(d) < Math.abs(best)) best = d; }
-      return best;
+    const id = route.extraTracks![index].id;
+    const branch = branches.get(l);
+    const axis = branch ?? track;
+    const offset = (s: number) => branch ? 0 : l.lat(s);
+    const others = lines.filter(o => o !== l && o.from < l.to && o.to > l.from);
+    // 本線が優先。同じ分岐点から2本の追加線が出る場合は、必ず先の1本が枕木を持つ。
+    // どちらも「隣の線が近い」と判定して消すと、和歌山市6番線では約67mも枕木がなくなる。
+    const support = (s: number) => {
+      let nearest = Infinity;
+      const lat = l.lat(s);
+      for (const o of others) if (s >= o.from && s < o.to) {
+        const d = o.lat(s) - lat;
+        if (Math.abs(d) < .3 && (o.kind !== 'extra' || extras.indexOf(o) < index)) return null;
+        // 和歌山市6番線と引上線は、分岐後も1本の長枕木を共用。別々に作ると
+        // 中心が同じで角度の異なる枕木同士が交差する。
+        if (id === 'wk-depot-lead' && o === wk6 && Math.abs(d) < LONG_SLEEPER_MAX_GAP) return null;
+        const peer = branch && branches.get(o);
+        if (branch && peer) {
+          // 加太線の2線は本線に斜交。2m の枕木同士が触れる5cm手前で長枕木へ切り替える。
+          const separation = peer.separation(s, branch.trackAt(s));
+          if (separation < 2.05) return id === 'kada' ? Math.sign(d) * separation : null;
+          continue;
+        }
+        if (Math.abs(d) < Math.abs(nearest)) nearest = d;
+      }
+      if (Math.abs(nearest) >= LONG_SLEEPER_MAX_GAP) return 0;
+      return branch ? nearest * Math.cos(branch.trackAt(s).phi - track.trackAt(s).phi) : nearest;
     };
     const CH = 200;
     for (let s0 = l.from; s0 < l.to; s0 += CH) {
       const s1 = Math.min(l.to, s0 + CH);
       const grp = new THREE.Group();
-      grp.add(extrudeFn(track, s => { const m = l.lat(s); return [[m - 2.3, 0.0], [m - 1.4, 0.215], [m + 1.4, 0.215], [m + 2.3, 0.0]]; }, s0, s1, 2, matBallast, ballastTone));
+      grp.add(extrudeFn(axis, s => { const m = offset(s); return [[m - 2.3, 0.0], [m - 1.4, 0.215], [m + 1.4, 0.215], [m + 2.3, 0.0]]; }, s0, s1, 2, matBallast, ballastTone));
       for (const g of [-GAUGE, GAUGE])
-        grp.add(extrudeFn(track, s => { const r = l.lat(s) + g; return [[r - .035, .243], [r - .035, .383], [r + .035, .383], [r + .035, .243]]; }, s0, s1, 1, matRail, railTone));
-      const n = Math.ceil((s1 - s0) / .65), inst = new THREE.InstancedMesh(sleeperGeo, matSleeper, n + 1);
+        grp.add(extrudeFn(axis, s => { const r = offset(s) + g; return [[r - .035, .243], [r - .035, .383], [r + .035, .383], [r + .035, .243]]; }, s0, s1, 1, matRail, railTone));
+      const ties = branch ? branch.ties.filter(s => s >= s0 && s < s1)
+        : Array.from({ length: Math.ceil((s1 - s0) / .65) }, (_, k) => s0 + k * .65);
+      const inst = new THREE.InstancedMesh(sleeperGeo, matSleeper, ties.length);
+      inst.name = 'extra-sleepers:' + id;
       let i = 0;
-      for (let s = s0; s < s1 && i <= n; s += .65) {
-        const t = track.trackAt(s), a = l.lat(s), d = near(s);
-        // 線路の向き（横位置の変化）に合わせて枕木を回す
-        const slope = (l.lat(s + .5) - l.lat(s - .5));
-        q.setFromEuler(e.set(0, -t.phi - Math.atan(slope), 0));
-        if (Math.abs(d) < .3) continue;
-        if (Math.abs(d) < LONG_SLEEPER_MAX_GAP) { const si = i++; inst.setMatrixAt(si, m4.compose(track.at(s, a + d / 2, .265), q, sc.set((Math.abs(d) + 2) / 2, 1, 1))); inst.setColorAt(si, sleeperTone(s, sleeperColor)); }
-        else { const si = i++; inst.setMatrixAt(si, m4.compose(track.at(s, a, .27), q, sc.set(1, 1, 1))); inst.setColorAt(si, sleeperTone(s, sleeperColor)); }
+      for (const s of ties) {
+        const gap = support(s);
+        if (gap == null) continue;
+        const t = axis.trackAt(s);
+        const phi = branch ? t.phi : t.phi + Math.atan(l.lat(s + .5) - l.lat(s - .5));
+        q.setFromEuler(e.set(0, -phi, 0));
+        const y = gap ? .265 : .27;
+        const pos = branch ? new THREE.Vector3(t.x + t.rx * gap / 2, t.y + y, t.z + t.rz * gap / 2)
+          : track.at(s, l.lat(s) + gap / 2, y);
+        inst.setMatrixAt(i, m4.compose(pos, q, sc.set(1 + Math.abs(gap) / 2, 1, 1)));
+        inst.setColorAt(i++, sleeperTone(s, sleeperColor));
       }
       inst.count = i; inst.computeBoundingSphere(); grp.add(inst);
       scene.add(grp); cullByDistance(ctx, grp, 900);
@@ -288,7 +322,7 @@ function buildExtraTracks(ctx: GameContext, matBallast: THREE.Material, matRail:
   // 車止め（追加の線・頭端駅の route.tracks の終端）
   for (const l of lines) for (const b of l.bumpers) {
     const inward = Math.abs(b - l.from) < Math.abs(b - l.to) ? 1 : -1, s = b + inward * 1.2, lat = l.lat(s);
-    const t = track.trackAt(s), grp = new THREE.Group();
+    const t = (branches.get(l) ?? track).trackAt(s), grp = new THREE.Group();
     grp.name = 'track-bumper'; grp.userData.clearanceExempt = 'rail-stop';
     grp.position.copy(track.at(s, lat, 0)); grp.rotation.y = -t.phi;
     const beam = new THREE.Mesh(new THREE.BoxGeometry(2.4, .5, .35), red); beam.position.set(0, 1.0, 0); grp.add(beam);

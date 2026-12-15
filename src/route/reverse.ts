@@ -59,6 +59,8 @@ export function reverseRoute(down: Route, opt: {
   // 横位置の鏡像: 逆向きの自線（横位置 0）は元の対向線の位置。lat' = C − lat（C = 線路の左右の和）
   const C = Math.min(...down.tracks) + Math.max(...down.tracks);
   const mirror = (p: LatProfile): LatProfile => [...p].reverse().map(([s, l]) => [m(s), C - l] as [number, number]);
+  const zones = (list: NonNullable<Route['reliefNear']>) =>
+    list.map(z => ({ from: m(z.to), to: m(z.from) })).sort((a,b) => a.from - b.from);
   const n = down.stations.length, ri = (i: number) => n - 1 - i;
   // 標高: 下りの終点側の標高から始める
   let endY = down.elevation0 ?? 0;
@@ -130,6 +132,9 @@ export function reverseRoute(down: Route, opt: {
     startS,
     elevation0: endY,
     ...(down.relief ? { relief: mirrorRelief(down.relief, L, C) } : {}),
+    // 標高だけでなく、山を線路際まで寄せる範囲と補完住宅を置かない範囲も同じ地点に保つ。
+    ...(down.reliefNear ? { reliefNear: zones(down.reliefNear) } : {}),
+    ...(down.noInfill ? { noInfill: zones(down.noInfill) } : {}),
     segments: [...down.segments].reverse().map(g => g.type === 'arc' ? { ...g, turn: g.turn === 'L' ? 'R' : 'L' } : { ...g }),
     gradients: (down.gradients ?? []).map(g => ({ from: m(g.to), to: m(g.from), permil: -g.permil })).sort((a, b) => a.from - b.from),
     limits,

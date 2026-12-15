@@ -104,7 +104,7 @@ function buildHall(ctx: GameContext, sta: Station, box: HallBox): void {
     const t = track.trackAt(s);
     return new THREE.Matrix4().compose(new THREE.Vector3(t.x, t.y, t.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -t.phi, 0)), new THREE.Vector3(1, 1, 1));
   };
-  const body = new GeoBatch(), lamps = new GeoBatch(), signs = new GeoBatch(new Set(['signA', 'signB']));
+  const body = GeoBatch.station(), lamps = GeoBatch.station(), signs = new GeoBatch(new Set(['signA', 'signB']));
   const put = (b: GeoBatch, key: string, s: number, x: number, y: number, z: number, w: number, h: number, d: number, color: number, rz = 0) => {
     b.parent = frame(s); b.add(key, P.box, M(x, y, z, 0, w, h, d, 0, rz), color); b.parent = null;
   };
@@ -155,7 +155,7 @@ function buildHall(ctx: GameContext, sta: Station, box: HallBox): void {
   body.build({ body: detail }, inner); lamps.build({ lamp: lampMat }, inner); signs.build({ signA: signMats[0], signB: signMats[1] }, inner);
 
   // ---- 外装（外壁の帯窓・軒・駅名・屋根の換気塔） ----
-  const outside = new GeoBatch(), glass = new GeoBatch(), outSigns = new GeoBatch(new Set(['signA', 'signB']));
+  const outside = GeoBatch.station(), glass = GeoBatch.station(), outSigns = new GeoBatch(new Set(['signA', 'signB']));
   for (let s = from + 2; s < to - 2; s += 3.4) for (const x of [left - SKIN - .03, right + SKIN + .03]) {
     glass.parent = frame(s); glass.add('glass', P.box, M(x, 6.6, 0, 0, .06, 2.5, 2.9), 0xffffff); glass.parent = null;
   }

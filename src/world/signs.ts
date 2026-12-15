@@ -12,7 +12,25 @@ import { limitChanges } from '../route/speed-limits';
 
 export function addSign(ctx: GameContext, tex: THREE.Texture, s: number, lat: number, w: number, h: number, y: number, yaw = 0, parent: THREE.Object3D = ctx.scene): THREE.Group {
   const t = ctx.track.trackAt(s), grp = new THREE.Group();
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true }));
+  // 運転士向けの標識だけ。背面には板と取付金具を描き、数字を逆向きに映さない。
+  // 円形の制限標も元のアルファを保つ。両面を別の描画にすると裏も表向きになる。
+  const material = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true });
+  material.forceSinglePass = true;
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+      #include <map_fragment>
+      #ifdef USE_MAP
+        if (!gl_FrontFacing) {
+          vec2 d = abs(vMapUv - vec2(0.5));
+          float strap = (1.0 - smoothstep(0.014, 0.023, abs(d.y - 0.21))) * (1.0 - smoothstep(0.31, 0.32, d.x));
+          float post = (1.0 - smoothstep(0.043, 0.05, d.x)) * (1.0 - smoothstep(0.75, 0.76, vMapUv.y));
+          diffuseColor.rgb = mix(vec3(0.34, 0.37, 0.39), vec3(0.17, 0.20, 0.22), max(strap, post));
+        }
+      #endif
+    `);
+  };
+  material.customProgramCacheKey = () => 'track-sign-back-v1';
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
   board.position.y = y; grp.add(board);
   const ph = y - h / 2, post = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, ph, 6), postMat);
   post.position.y = ph / 2; grp.add(post);

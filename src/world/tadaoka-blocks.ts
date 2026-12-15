@@ -1,6 +1,7 @@
 // 街区の表裏を道路断面に合わせて地割りする。敷地単位で世界座標の離隔を検証し、
 // 屋根・階段・駐輪場・生垣もその矩形の内側だけに描く。走行時には再計算しない。
 import * as THREE from 'three';
+import { emitParkedCar } from './parked-car';
 import type { GameContext } from '../core/context';
 import { createRng } from '../core/rng';
 import { M, P, type GeoBatch } from './batch';
@@ -23,14 +24,7 @@ function box(b:GeoBatch,x:number,z:number,y:number,w:number,d:number,h:number,ti
   b.add('body',P.boxB,M(x,y,z,0,w,h,d),tint);
 }
 function parked(b:GeoBatch,x:number,z:number,col:number) {
-  plane(b,x,z,.093,1.98,4.29,0x555653);
-  box(b,x,z,.19,1.74,4.1,.72,col);
-  box(b,x,z+.03,.91,1.56,2.63,.48,0x3a4650);
-  box(b,x,z+.03,1.39,1.54,2.13,.08,col);
-  for (const a of [-1,1]) {
-    box(b,x+.82*a,z-1.27,.096,.17,.56,.46,0x272728);
-    box(b,x+.82*a,z+1.27,.096,.17,.56,.46,0x272728);
-  }
+  emitParkedCar(b,x,.063,z,Math.PI,col);
 }
 
 export function makeTadaokaBlocks(ctx:GameContext,plan:TadaokaPlan,streets:TadaokaStreets,K:OsmKit,

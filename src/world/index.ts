@@ -42,6 +42,7 @@ import { buildHagurazakiDepot, buildHagurazakiDepotTrains } from './hagurazaki-d
 import { buildMizuma } from './mizuma';
 import { osmFor, waterMaskOf } from './osm-town';
 import { buildAirportTerminal } from './airport-terminal';
+import { buildSakuragaokaEntries } from './sakuragaoka-access';
 
 export interface World {
   oncoming: OncomingSystem;
@@ -67,6 +68,7 @@ export function buildWorld(ctx: GameContext): World {
   buildStations(ctx);
   // 関西空港終端の人工島。OSM の市街地補完とは分離して描く。
   buildAirportTerminal(ctx);
+  buildSakuragaokaEntries(ctx);
   buildEndBlock(ctx);
   const town = buildTown(ctx); // 独自乱数（ctx.rng 不使用）
   const water = waterMaskOf(osmFor(ctx.route));

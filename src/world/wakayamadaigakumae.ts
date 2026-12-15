@@ -6,6 +6,7 @@
 //   建築限界: 線路の真上は床版の下面を 8.1m 以上、階段室・エレベーターは線路中心から 2.9m 以上離す（verify:clearance）。
 //   局所座標（mkFrame）: x = 右（横位置の正）、z = s の減る向き。看板の板の向きは plane() の ry（0 = 後ろ向き、π = 前向き、+π/2 = 右向き、-π/2 = 左向き）。
 import * as THREE from 'three';
+import { emitParkedCar } from './parked-car';
 import { FONT } from '../core/config';
 import type { GameContext } from '../core/context';
 import { createRng } from '../core/rng';
@@ -72,10 +73,25 @@ export function buildWakayamadaigakumae(ctx: GameContext): void {
     m.position.set(x, y, z); m.rotation.y = ry;
     const grp = new THREE.Group(); grp.applyMatrix4(fr); grp.add(m); cur.g.add(grp);
   };
-  const car = (fr: THREE.Matrix4, x: number, y: number, z: number, long: 'x' | 'z') => {
-    const col = CARS[Math.floor(rnd() * CARS.length)], a = long === 'x' ? 4.3 : 1.7, b = long === 'x' ? 1.7 : 4.3;
-    lbox(fr, x, y, z, a, .8, b, col);
-    lbox(fr, x, y + .8, z, long === 'x' ? 2.4 : 1.55, .55, long === 'x' ? 1.55 : 2.4, 0x3a4048);
+  const car = (fr: THREE.Matrix4, x: number, y: number, z: number, yaw: number) => {
+    const col = CARS[Math.floor(rnd() * CARS.length)];
+    // 太陽光パネルの支柱と照明柱のあるマスには置かない。乱数は空きマスでも消費する。
+    if (yaw) {
+      for (let px = -50; px < 54; px += 13.6) for (let pz = -144; pz <= -36; pz += 27)
+        if (Math.abs(x-px)<2.3 && Math.abs(z-pz)<1.1) return;
+      for (const px of [-50, 0, 52]) for (let pz = -150; pz < -10; pz += 28)
+        if (Math.abs(x-px)<2.3 && Math.abs(z-pz)<1.1) return;
+    }
+    cur.b.parent = fr;
+    emitParkedCar(cur.b, x, y, z, yaw, col, false);
+    cur.b.parent = null;
+  };
+
+  const taxi = (s: number, lat: number, col: number) => {
+    cur.b.parent = mkFrame(s, lat);
+    emitParkedCar(cur.b, 0, .06, 0, 0, col, true, 0);
+    cur.b.add('body', P.boxB, M(0, 1.49, -.25, 0, .38, .16, .22), 0xf2efe1);
+    cur.b.parent = null;
   };
 
   // ===================== 橋上駅舎（線路をまたぐ。改札階 = 3階） =====================
@@ -152,7 +168,7 @@ export function buildWakayamadaigakumae(ctx: GameContext): void {
       box(s, b.l1 - .3, 0, .5, .5, 3.2, 0x2a6aa8);
       box(s + 8, b.l1 - 4.6, .5, 2.5, 2.7, 10.5, 0xf2f2ee); box(s + 8, b.l1 - 4.6, 1.0, 2.52, .7, 10, 0x3a7bc8); box(s + 8, b.l1 - 4.6, 2.0, 2.52, .8, 9.6, C.glass, 'w');
     }
-    for (let k = 0; k < 4; k++) { const s = 6272 + k * 5.4; box(s, b.l0 + 5, .15, 1.8, .8, 4.6, k % 2 ? 0xe6c837 : 0xf0f0ea); box(s, b.l0 + 5, .95, 1.6, .55, 2.4, 0x2a333c); }
+    for (let k = 0; k < 4; k++) taxi(6272 + k * 5.4, b.l0 + 5, k % 2 ? 0xe6c837 : 0xf0f0ea);
     const p = DK.police;
     box(p.s, p.lat, 0, 6.5, 3.6, 10, 0xe6e2d8); box(p.s, p.lat, 3.6, 7.3, .35, 10.8, 0x2a4a8a);
     box(p.s, p.lat + 3.3, 1.0, .1, 1.4, 6, C.glass, 'w');
@@ -200,7 +216,7 @@ export function buildWakayamadaigakumae(ctx: GameContext): void {
     }
     for (let k = 0; k < 5; k++) { // タクシー乗り場
       const s = 6232 + k * 5.4;
-      box(s, r.l0 + 20, .15, 1.8, .8, 4.6, k % 2 ? 0xe6c837 : 0xf0f0ea); box(s, r.l0 + 20, .95, 1.6, .55, 2.4, 0x2a333c);
+      taxi(s, r.l0 + 20, k % 2 ? 0xe6c837 : 0xf0f0ea);
     }
     box(6243, r.l0 + 5.5, 2.2, 3.4, .1, 14, 0x9aa4ae); // 駐輪場
     for (let s = 6236.6; s < 6249.4; s += .7) box(s, r.l0 + 5.5, .05, 1.6, .9, .06, [0x333333, 0x9a2a2a, 0x2a4a8a, 0xcccccc][Math.floor(rnd() * 4)]);
@@ -305,7 +321,7 @@ export function buildWakayamadaigakumae(ctx: GameContext): void {
     lbox(F, 0, H, 0, W - 1, .08, L - 1, C.asphalt);
     // 屋上駐車場（区画の白線と車。車の長辺は x 方向）
     for (const bx of [-48, -33, -18, -3, 12, 27, 42]) {
-      for (const dx of [-2.4, 2.4]) for (let z = -150; z < -18; z += 2.6) if (rnd() >= .45) car(F, bx + dx, H + .08, z, 'x');
+      for (const dx of [-2.4, 2.4]) for (let z = -150; z < -18; z += 2.6) if (rnd() >= .45) car(F, bx + dx, H + .08, z, Math.sign(dx) * Math.PI / 2);
       lbox(F, bx - 4.9, H + .09, -84, .12, .02, 132, C.white);
     }
     for (const [x, z, w, d] of [[40, 100, 12, 14], [-38, 100, 12, 14], [30, -168, 14, 8], [-30, -168, 14, 8]] as const) { // 階段室・昇降機の塔屋
@@ -333,7 +349,7 @@ export function buildWakayamadaigakumae(ctx: GameContext): void {
       for (const sz of [-1, 1]) lbox(F, 0, k * lev + .38, sz * (L / 2 - .2), W, 1.0, .35, 0xd6d2c9);
     }
     for (let z = -L / 2 + .4; z <= L / 2; z += 7.65) for (const sx of [-1, 1]) lbox(F, sx * (W / 2 - .3), 0, z, .6, Ht, .6, 0xb9b5ac);
-    for (let z = -L / 2 + 6; z < L / 2 - 4; z += 4.8) if (rnd() < .5) car(F, (rnd() < .5 ? -1 : 1) * (W / 2 - 4.2), Ht + .38, z, 'z');
+    for (let z = -L / 2 + 6; z < L / 2 - 4; z += 4.8) if (rnd() < .5) car(F, (rnd() < .5 ? -1 : 1) * (W / 2 - 4.2), Ht + .38, z, 0);
     for (let x = -W / 2 + 3, k = 0; x < W / 2 - 2; x += 4.2, k++) lbox(F, x, Ht + 3.4, 0, 4.0, .14, L - 10, k % 2 ? C.solarB : C.solar, 'body', .17);
     for (let x = -W / 2 + 6; x <= W / 2 - 3; x += 14) for (let z = -L / 2 + 8; z <= L / 2 - 6; z += 25) lbox(F, x, Ht + .38, z, .34, 3.4, .34, C.metal);
   }
