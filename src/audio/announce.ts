@@ -1,12 +1,14 @@
 // 車内放送: Web Speech API。非対応・音声なしの環境では何もしない
 // 女性音声を優先し、一覧が未取得でも言語を指定してブラウザーに読み上げを依頼する。
+type Cue = 'departure' | 'approach' | 'door' | 'platform';
 export interface Announcer {
   readonly busy: boolean;
-  say(text: string, delaySec?: number, lang?: 'ja-JP' | 'en-US'): void;
+  sayDoorWarning(text: string): void;
   sayBilingual(ja: string, en: string, delaySec?: number): void;
-  saySequence(items: SpeechLine[], delaySec?: number): void;
+  saySequence(items: SpeechLine[], delaySec?: number, cue?: 'departure' | 'approach'): void;
   sayPlatform(ja: string, delaySec?: number): void;
-  cancel(): void;
+  cancel(cue?: Cue): void;
+  leaveStation(): void;
   setVolume(v: number, platform: number): void;
   /** 一時停止: 予約中の放送の残り時間を保持し、読み上げ中の放送は止める（再開時にその文を最初から読み直す） */
   pause(): void;
@@ -27,15 +29,18 @@ export function spokenEnglish(text: string): string {
 }
 type SpeechLanguage = 'ja-JP' | 'en-US';
 export interface SpeechLine { text: string; lang: SpeechLanguage }
-interface SpeechItem extends SpeechLine { platform?: boolean }
+interface SpeechItem extends SpeechLine { cue: Cue; retry?: boolean }
 interface Pending { id: number; at: number; items: SpeechItem[]; left: number }
 
 export function createAnnouncer(): Announcer {
   const synth: SpeechSynthesis | null = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
   let volume = 1, platformVolume = .6, paused = false;
   const timers: Pending[] = [];
-  /** 読み上げ中・読み上げ待ちの文（終わったら外す） */
-  const speaking: SpeechItem[] = [];
+  // 音声合成に渡すのは先頭の1文だけ。言語の切替と場面ごとの取消をこちらで管理する。
+  const queue: SpeechItem[] = [];
+  let current: SpeechSynthesisUtterance | undefined;
+  let watchdog = 0;
+  const gain = (item: SpeechItem) => item.cue === 'platform' ? platformVolume : volume;
 
   const pickVoice = (lang: SpeechLanguage): SpeechSynthesisVoice | null => {
     if (!synth) return null;
@@ -50,73 +55,115 @@ export function createAnnouncer(): Announcer {
   };
   // 初回の放送までに音声一覧の取得を始める。
   synth?.getVoices();
-  function speak(item: SpeechItem) {
-    const gain = item.platform ? platformVolume : volume;
-    if (!synth || gain <= 0) return;
+  function pump() {
+    if (!synth || paused || current || !queue.length) return;
+    const item = queue[0];
+    const text = item.lang === 'ja-JP'
+      ? item.text.replace(/α/g, 'アルファ').replace(/β/g, 'ベータ')
+      : spokenEnglish(item.text);
     try {
-      const text = item.lang === 'ja-JP'
-        ? item.text.replace(/α/g, 'アルファ').replace(/β/g, 'ベータ')
-        : spokenEnglish(item.text);
       const u = new SpeechSynthesisUtterance(text);
+      current = u;
       u.lang = item.lang;
-      const voice = pickVoice(item.lang);
+      const voice = !item.retry && pickVoice(item.lang);
       if (voice) u.voice = voice;
-      u.rate = 1.0; u.pitch = 1.0; u.volume = Math.max(0, Math.min(1, gain));
-      const done = () => { if (paused) return; const i = speaking.indexOf(item); if (i >= 0) speaking.splice(i, 1); };
-      u.onend = done; u.onerror = done;
+      u.volume = Math.max(0, Math.min(1, gain(item)));
+      const done = (retry = false) => {
+        // cancel / pause の後で古い end や error が届いても、次の文に触れない。
+        if (current !== u) return;
+        window.clearTimeout(watchdog);
+        current = undefined;
+        if (retry && !item.retry) item.retry = true; // 指定音声を外し、同じ言語で一度だけ再試行
+        else queue.shift();
+        pump();
+      };
+      u.onend = () => done();
+      u.onerror = e => done(e.error !== 'not-allowed');
+      // 一部の端末で終了通知が失われても、読み上げが止まった後に次の言語へ進める。
+      const check = () => {
+        if (current !== u) return;
+        if (!synth.speaking && !synth.pending) done();
+        else watchdog = window.setTimeout(check, 1000);
+      };
+      watchdog = window.setTimeout(check, 5000);
       synth.speak(u);
-      speaking.push(item);
-    } catch { /* 無視 */ }
+    } catch {
+      window.clearTimeout(watchdog);
+      current = undefined;
+      queue.shift();
+      pump();
+    }
   }
-  function schedule(items: SpeechItem[], delaySec: number) {
-    if (!synth || !items.length || (items[0].platform ? platformVolume : volume) <= 0) return;
+
+  function schedule(lines: SpeechLine[], delaySec: number, cue: Cue) {
+    const items = lines.map(line => ({ ...line, cue }));
+    if (!synth || !items.length || gain(items[0]) <= 0) return;
     const p: Pending = { id: 0, at: performance.now() + delaySec * 1000, items, left: delaySec * 1000 };
     timers.push(p);
     if (paused) return;
     p.id = window.setTimeout(() => {
-      timers.splice(timers.indexOf(p), 1);
-      for (const item of items) speak(item);
+      const i = timers.indexOf(p);
+      if (i < 0 || paused) return;
+      timers.splice(i, 1);
+      queue.push(...items);
+      pump();
     }, p.left);
   }
 
+  function stopCurrent() {
+    if (!current) return;
+    current = undefined;
+    window.clearTimeout(watchdog);
+    try { synth?.cancel(); } catch { /* 非対応端末 */ }
+  }
+  function discard(matches: (item: SpeechItem) => boolean) {
+    for (let i = timers.length - 1; i >= 0; i--) {
+      if (matches(timers[i].items[0])) window.clearTimeout(timers.splice(i, 1)[0].id);
+    }
+    if (current && matches(queue[0])) stopCurrent();
+    for (let i = queue.length - 1; i >= 0; i--) if (matches(queue[i])) queue.splice(i, 1);
+    pump();
+  }
+
   return {
-    get busy() { return speaking.length > 0 || timers.length > 0; },
-    say(text, delaySec = 0, lang: SpeechLanguage = 'ja-JP') {
-      schedule([{ text, lang }], delaySec);
+    get busy() { return queue.length > 0 || timers.length > 0; },
+    sayDoorWarning(text) {
+      schedule([{ text, lang: 'ja-JP' }], 0, 'door');
     },
     sayBilingual(ja, en, delaySec = 0) {
-      schedule([{ text: ja, lang: 'ja-JP' }, { text: en, lang: 'en-US' }], delaySec);
+      schedule([{ text: ja, lang: 'ja-JP' }, { text: en, lang: 'en-US' }], delaySec, 'departure');
     },
-    saySequence(items, delaySec = 0) {
-      schedule(items, delaySec);
+    saySequence(items, delaySec = 0, cue = 'departure') {
+      schedule(items, delaySec, cue);
     },
     sayPlatform(ja, delaySec = 0) {
-      schedule([{ text: ja, lang: 'ja-JP', platform: true }], delaySec);
+      schedule([{ text: ja, lang: 'ja-JP' }], delaySec, 'platform');
     },
-    cancel() {
-      while (timers.length) clearTimeout(timers.pop()!.id);
-      speaking.length = 0;
-      try { synth?.cancel(); } catch { /* 無視 */ }
+    cancel(cue) {
+      discard(item => !cue || item.cue === cue);
+    },
+    leaveStation() {
+      // すでに読み上げを始めた到着案内だけは英語まで続け、前駅の未再生の予約は残さない。
+      const finishing = current && queue[0].cue === 'approach';
+      discard(item => !finishing || item.cue !== 'approach');
     },
     setVolume(v, platform) {
       volume = v;
       platformVolume = platform;
-      if (speaking.some(item => (item.platform ? platform : v) <= 0) || (v <= 0 && platform <= 0)) this.cancel();
+      discard(item => gain(item) <= 0);
     },
     pause() {
       if (paused) return;
       paused = true;
       const now = performance.now();
-      for (const p of timers) { clearTimeout(p.id); p.left = Math.max(0, p.at - now); }
-      try { if (speaking.length) synth?.cancel(); } catch { /* 無視 */ }
+      for (const p of timers) { window.clearTimeout(p.id); p.left = Math.max(0, p.at - now); }
+      stopCurrent();
     },
     resume() {
       if (!paused) return;
       paused = false;
-      const again = speaking.splice(0), list = timers.splice(0);
-      // 古い発話のキャンセル通知が遅れて届いても、再開後の発話を取り除かない。
-      for (const t of again) speak({ ...t });
-      for (const p of list) schedule(p.items, p.left / 1000);
+      pump();
+      for (const p of timers.splice(0)) schedule(p.items, p.left / 1000, p.items[0].cue);
     },
   };
 }

@@ -1,4 +1,3 @@
-import { oppositeCall } from '../audio/platform-text';
 import { front7169ForRoute } from '../route/vehicle-direction';
 // 対向列車は列車番号と実際の発車時刻を持つ。到着時刻・閉そくはゲーム用の推定。
 // 描画距離と運行を分離し、プレイヤーの位置・種別に発車や本数を依存させない。
@@ -385,16 +384,6 @@ export function createTimetableOncoming(ctx: GameContext, trafficLivery: Traffic
     for (const view of pool) if (view.train && !visible.has(view.train)) { view.group.visible = false; view.train = undefined; }
     let proximity = 0;
     for (const o of visible) {
-      if (ctx.state.state === 'dwell') {
-        const points = o.plan.points, target = ctx.state.target;
-        const point = points.find(p => p.station === target);
-        // 通過駅は時刻表の点が省略される。運行範囲内の駅だけを案内する。
-        const platform = ctx.route.stations[target].platform;
-        const through = !point && points[0].s > platform.to && points.at(-1)!.s < platform.from;
-        if (through || (point && point !== points[0])) {
-          oppositeCall(ctx, o.id, o.head, o.v, point?.stop ?? false, o.spec.label);
-        }
-      }
       let view = pool.find(v => v.train === o);
       if (!view) {
         const units = o.spec.units ?? defaultUnits(o.spec.kind, o.spec.cars);

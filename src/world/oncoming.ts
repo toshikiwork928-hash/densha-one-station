@@ -1,4 +1,3 @@
-import { oppositeCall } from '../audio/platform-text';
 import { front7169ForRoute } from '../route/vehicle-direction';
 // 対向列車。南海本線は oncoming-timetable の時刻付き共通運行を使う。
 // 以下の路線設定による処理は、実ダイヤ未収録のコース・単線交換用。警笛・すれ違いをイベントで通知。
@@ -273,9 +272,6 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
         break;
     }
     o.head -= o.v * dt;
-    if (ctx.state.state === 'dwell') {
-      oppositeCall(ctx, String(o.idx), o.head, o.v, nextHalt(o)?.station === ctx.state.target, O.label);
-    }
     // 停車中は戸を開ける（ホーム側のみ）、動き出したら閉める
     if (o.cur) {
       const open = o.phase === 'stopped', side = doorSide(route.stations[o.cur.station], !!o.zone, laneLat(o, o.cur.headS + len / 2));

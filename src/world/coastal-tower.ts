@@ -1,6 +1,4 @@
-// 駅直結のタワーまわりで住宅・道路・街路樹を置かない範囲。
-// 羽衣駅直結のタワーマンションは手で置いていたが、OpenStreetMap の沿線データ（osm-town.ts）が正しい位置に建てるので削除した。
-// 残りは泉大津駅前の2棟並びのタワー（izumiotsu-towers.ts）。
+// 泉大津駅前の2棟のタワー用。羽衣は駅前の道路を切らず、station-landmark.ts の敷地予約を使う。
 import type { Route } from '../route/types';
 import { twinTowerZones } from './izumiotsu-towers';
 

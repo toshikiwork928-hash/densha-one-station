@@ -7,7 +7,7 @@ import { kishiwada } from '../route/routes/kishiwada';
 import { izumisano } from '../route/routes/izumisano';
 import { izumisanoMisaki } from '../route/routes/izumisano-misaki';
 import { misakiWakayamako } from '../route/routes/misaki-wakayamako';
-import { GeoBatch, M } from './batch';
+import { GeoBatch, M, onLight } from './batch';
 import { cullByDistance } from './cull';
 import { getTerrain } from './terrain';
 import { sectionFrame } from './section-frame';
@@ -61,6 +61,8 @@ export function buildStationLandmarks(ctx: GameContext): void {
   const locations = sitesFor(ctx.route);
   if (!locations.length) return;
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const lights = new THREE.MeshBasicMaterial({ vertexColors: true });
+  let hasLights = false;
   const terrain = getTerrain(ctx);
   for (const site of locations) {
     const point = ctx.track.at(site.s, site.lat, 0);
@@ -68,9 +70,15 @@ export function buildStationLandmarks(ctx: GameContext): void {
     const batch = new GeoBatch();
     batch.parent = M(point.x, ground, point.z, -ctx.track.trackAt(site.s).phi - site.rotation).clone();
     models[site.kind](batch, site);
-    for (const mesh of batch.build({ body: material }, ctx.scene)) {
-      mesh.name = site.kind;
-      cullByDistance(ctx, mesh, 1600);
+    const meshes = batch.build({ body: material, lit: lights }, ctx.scene);
+    for (const mesh of meshes) {
+      if (mesh.name === 'lit') hasLights = true;
+      mesh.name = mesh.name === 'lit' ? site.kind + '-lights' : site.kind;
+      cullByDistance(ctx, mesh, 1600, meshes);
     }
+  }
+  if (hasLights) {
+    const day = new THREE.Color(0x526779), night = new THREE.Color(0xffffff);
+    onLight(ctx, f => lights.color.copy(day).lerp(night, f));
   }
 }

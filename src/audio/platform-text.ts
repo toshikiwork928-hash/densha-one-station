@@ -1,4 +1,3 @@
-import type { GameContext } from '../core/context';
 import type { Route, ServiceSpec, Station } from '../route/types';
 import { classOf } from '../route/service';
 export { connectionService } from './connection-info';
@@ -45,19 +44,4 @@ export function connectingCall(route: Route, index: number, svc: ServiceSpec) {
 
 export function arrivedCall(route: Route, svc: ServiceSpec) {
   return { text: `ただいま到着の電車は、${spokenService(svc)}、${spokenDest(route, svc)}行きです。`, arrived: true };
-}
-
-// 反対ホームの案内は停車中だけ聞こえる。接近中の列車がない場合は流さない。
-export function oppositeCall(ctx: GameContext, id: string, head: number, speed: number, stops: boolean, label?: string) {
-  const st = ctx.state;
-  if (st.state !== 'dwell' || st.paused || st.doors !== 'open' || speed < 1) return;
-  const sta = ctx.route.stations[st.target];
-  const distance = head - sta.platform.to - (sta.platformOpp ?? 0);
-  const key = 'opposite:' + st.target + ':' + id;
-  if (distance <= 0 || distance > speed * 11 || st.flags[key]) return;
-  st.flags[key] = true;
-  const train = label === '普通' ? '普通車' : label || '電車';
-  ctx.events.emit('platformAnnouncement', {
-    ...platformCall(stops, (stops ? '反対側のホームに、' : '反対側のホームを、') + train), opposite: true,
-  });
 }

@@ -101,7 +101,10 @@ export function departureMessages(route: Route, index: number, afterWait: boolea
 }
 
 /** 到着前は日本語では駅名のみ、英語では駅名と公式の駅番号。終点でも番線や乗換案内は付けない。 */
-export const approachText = (route: Route, index: number): string => `${spoken(route.stations[index])}。`;
+export function approachText(route: Route, index: number): string {
+  const name = spoken(route.stations[index]);
+  return `${name}、${name}です。`;
+}
 export const approachEnglish = (route: Route, index: number): string => `${stationEnglish(route.stations[index])}.`;
 
 export function approachMessages(route: Route, index: number): SpeechLine[] {

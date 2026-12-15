@@ -15,7 +15,7 @@ import { izumisanoMisaki, izumisanoMisakiUp } from '../src/route/routes/izumisan
 import { through, throughUp } from '../src/route/routes/through';
 import { namba, nambaUp, NAMBA_TRACKS } from '../src/route/routes/namba';
 import { misakiWakayamako, misakiWakayamakoUp } from '../src/route/routes/misaki-wakayamako';
-import { approachEnglish, approachText, departEnglish, departText, departureMessages, isTerminus, spoken, spokenService } from '../src/audio/announce-text';
+import { approachEnglish, approachText, departEnglish, departText, departureMessages, isTerminus, spokenService } from '../src/audio/announce-text';
 import { applyService, destOf, sameClass, selectableServices } from '../src/route/service';
 import { limitChanges } from '../src/route/speed-limits';
 import { buildTrack } from '../src/route/track';
@@ -941,7 +941,7 @@ if (routeOnly) process.exit(0);
     assert.ok(Math.abs(tr.pathLat(r.stations[0].stopS) - (v.id === 'local' ? 9.4 : 0)) < 1e-6, `namba/${v.id}の堺の番線`);
     assert.equal(tr.limitAt(r.stations[0].stopS + 100), v.id === 'local' ? 45 : r.lineLimit, `namba/${v.id}の堺の分岐器制限`);
     assert.equal(sv.destination, 'なんば');
-    assert.equal(approachText(r, 8), spoken(r.stations[8]) + '。');
+    assert.equal(approachText(r, 8), 'ナンバ、ナンバです。');
     assert.equal(approachEnglish(r, 8), 'Namba, station number NK01.');
   }
   const ids = route.signals!.map(g => g.id);

@@ -73,8 +73,8 @@ export interface EventMap {
   pause: { paused: boolean; reason: 'user' | 'hidden' };
   /** [G] 待避中に後続列車が本線を通過（0..1 の近さ。風切り音用。通過中は毎フレーム） */
   overtakePass: { proximity: number };
-  /** [G] ホームに接近する自列車・後続列車・対向列車の案内 */
-  platformAnnouncement: { text: string; chime?: boolean; arrived?: boolean; opposite?: boolean };
+  /** [G] 停車中の普通車が実際に待つ後続列車だけを案内 */
+  platformAnnouncement: { station: number; seq: number; text: string; chime?: boolean; arrived?: boolean };
 }
 
 export type SignalAspect = 'R' | 'Y' | 'YG' | 'G';

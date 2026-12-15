@@ -8,6 +8,10 @@ export const northSites: LandmarkSite[] = [
   { routeId: 'shiokaze', kind: 'sakai-platplat', s: 10812.1, lat: 68, angle: -5, width: 68, depth: 140 },
   { routeId: 'namba', kind: 'sakai-hotel', s: 112.1, lat: -128.8, angle: -1, width: 48, depth: 103 },
   { routeId: 'namba', kind: 'sakai-platplat', s: 208.6, lat: 75, angle: -1, width: 68, depth: 140 },
+  // ブランズタワー羽衣。OSMの中心 (4997.6,30.2) から長辺方向に約4m北へ寄せ、
+  // 線路をくぐる歩道の取付部（s=4979.1）を塞がない。駅前の道路・連絡デッキは残す。
+  { routeId: 'shiokaze', kind: 'hagoromo-tower', s: 5001.5, lat: 31, angle: 12, width: 22.2, depth: 35 },
+  { routeId: 'shiokaze', kind: 'hagoromo-deck', s: 5049.25, lat: 40.3, angle: 16.75, width: 4.4, depth: 14.9 },
   { routeId: 'shiokaze', kind: 'takaishi-appla', s: 3261.8, lat: 104.6, angle: -10, width: 89, depth: 95 },
   { routeId: 'kishiwada', kind: 'kishiwada-keirin', s: 2923.5, lat: 107.6, angle: 0, width: 192, depth: 310, keepRoads: false },
 ];
@@ -44,6 +48,87 @@ function platplat(b: GeoBatch): void {
   for (let z = -61; z <= 62; z += 3.3) {
     for (const x of [-25, 25]) box(b, x, 21.44, z, 4.8, .05, .12, 0xdedcd2);
   }
+}
+
+/**
+ * 羽衣駅東側の再開発棟。高石市の事業概要（地上23階・塔屋2階・最高約79m）と
+ * 大阪府の竣工写真をもとに、商業2層、連続バルコニー、縦枠、塔屋を作り分ける。
+ * https://www.city.takaishi.lg.jp/kakuka/doboku/ekishuhen/shigaitisaikaihatsu/hagoromosaikaihatsu/1569896884510.html
+ * https://www.pref.osaka.lg.jp/documents/2060/hagoromoekimae_gaiyou_1.pdf
+ * 局所 -X が南海側、-Z が浜寺公園側。窓明かりは実行ごと・方向ごとに変えない。
+ */
+function hagoromoTower(b: GeoBatch): void {
+  const porcelain = 0xedece4, stone = 0xc6c3b8, frame = 0x535c62, glass = 0x4f646e;
+  const pane = (x: number, y: number, z: number, ry: number, w: number, h: number, lamp: boolean, tone: number) =>
+    b.add(lamp ? 'lit' : 'body', P.plane, M(x, y, z, ry, w, h, 1), tone);
+
+  // 商業棟。南海側は既存の連絡デッキ（地上6.5m）を通すため壁を後退させ、出入口に踊り場を設ける。
+  box(b, 1, -.3, 0, 18.6, 10.3, 34, 0x857a70);
+  for (const sd of [-1, 1]) {
+    for (let i = -4; i <= 4; i++) {
+      const z = i * 3.65;
+      pane(1 + sd * 9.34, 2.65, z, sd * Math.PI / 2, 3.3, 3.95, i % 3 !== 0, i % 3 ? 0xffebcd : glass);
+      pane(1 + sd * 9.34, 7.94, z, sd * Math.PI / 2, 3.28, 2.76, i % 2 === 0, i % 2 ? glass : 0xe0edfb);
+    }
+    for (let i = -2; i <= 2; i++) {
+      pane(1 + i * 3.3, 2.65, sd * 17.05, sd < 0 ? Math.PI : 0, 3, 3.95, true, 0xffe7bb);
+      pane(1 + i * 3.3, 7.94, sd * 17.05, sd < 0 ? Math.PI : 0, 3, 2.76, false, glass);
+    }
+  }
+  box(b, 1, 4.8, 0, 19.2, .52, 34.7, stone);
+  box(b, -9.6, 6.03, 0, 2.8, .47, 27, stone);
+  box(b, -9.6, 9.37, 0, 3, .35, 27, porcelain);
+  box(b, .65, 9.73, 0, 20.1, .57, 34.8, frame);
+
+  // 3〜23階。奥まった掃き出し窓の手前に乳白ガラスとスラブ小口を回す。
+  const base = 10.3, roof = base + 21 * 3;
+  box(b, 0, base, 0, 15.6, roof - base, 29, 0x505961);
+  for (let floor = 0; floor < 21; floor++) {
+    const y = base + floor * 3;
+    box(b, 0, y, 0, 19.5, .36, 32.9, porcelain);
+    box(b, 0, y + .36, 0, 19.15, .85, 32.55, floor >= 18 ? 0x8b9fa8 : 0xb7c7ca);
+    box(b, 0, y + 1.21, 0, 19.28, .09, 32.68, stone);
+    for (const sd of [-1, 1]) {
+      for (let col = -4; col <= 4; col++) {
+        const seed = (floor * 37 + (col + 5) * 17 + sd * 4) % 23, lit = seed < 8;
+        pane(sd * 7.84, y + 2.02, col * 3.2, sd * Math.PI / 2, 2.79, 1.57,
+          lit, lit ? (seed < 5 ? 0xffdfaa : 0xd4e5ef) : (seed < 14 ? 0x79868b : glass));
+      }
+      for (let col = -2; col <= 2; col++) {
+        const lit = (floor * 7 + (col + 4) * 3 + sd * 2) % 11 < 4;
+        pane(col * 3, y + 2.02, sd * 14.54, sd < 0 ? Math.PI : 0, 2.58, 1.57, lit, lit ? 0xffe3b8 : glass);
+      }
+    }
+  }
+  // 暗い縦枠と白い見付け。線路側正面に奥行きをつけ、列車からも階の区切りが見えるようにする。
+  for (const sd of [-1, 1]) {
+    for (const z of [-13.2, -4.8, 4.8, 13.2]) box(b, sd * 8.67, base, z, 1.95, 63, .27, stone);
+    for (const z of [-11.2, 11.2]) {
+      box(b, sd * 9.61, base, z, .48, 64, 1.64, frame);
+      box(b, sd * 9.9, base, z + Math.sign(z) * .79, .22, 64, .29, porcelain);
+    }
+    box(b, 0, base, sd * 16.38, 3.1, 64.1, .56, frame);
+    box(b, 0, base, sd * 16.72, .48, 64.1, .17, stone);
+  }
+  box(b, 0, roof, 0, 19.75, .97, 33.4, porcelain);
+  box(b, 0, roof + .97, 0, 18.55, .09, 32.15, 0x8e9796);
+  box(b, -.8, roof + 1.06, -1.4, 9.6, 2.77, 15.1, stone);
+  box(b, -.8, roof + 3.83, -2.2, 8.4, 1.58, 10.9, frame);
+  box(b, -.8, roof + 5.41, -2.2, 8.9, .29, 11.4, porcelain);
+  for (const z of [-7, -3, 1, 5]) box(b, 6, roof + 1.06, z, 2.1, 1.1, 2.6, 0xb9bec1);
+}
+
+// JR東羽衣側の歩行者デッキ。地図上で別々の折れ線になっている
+// (5044.1,38.7)〜(5054.4,41.9) の欠けた一径間を、両端の踊り場ごとつなぐ。
+function hagoromoDeck(b: GeoBatch): void {
+  box(b, 0, 5.87, 0, 4, .69, 14.8, 0xb9b7b0);
+  box(b, 0, 6.56, 0, 3.8, .04, 14.6, 0x8f8d86);
+  for (const sd of [-1, 1]) {
+    box(b, sd * 1.92, 6.59, 0, .12, 1.05, 10.8, 0xd6d8d4);
+    box(b, -sd * 1, 6.59, sd * 7.35, 2, 1.05, .12, 0xd6d8d4);
+    for (const z of [-5.2, 0, 5.2]) box(b, sd * 1.91, 7.64, z, .17, 1.89, .17, 0x9fa9ac);
+  }
+  box(b, 0, 9.5, 0, 4.32, .22, 14.85, 0x7d8c94);
 }
 
 function appla(b: GeoBatch): void {
@@ -117,6 +202,8 @@ function keirin(b: GeoBatch): void {
 export const northModels: Record<string, LandmarkModel> = {
   'sakai-hotel': sakaiHotel,
   'sakai-platplat': platplat,
+  'hagoromo-tower': hagoromoTower,
+  'hagoromo-deck': hagoromoDeck,
   'takaishi-appla': appla,
   'kishiwada-keirin': keirin,
 };

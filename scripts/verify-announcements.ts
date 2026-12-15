@@ -1,4 +1,4 @@
-// node_modules/.bin/esbuild scripts/verify-announcements.ts --bundle --platform=node --format=esm --outfile=/tmp/announcements.mjs && node /tmp/announcements.mjs
+// npm run verify:announcements
 import assert from 'node:assert/strict';
 import { EventBus } from '../src/core/events';
 import type { GameContext } from '../src/core/context';
@@ -6,7 +6,11 @@ import { createOvertake, overtakeZone, waitsAt } from '../src/game/overtake';
 import { ROUTES } from '../src/route';
 import { applyService, selectableServices } from '../src/route/service';
 import { createState, stagesOf } from '../src/game/state';
-import { createAnnouncer } from '../src/audio/announce';
+import { createGame } from '../src/game/loop';
+import { attachAutodrive } from '../src/debug/autodrive';
+import { buildTrack } from '../src/route/track';
+import { createTrainEnv } from '../src/sim/train';
+import { createAnnouncer, spokenEnglish } from '../src/audio/announce';
 import { attachSfx } from '../src/audio/sfx';
 import { approachMessages, departureMessages, doorWarning, isTerminus, spoken, spokenDest, spokenService, destinationEnglish, serviceEnglish } from '../src/audio/announce-text';
 import { arrivedCall, connectingCall, connectionService, departureAt, departureCall, shouldCallDeparture } from '../src/audio/platform-text';
@@ -17,7 +21,7 @@ const introStations = new Set(['なんば', '難波', '堺', '岸和田', '泉�
 const fictionalStations = new Set(['桜ヶ丘', 'みなと川']);
 const stationNumber = /, station number (NK\d{2}(?:-\d+)?)(?=\.)/;
 const expectedNumbers: Record<string, string> = {
-  なんば: 'NK01', 難波: 'NK01', 新今宮: 'NK03', 堺: 'NK11', 湊: 'NK12',
+  なんば: 'NK01', 難波: 'NK01', 新今宮: 'NK03', 堺: 'NK11', 湊: 'NK12', 高石: 'NK17',
   北助松: 'NK18', 関西空港: 'NK32', 和歌山市: 'NK45', 和歌山港: 'NK45-1',
   橋本: 'NK77', 九度山: 'NK80', 極楽橋: 'NK86',
 };
@@ -84,7 +88,7 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
         } else assert.deepEqual(lines, [], tag);
         const approach = approachMessages(r,i);
         assert.deepEqual(approach.map(x=>x.lang), ['ja-JP','en-US'], tag);
-        assert.equal(approach[0].text, spoken(s) + '。', tag);
+        assert.equal(approach[0].text, spoken(s) + '、' + spoken(s) + 'です。', tag);
         const code = stationNumber.exec(approach[1].text)?.[1];
         assert.equal(!!code, !fictionalStations.has(s.name), tag);
         if (expectedNumbers[s.name]) assert.equal(code, expectedNumbers[s.name], tag);
@@ -117,17 +121,92 @@ assert.equal(seenOrigins.size,4); assert(intros && matched && localCalls);
 assert((limitedDepartures.get('limited') ?? 0) > 0 && (limitedDepartures.get('southern') ?? 0) > 0);
 assert.equal(departureAt({ ...ROUTES.shiokaze.stations[0], enterLoop:true, loopTrack:undefined, mainTrack:'3番線' }), departureCall);
 assert.equal(doorWarning,'扉が閉まります。ご注意ください。');
-// Web Speechの待ち行列に渡す順序を検査。実機の声質・読み上げ成功までは検査しない。
-const timers: (() => void)[] = [], spokenLines: {text: string;lang: string}[] = [];
+// 合成エンジンの終了・失敗と実時間を再現。speak の呼び出し順だけでは途中取消を検出できない。
+type Utterance = { text: string; lang: string; onend(): void; onerror(e: { error: string }): void };
+let now = 0, timerId = 0;
+const timers = new Map<number, { at: number; fn(): void }>();
+const later = (fn: () => void, delay: number) => {
+  timers.set(++timerId, { at: now + delay, fn });
+  return timerId;
+};
+function advance(ms: number) {
+  const until = now + ms;
+  for (;;) {
+    let id = 0, first = Infinity;
+    for (const [key, item] of timers) if (item.at <= until && item.at < first) {
+      id = key; first = item.at;
+    }
+    if (!id) break;
+    const timer = timers.get(id)!;
+    timers.delete(id); now = first; timer.fn();
+  }
+  now = until;
+}
+let active: Utterance | undefined, autoEnd = true;
+const spokenLines: Utterance[] = [], cancelled: string[] = [];
+function complete(error?: string) {
+  const line = active!;
+  active = undefined;
+  if (error) line.onerror({ error });
+  else line.onend();
+}
+const synth = {
+  getVoices: () => [],
+  get speaking() { return !!active; },
+  speak(u: Utterance) {
+    assert(!active, '読み上げ中に次の文を投入しない');
+    active = u;
+    spokenLines.push(u);
+    if (autoEnd) later(() => { if (active === u) complete(); }, u.text === doorWarning ? 2300 : u.lang === 'ja-JP' ? 4000 : 5500);
+  },
+  cancel() {
+    if (active) cancelled.push(active.text);
+    active = undefined;
+  },
+};
 Object.assign(globalThis, {
-  window: { speechSynthesis: { getVoices:()=>[], speak:(u: {text:string; lang:string})=>spokenLines.push(u), cancel(){} },
-    addEventListener() {}, setTimeout: (f:()=>void) => timers.push(f) },
+  window: { speechSynthesis: synth, addEventListener() {}, setTimeout: later, clearTimeout: (id: number) => timers.delete(id) },
   SpeechSynthesisUtterance: class { constructor(public text: string) {} },
 });
 const voice = createAnnouncer();
-voice.saySequence(example); assert.equal(timers.length,1);
-timers.shift()!(); assert.deepEqual(spokenLines.map(u=>u.lang), ['ja-JP','en-US','ja-JP','en-US']);
-voice.sayPlatform('駅放送'); timers.shift()!(); assert.equal(spokenLines.length,5); assert.equal(spokenLines[4].lang,'ja-JP');
+voice.saySequence(example);
+advance(0); assert.equal(spokenLines.length, 1);
+advance(20000); assert.deepEqual(spokenLines.map(u=>u.lang), ['ja-JP','en-US','ja-JP','en-US']);
+voice.sayPlatform('駅放送'); advance(5000); assert.equal(spokenLines.length,5); assert.equal(spokenLines[4].lang,'ja-JP');
+assert(!voice.busy);
+
+// 一時停止→再開時の古い通知、英語音声の失敗、end の欠落。明示的な消音・取消では再試行しない。
+{
+  autoEnd = false;
+  voice.sayBilingual('日本語', 'English');
+  advance(0);
+  const old = active!;
+  voice.pause(); voice.resume(); old.onerror({ error: 'interrupted' });
+  assert.equal(active?.text, '日本語');
+  complete(); const failed = active!;
+  complete('voice-unavailable');
+  assert.notEqual(active, failed);
+  assert.equal(active?.text, 'English');
+  failed.onend();
+  assert.equal(active?.text, 'English');
+  complete();
+  voice.sayBilingual('日本語', 'English');
+  advance(0); active = undefined; // 読み上げ終了、end 通知なし
+  advance(5100); assert.equal(active?.text, 'English');
+  const oldEn = active!;
+  voice.setVolume(0, 1); oldEn.onerror({ error: 'canceled' });
+  assert(!voice.busy && !active);
+  voice.setVolume(1, 1);
+  voice.sayPlatform('駅放送');
+  advance(0);
+  const platform = active!;
+  voice.saySequence([{ lang: 'ja-JP', text: '前駅の予約' }], 1, 'approach');
+  voice.leaveStation();
+  platform.onerror({ error: 'interrupted' });
+  advance(2000);
+  assert(!voice.busy && !active, 'ホーム音声や前駅の再生待ちを発車後に持ち越さない');
+  autoEnd = true;
+}
 // 発車・接近イベントから音声 API までの順序。普通の途中駅でも英語を省略しない。
 {
   const route = structuredClone(ROUTES.shiokaze);
@@ -141,12 +220,11 @@ voice.sayPlatform('駅放送'); timers.shift()!(); assert.equal(spokenLines.leng
   events.emit('depart', { index: from, station: route.stations[from] });
   events.emit('stationApproach', { index: to, station: route.stations[to], remain: 400, stage: 'announce' });
   events.emit('stationApproach', { index: to, station: route.stations[to], remain: 200, stage: 'near' });
-  assert.equal(timers.length, 2);
-  timers.shift()!(); timers.shift()!();
+  advance(25000);
   assert.deepEqual(spokenLines.map(x => x.lang), ['ja-JP', 'en-US', 'ja-JP', 'en-US']);
   assert.match(spokenLines[0].text, /普通車、ナンバ行きです。次は、キタスケマツです。/);
   assert.match(spokenLines[1].text, /^This is the Local bound for Namba\. The next stop is Kitasukematsu/);
-  assert.equal(spokenLines[2].text, 'キタスケマツ。');
+  assert.equal(spokenLines[2].text, 'キタスケマツ、キタスケマツです。');
   assert.equal(spokenLines[3].text, 'Kitasukematsu, station number N K eighteen.');
 }
 // 実際の発車イベントでも特急から優先座席案内が音声キューに入らない。
@@ -155,8 +233,7 @@ for (const [id, { route, service, state, index }] of limitedExamples) {
   attachSfx(events, { route, service, state, events } as GameContext);
   spokenLines.length = 0;
   events.emit('depart', { index, station: route.stations[index] });
-  assert.equal(timers.length, 1, id);
-  timers.shift()!();
+  advance(15000);
   assert.deepEqual(spokenLines.map(x => x.lang), ['ja-JP', 'en-US'], id);
   for (const line of spokenLines) assert.doesNotMatch(line.text, /優先座席|priority seats/i, id);
 }
@@ -200,3 +277,95 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
 }
 assert(startsInside && connections && passing);
 console.log({ visits, connections, passing, startsInside });
+
+// 実際のゲームループ・フレーム・音声合成を同じ時計で進め、戸閉めや待避で取り消されないことを検査。
+// 録音を再生できない場合の代替音声まで通す。音声エンジン自体の発音は検査対象外。
+for (const [id, time, service] of [
+  ['nankai-through', 'noon', 'local'], ['nankai-through-up', 'noon', 'local'],
+  ['nankai-through', 'morning', 'local'], ['nankai-through', 'evening', 'local'],
+  ['namba-up', 'noon', 'limited'], ['namba-up', 'noon', 'southern'],
+] as const) {
+  const route = structuredClone(ROUTES[id]); route.timeOfDay = time;
+  const state = createState(route, { stageId: 'all', service, mode: 'normal', vehicles: {} });
+  const events = new EventBus();
+  const ctx = { route, state, events, track: buildTrack(route), trainEnv: createTrainEnv(), assetsReady: true,
+    envState: { timeOfDay: time, weather: 'clear', intensity: 0 }, cameraMode: 'outside' } as GameContext;
+  const game = createGame(ctx);
+  attachSfx(events, ctx);
+  const stops: number[] = [], waiting: string[] = [];
+  let warnings = 0;
+  events.on('arrive', e => stops.push(e.index));
+  events.on('doorWarning', () => warnings++);
+  events.on('platformAnnouncement', e => {
+    assert.equal(service, 'local'); assert.equal(state.state, 'dwell'); assert.equal(state.doors, 'open');
+    assert.equal(state.train.v, 0); assert.equal(state.target, e.station); assert.equal(state.overtake?.seq, e.seq);
+    assert.ok(state.overtake?.localStopped && !state.overtake.cleared);
+    waiting.push(e.text.replace(/α/g, 'アルファ').replace(/β/g, 'ベータ'));
+  });
+  spokenLines.length = cancelled.length = 0;
+  attachAutodrive(ctx, (sec, dt = 1 / 30, hook) => {
+    for (let i = 0; i < sec / dt; i++) {
+      if (hook?.()) break;
+      game.update(dt);
+      events.emit('frame', { dt, time: state.t, state: state.state });
+      advance(dt * 1000);
+    }
+  });
+  (window as any).__qa.run(service, 'all', 3600);
+  advance(30000);
+  const lines = spokenLines.map(u => u.text);
+  assert.equal(state.state, 'result', id);
+  assert.deepEqual(cancelled, [], id);
+  assert.equal(warnings, stops.length);
+  assert.equal(lines.filter(t => t === doorWarning).length, warnings);
+  assert.deepEqual(lines.filter(t => /点字タイル|ただいま到着/.test(t)), waiting);
+  assert.ok(!lines.some(t => /反対側のホーム/.test(t)));
+  assert.equal(waiting.length > 0, service === 'local');
+  if (service !== 'local') {
+    assert.ok(lines.every(t => !/優先座席|priority seats/.test(t)));
+    assert.equal(lines.filter(t => t.includes('発車いたします')).length, 1);
+  }
+  for (const index of stops) {
+    const [ja, en] = approachMessages(route, index);
+    const k = lines.indexOf(ja.text);
+    assert.ok(k >= 0 && k === lines.lastIndexOf(ja.text), id + '/' + ja.text);
+    assert.equal(lines[k + 1], spokenEnglish(en.text));
+  }
+  console.log(id, time, service, { stops: stops.length, warnings, waiting: waiting.length });
+}
+
+// 高石の発話が異常に長引く場合。構内放送・戸閉め・次の発車のいずれも、始まった日英の組を分断しない。
+{
+  const route = structuredClone(ROUTES.shiokaze);
+  const state = createState(route, { stageId: 'all', service: 'local', mode: 'normal', vehicles: {} });
+  const events = new EventBus(), service = route.services!.find(s => s.id === 'local')!;
+  const ctx = { route, service, state, events, cameraMode: 'outside' } as GameContext;
+  attachSfx(events, ctx);
+  const index = route.stations.findIndex(s => s.name === '高石'), station = route.stations[index];
+  const frame = () => events.emit('frame', { dt: .05, time: state.t, state: state.state });
+  const stationEvent = { index, station };
+  spokenLines.length = cancelled.length = 0; autoEnd = false;
+  Object.assign(state, { target: index, state: 'run', doors: 'closed' });
+  state.train.s = station.platform.from - 100; state.train.v = 12;
+  events.emit('stationApproach', { ...stationEvent, remain: 500, stage: 'announce' });
+  frame(); advance(1200);
+  assert.equal(active?.text, 'タカイシ、タカイシです。');
+  const call = { station: index, seq: 0, text: '待機中のみ' };
+  events.emit('platformAnnouncement', call);
+  state.state = 'dwell'; state.doors = 'open'; state.dwellT = 12;
+  state.train.v = 0; state.train.s = station.stopS;
+  events.emit('doorOpen', stationEvent);
+  createOvertake(ctx).onArrive(index, true);
+  assert.ok(state.overtake?.localStopped);
+  events.emit('platformAnnouncement', call); frame(); advance(5000);
+  state.dwellT = 3.2; events.emit('doorWarning', stationEvent); frame(); advance(3200);
+  state.doors = 'closing'; events.emit('doorClose', stationEvent); advance(3500);
+  state.doors = 'closed'; events.emit('doorsClosed', stationEvent);
+  state.state = 'run'; events.emit('depart', stationEvent); frame(); advance(3300);
+  assert.deepEqual(cancelled, []); assert.equal(spokenLines.length, 1);
+  complete(); assert.equal(active?.text, 'Takaishi, station number N K seventeen.');
+  complete(); assert.match(active!.text, /普通車、ナンバ行きです。/);
+  complete(); assert.match(active!.text, /Local bound for Namba/);
+  complete(); assert(!active); autoEnd = true;
+  assert(!spokenLines.some(l => l.text === call.text || l.text === doorWarning));
+}

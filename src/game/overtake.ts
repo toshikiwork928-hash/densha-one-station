@@ -194,14 +194,16 @@ export function createOvertake(ctx: GameContext): Overtake {
       // 2本目以降は停止20秒前から描画するため、初期位置が既にホーム内の場合がある。
       // そのときは最初の減速フレームで案内し、停車後・再加速中には流さない。
       const startsInside = o.seq > 0 && o.stage === 'brake' && remaining <= 0;
-      if (o.localStopped && !st.flags[key] && o.v > 1 && (remaining > 0 || startsInside) && remaining <= o.v * 12) {
+      const waiting = ctx.service?.id === 'local' && st.state === 'dwell' && st.target === o.station
+        && st.doors === 'open' && o.localStopped && o.passedBy !== 'local';
+      if (waiting && !st.flags[key] && o.v > 1 && (remaining > 0 || startsInside) && remaining <= o.v * 12) {
         st.flags[key] = true;
-        events.emit('platformAnnouncement', connectingCall(route, o.station, announcedService(o)));
+        events.emit('platformAnnouncement', { station: o.station, seq: o.seq, ...connectingCall(route, o.station, announcedService(o)) });
       }
       // 接続列車が実際に停車してから種別と行先を案内する。通過列車では流さない。
-      if (o.localStopped && o.stage === 'stopped' && !st.flags[key + ':arrived']) {
+      if (waiting && o.stage === 'stopped' && !st.flags[key + ':arrived']) {
         st.flags[key + ':arrived'] = true;
-        events.emit('platformAnnouncement', arrivedCall(route, announcedService(o)));
+        events.emit('platformAnnouncement', { station: o.station, seq: o.seq, ...arrivedCall(route, announcedService(o)) });
       }
       if (!o.cleared && o.head - o.len > z.outTo + CLEAR_DIST) {
         const next = waitsAt(route, serviceOf(route, st.sel.service), o.station)[o.seq + 1];
