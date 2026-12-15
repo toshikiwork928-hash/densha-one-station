@@ -2,13 +2,21 @@
 // 木のモデルが届いて樹冠の実寸が分かるまでの一時索引。走行中の当たり判定には使わない。
 import type { GameContext } from '../core/context';
 
-type Point = { x: number; z: number };
+type Point = { x: number; z: number; y?: number };
+type RoadAudit = (points: readonly Point[], width: number) => void;
+const audits = new WeakMap<GameContext, RoadAudit>();
+/** QA only: read the same centerline that the scenery builder reserves; no record is kept in-game. */
+export function observeReservedRoad(ctx: GameContext, audit: RoadAudit): () => void {
+  audits.set(ctx, audit);
+  return () => { if (audits.get(ctx) === audit) audits.delete(ctx); };
+}
 type Strip = { x: number; z: number; dx: number; dz: number; r: number };
 const cells = new WeakMap<GameContext, Map<number, Strip[]>>();
 const tile = (v: number) => Math.floor(v / 32);
 const key = (i: number, j: number) => i * 65536 + j;
 
 export function reserveRoad(ctx: GameContext, points: readonly Point[], width: number): void {
+  audits.get(ctx)?.(points, width);
   let grid = cells.get(ctx);
   if (!grid) cells.set(ctx, grid = new Map());
   const r = width / 2;

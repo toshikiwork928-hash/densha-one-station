@@ -6,7 +6,8 @@ import { createRng, type Rng } from '../core/rng';
 import { basePart, M, P, type ChunkedBatch, type GeoBatch } from './batch';
 import { Tag, type MountainTerrain } from './mountain-terrain';
 import { hash } from './terrain';
-import { onPavement } from './road-verge';
+import { onPavement, reserveRoad } from './road-verge';
+import { paveRoad } from './road-profile';
 import type { Kit, TreeSpot } from './town-jp';
 
 export interface TownHooks {
@@ -55,6 +56,8 @@ export function buildMountainScenery(ctx: GameContext, T: MountainTerrain, H: To
   const yardAt = (s: number, lat: number, m: number) => T.yards.some(y => s > y.from - 40 && s < y.to + 40 && lat > -y.left - m && lat < y.right + m);
   const portalNear = (s: number, lat: number) => tunnels.some(t => (Math.abs(s - t.from) < 14 || Math.abs(s - t.to) < 14) && Math.abs(lat) < 14);
   const world = (s: number, lat: number) => { const t = track.trackAt(s); return { x: t.x + t.rx * lat, z: t.z + t.rz * lat }; };
+
+  buildVillages(ctx, T, H, createRng(18401));
 
   // ---- 山林（線路際〜中景は木、遠景は地面の色） ----
   const tree = (s: number, lat: number, far: boolean) => {
@@ -112,7 +115,7 @@ export function buildMountainScenery(ctx: GameContext, T: MountainTerrain, H: To
   }
 
   buildSlopeWorks(ctx, T, H.chunks);
-  buildVillages(ctx, T, H, rnd);
+
 }
 
 /** 切土法面: 法枠・落石防護網と、法肩の落石防護柵 */
@@ -169,33 +172,63 @@ function buildSlopeWorks(ctx: GameContext, T: MountainTerrain, chunks: ChunkedBa
 /** 山の集落: 交換駅・棒線駅の近くの斜面に数軒（石垣で平場を作った上に家） */
 function buildVillages(ctx: GameContext, T: MountainTerrain, H: TownHooks, rnd: Rng): void {
   const { track } = ctx;
+  const point = (s: number, l: number) => {
+    const p = track.at(s, l, 0); p.y = T.sample(s, l) + .09; return p;
+  };
   for (const y of T.yards) {
     if (y.kind !== 'loop' && y.kind !== 'halt' && y.kind !== 'terminal') continue;
-    const n = y.kind === 'halt' ? 3 : 5;
-    let placed = 0;
-    for (let tries = 0; tries < 40 && placed < n; tries++) {
-      const sd = rnd() < .7 ? y.side : -y.side;
-      const ext = sd < 0 ? y.left : y.right;
-      const s = (y.from + y.to) / 2 + (rnd() - .5) * 220, d = ext + 10 + rnd() * 50;
-      const lat = sd * d, w = 8 + rnd() * 3, dep = 7 + rnd() * 2;
-      if (T.structureAt(s, 30) || T.nearCrossing(s, 12)) continue;
-      // 敷地の四隅の地表
-      const hs = [-1, 1].flatMap(a => [-1, 1].map(c => T.sample(s + a * w / 2, sd * (d + c * dep / 2))));
-      const top = Math.max(...hs), low = Math.min(...hs);
-      if (top - low > 6 || Math.abs(lat - T.riverLat(s)) < T.riverHalf(s) + 10) continue;
-      const t = track.trackAt(s), b = H.chunks.at(s);
-      b.parent = new THREE.Matrix4().compose(
-        new THREE.Vector3(t.x + t.rx * lat, top + .1, t.z + t.rz * lat),
-        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -t.phi + (sd < 0 ? -Math.PI / 2 : Math.PI / 2)),
-        new THREE.Vector3(1, 1, 1));
-      const k = H.kit(b, rnd);
-      // 石垣（敷地の下）
-      const hh = top - low + 1.2;
-      k.box(0, -hh / 2 + .1, 0, w + 3, hh, dep + 4, 0x8c887c);
-      k.box(0, .12, 0, w + 3, .1, dep + 4, 0x6f7a52);
-      if (rnd() < .65) H.house(k, w, dep); else H.farmhouse(k, w + 2, dep + 1);
-      b.parent = null;
-      placed++;
+    const center = (y.from + y.to) / 2;
+    const safe = (s:number,l:number) => !T.structureAt(s, 12) &&
+      Math.abs(l-T.riverLat(s)) > T.riverHalf(s)+7 &&
+      !T.nearCrossing(s, 15) && !onPavement(ctx,point(s,l),3);
+    for (const side of [y.side, -y.side]) {
+      const edge = side < 0 ? y.left : y.right;
+      const street = side * (edge + 8);
+      const lots: {s:number,l:number,w:number,d:number,h:number,low:number}[] = [];
+      const road: [number,number][] = [];
+      for (let dx=-42;dx<=42;dx+=6) {
+        const s = center+dx;
+        if (!safe(s,street)) break;
+        if (road.length) {
+          const [ps,pl]=road.at(-1)!;
+          if (Math.abs(T.sample(s,street)-T.sample(ps,pl))>1.35) break;
+        }
+        road.push([s,street]);
+      }
+      if (road.length < 7) continue;
+      for (let j=2;j<road.length-2;j+=3) {
+        const [s] = road[j], l = street + side*12, w = 8+rnd()*2, d = 7+rnd()*2;
+        const corners = [-1,1].flatMap(a => [-1,1].map(b => [s+a*(w+3)/2,l+b*(d+4)/2] as const));
+        if (!corners.every(([q,p]) => safe(q,p))) continue;
+        const heights = corners.map(([q,p]) => T.sample(q,p));
+        const h = Math.max(...heights), low = Math.min(...heights);
+        if (h-low > 3 || Math.abs(h-T.sample(s,street))>2.55) continue;
+        lots.push({s,l,w,d,h,low});
+      }
+      if (!lots.length) continue;
+      // 最後は造成した転回スペース。山腹へ道路を無理に延長しない。
+      const b=H.chunks.at(center); b.parent=null;
+      const path=road.map(([s,l])=>point(s,l));
+      const envelope=paveRoad(b,path,road,3.8,3,()=>0,4.8,5.1);
+      reserveRoad(ctx,path,envelope);
+      for (const {s,l,w,d,h,low} of lots) {
+        const t=track.trackAt(s), p=point(s,l);
+        b.parent=new THREE.Matrix4().compose(new THREE.Vector3(p.x,h+.10,p.z),
+          new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-t.phi+(side < 0 ? -Math.PI/2 : Math.PI/2)),
+          new THREE.Vector3(1,1,1));
+        const k=H.kit(b,rnd), height=h-low+.8;
+        k.box(0,-height/2,0,w+3,height,d+4,0x817d74);
+        k.box(0,.035,0,w+3,.07,d+4,0x797b60);
+        if (rnd()<.75) H.house(k,w,d); else H.farmhouse(k,w,d);
+        b.parent=null;
+        const near=street+side*1.75, far=l-side*(d/2+1.75);
+        const driveway: [number,number][]=[[s,near],[s,far]];
+        const a=point(s,near), q=point(s,far); a.y+=.045; q.y=h+.16;
+        reserveRoad(ctx,[a,q],paveRoad(b,[a,q],driveway,2.2,4,()=>0));
+        const gardenLat=l+side*(d/2+1.4);
+        H.trees.push({s:s+w*.35,lat:gardenLat,y:h+.08,k:1,gardenHeight:2.6});
+      }
+      break;
     }
   }
 }

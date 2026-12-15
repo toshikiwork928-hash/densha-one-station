@@ -7,6 +7,7 @@ export interface Section extends Grade {
   radius: number;
   joined?: boolean;
   twoLanes?: boolean;
+  groundJoin?: boolean;
   shoulder?: number; // 合流部の付加車線を除いた本線の半幅
 }
 type Ground = (s: number) => number;
@@ -94,12 +95,13 @@ export function sweepDeck(batch: GeoBatch, a: Section, b: Section, distance: num
   const deck: number[] = [], curb: number[] = [], surface: number[] = [], paint: number[] = [];
   const band = (out: number[], u: number, v: number, y: number, u2: number, v2: number, y2: number) =>
     quad(out, edge(a, u, y), edge(b, v, y), edge(a, u2, y2), edge(b, v2, y2));
-  const r = a.radius, t = b.radius, margin = .36;
+  const r = a.radius, t = b.radius, ma = a.groundJoin ? 0 : .36, mb = b.groundJoin ? 0 : .36;
   band(deck, r, t, -1.8, -r, -t, -1.8);
   for (const side of [-1, 1]) {
-    const x = r * side, z = t * side, u = (r - margin) * side, v = (t - margin) * side;
+    const x = r * side, z = t * side, u = (r - ma) * side, v = (t - mb) * side;
     // 取付部は舗装にすりつける。地上に達した末端だけ高欄を低くし、壁の切断面を残さない。
-    const ha = .06 + .86 * ease((a.h - .055) / 1.15), hb = .06 + .86 * ease((b.h - .055) / 1.15);
+    const ha = a.groundJoin ? .06 : .06 + .86 * ease((a.h - .055) / 1.15);
+    const hb = b.groundJoin ? .06 : .06 + .86 * ease((b.h - .055) / 1.15);
     if (side < 0) {
       band(deck, x, z, -1.8, x, z, -.12);
       quad(curb, edge(a, x, -.12), edge(b, z, -.12), edge(a, x, ha), edge(b, z, hb));
@@ -115,11 +117,11 @@ export function sweepDeck(batch: GeoBatch, a: Section, b: Section, distance: num
   const flank = (ra: number, rb: number) => band(paint, ra - .105, rb - .105, .06, ra + .105, rb + .105, .06);
   const near = a.joined || Math.min(Math.abs(a.l), Math.abs(b.l)) < 215;
   if (near) {
-    band(surface, -r + margin, -t + margin, .06, -r + .62, -t + .62, .06);
+    band(surface, -r + ma, -t + mb, .06, -r + .62, -t + .62, .06);
     flank(-r + .725, -t + .725);
     band(surface, -r + .83, -t + .83, .06, r - .83, t - .83, .06);
     flank(r - .725, t - .725);
-    band(surface, r - .62, t - .62, .06, r - margin, t - margin, .06);
+    band(surface, r - .62, t - .62, .06, r - ma, t - mb, .06);
     // 5m 線・5m 空白。ポリラインの細分数と関係なく道なりの距離で割り付ける。
     const dashed = (x: number, z: number) => {
       const vertex = (u: number, d: number): Vertex => {
@@ -139,7 +141,7 @@ export function sweepDeck(batch: GeoBatch, a: Section, b: Section, distance: num
       }
       band(paint, -.13, -.13, .092, .13, .13, .092);
     } else if (a.twoLanes && b.twoLanes) dashed(0, 0);
-  } else band(surface, -r + margin, -t + margin, .06, r - margin, t - margin, .06);
+  } else band(surface, -r + ma, -t + mb, .06, r - ma, t - mb, .06);
   batch.addTris('body', deck, 0x9fa09a);
   batch.addTris('body', surface, 0x505357);
   batch.addTris('body', curb, 0xb4b5ae);

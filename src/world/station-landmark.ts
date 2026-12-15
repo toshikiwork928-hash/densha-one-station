@@ -40,7 +40,7 @@ function sitesFor(route: Route) {
 
 /** 専用モデルの敷地と同じ範囲から自動生成の建物や木を除く。 */
 export function landmarkReservations(route: Route) {
-  return sitesFor(route).flatMap(({ s, lat, rotation, width, depth, keepRoads = true }) => {
+  return sitesFor(route).flatMap(({ kind, s, lat, rotation, width, depth, keepRoads = true }) => {
     const cos = Math.cos(rotation), sin = Math.sin(rotation);
     // 斜めに延びるアーケードや連絡通路は分割し、通りに面する店をできるだけ残す。
     const alongTrack = depth >= width;
@@ -52,7 +52,7 @@ export function landmarkReservations(route: Route) {
     return Array.from({ length: count }, (_, i) => {
       const offset = long * ((i + .5) / count - .5);
       const sc = s + offset * (alongTrack ? cos : -sin), lc = lat + offset * (alongTrack ? sin : cos);
-      return { from: sc - ds, to: sc + ds, lat0: lc - dl, lat1: lc + dl, keepRoads };
+      return { from: sc - ds, to: sc + ds, lat0: lc - dl, lat1: lc + dl, keepRoads, kind };
     });
   });
 }

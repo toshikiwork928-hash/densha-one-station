@@ -4,8 +4,43 @@ import { CROSSING_END, joinCrossing } from './road-profile';
 
 type Gate = ReturnType<typeof crossingSpans>[number];
 export type Street = { pc: number[]; w: number; cls: number; first: number; last: number };
-type Candidate = { lane: Street; index: number; step: number; error: number; side: -1 | 1; edge: number };
+type Candidate = { lane: Street; head: boolean; error: number; side: -1 | 1; pc: number[]; rest?: number[] };
 type Permitted = (s: number, l: number, w: number) => boolean;
+
+function approachShape(path: number[], index: number, step: number, s: number, edge: number, side: -1 | 1) {
+  const head = step > 0, middle = index > 0 && index < path.length - 2;
+  const rest = middle ? (head ? path.slice(0, index + 2) : path.slice(index)) : undefined;
+  const pc = middle ? (head ? path.slice(index) : path.slice(0, index + 2)) : path.slice();
+  while (pc.length > 4 && (pc[head ? 1 : pc.length - 1] - edge) * side <= CROSSING_END + .3)
+    pc.splice(head ? 0 : pc.length - 2, 2);
+  // 2頂点だけの短いwayでも、端が踏切床板の内側なら除去してから外向きに接続。
+  // 道路を折り返さず、粗い地図でも停車中の車の下（13mまで）は直線にする。
+  const start = head ? 0 : pc.length - 2, depth = (pc[start + 1] - edge) * side;
+  if (depth <= CROSSING_END + .3) pc.splice(start, 2);
+  if (depth <= CROSSING_END + .3 || depth > 13.3) {
+    if (head) pc.unshift(s, edge + side * 13); else pc.push(s, edge + side * 13);
+  }
+  joinCrossing(pc, head, s, edge, side);
+  return { head, pc, rest };
+}
+
+/** 延長の推定中心線ではなく、実際に描く舗装の接続部を検査する。 */
+function approachAllowed(pc: number[], head: boolean, edge: number, side: -1 | 1, width: number, allowed: Permitted) {
+  const step = head ? 2 : -2;
+  for (let i = head ? 0 : pc.length - 2; i + step >= 0 && i + step < pc.length; i += step) {
+    const a = (pc[i + 1] - edge) * side, b = (pc[i + step + 1] - edge) * side;
+    if (a >= 21) return true;
+    if (b <= a) return a >= 19;
+    const t = Math.min(1, (21 - a) / (b - a));
+    const n = Math.max(1, Math.ceil(t * Math.hypot(pc[i + step] - pc[i], b - a) / 1.5));
+    for (let k = 0; k <= n; k++) {
+      const u = t * k / n;
+      if (!allowed(pc[i] + (pc[i + step] - pc[i]) * u, edge + side * (a + (b - a) * u), width)) return false;
+    }
+    if (i + step * 2 < 0 || i + step * 2 >= pc.length) return b >= 19;
+  }
+  return false;
+}
 
 /**
  * OSMで踏切の前後を別のwayで描いた例。単にいちばん近い端をつなぐのではなく、
@@ -46,37 +81,18 @@ export function linkSplitCrossings(
               (pc[end + 1] - edge) * side < 20) end += step;
           if ((pc[end + 1] - edge) * side < 19) continue;
           const width = Math.max(lane.w, w);
-          let clear = true;
-          for (let d = CROSSING_END; d < 21; d += 1.5) {
-            const s = c.s + (offset + (d - depth) * ds / dl) * Math.max(0, (d - 13) / 8);
-            if (!allowed(s, edge + d * side, width)) { clear = false; break; }
-          }
-          if (clear) candidates[k].push({ lane, index: i, step, error, side, edge });
+          const shape = approachShape(pc, i, step, c.s, edge, side);
+          if (approachAllowed(shape.pc, shape.head, edge, side, width, allowed)) candidates[k].push({ lane, error, side, ...shape });
         }
       }
     }
     if (candidates.some((v, k) => !linked[k] && v.length !== 1)) continue;
     const [a, b] = candidates;
     if (a.length && b.length && (a[0].lane === b[0].lane || a[0].error + b[0].error > 4)) continue;
-    for (const [{ lane, index, step, side, edge }] of candidates.filter(q => q.length)) {
-      const { pc } = lane;
-      const head = step > 0;
+    for (const [{ lane, pc, rest, head, side }] of candidates.filter(q => q.length)) {
       // 丁字路で横に続く部分は独立させ、踏切へ向く部分だけを曲げる。
-      if (index > 0 && index < pc.length - 2) {
-        const rest = head ? pc.slice(0, index + 2) : pc.slice(index);
-        lanes.push({ ...lane, pc: rest, ...(head ? { last: lane.w } : { first: lane.w }) });
-        if (head) pc.splice(0, index); else pc.splice(index + 2);
-      }
-      while (pc.length > 4 && (pc[head ? 1 : pc.length - 1] - edge) * side <= CROSSING_END + .3)
-        pc.splice(head ? 0 : pc.length - 2, 2);
-      // 2頂点だけの短いwayでも、端が踏切床板の内側なら除去してから外向きに接続。
-      // 道路を折り返さず、粗い地図でも停車中の車の下（13mまで）は直線にする。
-      const start = head ? 0 : pc.length - 2, depth = (pc[start + 1] - edge) * side;
-      if (depth <= CROSSING_END + .3) pc.splice(start, 2);
-      if (depth <= CROSSING_END + .3 || depth > 13.3) {
-        if (head) pc.unshift(c.s, edge + side * 13); else pc.push(c.s, edge + side * 13);
-      }
-      joinCrossing(pc, head, c.s, edge, side);
+      if (rest) lanes.push({ ...lane, pc: rest, ...(head ? { last: lane.w } : { first: lane.w }) });
+      lane.pc = pc;
       if (head) lane.first = w; else lane.last = w;
       linked[side < 0 ? 0 : 1] = true;
     }

@@ -96,6 +96,7 @@ function boundsOf(poly: Point[]): Bounds {
 export function buildParcels(
   ctx: GameContext, chunks: ChunkedBatch, rows: number[][], lanes: Lane[],
   clear: Clear, ground: (s: number) => number, railEdge: (s: number, l: number) => number,
+  roadBlocksWall?: (x: number, z: number, len: number, wid: number, angle: number) => boolean,
 ) {
   const stats = { lots: 0, paths: 0, walls: 0, triangles: 0 };
   const tone = new Color();
@@ -137,7 +138,8 @@ export function buildParcels(
     const distance = Math.abs(h.l - 2);
     if (distance > 110 || !['h', 'a', 'c', 'i'].includes(h.kind) || Math.max(h.u, h.v) > 18 || Math.min(h.u, h.v) < 2) continue;
     const seed = Math.abs(Math.imul(Math.round(h.u * 83 + h.v * 139 + distance * 89), 0x9e3779b1)) >>> 0;
-    const garden = h.kind === 'h' && seed % 10 < 7;
+    const district = Math.floor(h.s / 105) * 37 + Math.floor(h.l / 55) * 13;
+    const garden = h.kind === 'h' && (seed + Math.abs(district)) % 10 < 8;
     const large = h.kind === 'i' || h.kind === 'c' || h.kind === 'a' && h.u > 8;
     const palette = garden ? lawn : large ? paving : gravel;
     const neighbors = index(h, false);
@@ -191,7 +193,7 @@ export function buildParcels(
       if (tris.length) b.addTris('body', tris, color);
       stats.triangles += tris.length / 9;
     };
-    surface(poly, .018, palette[(seed >>> 8) % palette.length], true);
+    surface(poly, .018, palette[Math.abs(district) % palette.length], true);
     stats.lots++;
     if (distance > 85) continue;
     const front = frontage(poly, neighbors);
@@ -229,7 +231,8 @@ export function buildParcels(
         Math.abs(dx * vx + dz * vz) <= u + (len * cos + thickness * sin) / 2 &&
         Math.abs(dx * vz - dz * vx) <= v + (len * sin + thickness * cos) / 2;
     };
-    if (overlapsWall(h) || neighbors.some(overlapsWall)) continue;
+    if (overlapsWall(h) || neighbors.some(overlapsWall) ||
+      roadBlocksWall?.(x, z, len + .15, thickness + .15, Math.atan2(uz, ux))) continue;
     b.add('body', P.boxB, M(x, Math.min(y0, y1) - .04, z, Math.atan2(-uz, ux),
       len, garden ? 1.08 : .88, thickness), garden ? 0x52673e : 0x8a8981);
     stats.walls++; stats.triangles += 12;

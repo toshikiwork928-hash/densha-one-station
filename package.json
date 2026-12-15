@@ -27,7 +27,11 @@
     "real:diagram": "esbuild scripts/real-diagram.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/real-diagram.mjs --log-level=warning --loader:.css=empty && node node_modules/.cache/real-diagram.mjs",
     "verify:real-diagram": "esbuild scripts/verify-real-diagram-times.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-real-diagram-times.mjs --log-level=warning && node node_modules/.cache/verify-real-diagram-times.mjs",
     "verify:announcements": "esbuild scripts/verify-announcements.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-announcements.mjs --log-level=warning && node node_modules/.cache/verify-announcements.mjs",
-    "benchmark:roads": "esbuild scripts/benchmark-road-scenery.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/benchmark-road-scenery.mjs --log-level=warning && node node_modules/.cache/benchmark-road-scenery.mjs"
+    "benchmark:roads": "esbuild scripts/benchmark-road-scenery.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/benchmark-road-scenery.mjs --log-level=warning && node node_modules/.cache/benchmark-road-scenery.mjs",
+    "verify:road-scene": "esbuild scripts/verify-road-scene.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-road-scene.mjs --log-level=warning && node node_modules/.cache/verify-road-scene.mjs",
+    "verify:ground-streets": "esbuild scripts/verify-ground-streets.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-ground-streets.mjs --log-level=warning && node node_modules/.cache/verify-ground-streets.mjs",
+    "verify:street-frontage": "esbuild scripts/verify-street-frontage.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-street-frontage.mjs --log-level=warning && node node_modules/.cache/verify-street-frontage.mjs",
+    "verify:tadaoka-diorama": "esbuild scripts/verify-tadaoka-diorama.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-tadaoka-diorama.mjs --log-level=warning && node node_modules/.cache/verify-tadaoka-diorama.mjs"
   },
   "dependencies": {
     "three": "^0.170.0"

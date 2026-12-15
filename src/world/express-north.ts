@@ -5,9 +5,9 @@ import { basePart, GeoBatch, M, P } from './batch';
 
 export const northSites: LandmarkSite[] = [
   { routeId: 'shiokaze', kind: 'sakai-hotel', s: 10704.3, lat: -128.7, angle: -5, width: 48, depth: 103 },
-  { routeId: 'shiokaze', kind: 'sakai-platplat', s: 10812.1, lat: 68, angle: -5, width: 68, depth: 140 },
+  { routeId: 'shiokaze', kind: 'sakai-platplat', s: 10812.1, lat: 68, angle: -5, width: 68, depth: 140, keepRoads: false },
   { routeId: 'namba', kind: 'sakai-hotel', s: 112.1, lat: -128.8, angle: -1, width: 48, depth: 103 },
-  { routeId: 'namba', kind: 'sakai-platplat', s: 208.6, lat: 75, angle: -1, width: 68, depth: 140 },
+  { routeId: 'namba', kind: 'sakai-platplat', s: 208.6, lat: 75, angle: -1, width: 68, depth: 140, keepRoads: false },
   // ブランズタワー羽衣。OSMの中心 (4997.6,30.2) から長辺方向に約4m北へ寄せ、
   // 線路をくぐる歩道の取付部（s=4979.1）を塞がない。駅前の道路・連絡デッキは残す。
   { routeId: 'shiokaze', kind: 'hagoromo-tower', s: 5001.5, lat: 31, angle: 12, width: 22.2, depth: 35 },
@@ -159,6 +159,8 @@ function keirin(b: GeoBatch): void {
         const seed = Math.imul(x * 919 + z * 311 + i * 47, 0x9e3779b1) >>> 8;
         if (seed % 6) continue;
         const px = x + i * 2.8 + 1.4, pz = z + (seed % 7 < 3 ? -2.55 : 2.55);
+        // 第一駐車場への車路脇は空ける。逆方向の線形差でも車の鼻が車路に出ない。
+        if (z === 130 && px > -64 && px < -54) continue;
         box(b, px, .22, pz, 1.76, .69, 4.15, cars[(seed >>> 9) % cars.length]);
         box(b, px, .91, pz, 1.54, .55, 2.58, 0x424c54);
       }

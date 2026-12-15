@@ -563,7 +563,7 @@ export function buildTown(ctx: GameContext): TownResult {
     };
     for (let s = S0; s < S1; s += 40) {
       const e = Math.min(S1, s + 40);
-      if (!roadOk(s) || !roadOk(e)) { flushTraffic(); continue; }
+      if (![s, s+(e-s)*.25, (s+e)/2, s+(e-s)*.75, e].every(roadOk)) { flushTraffic(); continue; }
       if (T.riverNear((s + e) / 2, (la + lb) / 2, Math.hypot(e - s, lb - la) / 2)) { flushTraffic(); continue; }
       if (tramBlocks(route, s, e, la, lb, true)) { flushTraffic(); continue; }
       const b = chunks.at(s); b.parent = null;
@@ -575,12 +575,13 @@ export function buildTown(ctx: GameContext): TownResult {
       samples.push([e, mid]);
       const path = samples.map(([q, l]) => {
         const p = track.at(q, l, 0);
-        p.y = T.groundY(q) + .07;
+        p.y = T.terrainY(q, l) + .09;
         return p;
       });
       const envelope = paveRoad(b, path, samples, dB - dA, 3, () => 0);
       reserveRoad(ctx, path, envelope);
-      paved.push([s, e]);
+      if (paved.at(-1)?.[1] === s) paved.at(-1)![1] = e;
+      else paved.push([s, e]);
       if (samples.every(([q]) => roadOk(q) && !T.structureAt(q, 6) && !T.nearCrossing(q, 12))) {
         if (walkable.at(-1)?.[0] !== s) flushTraffic();
         walkable.push(...(walkable.length ? samples.slice(1) : samples));

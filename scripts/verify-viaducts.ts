@@ -96,14 +96,16 @@ for (const route of Object.values(ROUTES)) {
       }
     },
     addTris(key: string, p: number[], color: number) {
-      if (key === 'road' || color === 0x505357 || color === 0x9fa09a) {
-        const end = color === 0x9fa09a ? 18 : p.length;
+      const ceiling = color === 0x9fa09a || color === 0x726f68;
+      const lane = color === 0x505357 || color === 0x585b5d;
+      if (key === 'road' || color === 0x626467 || lane || ceiling) {
+        const end = ceiling ? 18 : p.length;
         for (let i = 0; i < end; i += 9) {
           const tri = [0, 3, 6].map(j => new Vector3().fromArray(p, i+j));
           if (!local(tri[0])) continue;
-          const ys = tri.map(q => q.y), shape = outline(tri, Math.min(...ys), Math.max(...ys) + (color === 0x9fa09a ? 1.8 : 0));
-          if (color === 0x9fa09a) deck.push(shape);
-          else if (color === 0x505357) asphalt.push(shape);
+          const ys = tri.map(q => q.y), shape = outline(tri, Math.min(...ys), Math.max(...ys) + (ceiling ? 1.8 : 0));
+          if (ceiling) deck.push(shape);
+          else if (lane) asphalt.push(shape);
           else roads.push(shape);
         }
       }
@@ -121,7 +123,7 @@ for (const route of Object.values(ROUTES)) {
     areas: map.areas.filter(r => (r[1] as number[]).some((v,i) => i % 2 === 0 && near(v))), decks: [] },
   { chunks, detail: chunks, shadowChunks: chunks, kit, house: nearBuilding, apartment: nearBuilding, shop: nearBuilding,
     mansion: (p: Matrix4, w: number, d: number, floors: number) => record(p, w, d, 3.2 + floors * 2.95) } as unknown as OsmKit, []);
-  assert(deck.length > 90 && asphalt.length > 90 && pillars.length > 3 && roads.length > 50 && buildings.length > 30);
+  assert(deck.length > 90 && asphalt.length > 90 && pillars.length > 3 && roads.length > 50 && buildings.length > 30, route.id + ' ' + JSON.stringify([deck.length,asphalt.length,pillars.length,roads.length,buildings.length]));
   for (const s of [2732,2735,2741]) {
     const p = track.at(mapS(s), mapL(2), 0);
     const hits = deck.filter(t => contains(t, p));

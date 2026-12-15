@@ -16,6 +16,49 @@ const pathOf = (row: Highway) => {
 };
 const coincides = (a: Grade, b: Grade) => a.s === b.s && a.l === b.l;
 
+/** 同じ幅・高さで同一点を通る本線の継ぎ目だけを共有断面にする。
+ * 三叉以上の分岐、別桁指定、向きを折り返す側道、別の高さの道は結ばない。 */
+export function joinDeckWays(rows: Highway[]): Highway[] {
+  const paths = rows.map(pathOf), active = new Set(paths.map((_, k) => k));
+  const node = (p: Grade) => `${p.s},${p.l}`;
+  const degree = new Map<string, number>();
+  for (const path of paths) for (let i = 0; i < path.length; i++) {
+    const key = node(path[i]);
+    const n = i === 0 || i === path.length - 1 ? 1 : 2;
+    degree.set(key, (degree.get(key) ?? 0) + n);
+  }
+  for (let i = 0; i < paths.length; i++) {
+    if (!active.has(i) || rows[i][2] === 1 || paths[i].length < 2) continue;
+    const path = paths[i];
+    for (const head of [false, true]) {
+      let change = true;
+      while (change) {
+        change = false;
+        const p = head ? path[0] : path.at(-1)!, back = head ? path[1] : path.at(-2)!;
+        if (degree.get(node(p)) !== 2) break;
+        for (const j of active) {
+          const q = paths[j];
+          if (j === i || rows[j][2] === 1 || rows[j][0] !== rows[i][0] || q.length < 2) continue;
+          const same = (r: Grade) => coincides(p, r) && Math.abs(p.h - r.h) < .12;
+          const end = same(q[0]) ? 0 : same(q.at(-1)!) ? q.length - 1 : -1;
+          if (end < 0) continue;
+          const fwd = end ? q.at(-2)! : q[1];
+          const ux = p.s - back.s, uy = p.l - back.l, vx = fwd.s - p.s, vy = fwd.l - p.l;
+          const lengths = Math.hypot(ux, uy) * Math.hypot(vx, vy);
+          if (!lengths || ux * vx + uy * vy < lengths * .64) continue;
+          const tail = end ? q.slice(0, -1).reverse() : q.slice(1);
+          if (head) path.unshift(...tail.reverse()); else path.push(...tail);
+          active.delete(j);
+          change = true;
+          break;
+        }
+      }
+    }
+  }
+  return rows.flatMap((r, i) => !active.has(i) ? [] :
+    [paths[i].length === (r[1] as number[]).length / 3 ? r : [r[0], paths[i].flatMap(p => [p.s, p.l, p.h])]]);
+}
+
 /** 旧スナップショットにも同じ補正を適用する。10m 刻み 5% × 120m の仮設取付部のうち、
  * 起点が太い橋の途中の実ノードに一致する側だけ除く。接近しただけの別桁・上下交差は除外。 */
 export function resolveBridgeEnds(rows: Highway[]): Highway[] {
