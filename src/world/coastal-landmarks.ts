@@ -1,6 +1,7 @@
 // 南海本線の目印。道路の跨線橋（路面電車の跨線橋は hankai-tram.ts）、鋼橋、描画専用支線。
 // 走行経路・信号・分岐器制御は持たず、路線データに指定した位置だけに置く。
 import * as THREE from 'three';
+import { reserveRoad } from './road-verge';
 import type { GameContext } from '../core/context';
 import { GeoBatch, M, P } from './batch';
 import { cullByDistance } from './cull';
@@ -58,6 +59,7 @@ function crossing(ctx: GameContext, b: GeoBatch, st: Landmark): void {
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => {
     const v = p(x, y, z); b.add('coastal', P.box, M(v.x, v.y, v.z, roadAngle, w, h, d), col);
   };
+  reserveRoad(ctx, [p(-span / 2, deckY), p(span / 2, deckY)], width);
   box(0, deckY, 0, span, 1.2, width, COLOR.concrete);
   box(0, deckY + .62, 0, span, .07, width - .65, COLOR.road);
   for (const z of [-width / 2, width / 2]) {

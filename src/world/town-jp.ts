@@ -2,6 +2,7 @@
 // 線路沿いの道路・田畑・竹林・農家。チャンク単位でジオメトリを結合して描画コールを抑える
 import * as THREE from 'three';
 import { FONT } from '../core/config';
+import { onPavement, reserveRoad } from './road-verge';
 import type { GameContext } from '../core/context';
 import { createRng, type Rng } from '../core/rng';
 import { ChunkedBatch, GeoBatch, M, P, basePart, onLight, type BasePart } from './batch';
@@ -17,9 +18,10 @@ import { buildOsmTown, osmSceneryFor } from './osm-town';
 import type { RoadApproaches } from './crossing-roads';
 import { registerPilotRoad } from './scenery-pilot-motion';
 import { collectPanes } from './scenery-pilot-static-windows';
+import { paveRoad } from './road-profile';
 
 /** 木を置く位置（素材読込後に scenery.ts が配置） */
-export interface TreeSpot { s: number; lat: number; y: number; k: number; small?: boolean }
+export interface TreeSpot { s: number; lat: number; y: number; k: number; small?: boolean; gardenHeight?: number }
 export interface TownResult { trees: TreeSpot[]; approaches: RoadApproaches }
 
 const WALLS = [0xe9e2cf, 0xf0efe9, 0xd9c9a8, 0xcfcfca, 0xb39673, 0xbfc6cc, 0xe3d3bb, 0xd8d0c4, 0xa7aeb3, 0xeee6d6];
@@ -424,7 +426,7 @@ export function buildTown(ctx: GameContext): TownResult {
     lit: new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x3a434c }),
     sign: new THREE.MeshLambertMaterial({ name: 'town-retail', map: atlas.tex, emissiveMap: atlas.tex, emissive: 0xffffff, emissiveIntensity: .05 }),
     road: new THREE.MeshLambertMaterial({ name: 'town-pavement', vertexColors: true }),
-    wireMesh: new THREE.MeshLambertMaterial({ map: meshMap, vertexColors: true, alphaTest: .35, side: THREE.DoubleSide }),
+    wireMesh: new THREE.MeshLambertMaterial({ map: meshMap, vertexColors: true, transparent: true, opacity: .48, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }),
     fence: new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .38, depthWrite: false, side: THREE.DoubleSide }),
   };
 
@@ -484,7 +486,8 @@ export function buildTown(ctx: GameContext): TownResult {
 
   // 低ポリの木（山林・屋敷林・河畔林。素材の木より軽い）: 針葉樹（杉）と広葉樹
   const ptree = (s: number, lat: number, y: number, k: number, conifer = rnd() < .55) => {
-    if (T.riverNear(s, lat, 2 * k)) return;
+    const radius = (conifer ? 2.2 : 4.3) * k;
+    if (T.riverNear(s, lat, 2 * k) || T.nearCrossing(s, radius + 1) || onPavement(ctx, track.at(s, lat, 0), radius)) return;
     const t = track.trackAt(s), b = chunks.at(s); b.parent = null;
     const x = t.x + t.rx * lat, z = t.z + t.rz * lat, h = (conifer ? 11 : 8) * k * (.85 + rnd() * .3);
     b.add('body', TRUNK, M(x, y + h * .2, z, 0, .4 * k, h * .4, .4 * k), 0x5a4636);
@@ -509,22 +512,6 @@ export function buildTown(ctx: GameContext): TownResult {
     }
   };
 
-  // 帯（道路など）を三角形で追加
-  const strip = (b: GeoBatch, a: number, c: number, la: number, lb: number, dy: number, col: number) => {
-    const pts: number[] = [];
-    for (let s = a; s < c; s += 8) {
-      const s2 = Math.min(c, s + 8), p = track.trackAt(s), q = track.trackAt(s2), y1 = T.groundY(s) + dy, y2 = T.groundY(s2) + dy;
-      const A = [p.x + p.rx * la, y1, p.z + p.rz * la], B = [p.x + p.rx * lb, y1, p.z + p.rz * lb];
-      const C = [q.x + q.rx * la, y2, q.z + q.rz * la], D = [q.x + q.rx * lb, y2, q.z + q.rz * lb];
-      // 上向きになる順序（la < lb、s 増加で）
-      pts.push(...A, ...C, ...B, ...B, ...C, ...D);
-    }
-    // 法線が下向きなら反転
-    const ux = pts[3] - pts[0], uz = pts[5] - pts[2], vx = pts[6] - pts[0], vz = pts[8] - pts[2];
-    if (uz * vx - ux * vz < 0) for (let i = 0; i < pts.length; i += 9) for (let k = 0; k < 3; k++) { const t = pts[i + 3 + k]; pts[i + 3 + k] = pts[i + 6 + k]; pts[i + 6 + k] = t; }
-    b.addTris('road', pts, col);
-  };
-
   // OpenStreetMap の沿線データがあるコースは、建物・道路・緑地をデータから作る（osm-town.ts）
   const osmDetail = new ChunkedBatch(300, new Set(['sign']));
   const osm = osmSceneryFor(route);
@@ -541,7 +528,8 @@ export function buildTown(ctx: GameContext): TownResult {
     const to = from + 6, s = from + 3, lat = fenceLat(sd, s, osm ? 3.8 : 7.8);
     if (T.structureAt(s, 3) || T.nearStation(s, 5) || T.nearCrossing(s, 5)) continue;
     if (sd > 0 && route.stations.some(st => st.platformOpp && s >= st.platform.from + st.platformOpp - 5 && s <= st.platform.to + st.platformOpp + 5)) continue;
-    if (towerNear(sd, from, to) || tramBlocks(route, from, to, lat - .3, lat + .3, true)) continue;
+    if (towerNear(sd, from, to) || tramBlocks(route, from, to, lat - .3, lat + .3, 'fence')) continue;
+    if ([from, s, to].some(q => onPavement(ctx, track.at(q, lat, 0), .55))) continue;
     if (T.riverNear(s, lat, 3) || !levelAt(s, lat) || [from, s, to].some(q => T.cutDepth(q, lat) > .1)) continue;
     const p = track.trackAt(from), q = track.trackAt(to);
     const x0 = p.x + p.rx * lat, z0 = p.z + p.rz * lat, y0 = T.terrainY(from, lat);
@@ -550,22 +538,23 @@ export function buildTown(ctx: GameContext): TownResult {
     const yaw = Math.atan2(-dz, dx), tilt = Math.atan2(dy, Math.hypot(dx, dz));
     const len = Math.hypot(dx, dy, dz), x = (x0 + x1) / 2, y = (y0 + y1) / 2, z = (z0 + z1) / 2;
     const b = chunks.at(s); b.parent = null;
-    b.add('wireMesh', P.plane, M(x, y + .83, z, yaw, len, 1.38, 1, 0, tilt), 0x7e9388);
-    b.add('body', P.box, M(x, y + 1.54, z, yaw, len, .065, .065, 0, tilt), 0x697c73);
+    b.add('body', P.box, M(x, y + .07, z, yaw, len, .19, .16, 0, tilt), 0x99998e);
+    b.add('wireMesh', P.plane, M(x, y + .83, z, yaw, len, 1.38, 1, 0, tilt), 0x84928b);
+    b.add('body', P.box, M(x, y + 1.54, z, yaw, len, .060, .060, 0, tilt), 0x788880);
     for (const t of [0, .5]) {
-      b.add('body', P.box, M(x0 + dx * t, y0 + dy * t + .8, z0 + dz * t, yaw, .085, 1.6, .085), 0x63766d);
+      b.add('body', P.box, M(x0 + dx * t, y0 + dy * t + .8, z0 + dz * t, yaw, .070, 1.6, .070), 0x76867e);
     }
   }
   for (const sd of osm ? [] : [-1, 1]) {
     // ---- 線路沿いの道路・電柱・電線・柵 ----
-    const roadOk = (s: number) => !tunnelNear(s, 30) && !T.low(s) && !platSide(sd, s, 20) && !loopNear(s, 20) && !thirdNear(sd, s, 20) && !T.nearCrossing(s, -1) && !towerNear(sd, s - 6, s + 6) && flatOk(s) && levelAt(s, latOf(sd, 13)) && levelAt(s, latOf(sd, 16.5));
+    const roadOk = (s: number) => !tunnelNear(s, 30) && !T.low(s) && !platSide(sd, s, 20) && !loopNear(s, 20) && !thirdNear(sd, s, 20) && !towerNear(sd, s - 6, s + 6) && flatOk(s) && levelAt(s, latOf(sd, 13)) && levelAt(s, latOf(sd, 16.5));
     const dA = 10.5, dB = 15.5, la = latOf(sd, dA), lb = latOf(sd, dB);
     let walkable: [number, number][] = [];
     const flushTraffic = () => {
       if (walkable.length < 2) { walkable = []; return; }
       const points = walkable.map(([q, l]) => {
         const pos = track.at(q, l, 0);
-        pos.y = T.groundY(q) + .02;
+        pos.y = T.groundY(q) + .07;
         return pos;
       });
       registerPilotRoad(ctx, points, walkable, dB - dA, undefined, true);
@@ -577,23 +566,29 @@ export function buildTown(ctx: GameContext): TownResult {
       if (T.riverNear((s + e) / 2, (la + lb) / 2, Math.hypot(e - s, lb - la) / 2)) { flushTraffic(); continue; }
       if (tramBlocks(route, s, e, la, lb, true)) { flushTraffic(); continue; }
       const b = chunks.at(s); b.parent = null;
-      strip(b, s, e, Math.min(la, lb), Math.max(la, lb), .02, 0x55575c);
+
       // 地図データのない山岳線などでは、すでに描いた架空道路の安全な区間だけ動かす。
       const mid = (la + lb) / 2;
       const samples: [number, number][] = [];
       for (let q = s; q < e; q += 8) samples.push([q, mid]);
       samples.push([e, mid]);
+      const path = samples.map(([q, l]) => {
+        const p = track.at(q, l, 0);
+        p.y = T.groundY(q) + .07;
+        return p;
+      });
+      const envelope = paveRoad(b, path, samples, dB - dA, 3, () => 0);
+      reserveRoad(ctx, path, envelope);
       if (samples.every(([q]) => roadOk(q) && !T.structureAt(q, 6) && !T.nearCrossing(q, 12))) {
         if (walkable.at(-1)?.[0] !== s) flushTraffic();
         walkable.push(...(walkable.length ? samples.slice(1) : samples));
       } else flushTraffic();
-      for (const d of [dA + .25, dB - .25]) { const l = latOf(sd, d); strip(b, s, e, l - .07, l + .07, .03, 0xe8e8e8); }
     }
     flushTraffic();
     // 電柱（道路の外側）と電線
     let prev: THREE.Vector3[] | null = null, prevS = -1e9;
     for (let s = S0 + (sd < 0 ? 0 : 15); s < S1; s += 32) {
-      if (!roadOk(s) || tramBlocks(route, s - 1, s + 1, latOf(sd, dB + .7) - 1, latOf(sd, dB + .7) + 1)) { prev = null; continue; }
+      if (!roadOk(s) || T.nearCrossing(s, 2) || tramBlocks(route, s - 1, s + 1, latOf(sd, dB + .7) - 1, latOf(sd, dB + .7) + 1)) { prev = null; continue; }
       const lat = latOf(sd, dB + .7), t = track.trackAt(s), g = T.groundY(s);
       const b = chunks.at(s); b.parent = null;
       const p = new THREE.Vector3(t.x + t.rx * lat, g, t.z + t.rz * lat);

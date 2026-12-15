@@ -14,7 +14,7 @@ import type { TreeSpot } from './town-jp';
 import { ChunkedBatch, M, P } from './batch';
 import { cullByDistance } from './cull';
 import { coastalThirdTracks } from './coastal-stations';
-import { towerZones } from './coastal-tower';
+import { onPavement } from './road-verge';
 import { twinTowerZones } from './izumiotsu-towers';
 import { seaSideOf } from '../route/service';
 
@@ -263,7 +263,10 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
     if (tramBlocks(route, s - radius, s + radius, lat - radius, lat + radius)) return; // 阪堺線の跨線橋・高師浜線の高架支線の通り道
     if ([[0, 0], [-radius, 0], [radius, 0], [0, -radius], [0, radius]].some(([ds, dl]) => T.cutDepth(s + ds, lat + dl) > .05)) return; // 線路をくぐる道路の掘り下げ（world/underpass.ts）
     const t = trackAt(s);
-    items.push({ model, pl: { p: new THREE.Vector3(t.x + t.rx * lat, y ?? T.groundY(s) + T.reliefY(s, lat), t.z + t.rz * lat), yaw: -t.phi + yaw, k } });
+    const p = new THREE.Vector3(t.x + t.rx * lat, y ?? T.groundY(s) + T.reliefY(s, lat), t.z + t.rz * lat);
+    // 植栽は最終位置で判定。道路が斜めに横切る所でも、葉の先まで舗装と離す。
+    if (y !== undefined && (onPavement(ctx, p, radius + .3) || (Math.abs(lat) < 15 && T.nearCrossing(s, radius + .5)))) return;
+    items.push({ model, pl: { p, yaw: -t.phi + yaw, k } });
   };
   const pick = <T>(arr: T[]): T => arr[Math.floor(rnd() * arr.length)];
   const facing = (side: number) => (side < 0 ? Math.PI / 2 : -Math.PI / 2) + (rnd() < .3 ? Math.PI : 0);
@@ -274,7 +277,6 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
   const blocked = (s: number) => T.nearCrossing(s, 3) || T.structureAt(s, 60)?.kind === 'tunnel' || (!MT && T.low(s)) || !level(s, 0);
   const overpasses = (route.coastalLandmarks ?? []).filter(l => l.kind === 'road-overpass');
   const blockedBuilding = (s: number, half = 0) => overpasses.some(l => Math.abs(s - l.s) < 45 + half);
-  const towers = towerZones(route);
   // 泉大津駅前の2棟のタワーの敷地には、奥の商業ビル・遠景ビルも置かない
   const twins = twinTowerZones(route);
   const twinNear = (sd: number, s: number, half: number) => twins.some(t => t.side === sd && s + half > t.from && s - half < t.to);
@@ -301,17 +303,16 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
       s += 12 + rnd() * 25;
     }
     noBuildings = false;
-    // 線路際の木・植え込み（柵と道路の間）
-    for (let s = TS0; s < TS1; s += 5 + rnd() * 16) {
-      if (rnd() < .5 || blocked(s) || T.structureAt(s, 5) || T.nearStation(s, 10) || towers.some(t => t.side === side && s > t.from && s < t.to)) continue;
-      const big = rnd() < .35;
-      const model = pick(big ? M.trees : M.bushes), k = (big ? KIT_SCALE.trees * .8 : KIT_SCALE.bushes) * (.7 + rnd() * .4);
-      const tl = latOf(side, 8.6 + rnd() * 1.4);
-      if (level(s, tl)) put(model, s, tl, rnd() * 6, k);
-    }
   }
   // 街並み側が決めた木（庭木・屋敷林・山林）
+  const gardenTrees = M.trees.slice(0, 5);
   for (const t of spots) {
+    if (t.gardenHeight !== undefined) {
+      const model = pick(gardenTrees);
+      const k = Math.min(t.gardenHeight / model.size.y, 4.2 / Math.hypot(model.size.x, model.size.z));
+      put(model, t.s, t.lat, rnd() * 6, k, t.y);
+      continue;
+    }
     if (bridge && (bridge.islandAtStart ? t.s <= bridge.from : t.s >= bridge.to)) {
       // 空港島の緑地は低い植え込みとし、進入路から施設を見通せる高さにそろえる。
       const shrub = pick(M.bushes);

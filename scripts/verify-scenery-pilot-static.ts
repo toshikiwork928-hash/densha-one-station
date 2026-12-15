@@ -12,6 +12,7 @@ import { shiokaze, shiokazeUp } from '../src/route/routes/shiokaze';
 import { buildTrack } from '../src/route/track';
 import { buildCrossings } from '../src/world/crossings';
 import { loadOsmFor, osmSceneryFor, osmSectionsFor, releaseOsmData } from '../src/world/osm-town';
+import { onPavement } from '../src/world/road-verge';
 import { attachPilotMotion } from '../src/world/scenery-pilot-motion';
 import { attachPilotStatic } from '../src/world/scenery-pilot-static';
 import { buildStations } from '../src/world/stations';
@@ -87,10 +88,28 @@ async function verify(source: typeof shiokaze) {
     if (!(o instanceof THREE.Mesh)) return;
     const pos = o.geometry.attributes.position;
     assert.ok(pos.array.every(Number.isFinite));
+    if (o.name === 'verge') {
+      const g = o.geometry;
+      assert.ok(g.index && g.index.count >= 24, '草は幅4区間以上のつながった帯');
+      assert.equal(pos.count % 5, 0);
+      assert.equal(o.material.transparent, false);
+      assert.ok(g.attributes.uv.array.every(Number.isFinite));
+      for (let i = 0; i < pos.count; i++) {
+        assert.ok(g.attributes.normal.getY(i) > .8, '草面の向きと傾斜');
+        assert.ok(!onPavement(ctx, { x: pos.getX(i), z: pos.getZ(i) }, .25), '草を舗装に重ねない');
+      }
+      for (let i = 0; i < g.index.count; i += 3) {
+        const a = g.index.getX(i), b = g.index.getX(i + 1), c = g.index.getX(i + 2);
+        assert.ok(Math.max(a, b, c) - Math.min(a, b, c) <= 6, '離れた草地をまたがない');
+        assert.ok(Math.hypot(pos.getX(a) - pos.getX(c), pos.getZ(a) - pos.getZ(c)) < 4);
+      }
+    }
     hash.update(pos.array);
-    counts[o.name] = (counts[o.name] ?? 0) + pos.count / 3;
+    counts[o.name] = (counts[o.name] ?? 0) + (o.geometry.index?.count ?? pos.count) / 3;
   });
-  for (const name of ['glass', 'tufts', 'linen', 'distribution']) assert.ok(counts[name] > 0, name);
+  for (const name of ['glass', 'linen', 'distribution']) assert.ok(counts[name] > 0, name);
+  assert.equal(counts.tufts, undefined, '孤立した草の板を使わない');
+  assert.equal(Boolean(counts.verge), !city, '地上区間だけ草地を描き、連続高架には置かない');
   let segments = 0;
   root.traverse(o => { if (o instanceof THREE.LineSegments) segments += o.geometry.attributes.position.count / 2; });
   assert.ok(segments > 0);

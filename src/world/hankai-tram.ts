@@ -44,7 +44,7 @@ function strip(b: GeoBatch, a: THREE.Vector3, z: THREE.Vector3, width: number, h
 
 // ---- 周辺の建物・木・道路を避けるための範囲（路線の s・横位置で表す。南海は直線） ----
 
-interface Disc { s: number; lat: number; r: number; span: boolean }
+interface Disc { s: number; lat: number; r: number; span: boolean; main?: boolean }
 const corridors = new WeakMap<Route, Disc[] | null>();
 
 function discs(route: Route): Disc[] | null {
@@ -79,7 +79,7 @@ function discs(route: Route): Disc[] | null {
     const p = route.trackProfiles?.[String(c)];
     if (!p) continue;
     out ??= [];
-    for (let q = route.extent.from; q <= route.extent.to; q += 6) out.push({ s: q, lat: profileLat(p, q), r: 6, span: false });
+    for (let q = route.extent.from; q <= route.extent.to; q += 6) out.push({ s: q, lat: profileLat(p, q), r: 6, span: false, main: true });
   }
   corridors.set(route, out);
   return out;
@@ -87,14 +87,15 @@ function discs(route: Route): Disc[] | null {
 
 /** 長方形 [s0,s1] × [lat0,lat1] が阪堺線の跨線橋（地上・斜路・高架）に掛かるか。
  *  underSpan = true なら南海の真上の径間と高い高架の下は通す（道路・柵向け。電柱・建物・木は false） */
-export function tramBlocks(route: Route, s0: number, s1: number, lat0: number, lat1: number, underSpan = false): boolean {
+export function tramBlocks(route: Route, s0: number, s1: number, lat0: number, lat1: number, underSpan: boolean | 'fence' = false): boolean {
   const a = Math.min(s0, s1), b = Math.max(s0, s1), c = Math.min(lat0, lat1), d = Math.max(lat0, lat1);
   // 景観を置かない敷地（車庫・大型施設）
   for (const z of route.reserved ?? []) if (a < z.to && b > z.from && c < z.lat1 && d > z.lat0) return true;
   const ds = discs(route);
   if (!ds) return false;
   for (const q of ds) {
-    if (underSpan && q.span) continue;
+    // 金網は本線の横移動も含む最外軌道を基準にしており、建物用の 6m の離隔を二重に取らない。
+    if (underSpan && q.span || underSpan === 'fence' && q.main) continue;
     if (q.s + q.r < a || q.s - q.r > b || q.lat + q.r < c || q.lat - q.r > d) continue;
     const dx = Math.max(a - q.s, 0, q.s - b), dy = Math.max(c - q.lat, 0, q.lat - d);
     if (dx * dx + dy * dy < q.r * q.r) return true;

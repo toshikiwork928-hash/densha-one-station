@@ -6,6 +6,7 @@ import { createRng, type Rng } from '../core/rng';
 import { basePart, M, P, type ChunkedBatch, type GeoBatch } from './batch';
 import { Tag, type MountainTerrain } from './mountain-terrain';
 import { hash } from './terrain';
+import { onPavement } from './road-verge';
 import type { Kit, TreeSpot } from './town-jp';
 
 export interface TownHooks {
@@ -69,6 +70,7 @@ export function buildMountainScenery(ctx: GameContext, T: MountainTerrain, H: To
     const plant = hash(Math.floor(cs / 140), Math.floor(lat * T.latSign / 90)) < .62;
     const nearRiver = Math.abs(lat - T.riverLat(s)) < 30;
     const h = (far ? 15 : 13) * (.8 + rnd() * .45);
+    if (onPavement(ctx, p, h * .36 + .25)) return;
     if (far) {
       // 中景: 円錐 1 つ（杉）または塊 1 つ
       if (plant || rnd() < .4) b.add('body', CONE, M(p.x, y + h * .5, p.z, rnd() * 6, h * .34, h, h * .34), SUGI[Math.floor(rnd() * SUGI.length)]);

@@ -11,6 +11,7 @@ import { RIVER_WATER, makeRiverField, type RiverField } from './river';
 import { buildMountainTerrain, makeMountainTerrain, type MountainTerrain } from './mountain-terrain';
 import { buildUnderpasses, makeUnderpassField, type UnderpassField } from './underpass';
 import { airportIslandTerrain } from './airport-island';
+import { applyGroundUv, groundFinish } from './ground-finish';
 
 export type StructureKind = 'tunnel' | 'viaduct' | 'bridge';
 type Structure = NonNullable<Route['structures']>[number];
@@ -313,7 +314,7 @@ export function buildTerrain(ctx: GameContext): Terrain {
   const T = getTerrain(ctx), { track, route, scene } = ctx;
   if (route.theme === 'mountain') { buildMountainTerrain(ctx, T as MountainTerrain); return T; }
   const S0 = route.extent.from - 400, S1 = route.extent.to + 400;
-  const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: groundFinish() });
   groundMat.name = 'ground';
   // 地面の外縁（線路から遠い端）の高さ。groundFollowsTrack のコースは地面の高さに沿って 9m 下げる（標高が負の所でも遠方の地面より上）
   const follow = !!route.groundFollowsTrack;
@@ -385,7 +386,7 @@ export function buildTerrain(ctx: GameContext): Terrain {
           if (Math.abs(l) <= 10) out.lerp(dirt, .35); // 線路際は土っぽく
           if (rel > 4) out.lerp(forestC, Math.min(.65, rel / 60)); // 山は濃い緑
         });
-        g.name = 'ground'; scene.add(g);
+        applyGroundUv(g.geometry); g.name = 'ground'; scene.add(g);
         continue;
       }
       // 線路をくぐる道路の掘り下げの範囲は s 方向も 1m 刻み
@@ -405,7 +406,7 @@ export function buildTerrain(ctx: GameContext): Terrain {
           if (l >= -6 && l <= 10) out.lerp(dirt, .35);
           out.lerp(mud, Math.min(1, dip[j] / 3) * .85 * (T.cutDepth(q, l) > 0 ? 0 : 1)); // 岸の斜面は土の色（くぐる道路の掘り下げは除く）
         });
-        g.name = 'ground'; scene.add(g);
+        applyGroundUv(g.geometry); g.name = 'ground'; scene.add(g);
         const w = waterAlong(track, a, b, step, denseCols([], lats), s => T.dryY(s) + RIVER_WATER, river, (s, lat) => T.riverNear(s, lat));
         if (w) { w.name = 'river'; w.userData.noShadow = true; scene.add(w); }
       }

@@ -12,6 +12,7 @@ import { buildCoast } from './coast';
 import { buildStructures } from './structures';
 import { buildCatenary } from './catenary';
 import { buildCrossings } from './crossings';
+import { releaseRoadVerge } from './road-verge';
 import { buildCuttings } from './cuttings';
 import { buildTown } from './town-jp';
 import { createCab } from './cab';
@@ -112,6 +113,7 @@ export function buildWorld(ctx: GameContext): World {
     async loadAssets() {
       const { loaded, failed, total } = await loadAllAssets((done, n) => ctx.events.emit('assetsProgress', { done, total: n }));
       placeScenery(ctx, prepareSceneryModels(loaded), town.trees, water);
+      releaseRoadVerge(ctx);
       if (failed) console.warn(`素材 ${failed}/${total} 件の読込に失敗。簡易モデルで代替`);
       return failed;
     },

@@ -1,99 +1,128 @@
-// 線路際の小さな群落。1株につき交差する板2枚。根元を暗く、穂先を細く明るくする。
+// 草を十字の板で一株ずつ描かない。道床の外には側溝、土、草の順でひと続きの低い路肩を張る。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import { createRng } from '../core/rng';
-import { KOYA_STATIONS, namba } from '../route/routes/namba';
 import { trackSpan } from '../route/service';
-import { ChunkedBatch, M, P } from './batch';
 import { canvasTex } from './canvas-tex';
 import { coastalThirdTracks } from './coastal-stations';
 import { cullByDistance } from './cull';
-import { sectionFrame } from './section-frame';
-import { getTerrain } from './terrain';
+import { onPavement } from './road-verge';
+import { getTerrain, hash } from './terrain';
 
-function grassMap() {
-  const rng = createRng(19173);
-  return canvasTex(512, 128, g => {
-    for (let i = 0; i < 4; i++) {
-      g.save(); g.translate(i * 128, 0);
-      const colors = ['#aec267', '#88b36e', '#d5b969', '#b1b35b'];
-      const leaf = g.createLinearGradient(0, 6, 0, 128);
-      leaf.addColorStop(0, colors[i]); leaf.addColorStop(.56, i === 2 ? '#9a9651' : '#728c42');
-      leaf.addColorStop(1, '#35432c');
-      for (let k = 0; k < 38; k++) {
-        const base = 32 + rng() * 64, tip = 6 + rng() * 116;
-        const y = 5 + rng() * 63 + Math.abs(tip - 64) * .48;
-        const w = (i === 1 ? 7 : 2) + rng() * 5;
-        g.fillStyle = leaf;
-        g.beginPath(); g.moveTo(base - 3, 128);
-        g.quadraticCurveTo(base - w, y + 26, tip, y);
-        g.quadraticCurveTo(base + w, y + 26, base + 3, 128);
-        g.fill();
+/** 長手方向20mのタイル。草の濃淡はテクスチャに焼き、遠方で細かい葉が点滅しないようにする。 */
+function vergeMap() {
+  const rnd = createRng(19173);
+  const map = canvasTex(512, 96, (g, w, h) => {
+    const across = g.createLinearGradient(0, 0, 0, h);
+    for (const [p, color] of [
+      [0, '#8e897b'], [.06, '#a4a094'], [.07, '#73756e'], [.10, '#72756f'], [.12, '#aaa89b'],
+      [.16, '#99958a'], [.22, '#958d72'], [.4, '#92935f'], [.7, '#7d8857'], [.89, '#898960'], [1, '#9f9880'],
+    ] as const) across.addColorStop(p, color);
+    g.fillStyle = across; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 92; i++) {
+      const x = rnd() * w, y = 26 + rnd() * (h - 28), r = 6 + rnd() * 29;
+      for (const cx of [x - w, x, x + w]) {
+        if (cx + r < 0 || cx - r > w) continue;
+        const patch = g.createRadialGradient(cx, y, 0, cx, y, r);
+        patch.addColorStop(0, i % 2 ? '#526d38a8' : '#c5ae6fa6'); patch.addColorStop(1, '#9b965400');
+        g.fillStyle = patch; g.fillRect(cx - r, Math.max(16, y - r), 2 * r, 2 * r);
       }
-      if (i >= 2) for (let j = 0; j < 8; j++) {
-        const x = 19 + rng() * 90, y = 12 + rng() * 30;
-        g.beginPath(); g.moveTo(64, 124); g.quadraticCurveTo(60, 54, x, y);
-        g.strokeStyle = '#a99e60'; g.lineWidth = 1.6; g.stroke();
-        g.beginPath(); g.ellipse(x, y, 2.6, 10, (x - 64) / 55, 0, 2 * Math.PI);
-        g.fillStyle = i === 2 ? '#ddc784' : '#b8b573'; g.fill();
-      }
-      g.restore();
+    }
+    for (let i = 0; i < 8800; i++) {
+      const x = rnd() * w, y = rnd() * h, blade = y > 22;
+      g.strokeStyle = blade ? (i % 2 ? '#d1c78259' : '#455d394b') : (i % 2 ? '#ffffff25' : '#30291d25');
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - .5) * 4, y - (blade ? 1 + rnd() * 5 : .9)); g.stroke();
     }
   });
+  map.wrapS = THREE.RepeatWrapping;
+  map.anisotropy = 4;
+  return map;
+}
+
+type Row = { s: number; edge: number; y: number };
+class VergeStrip {
+  pos: number[] = [];
+  uv: number[] = [];
+  idx: number[] = [];
+  color: number[] = [];
 }
 
 export function buildPilotGrass(ctx: GameContext, root: THREE.Group) {
-  const { route, track } = ctx, terrain = getTerrain(ctx), rnd = createRng(270519);
+  const { route, track } = ctx, terrain = getTerrain(ctx);
   const thirds = route.stations.flatMap(st => coastalThirdTracks(route, st));
-  const city = sectionFrame(namba, route);
-  const cityLimits = city && [city.mapS(city.lo), city.mapS(city.hi)].sort((a, b) => a - b);
-  const koya = city ? KOYA_STATIONS.map(st => {
-    const a = city.mapS(st.from), b = city.mapS(st.to);
-    return { from: Math.min(a, b), to: Math.max(a, b) };
-  }) : [];
-  const batch = new ChunkedBatch(130, new Set(['tufts']));
-  // ホームの千鳥配置、待避線、踏切、河川・掘割を避ける。建物・道路より線路寄り、砕石より外に限定。
-  for (const side of [-1, 1]) for (let q = route.extent.from + 5; q < route.extent.to - 6; q += 5 + rnd() * 9) {
-    const structure = terrain.structureAt(q, 5);
-    if (terrain.nearStation(q, 12) || terrain.nearCrossing(q, 10)) continue;
-    if (route.stations.some(st => st.platformOpp && q >= st.platform.from + st.platformOpp - 12 &&
-      q <= st.platform.to + st.platformOpp + 12)) continue;
-    if (thirds.some(t => q >= t.from - 8 && q <= t.to + 8)) continue;
-    // 高架の排水溝の際は、地上よりまばらで低い草だけ。橋や取付部には置かない。
-    const elevated = structure?.kind === 'viaduct';
-    if (structure && (!elevated || q < structure.from + 6 || q > structure.to - 6 || rnd() > .17)) continue;
-    if (cityLimits && q >= cityLimits[0] && q <= cityLimits[1]) {
-      // なんば側は高欄のある直線状の床版だけに限定。支線の離合時に幅が変わる箇所、
-      // 高野線だけのホームや広い駅構内、車庫や JR 高架との交差部には置かない。
-      if (!elevated || structure.open || koya.some(t => q >= t.from - 14 && q <= t.to + 14) ||
-        route.deckJoin?.some(z => q >= z.from - 8 && q <= z.to + 8)) continue;
-      const index = side < 0 ? 0 : 1, edge = trackSpan(route, q)[index];
-      if ([-8, 0, 8].some(offset => Math.abs(trackSpan(route, q + offset, 30)[index] - edge) > .02)) continue;
-      const lat = edge + side * 2.7;
-      if (route.reserved?.some(z => q >= z.from - 8 && q <= z.to + 8 && lat >= z.lat0 - 5 && lat <= z.lat1 + 5)) continue;
-    }
-    if (!elevated && Math.abs(terrain.trackY(q) - terrain.groundY(q)) > .04) continue;
-    const count = elevated ? 2 + Math.floor(rnd() * 3) : 5 + Math.floor(rnd() * 7);
-    const species = Math.floor(rnd() * 4);
-    for (let j = 0; j < count; j++) {
-      const s = q + j * (.22 + rnd() * .21);
-      const edge = trackSpan(route, s, 30)[side === -1 ? 0 : 1];
-      const lat = edge + side * (elevated ? 2.65 + rnd() * .15 : 2.96 + rnd() * .28);
-      if (!elevated && (terrain.cutDepth(s, lat) > 0 || terrain.riverNear(s, lat, 2))) continue;
-      const p = track.at(s, lat, 0);
-      const y = elevated ? p.y + .014 : terrain.terrainY(s, lat) - .018;
-      const w = elevated ? .18 + rnd() * .24 : .54 + rnd() * .45;
-      const h = elevated ? .12 + rnd() * .17 : .30 + rnd() * .57;
-      const yaw = rnd() * Math.PI, b = batch.at(s);
-      const tone = [0xfdfce8, 0xd4dbb8, 0xe1eacf][Math.floor(rnd() * 3)];
-      for (let k = 0; k < 2; k++) {
-        const u = (k && rnd() > .65 ? Math.floor(rnd() * 4) : species) / 4;
-        b.add('tufts', P.plane, M(p.x, y + h / 2, p.z, yaw + k * Math.PI / 2, w, h), tone, [u, 0, u + .25, 1]);
+  const strips = new Map<number, VergeStrip>();
+  const step = 3;
+  for (const side of [-1, 1]) {
+    // 高架・ホーム・踏切・分岐・水路の前で切る。直線と曲線を同じ断面でつなぎ、左右の草丈はずらす。
+    const row = (s: number): Row | undefined => {
+      if (terrain.structureAt(s, 3) || terrain.nearStation(s, 7) || terrain.nearCrossing(s, 2.5)) return;
+      if (route.stations.some(st => st.platformOpp && s >= st.platform.from + st.platformOpp - 7 &&
+          s <= st.platform.to + st.platformOpp + 7) || thirds.some(t => s >= t.from - 6 && s <= t.to + 6)) return;
+      const edge = trackSpan(route, s, 30)[side < 0 ? 0 : 1], lat = edge + side * 3;
+      const y = terrain.trackY(s);
+      if (Math.abs(y - terrain.groundY(s)) > .04 || terrain.riverNear(s, lat, 2) ||
+          Math.abs(y - terrain.terrainY(s, lat)) > .04 || terrain.cutDepth(s, lat) > 0) return;
+      if (route.reserved?.some(z => s > z.from - step && s < z.to + step && lat > z.lat0 - 1 && lat < z.lat1 + 1)) return;
+      if (onPavement(ctx, track.at(s, lat, 0), 1.24)) return;
+      return { s, edge, y };
+    };
+    const run: Row[] = [];
+    const flush = () => {
+      // 端を地面に戻す。短い隙間に小片だけ残さない。
+      if (run.length >= 4) {
+        let last: VergeStrip | undefined;
+        for (let i = 0; i < run.length; i++) {
+          const { s, edge, y } = run[i], t = track.trackAt(s);
+          const fade = Math.min(1, Math.min(i, run.length - i - 1) / 2);
+          const phase = s + side * 63;
+          const spread = .5 + .23 * Math.sin(phase / 18) + .17 * Math.cos(phase / 6) + .1 * Math.sin(phase / 3);
+          const h = .035 + spread * .10 + hash(s, side) * .04;
+          const k = Math.floor(s / 180);
+          let part = strips.get(k);
+          if (!part) strips.set(k, part = new VergeStrip());
+          const cols = [[2.24, .008, 0], [2.54, .022, .17], [2.78 + spread * .19, .035, .36],
+            [3.02 + spread * .28, h, .69], [3.43 + spread * .36, -.008, 1]];
+          const emit = (strip: VergeStrip, join: boolean) => {
+            const first = strip.pos.length / 3;
+            cols.forEach(([d, dy, v], j) => {
+              const l = edge + side * d;
+              strip.pos.push(t.x + t.rx * l, y + dy * fade, t.z + t.rz * l);
+              strip.uv.push(phase / 20, 1 - v);
+              const green = v < .2 || v === 1 ? .45 : spread * fade;
+              strip.color.push(1.16 - green * .48, .92 + green * .12, .92 + green * .08);
+              if (join && j > 0) {
+                const a = first + j - 1 - cols.length, b = a + 1, c = first + j - 1, d = c + 1;
+                if (side > 0) strip.idx.push(a, b, c, c, b, d);
+                else strip.idx.push(a, c, b, c, d, b);
+              }
+            });
+          };
+          // チャンクをまたぐ断面だけ両方に入れ、カリング境界で途切れさせない。
+          if (last && last !== part) emit(last, true);
+          if (i + 1 < run.length || last === part) emit(part, last === part);
+          last = part;
+        }
       }
+      run.length = 0;
+    };
+    for (let s = route.extent.from; s <= route.extent.to; s += step) {
+      const next = row(s), prev = run.at(-1);
+      if (!next || prev && Math.abs(next.edge - prev.edge) > .18) flush();
+      if (next) run.push(next);
     }
+    flush();
   }
-  const tufts = new THREE.MeshLambertMaterial({
-    map: grassMap(), vertexColors: true, alphaTest: .34, side: THREE.DoubleSide,
-  });
-  for (const group of batch.build({ tufts }, root)) cullByDistance(ctx, group, 145);
+  if (!strips.size) return;
+  const mat = new THREE.MeshLambertMaterial({ map: vergeMap(), vertexColors: true });
+  for (const strip of strips.values()) {
+    if (!strip.idx.length) continue;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(strip.pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(strip.uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(strip.color, 3));
+    g.setIndex(strip.idx);
+    g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, mat); mesh.name = 'verge';
+    root.add(mesh); cullByDistance(ctx, mesh, 220);
+  }
 }
