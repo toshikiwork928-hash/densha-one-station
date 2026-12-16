@@ -1,3 +1,4 @@
+import './verify-rush-trains';
 import assert from 'node:assert/strict';
 import { ROUTES } from '../src/route';
 import { applyRealDiagram, realDayOf, realTrainFor } from '../src/route/real-diagram';

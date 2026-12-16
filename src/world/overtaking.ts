@@ -1,4 +1,5 @@
 import { front7169ForRoute } from '../route/vehicle-direction';
+import { fleet8000 } from '../route/oncoming-stops';
 // 同方向の先行列車と後続列車を、それぞれの着発時刻と走行線に合わせて描く。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -22,13 +23,14 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
   const destAll = route.stations[route.stations.length - 1]?.name ?? '';
   const view = (sourceKind: TrainKind, units: number[], label: string, sourceUnits?: TrainKind[], dest = destAll, tag = '', trainId?: string): SetView => {
     const { kind, unitKinds } = trafficLivery(sourceKind, units, sourceUnits, trainId);
-    const base = `${unitKinds?.join('+') ?? kind}:${units.join('+')}:${label}:${dest}${tag}`;
+    const set8000 = fleet8000(unitKinds, trainId?.replace(/^encounter:/, '') ?? '');
+    const base = `${unitKinds?.join('+') ?? kind}:${units.join('+')}:${label}:${dest}${tag}${set8000 ? ':' + set8000 : ''}`;
     let key = base;
     for (let slot = 2; cache.get(key)?.group.visible; slot++) key = base + ':' + slot;
     let v = cache.get(key);
     if (!v) {
       const group = new THREE.Group(); group.name = 'overtake-' + key; group.visible = false; scene.add(group);
-      const cars = createTrainSet(kind, units.reduce((a, n) => a + n, 0), ctx.renderer, { nambaFirst: front7169ForRoute(route.id), dest, label, units, unitKinds });
+      const cars = createTrainSet(kind, units.reduce((a, n) => a + n, 0), ctx.renderer, { nambaFirst: front7169ForRoute(route.id), dest, label, units, unitKinds, set8000 });
       for (const c of cars) group.add(c.object);
       v = { group, cars }; cache.set(key, v);
     }

@@ -11,11 +11,12 @@ import { playerVehicleOptions, selectedFormation, selectedVehicleKind } from '..
 import { lineOf } from '../route';
 import { courseMenu } from '../route/course-menu';
 import { createOvertake, waitsAt } from './overtake';
+import { timedWaitText } from './timed-waits';
 import { createMeet } from './meet';
 import { createReplay } from './replay';
 import { judgeStop, scoreGame } from './scoring';
 import { createSignalSystem } from './signals';
-import { saveSelection } from './ranking';
+import { saveSelection } from './selection';
 import { departureTime, isFinalStop, nextStopIndex, resetState, stagesOf, type GameMode, type GameStateName, type Selection } from './state';
 import { limitChanges } from '../route/speed-limits';
 
@@ -116,15 +117,18 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
     const from = st.fromIndex, sta = route.stations[from];
     st.target = from;
     // 待避駅から始めるステージは定刻に着いた状態から（後続列車の通過を待つ）
-    const waits = waitsAt(route, ctx.service, from).length > 0 || !!route.meets?.some(m => m.station === from);
+    const timed = st.timedWaits.some(w => w.index === from);
+    const waits = timed || waitsAt(route, ctx.service, from).length > 0 || !!route.meets?.some(m => m.station === from);
     const dwell = waits ? Math.max(ORIGIN_DWELL, departureTime(route, from) - DOOR_CLOSE_TIME - sta.scheduledArrival) : ORIGIN_DWELL;
     st.t -= dwell + DOOR_CLOSE_TIME;
     st.dwellT = dwell;
     st.doors = 'open';
     setState('dwell');
+    // 発車時刻から到着時刻へ戻した初フレームにも、待避線で停止を現示する。
+    if (timed) signals.update(0, false);
     events.emit('doorOpen', { index: from, station: sta });
     // 待ち合わせ・行き違いの案内は「発車待ち」案内に上書きされないよう1つにまとめる
-    const waitMsg = waits ? [overtake.onArrive(from, true), meet.onArrive(from, true)].filter(Boolean).join(' ') : '';
+    const waitMsg = waits ? [overtake.onArrive(from, true), timedWaitText(st.timedWaits, from, st.t), meet.onArrive(from, true)].filter(Boolean).join(' ') : '';
     const late = st.lateStart > 0 ? `（${st.lateStart}秒遅れ。回復運転せよ）` : '';
     banner(waitMsg ? `発車待ち。${waitMsg}${late}` : `${sta.name} 発車待ち。戸閉め後、出発信号を確認して力行${late}`, waitMsg ? 5 : 4);
   }
@@ -149,6 +153,8 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
     setState('dwell');
     events.emit('doorOpen', { index, station });
     overtake.onArrive(index);
+    const wait = timedWaitText(st.timedWaits, index, st.t);
+    if (wait) { signals.update(0, false); banner(wait, 5); }
     meet.onArrive(index);
   }
 
@@ -297,7 +303,8 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
     const stages = stagesOf(route);
     const si = Math.max(0, stages.findIndex(s => s.id === st.sel.stageId));
     const mi = Math.max(0, MODES.indexOf(st.sel.mode));
-    let service = st.sel.service, stageId = stages[(si + stageDelta + stages.length) % stages.length].id;
+    let service = st.sel.service;
+    let stageId = stageDelta ? stages[(si + stageDelta + stages.length) % stages.length].id : st.sel.stageId;
     if (serviceDelta) {
       const line = changeRoute && lineOf(route.id);
       const menu = line && courseMenu(line, route.timeOfDay ?? ctx.envState.timeOfDay);
@@ -310,13 +317,13 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
         changeRoute?.({ ...st.sel, stageId: '', routeId: dir.id, service });
         return;
       }
-      // 種別が変わると停車駅間が変わるので先頭区間へ（全線通しと、新しい種別でも選べる終点指定の区間は維持）
-      const keep = route.partialGoals?.some(g => !g.asAll && `${g.from}-${g.to}` === stageId && g.services.includes(service));
-      if (stageId !== 'all' && !keep) stageId = '';
+      // 以前の種別の通過駅・運転区間外の指定は resetState で除く。
+      // 途中から始まるコースへの種別変更では最初に推奨の全区間を表示する。
+      if (route.fullCourseOnly) stageId = 'all';
     }
     st.sel = { stageId, mode: MODES[(mi + modeDelta + MODES.length) % MODES.length], service, vehicles: st.sel.vehicles, routeId: st.sel.routeId };
-    saveSelection(st.sel);
     reset();
+    saveSelection(st.sel);
   }
 
   /** 時間帯に合わせて始発時刻とダイヤ（待避・追い越しのパターン、時刻表）を変える（タイトル・結果画面のときのみ。走行中は変えない） */
@@ -331,7 +338,7 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
       const dir = courseMenu(line, tod).preferred(st.sel.service, route.id);
       if (dir && dir.id !== route.id && changeRoute({ ...st.sel, stageId: '', routeId: dir.id })) return;
     }
-    if (st.state === 'title') reset(); // 時刻表・待避を時間帯のものにして、HUD・時刻表・行路表を描き直す
+    if (st.state === 'title') { reset(); saveSelection(st.sel); } // 時間帯で種別や停車駅が変わる場合も反映
   }
   events.on('envChange', syncClock);
 

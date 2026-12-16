@@ -43,8 +43,9 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
   const base = structuredClone(source); base.timeOfDay = time;
   for (const service of selectableServices(base)) {
     applyService(base, service.id);
+    // 同一列車で出発駅・終了駅を選び直すときと同じ初期化を全組み合わせで検証。
+    const r = structuredClone(source); r.timeOfDay = time;
     for (const stage of stagesOf(base)) {
-      const r = structuredClone(source); r.timeOfDay = time;
       const st = createState(r, { stageId: stage.id, service: service.id, mode: 'normal', vehicles: {} });
       const svc = r.services!.find(s => s.id === st.sel.service)!;
       const stops = r.stations.map((s,i) => ({ s,i })).filter(({s,i}) => i >= st.fromIndex && i <= st.endIndex && !s.pass);
@@ -78,7 +79,7 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
             limitedDepartures.set(svc.id, (limitedDepartures.get(svc.id) ?? 0) + 1);
             limitedExamples.set(svc.id, { route: r, service: svc, state: st, index: i });
           }
-          const atTerminal = platformStations.has(s.name);
+          const atTerminal = platformStations.has(s.name) || (s.name === '春木' && svc?.id === 'semiExpress');
           assert.equal(shouldCallDeparture(s, svc, false), atTerminal, tag);
           if (atTerminal) {
             const track = s.enterLoop ? s.loopTrack : s.mainTrack;
@@ -117,7 +118,7 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
     }
   }
 }
-assert.equal(seenOrigins.size,4); assert(intros && matched && localCalls);
+assert.equal(seenOrigins.size,5); assert(intros && matched && localCalls);
 assert((limitedDepartures.get('limited') ?? 0) > 0 && (limitedDepartures.get('southern') ?? 0) > 0);
 assert.equal(departureAt({ ...ROUTES.shiokaze.stations[0], enterLoop:true, loopTrack:undefined, mainTrack:'3番線' }), departureCall);
 assert.equal(doorWarning,'扉が閉まります。ご注意ください。');

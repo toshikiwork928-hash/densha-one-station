@@ -31,6 +31,7 @@ export const CAR_LEN = 20;
 export const carLenOf = (kind: TrainKind): number => kind === 'commuter-2300' || kind === 'commuter-2000' || kind === 'limited-30000' ? 18 : CAR_LEN;
 /** 8両の停止目標に合わせたとき、最後尾までの範囲に踏切道路がかからないかを調べる。 */
 export function fitsEightCars(route: Route, svc: ServiceSpec): boolean {
+  if (svc.id === 'semiExpress') return false; // 春木3番線は6両まで
   return svc.stops.every(index => {
     const head = stationStopS(route, index, { kind: 'commuter-old', cars: 8 });
     return !route.crossings?.some(c => {
@@ -283,7 +284,10 @@ export function playerPathLat(route: Route, s: number): number {
     if (s > z.inFrom && s < z.outTo) lat += z.lat * loopShape(z, s);
   }
   const base = route.tracks[0] ?? 0;
-  return lat + (route.activeLane ? profileLat(route.activeLane, s) - base + stationIslandOffset(route, base, s) : islandOffset(route, base, s));
+  // 春木3番線の車止めより後ろには側線が無い。走行区間外の標識などは本線側に残す。
+  const lane = route.activeLane;
+  const onLane = lane && (route.activeServiceId !== 'semiExpress' || s >= lane[0][0]);
+  return lat + (onLane ? profileLat(lane, s) - base + stationIslandOffset(route, base, s) : islandOffset(route, base, s));
 }
 
 /** 線路側の横ずれ（種別に関係なく待避線に沿う）。s が待避線区間外なら 0 */
@@ -321,7 +325,7 @@ export const seaSideOf = (route: Route): 1 | -1 => route.seaSide ?? route.coasta
 export const destOf = (route: Route, svc?: ServiceSpec): string => svc?.destination ?? route.stations[route.stations.length - 1]?.name ?? '';
 /** 和歌山方面（コースの終点が岸和田・泉大津でも）の種別ごとの本来の行先 */
 export const WAKAYAMA_DEST: Record<ServiceId, [string, string]> = {
-  local: ['羽倉崎', 'はぐらざき'], express: ['和歌山市', 'わかやまし'], airport: ['関西空港', 'かんさいくうこう'],
+  local: ['羽倉崎', 'はぐらざき'], semiExpress: ['なんば', 'なんば'], express: ['和歌山市', 'わかやまし'], airport: ['関西空港', 'かんさいくうこう'],
   limited: ['関西空港', 'かんさいくうこう'], southern: ['和歌山港', 'わかやまこう'],
 };
 /** 種別の行先を本来のものにそろえる。堺方面（なんば方面）は全種別「なんば」、和歌山方面は種別ごと（普通 羽倉崎・急行 和歌山市・空港急行/ラピート 関西空港・サザン 和歌山港） */
@@ -368,7 +372,7 @@ export function applyVehicles(route: Route, sel: Partial<Record<ServiceId, { kin
 }
 
 /** 種別の格（特急 = ラピート・サザン、急行 = 急行・空港急行、普通）。待避の相手は格で照合する（特急の待避は自分がサザンでもラピートでも同じ） */
-export const classOf = (id: ServiceId): 'tokkyu' | 'kyuko' | 'local' => id === 'limited' || id === 'southern' ? 'tokkyu' : id === 'express' || id === 'airport' ? 'kyuko' : 'local';
+export const classOf = (id: ServiceId): 'tokkyu' | 'kyuko' | 'semi' | 'local' => id === 'semiExpress' ? 'semi' : id === 'limited' || id === 'southern' ? 'tokkyu' : id === 'express' || id === 'airport' ? 'kyuko' : 'local';
 export const sameClass = (a: ServiceId, b: ServiceId): boolean => classOf(a) === classOf(b);
 
 const baseTimetables = new WeakMap<ServiceSpec, { timetable: ServiceSpec['timetable']; waits?: ServiceSpec['waits'] }>();

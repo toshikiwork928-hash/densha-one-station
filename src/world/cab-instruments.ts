@@ -25,6 +25,7 @@ const oldDesk: Desk = { color: 0xaaa9a2, dial: '#dedfda', width: 1.15, gauges: [
 const threeDial: Desk = { color: 0x353737, dial: '#d9d7bd', width: .98, gauges: ['brake', 'speed', 'reservoir'] };
 const digitalDesk: Desk = { color: 0x353638, dial: '#d9d5c2', width: 1.17, gauges: [], digital: true };
 const desks: Record<TrainKind, Desk> = {
+  'commuter-8000': threeDial,
   'commuter-old': { ...oldDesk, panelY: 2.57 },
   'commuter-7100-restored': { ...oldDesk, panelY: 2.57 },
   'commuter-6300': { ...oldDesk, color: 0x414249 },

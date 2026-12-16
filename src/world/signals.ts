@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import type { SignalAspect } from '../core/events';
-import { islandOffset, loopZones, trackLines } from '../route/service';
+import { islandOffset, loopZones, profileLat, trackLines } from '../route/service';
 import { GeoBatch, M, P, basePart } from './batch';
 import { canvasTex } from './canvas-tex';
 import { cullByDistance } from './cull';
@@ -41,10 +41,16 @@ export function buildSignals(ctx: GameContext): void {
   // 信号ごとの灯器: single = 通常, main = 構内の本線用, loop = 構内の待避線用
   type Role = 'single' | 'main' | 'loop';
   const heads: { i: number; role: Role; station: number; lat: number }[] = [];
+  // 上り春木は行止まりの3番線にも専用の出発信号機を立てる。下りの対向側には出さない。
+  const bay = ctx.route.extraTracks?.find(t => t.id === 'haruki-3' && t.lat[0][1] < 0);
+  const bayStation = bay ? ctx.route.stations.findIndex(st => st.name === '春木') : -1;
   const homes = new Map<number, number>(); // 信号 index → 場内信号として守る駅
   sigs.forEach((sg, i) => {
     const z = zones.find(q => sg.s >= q.inTo && sg.s <= q.outFrom);
-    if (z) {
+    if (bay && bayStation >= 0 && sg.s > ctx.route.stations[bayStation].platform.to && sg.s <= bay.lat[1][0]) {
+      heads.push({ i, role: 'main', station: bayStation, lat: LAT_BETWEEN },
+        { i, role: 'loop', station: bayStation, lat: profileLat(bay.lat, sg.s) + LAT });
+    } else if (z) {
       // 待避線が本線の隣（4m）で線間に建てられない駅（浜寺公園の堺方面）は、両方とも待避線の外側に並べる
       const near = Math.abs(z.lat) < 6;
       heads.push({ i, role: 'main', station: z.index, lat: near ? z.lat + Math.sign(z.lat) * 1.3 + LAT : LAT_BETWEEN }, { i, role: 'loop', station: z.index, lat: z.lat + LAT });
@@ -109,10 +115,11 @@ export function buildSignals(ctx: GameContext): void {
     const a = st.signals?.[hd.i] ?? 'G', sS = sigs[hd.i].s, o = st.overtake;
     const passing = !!o && o.phase === 'run' && o.head < sS + 2;
     if (hd.role === 'single') return passing && sS < st.train.s ? 'G' : a; // 自列車の後方を通過列車が進む
-    // 自列車が待避線に入る駅（普通のみ）だけ待避線側。停車しても本線を通る急行・特急は本線用が自線の信号
-    const onLoop = !!ctx.route.stations[hd.station].enterLoop;
+    // 待避線を使う駅と春木の始発専用線は、副線側の灯器が自列車の信号。
+    const onLoop = hd.station === bayStation ? track.pathLat(sS) < -1 : !!ctx.route.stations[hd.station].enterLoop;
     if (hd.role === 'loop') return onLoop ? a : 'R';
-    return onLoop ? (passing ? 'G' : 'R') : a;
+    const through = st.timedWaits.some(w => w.signal === hd.i && w.index === hd.station && st.t >= w.approach && st.t < w.passing);
+    return onLoop ? (passing || through ? 'G' : 'R') : a;
   };
   const c = new THREE.Color();
   ctx.events.on('frame', () => {

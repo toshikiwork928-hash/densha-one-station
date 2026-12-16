@@ -8,6 +8,8 @@ import { airportSouthernCorrections } from './airport-southern-stops';
 interface Correction {
   laterDeparture?: string[];
   dwellMinutes: Record<number, string[]>;
+  /** 着・発それぞれの公開分内の推定秒。短い駅間で加減速・戸閉めの時間を確保する。 */
+  seconds?: Record<string, [number, number]>;
 }
 
 const corrections: Record<string, Correction> = {
@@ -21,6 +23,24 @@ const corrections: Record<string, Correction> = {
     laterDeparture: ['みさき公園'],
     dwellMinutes: {
       1: ['岸和田', '貝塚', '泉佐野', 'みさき公園'],
+    },
+  },
+  // 平日。停車駅の着発分は NAVITIME で照合。秒は下記 publishedStop の推定値。
+  // https://www.navitime.co.jp/diagram/stops/00000821/826d0107/?day=19&month=11&node=00007182&year=2026
+  '1717': {
+    laterDeparture: ['羽衣', 'みさき公園'],
+    dwellMinutes: { 1: ['堺', '羽衣', '泉佐野', '尾崎', 'みさき公園'] },
+    seconds: {
+      '新今宮': [15, 35], '天下茶屋': [30, 55], '羽衣': [50, 10], '泉大津': [20, 40],
+      '岸和田': [12, 32], '貝塚': [20, 45], '和歌山大学前': [0, 20], '和歌山市': [20, 20],
+    },
+  },
+  // https://www.navitime.co.jp/diagram/stops/00000821/026d0080/?day=16&month=11&node=00003594&year=2026
+  '4302': {
+    dwellMinutes: { 1: ['北助松', '堺', '天下茶屋'], 3: ['泉大津', '浜寺公園'], 5: ['高石'] },
+    seconds: {
+      '松ノ浜': [0, 20], '北助松': [50, 15], '高石': [10, 20], '諏訪ノ森': [0, 20],
+      '石津川': [5, 25], '湊': [12, 32], '新今宮': [0, 20],
     },
   },
   '1729': {
@@ -146,8 +166,7 @@ export function publishedStop(no: string, station: string, base: number, endpoin
   const correction = corrections[no];
   if (!correction) return undefined;
   const minute = base + (correction.laterDeparture?.includes(station) ? 60 : 0);
-  if (endpoint) return { arrival: minute, departure: minute };
-  const gap = Number(Object.entries(correction.dwellMinutes).find(([, names]) => names.includes(station))?.[0] ?? 0);
-  const arrival = minute - gap * 60 + (gap === 1 ? 35 : 0);
-  return { arrival, departure: minute + (gap === 0 ? 25 : 0) };
+  const gap = endpoint ? 0 : Number(Object.entries(correction.dwellMinutes).find(([, names]) => names.includes(station))?.[0] ?? 0);
+  const [arr, dep] = correction.seconds?.[station] ?? [gap === 1 ? 35 : 0, !endpoint && gap === 0 ? 25 : 0];
+  return { arrival: minute - gap * 60 + arr, departure: minute + dep };
 }

@@ -6,7 +6,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e13; col
 #cabframe { position: fixed; inset: 0; pointer-events: none;
   box-shadow: inset 0 0 0 10px #15181d, inset 0 0 80px rgba(0,0,0,.55);
   background: linear-gradient(#15181d 0 3.5%, transparent 3.5%); }
-#hud { position: fixed; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 22px 16px 14px; }
+#hud { --hud-gutter: 16px; position: fixed; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 22px var(--hud-gutter) 14px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; backdrop-filter: blur(4px); }
 .lbl { font-size: 11px; color: var(--muted); letter-spacing: .08em; }
 .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
@@ -101,11 +101,12 @@ table.res td:last-child { text-align: right; font-family: ui-monospace, monospac
 .pitari { text-align: center; color: #ffd84a; font-weight: 800; font-size: 20px; }
 
 /* ---- [A] 信号・ATS・戸閉・時刻表・ステージ選択・結果表 ---- */
-#sidePanel { position: absolute; left: 16px; top: 112px; display: flex; flex-direction: column; gap: 6px; width: 210px; font-size: 12px; }
+#sidePanel { position: absolute; left: var(--hud-gutter); top: 112px; display: flex; flex-direction: column; gap: 6px; width: 210px; font-size: 12px; }
 #sidePanel .panel { padding: 6px 10px; }
 .sp-svc { font-size: 13px; }
 .svcBadge { display: inline-block; padding: 1px 8px; border-radius: 4px; font-weight: 800; color: #fff; background: #4a5566; }
 .svcBadge.svc-local { background: #15171b; border: 1px solid #8a93a0; }
+.svcBadge.svc-semiExpress, #selService button.on.svc-semiExpress { background: #174fa6; border-color: #174fa6; }
 .svcBadge.svc-express, .svcBadge.svc-airport { background: #e2501c; }
 .svcBadge.svc-limited, .svcBadge.svc-southern { background: #d01e2e; }
 #selService button.on.svc-local { background: #15171b; border-color: #c9d2de; }
@@ -176,12 +177,9 @@ body.cam-replay #dash, body.cam-replay #sidePanel .panel, body.cam-replay #touch
   .preview-stage { height: 190px; }
   .vehicle-face { width: 52px; height: 52px; flex-basis: 52px; }
 }
-table.res.rec { font-size: 12px; margin-bottom: 8px; }
-table.res.rec td { padding: 4px; }
 #resetRec { margin-top: 6px; padding: 8px; font-size: 13px; }
 .sel button.on small { color: #dbe8ff; }
 .selLbl { font-size: 11px; color: var(--muted); margin-top: 8px; letter-spacing: .08em; }
-.best { font-size: 12px; color: #ffd84a; text-align: center; margin-top: 6px; }
 #titleExtra:empty { display: none; }
 #titleExtra { margin-top: 8px; }
 table.res.st td { font-size: 12px; padding: 4px; }
@@ -190,8 +188,8 @@ table.res.st td:last-child { text-align: right; }
 .btnRow .btn { flex: 1; }
 .btn.sub2 { background: #34404f; }
 @media (max-width: 640px) {
-  #sidePanel { top: 118px; left: 8px; width: 150px; font-size: 10px; }
-  #sidePanel .panel { padding: 4px 8px; }
+  #sidePanel { top: 118px; width: 150px; font-size: 10px; }
+  #sidePanel .panel { padding: 4px var(--hud-inset); }
   #sidePanel .sp-tt { display: none; }
   #sigTxt { font-size: 13px; }
 }
@@ -235,6 +233,11 @@ table.keys td:first-child { white-space: nowrap; width: 1%; padding-right: 12px;
 }
 @media (max-width: 640px) { #dash { padding-right: 88px; } }
 @media (max-width: 640px), (max-height: 500px) {
+  /* スマホの左列。時計・種別・信号・戸閉・残距離の枠と見出しの左端を共有する。 */
+  #hud { --hud-inset: 8px; }
+  #topbar > .panel, #distPanel, #sidePanel .panel { padding-inline: var(--hud-inset); }
+  #sidePanel .sp-svc .sub { white-space: nowrap; }
+  #sidePanel .svcBadge { padding-inline: 6px; }
   #passInfo:not([hidden]) { display: block; }
   /* 狭い画面（縦持ち・横持ちのスマホ）ではバナーを上部パネルの間に挟まず、視界中央寄りに全幅で出す。
      左の情報パネル・計器より前面に出して全文を読めるようにする */
@@ -247,10 +250,10 @@ table.keys td:first-child { white-space: nowrap; width: 1%; padding-right: 12px;
 @media (max-height: 500px) { #banner { top: 26%; font-size: 16px; } }
 /* 横向きスマホ（高さが低い画面）: 左の情報パネルを詰め、計器はタッチボタンの左に右寄せ */
 @media (max-height: 500px) {
-  #hud { padding: 10px 10px 8px; }
+  #hud { --hud-gutter: 10px; padding: 10px var(--hud-gutter) 8px; }
   #clock { font-size: 18px; }
   #sidePanel { top: 74px; width: 180px; gap: 4px; font-size: 11px; }
-  #sidePanel .panel { padding: 4px 8px; }
+  #sidePanel .panel { padding: 4px var(--hud-inset); }
   #sidePanel .sp-tt { display: none; }
   #dash { justify-content: end; grid-template-areas: "dist dist" "meter notch"; }
   #distPanel { justify-self: end; min-width: 0; }
@@ -414,4 +417,54 @@ body.paused #touch { opacity: .35; pointer-events: none; }
 }
 @media (max-width: 640px) and (orientation: portrait) {
   #hud { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+}
+
+/* 左の情報欄よりも制限の補足が長くなっても、右上から重ならないように折り返す。 */
+@media (max-width: 640px) and (min-height: 501px) {
+  #topRight { max-width: calc(100% - 156px); }
+  #delay { display: inline-block; }
+  #nextLimit { white-space: normal; }
+  #distPanel { max-width: calc(100vw - 2 * var(--hud-gutter) - 88px); }
+}
+@media (max-width: 364px) and (min-height: 501px) {
+  #limitPanel { padding-inline: 5px; }
+  #nextLimit { font-size: 10px; }
+  #meter { width: 140px; height: 140px; }
+}
+/* 小型端末でも時刻が2行になる余地を残し、信号・戸閉と下段計器が重ならないようにする。 */
+@media (max-width: 640px) and (min-height: 501px) and (max-height: 705px) {
+  #hud { padding-top: 10px; }
+  #clock { font-size: 18px; }
+  #topbar > .panel { padding-block: 4px; }
+  #topbar > .panel .sub { font-size: 11px; line-height: 1.35; }
+  #sidePanel { top: 92px; gap: 4px; }
+  #distPanel, #dash > .panel:last-child { padding-block: 4px; }
+  #notches { gap: 0; }
+  #notches div { padding-block: 0; }
+}
+@media (max-width: 640px) and (max-height: 630px), (max-height: 350px) {
+  #sidePanel .panel { padding-block: 2px; }
+  #sidePanel .sp-svc { font-size: 12px; }
+  .sigLamps { grid-template-columns: 8px; padding: 2px; gap: 2px; }
+  .sigLamps i { width: 8px; height: 8px; }
+  #atsLine { padding: 0; margin-top: 2px; font-size: 10px; }
+  .doorLamp { padding-inline: 4px; }
+  #doorTxt { font-size: 10px; }
+}
+/* 横向きの時刻の下に隙間を取り、特に低い画面では速度標と案内を横並びにする。 */
+@media (max-height: 500px) {
+  #topbar > .panel { padding-block: 4px; }
+  #sidePanel { top: 82px; }
+}
+@media (max-height: 420px) {
+  #limitPanel { display: grid; grid-template-columns: 42px auto; align-items: center; column-gap: 5px; padding: 4px 6px; line-height: 1.25; }
+  #limitPanel .lbl { grid-column: 2; }
+  .limitSign { grid-area: 1 / 1 / 3 / 2; margin: 0; }
+  #nextLimit { font-size: 11px; margin-top: 0; }
+  #distPanel, #dash > .panel:last-child { padding-block: 4px; }
+  #notches div { line-height: 1; }
+}
+@media (max-height: 340px) {
+  #limitPanel { padding-block: 2px; line-height: 1.1; }
+  #nextLimit { font-size: 10px; }
 }

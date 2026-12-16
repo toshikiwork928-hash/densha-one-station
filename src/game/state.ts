@@ -8,6 +8,7 @@ import type { Route, ServiceId, TrainKind } from '../route/types';
 import type { TrainState } from '../sim/train';
 import type { PassJudgement, StopJudgement } from './scoring';
 import type { MeetState } from './meet';
+import { timedWaits, type TimedWait } from './timed-waits';
 
 export type GameStateName = 'title' | 'run' | 'dwell' | 'result';
 
@@ -119,6 +120,8 @@ export interface GameState {
   penalties: Penalties;
   /** 待避（普通のみ）。無ければ null */
   overtake: OvertakeState | null;
+  /** 実時刻で動く後続列車と待ち合わせる駅。 */
+  timedWaits: TimedWait[];
   /** 単線の交換駅で行き違う対向列車（game/meet.ts）。無ければ null */
   meet: MeetState | null;
   /** 一時停止中（run / dwell のときのみ true になり得る。シミュレーション時刻・信号・ATS・対向列車・音を止める） */
@@ -128,7 +131,8 @@ export interface GameState {
 /** 停車駅（通過駅を除く）の index 列 */
 export const stopIndices = (route: Route): number[] => route.stations.map((s, i) => (s.pass ? -1 : i)).filter(i => i >= 0);
 
-export function stagesOf(route: Route, currentTimeOnly = true): Stage[] {
+/** コースが推奨する初期区間。旧版の選択 ID と遅延回復の設定を引き継ぐ。 */
+export function presetStagesOf(route: Route): Stage[] {
   const idx = stopIndices(route), st = route.stations;
   const list: Stage[] = [];
   for (let k = 0; !route.fullCourseOnly && k < idx.length - 1; k++) {
@@ -148,17 +152,42 @@ export function stagesOf(route: Route, currentTimeOnly = true): Stage[] {
     list.push({ id: 'all', from: a, to: b, label });
   }
   // 実ダイヤのあるコースは、その時間帯に実際の列車が走る区間だけ（例: 日中の和歌山港行の急行は無いので、急行は和歌山市までの区間だけ）
-  if (currentTimeOnly && realDayOf(route)) {
+  if (realDayOf(route)) {
     const real = list.filter(s => realTrainFor(route, route.activeServiceId as ServiceId, s.from, s.to));
     if (real.length) return real;
   }
   return list;
 }
 
-export const findStage = (route: Route, id: string): Stage => {
-  const list = stagesOf(route);
-  return list.find(s => s.id === id) ?? list[0];
-};
+/** 同一列車で乗り通せる停車駅の組。通過駅・運転区間外・同一駅・逆順は候補にしない。
+ * 隣の停車駅同士から順に並べ、キーボード／ゲームパッドでも１駅から通しまで選べる。 */
+export function stagesOf(route: Route): Stage[] {
+  const stops = stopIndices(route);
+  const presets = new Map(presetStagesOf(route).map(s => [`${s.from}-${s.to}`, s]));
+  const service = route.activeServiceId as ServiceId;
+  const useReal = realDayOf(route) && !(route.lineId === 'airport' && service === 'local');
+  const stages: Stage[] = [];
+  for (let span = 1; span < stops.length; span++) {
+    for (let k = 0; k + span < stops.length; k++) {
+      const from = stops[k], to = stops[k + span];
+      if (useReal && !realTrainFor(route, service, from, to)) continue;
+      const id = `${from}-${to}`;
+      stages.push(presets.get(id) ?? {
+        from, to, id, long: span > 1,
+        label: `${route.stations[from].name} → ${route.stations[to].name}`,
+      });
+    }
+  }
+  return stages;
+}
+
+/** 保存時と種別・時間帯が異なる場合も、現在選べる駅だけを使う。 */
+export function findStage(route: Route, id: string, stages = stagesOf(route)): Stage {
+  if (!stages.length) throw Error(`運転できる停車駅間がありません: ${route.id}/${route.activeServiceId}`);
+  const match = stages.find(s => s.id === id || `${s.from}-${s.to}` === id);
+  if (match) return match;
+  return id === 'all' || route.fullCourseOnly ? stages[stages.length - 1] : stages[0];
+}
 
 /** 駅の定刻発車時刻 [s] */
 export const departureTime = (route: Route, index: number): number => {
@@ -199,14 +228,13 @@ export function resetState(st: GameState, route: Route): void {
   if (services.length && !services.some(x => x.id === sel.service)) sel.service = fallback;
   applyPlayerVehicles(route, sel.vehicles);
   const service = applyService(route, sel.service); // 停車駅・時刻・編成長を種別に合わせてから区間を決める
-  if (!sel.stageId) sel.stageId = stagesOf(route)[0]?.id ?? 'all';
   const stage = findStage(route, sel.stageId);
-  if (stage) sel.stageId = stage.id; // 種別により存在しない区間（例: 特急の全線通し）は先頭区間へ
-  const from = stage?.from ?? 0, end = stage?.to ?? route.stations.length - 1;
+  sel.stageId = stage.id;
+  const from = stage.from, end = stage.to;
   const train = applyRealDiagram(route, sel.service, from, end);
   if (service) applyDestination(service, route.stations[end].name, train?.to);
   const s0 = from === 0 ? route.startS : route.stations[from].stopS;
-  const late = stage ? lateStartFor(stage, sel.mode) : 0;
+  const late = lateStartFor(stage, sel.mode);
   Object.assign(st, {
     state: 'title',
     train: { s: s0, v: 0, acc: 0, notch: NOTCH_INITIAL },
@@ -217,7 +245,7 @@ export function resetState(st: GameState, route: Route): void {
     signals: (route.signals ?? []).map(() => 'G'), nextSignal: -1, sigLimit: Infinity, precedingS: 0,
     ats: { state: 'normal', timer: 0, reason: '' },
     penalties: { atsWarn: 0, atsBrake: 0, redPass: 0, wrongStop: 0 },
-    overtake: null, meet: null, paused: false,
+    overtake: null, timedWaits: timedWaits(route, train, service, from, end), meet: null, paused: false,
   } satisfies GameState);
 }
 

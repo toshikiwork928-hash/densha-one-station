@@ -13,6 +13,7 @@ export const soundLabels: Record<InverterSound, string> = {
 };
 
 const vehicleSounds: Partial<Record<TrainKind, InverterSound>> = {
+  'commuter-8000': 'nankai-8000',
   'commuter-1000': 'nankai-1000', 'commuter-2000': 'nankai-2000', 'commuter-2300': 'nankai-2300',
   'commuter-new': 'nankai-8300', 'commuter-9000': 'nankai-9000', 'southern-12000': 'nankai-8000',
   limited: 'nankai-1000',

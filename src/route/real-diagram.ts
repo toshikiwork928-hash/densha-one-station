@@ -44,9 +44,9 @@ export interface RealTrain {
 type Day = { trains: RealTrain[]; waits: [string, ServiceId][] };
 const ROUTES = (data as unknown as { routes: Record<string, Partial<Record<TimeOfDay, Day>>> }).routes;
 
-const todOf = (route: Route): TimeOfDay => route.timeOfDay ?? 'noon';
+const todOf = (route: Pick<Route, 'timeOfDay'>): TimeOfDay => route.timeOfDay ?? 'noon';
 /** route の時間帯の実ダイヤ。実ダイヤの無いコース（高野線など）は null */
-export const realDayOf = (route: Route, tod: TimeOfDay = todOf(route)): Day | null => ROUTES[route.id]?.[tod] ?? null;
+export const realDayOf = (route: Pick<Route, 'id' | 'timeOfDay'>, tod: TimeOfDay = todOf(route)): Day | null => ROUTES[route.id]?.[tod] ?? null;
 
 /** 普通の待避（駅名・相手）。実ダイヤの無いコースは undefined（day-patterns.ts の指定を使う） */
 export function realWaitsOf(routeId: string): Partial<Record<TimeOfDay, [string, ServiceId][]>> | undefined {

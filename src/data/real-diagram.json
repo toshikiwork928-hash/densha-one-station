@@ -1,10 +1,11 @@
 {
- "source": "鉄道運用Hub 南海電鉄の平日時刻表（https://unyohub.2pd.jp/railroad_nankai/ 、2024-12-21 改正）を基に、代表列車の着発をYahoo!乗換案内の平日時刻表で照合。scripts/real-diagram.ts で作成",
+ "source": "鉄道運用Hub 南海電鉄の平日時刻表（https://unyohub.2pd.jp/railroad_nankai/ 、2024-12-21 改正）を基に、代表列車の着発をYahoo!乗換案内・NAVITIMEの平日時刻表で照合。scripts/real-diagram.ts で作成",
  "license": "鉄道運用Hubの元データはCC BY 4.0",
  "revision": "2024-12-21",
  "picks": {
   "morning/down": {
    "local": "6821 普通 難波 7:32発 和歌山市行",
+   "semiExpress": "なし",
    "express": "1707 急行 難波 7:19発 和歌山市行",
    "airport": "2115 空港急行 難波 7:27発 関西空港行",
    "southern": "0503 サザン3号 難波 7:43発 和歌山市行",
@@ -12,6 +13,7 @@
   },
   "morning/up": {
    "local": "6812 普通 和歌山市 7:22発 難波行",
+   "semiExpress": "4302 準急 春木 7:05発 難波行",
    "express": "1710 急行 和歌山市 7:31発 難波行",
    "airport": "2112 空港急行 関西空港 7:24発 難波行",
    "southern": "0508 サザン8号 和歌山市 7:29発 難波行",
@@ -19,6 +21,7 @@
   },
   "noon/down": {
    "local": "6841 普通 難波 10:01発 和歌山市行",
+   "semiExpress": "なし",
    "express": "なし",
    "airport": "2137 空港急行 難波 9:55発 関西空港行",
    "southern": "0509 サザン11号 難波 9:45発 和歌山市行",
@@ -26,6 +29,7 @@
   },
   "noon/up": {
    "local": "6832 普通 和歌山市 10:08発 難波行",
+   "semiExpress": "なし",
    "express": "なし",
    "airport": "2132 空港急行 関西空港 9:56発 難波行",
    "southern": "0518 サザン18号 和歌山市 10:00発 難波行",
@@ -33,13 +37,15 @@
   },
   "evening/down": {
    "local": "6893 普通 難波 17:02発 和歌山市行",
-   "express": "1713 急行 難波 17:16発 和歌山市行",
+   "semiExpress": "なし",
+   "express": "1717 急行 難波 18:02発 和歌山市行",
    "airport": "2197 空港急行 難波 17:34発 関西空港行",
    "southern": "0603 サザン43号 難波 17:40発 和歌山港行",
    "limited": "0217 ラピートβ57号 難波 17:30発 関西空港行"
   },
   "evening/up": {
    "local": "6892 普通 和歌山市 17:38発 難波行",
+   "semiExpress": "なし",
    "express": "1720 急行 和歌山市 17:34発 難波行",
    "airport": "2190 空港急行 関西空港 17:13発 難波行",
    "southern": "0546 サザン48号 和歌山市 17:30発 難波行",
@@ -47,6 +53,7 @@
   },
   "night/down": {
    "local": "6915 普通 難波 21:53発 和歌山市行",
+   "semiExpress": "なし",
    "express": "1729 急行 難波 21:22発 和歌山市行",
    "airport": "2221 空港急行 難波 21:34発 関西空港行",
    "southern": "0553 サザン59号 難波 21:45発 和歌山市行",
@@ -54,6 +61,7 @@
   },
   "night/up": {
    "local": "6916 普通 和歌山市 21:25発 難波行",
+   "semiExpress": "なし",
    "express": "1908 急行 和歌山港 20:35発 難波行",
    "airport": "2216 空港急行 関西空港 21:15発 難波行",
    "southern": "0606 サザン64号 和歌山港 21:25発 難波行",
@@ -1066,33 +1074,22 @@
      },
      {
       "svc": "express",
-      "no": "1713",
+      "no": "1717",
       "to": "和歌山市",
       "origin": "なんば",
       "from": "なんば",
       "end": "堺",
-      "start": 62160,
+      "start": 64920,
       "dep": {
-       "新今宮": 145,
-       "天下茶屋": 265
+       "新今宮": 155,
+       "天下茶屋": 295
       },
       "arrAt": {
-       "新今宮": 120,
-       "天下茶屋": 240
+       "新今宮": 135,
+       "天下茶屋": 270
       },
-      "arr": 660,
-      "encounters": [
-       {
-        "station": "住ノ江",
-        "role": "passing",
-        "no": "6513",
-        "svc": "local",
-        "code": "L",
-        "dest": "羽倉崎",
-        "arrival": 62640,
-        "departure": 62820
-       }
-      ]
+      "arr": 635,
+      "encounters": []
      },
      {
       "svc": "airport",
@@ -2332,31 +2329,20 @@
      },
      {
       "svc": "express",
-      "no": "1713",
+      "no": "1717",
       "to": "和歌山市",
       "origin": "なんば",
       "from": "堺",
       "end": "泉大津",
-      "start": 62845,
+      "start": 65580,
       "dep": {
-       "羽衣": 300
+       "羽衣": 310
       },
       "arrAt": {
-       "羽衣": 275
+       "羽衣": 290
       },
-      "arr": 575,
-      "encounters": [
-       {
-        "station": "浜寺公園",
-        "role": "passing",
-        "no": "6893",
-        "svc": "local",
-        "code": "L",
-        "dest": "和歌山市",
-        "arrival": 63000,
-        "departure": 63120
-       }
-      ]
+      "arr": 560,
+      "encounters": []
      },
      {
       "svc": "airport",
@@ -2812,26 +2798,15 @@
      },
      {
       "svc": "express",
-      "no": "1713",
+      "no": "1717",
       "to": "和歌山市",
       "origin": "なんば",
       "from": "泉大津",
       "end": "岸和田",
-      "start": 63445,
+      "start": 66160,
       "dep": {},
-      "arr": 310,
-      "encounters": [
-       {
-        "station": "岸和田",
-        "role": "passing",
-        "no": "7001",
-        "svc": "local",
-        "code": "L",
-        "dest": "関西空港",
-        "arrival": 63540,
-        "departure": 63840
-       }
-      ]
+      "arr": 272,
+      "encounters": []
      },
      {
       "svc": "airport",
@@ -5074,43 +5049,22 @@
      },
      {
       "svc": "express",
-      "no": "1713",
+      "no": "1717",
       "to": "和歌山市",
       "origin": "なんば",
       "from": "堺",
       "end": "岸和田",
-      "start": 62845,
+      "start": 65580,
       "dep": {
-       "羽衣": 300,
-       "泉大津": 600
+       "羽衣": 310,
+       "泉大津": 580
       },
       "arrAt": {
-       "羽衣": 275,
-       "泉大津": 575
+       "羽衣": 290,
+       "泉大津": 560
       },
-      "arr": 910,
-      "encounters": [
-       {
-        "station": "浜寺公園",
-        "role": "passing",
-        "no": "6893",
-        "svc": "local",
-        "code": "L",
-        "dest": "和歌山市",
-        "arrival": 63000,
-        "departure": 63120
-       },
-       {
-        "station": "岸和田",
-        "role": "passing",
-        "no": "7001",
-        "svc": "local",
-        "code": "L",
-        "dest": "関西空港",
-        "arrival": 63540,
-        "departure": 63840
-       }
-      ]
+      "arr": 852,
+      "encounters": []
      },
      {
       "svc": "airport",
@@ -5880,31 +5834,20 @@
      },
      {
       "svc": "express",
-      "no": "1713",
+      "no": "1717",
       "to": "和歌山市",
       "origin": "なんば",
       "from": "岸和田",
       "end": "泉佐野",
-      "start": 63780,
+      "start": 66452,
       "dep": {
-       "貝塚": 180
+       "貝塚": 193
       },
       "arrAt": {
-       "貝塚": 155
+       "貝塚": 168
       },
-      "arr": 455,
-      "encounters": [
-       {
-        "station": "岸和田",
-        "role": "passing",
-        "no": "7001",
-        "svc": "local",
-        "code": "L",
-        "dest": "関西空港",
-        "arrival": 63540,
-        "departure": 63840
-       }
-      ]
+      "arr": 543,
+      "encounters": []
      },
      {
       "svc": "airport",
@@ -6993,31 +6936,20 @@
      },
      {
       "svc": "express",
-      "no": "1713",
+      "no": "1717",
       "to": "和歌山市",
       "origin": "なんば",
       "from": "泉佐野",
       "end": "みさき公園",
-      "start": 64260,
+      "start": 67020,
       "dep": {
-       "尾崎": 565
-      },
-      "arrAt": {
        "尾崎": 540
       },
+      "arrAt": {
+       "尾崎": 515
+      },
       "arr": 995,
-      "encounters": [
-       {
-        "station": "尾崎",
-        "role": "passing",
-        "no": "6891",
-        "svc": "local",
-        "code": "L",
-        "dest": "和歌山市",
-        "arrival": 64740,
-        "departure": 64860
-       }
-      ]
+      "encounters": []
      },
      {
       "svc": "southern",
@@ -7700,19 +7632,19 @@
      },
      {
       "svc": "express",
-      "no": "1713",
+      "no": "1717",
       "to": "和歌山市",
       "origin": "なんば",
       "from": "みさき公園",
       "end": "和歌山市",
-      "start": 65280,
+      "start": 68040,
       "dep": {
-       "和歌山大学前": 385
+       "和歌山大学前": 380
       },
       "arrAt": {
        "和歌山大学前": 360
       },
-      "arr": 780,
+      "arr": 740,
       "encounters": []
      },
      {
@@ -8333,35 +8265,24 @@
      },
      {
       "svc": "express",
-      "no": "1713",
+      "no": "1717",
       "to": "和歌山市",
       "origin": "なんば",
       "from": "泉佐野",
       "end": "和歌山市",
-      "start": 64260,
+      "start": 67020,
       "dep": {
-       "尾崎": 565,
+       "尾崎": 540,
        "みさき公園": 1020,
-       "和歌山大学前": 1405
+       "和歌山大学前": 1400
       },
       "arrAt": {
-       "尾崎": 540,
+       "尾崎": 515,
        "みさき公園": 995,
        "和歌山大学前": 1380
       },
-      "arr": 1800,
-      "encounters": [
-       {
-        "station": "尾崎",
-        "role": "passing",
-        "no": "6891",
-        "svc": "local",
-        "code": "L",
-        "dest": "和歌山市",
-        "arrival": 64740,
-        "departure": 64860
-       }
-      ]
+      "arr": 1760,
+      "encounters": []
      },
      {
       "svc": "southern",
@@ -9667,59 +9588,28 @@
      },
      {
       "svc": "express",
-      "no": "1713",
+      "no": "1717",
       "to": "和歌山市",
       "origin": "なんば",
       "from": "なんば",
       "end": "岸和田",
-      "start": 62160,
+      "start": 64920,
       "dep": {
-       "新今宮": 145,
-       "天下茶屋": 265,
-       "堺": 685,
-       "羽衣": 985,
-       "泉大津": 1285
+       "新今宮": 155,
+       "天下茶屋": 295,
+       "堺": 660,
+       "羽衣": 970,
+       "泉大津": 1240
       },
       "arrAt": {
-       "新今宮": 120,
-       "天下茶屋": 240,
-       "堺": 660,
-       "羽衣": 960,
-       "泉大津": 1260
+       "新今宮": 135,
+       "天下茶屋": 270,
+       "堺": 635,
+       "羽衣": 950,
+       "泉大津": 1220
       },
-      "arr": 1595,
-      "encounters": [
-       {
-        "station": "住ノ江",
-        "role": "passing",
-        "no": "6513",
-        "svc": "local",
-        "code": "L",
-        "dest": "羽倉崎",
-        "arrival": 62640,
-        "departure": 62820
-       },
-       {
-        "station": "浜寺公園",
-        "role": "passing",
-        "no": "6893",
-        "svc": "local",
-        "code": "L",
-        "dest": "和歌山市",
-        "arrival": 63000,
-        "departure": 63120
-       },
-       {
-        "station": "岸和田",
-        "role": "passing",
-        "no": "7001",
-        "svc": "local",
-        "code": "L",
-        "dest": "関西空港",
-        "arrival": 63540,
-        "departure": 63840
-       }
-      ]
+      "arr": 1512,
+      "encounters": []
      },
      {
       "svc": "airport",
@@ -10376,6 +10266,88 @@
         "dest": "なんば",
         "arrival": 32915,
         "departure": 32940
+       }
+      ]
+     },
+     {
+      "svc": "semiExpress",
+      "no": "4302",
+      "to": "なんば",
+      "origin": "春木",
+      "from": "春木",
+      "end": "なんば",
+      "start": 25500,
+      "dep": {
+       "忠岡": 145,
+       "泉大津": 480,
+       "松ノ浜": 620,
+       "北助松": 735,
+       "高石": 1160,
+       "羽衣": 1345,
+       "浜寺公園": 1620,
+       "諏訪ノ森": 1760,
+       "石津川": 1885,
+       "湊": 2012,
+       "堺": 2160,
+       "天下茶屋": 2520,
+       "新今宮": 2660
+      },
+      "arrAt": {
+       "忠岡": 120,
+       "泉大津": 300,
+       "松ノ浜": 600,
+       "北助松": 710,
+       "高石": 850,
+       "羽衣": 1320,
+       "浜寺公園": 1440,
+       "諏訪ノ森": 1740,
+       "石津川": 1865,
+       "湊": 1992,
+       "堺": 2135,
+       "天下茶屋": 2495,
+       "新今宮": 2640
+      },
+      "arr": 2820,
+      "encounters": [
+       {
+        "station": "泉大津",
+        "role": "waiting",
+        "no": "1702",
+        "svc": "express",
+        "code": "E急行",
+        "dest": "なんば",
+        "arrival": 25920,
+        "departure": 25945
+       },
+       {
+        "station": "高石",
+        "role": "waiting",
+        "no": "0202",
+        "svc": "limited",
+        "code": "Rb",
+        "dest": "なんば",
+        "arrival": 26409,
+        "departure": 26409
+       },
+       {
+        "station": "高石",
+        "role": "waiting",
+        "no": "3808",
+        "svc": "express",
+        "code": "E区急",
+        "dest": "なんば",
+        "arrival": 26625,
+        "departure": 26625
+       },
+       {
+        "station": "浜寺公園",
+        "role": "waiting",
+        "no": "2108",
+        "svc": "airport",
+        "code": "A",
+        "dest": "なんば",
+        "arrival": 27072,
+        "departure": 27072
        }
       ]
      },
@@ -12209,47 +12181,26 @@
      },
      {
       "svc": "express",
-      "no": "1713",
+      "no": "1717",
       "to": "和歌山市",
       "origin": "なんば",
       "from": "堺",
       "end": "泉佐野",
-      "start": 62845,
+      "start": 65580,
       "dep": {
-       "羽衣": 300,
-       "泉大津": 600,
-       "岸和田": 935,
-       "貝塚": 1115
+       "羽衣": 310,
+       "泉大津": 580,
+       "岸和田": 872,
+       "貝塚": 1065
       },
       "arrAt": {
-       "羽衣": 275,
-       "泉大津": 575,
-       "岸和田": 910,
-       "貝塚": 1090
+       "羽衣": 290,
+       "泉大津": 560,
+       "岸和田": 852,
+       "貝塚": 1040
       },
-      "arr": 1390,
-      "encounters": [
-       {
-        "station": "浜寺公園",
-        "role": "passing",
-        "no": "6893",
-        "svc": "local",
-        "code": "L",
-        "dest": "和歌山市",
-        "arrival": 63000,
-        "departure": 63120
-       },
-       {
-        "station": "岸和田",
-        "role": "passing",
-        "no": "7001",
-        "svc": "local",
-        "code": "L",
-        "dest": "関西空港",
-        "arrival": 63540,
-        "departure": 63840
-       }
-      ]
+      "arr": 1415,
+      "encounters": []
      },
      {
       "svc": "airport",

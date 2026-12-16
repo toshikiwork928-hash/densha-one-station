@@ -9,7 +9,9 @@ function ink(text: string, color: string, italic: boolean) {
   const key = [text, color, italic].join('/');
   let mat = inks.get(key);
   if (mat) return mat;
-  const [canvas, g] = cv(512, 96);
+  const small = /^8\d{3}$/.test(text);
+  const [canvas, g] = small ? cv(192, 48) : cv(512, 96);
+  if (small) g.scale(192 / 512, .5);
   g.font = `${italic ? 'italic ' : ''}${text === 'NANKAI' ? 400 : 600} 76px Arial, sans-serif`;
   g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
   if (text === 'NANKAI') {
@@ -20,6 +22,34 @@ function ink(text: string, color: string, italic: boolean) {
   mat = new THREE.MeshBasicMaterial({ map: canvasTexture(canvas, true), transparent: true, depthWrite: false });
   inks.set(key, mat);
   return mat;
+}
+
+/** 8000系の車番は外板の共有テクスチャと分離。左右両面と、運転台正面だけに表示する。 */
+export function add8000Lettering(body: THREE.Group, length: number, nambaIndex: number, set: number) {
+  const number = String(set + [0, 800, 850, 100][nambaIndex]);
+  const head = nambaIndex === 0 || nambaIndex === 3;
+  for (const side of [-1, 1]) {
+    const trim = new THREE.Mesh(plane, ink(number, '#202d56', false));
+    trim.name = number;
+    const y = 1.296, slope = .085 / .45;
+    trim.position.set(side * (1.415 - slope * (1.50 - y) + .007), y, 0);
+    trim.rotation.set(Math.atan(slope), side * Math.PI / 2, 0, 'YXZ');
+    trim.scale.set(.76, .162, 1);
+    body.add(trim);
+  }
+  if (!head) return;
+  const front = new THREE.Mesh(plane, ink(number, '#fafbff', false));
+  front.name = 'front-' + number;
+  front.rotation.y = Math.PI; front.scale.set(.67, .137, 1);
+  front.position.set(-1.034, 1.866, -length / 2 - .008);
+  body.add(front);
+  for (const side of [-1, 1]) {
+    const brand = new THREE.Mesh(plane, ink('NANKAI', '#21377e', true));
+    brand.name = 'NANKAI'; brand.rotation.y = side * Math.PI / 2;
+    brand.position.set(side * 1.423, 1.552, -5.523);
+    brand.scale.set(.901, .221, 1);
+    body.add(brand);
+  }
 }
 
 // 左右で別々に文字面を外へ向け、車体側面の文字を正しい向きに保つ。

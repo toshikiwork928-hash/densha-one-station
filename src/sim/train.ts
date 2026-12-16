@@ -33,6 +33,7 @@ export const TRAIN_PERF: Record<TrainKind, TrainPerf> = {
   'southern-12000': { a0: kmh(2.5), vBase: kmh(40), k: 1, bMax: 3.7 / 3.6, eb: 4.0 / 3.6, vMax: kmh(120) },
   limited: { a0: kmh(2.5), vBase: kmh(55), k: 1, bMax: 1.15, eb: 1.45, vMax: kmh(120) },
   // 以下はモブ（運転しない）。表を埋めるための近い値
+  'commuter-8000': { a0: kmh(2.5), vBase: kmh(40), k: 1, bMax: 1.2, eb: 1.45, vMax: kmh(110) },
   'commuter-1000': { a0: kmh(2.5), vBase: kmh(40), k: 1, bMax: 1.2, eb: 1.45, vMax: kmh(110) },
   // 9000系更新VVVF車: 既存通勤形に近い値を使うゲーム用近似。
   'commuter-9000': { a0: kmh(2.5), vBase: kmh(40), k: 1, bMax: 1.2, eb: 1.45, vMax: kmh(110) },

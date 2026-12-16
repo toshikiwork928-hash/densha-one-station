@@ -2,14 +2,14 @@
 import { notchName } from '../core/config';
 import type { GameContext } from '../core/context';
 import { $, fmtClock } from '../core/dom';
-import { addHistory, getBest, getHistory, resetRecords, saveSelection, selectionForLine, submitScore } from '../game/ranking';
+import { saveSelection, selectionForLine } from '../game/selection';
 import { LINES, ROUTES, sectionOf } from '../route';
 import { courseMenu } from '../route/course-menu';
 import { lineFromHash, lineOfRoute } from './lines';
 import type { GameResult } from '../game/scoring';
 import { safetyDeductions } from '../game/scoring';
 import { MODE_LABEL, departureTime, findStage, stagesOf, type GameMode } from '../game/state';
-import { carsOf, serviceOf, unitsLabel } from '../route/service';
+import { carsOf, destOf, serviceOf, unitsLabel } from '../route/service';
 import { playerVehicleOptions, selectedFormation, selectedVehicleKind } from '../route/player-vehicles';
 import { formationVariants } from '../route/formation-kinds';
 import type { ServiceSpec, TrainKind } from '../route/types';
@@ -20,6 +20,7 @@ import './dispatch.css';
 
 /** 種別の説明（停車駅・編成） */
 const svcDesc = (route: GameContext['route'], v: ServiceSpec) => {
+  if (v.id === 'semiExpress') return `${v.cars}両・春木から堺まで各駅に停車。堺からは天下茶屋・新今宮・なんばに停車。`;
   if (route.fullCourseOnly && v.stops.length < route.stations.length / 2) {
     const stops = v.stops.slice(1, -1).map(i => route.stations[i].name);
     return `${v.cars}両・途中停車駅　${stops.join('・')}`;
@@ -39,6 +40,7 @@ const KIND_INFO: Record<TrainKind, { name: string; desc: string }> = {
   'commuter-9000': { name: '9000系（更新VVVF車）', desc: '単独6両、同形式の4＋4両、8300系を連結した8両を選べます。' },
   limited: { name: '50000系（特急車）', desc: '流線形の先頭・定出力域が広く高速が得意' },
   // 以下は運転できない車種（対向列車などのモブ）。表を埋めるための項目
+  'commuter-8000': { name: '8000系', desc: '軽量ステンレス車。対向列車・追い越し列車用の4両編成' },
   'commuter-1000': { name: '1000系', desc: '本線の通勤車。単独6両、まれに1000系・8300系の2両を連結' },
   'commuter-2000': { name: '2000系', desc: '17m・2扉の通勤車' },
   'commuter-6300': { name: '6300系', desc: '高野線のステンレス通勤車' },
@@ -62,7 +64,6 @@ export function attachOverlay(ctx: GameContext) {
   const reel = createTitleReel(ctx, line.id);
   const overlay = $('overlay'), card = $('card');
   let lastResult: GameResult | null = null;
-  let lastRecord: { isNew: boolean; prevTotal?: number } = { isNew: false };
 
   // ポインターで設定を変えた直後の Enter は、従来通り出発に使えるようにする。
   card.addEventListener('click', e => {
@@ -73,8 +74,8 @@ export function attachOverlay(ctx: GameContext) {
   function bindGo() { $('go').onclick = () => ctx.actions.startOrRetry(); }
 
   // タイトルのタブ（再描画しても選択を保持）
-  type Tab = 'stage' | 'car' | 'rec' | 'env' | 'sound' | 'keys';
-  const TABS: [Tab, string][] = [['stage', '運転'], ['car', '車両'], ['env', '環境'], ['rec', '記録'], ['sound', '音'], ['keys', '操作']];
+  type Tab = 'stage' | 'car' | 'env' | 'sound' | 'keys';
+  const TABS: [Tab, string][] = [['stage', '運転'], ['car', '車両'], ['env', '環境'], ['sound', '音'], ['keys', '操作']];
   let tab: Tab = 'stage';
   let gallery: ReturnType<typeof createVehiclePreview> | undefined;
   function showTab(t: Tab) {
@@ -157,7 +158,8 @@ export function attachOverlay(ctx: GameContext) {
     const focus = card.querySelector<HTMLElement>(':focus');
     const attrs = focus?.getAttributeNames().filter(k => k.startsWith('data-')) ?? [];
     const selector = attrs.map(k => `[${k}="${CSS.escape(focus!.getAttribute(k)!)}"]`).join('');
-    const stage = findStage(route, st.sel.stageId);
+    const stages = stagesOf(route);
+    const stage = findStage(route, st.sel.stageId, stages);
     const first = route.stations[stage.from], last = route.stations[stage.to];
     const passes = route.stations.filter((x, i) => x.pass && i > stage.from && i < stage.to).map(x => x.name);
     const stops = route.stations.filter((x, i) => !x.pass && i > stage.from && i < stage.to).map(x => x.name);
@@ -167,16 +169,28 @@ export function attachOverlay(ctx: GameContext) {
       stops.length ? `途中停車 ${stops.join('・')}` : '',
       passes.length ? `<b>${passes.join('・')} は通過</b>` : '',
     ].filter(Boolean).join('、');
-    const best = getBest(route.id, stage.id, st.sel.mode, st.sel.service);
-    const svc = serviceOf(route, st.sel.service), section = sectionOf(route.id);
+    const service = st.sel.service, svc = serviceOf(route, service);
     const menu = courseMenu(line, route.timeOfDay ?? ctx.envState.timeOfDay, route.id);
-    const service = st.sel.service;
-    const sections = line.sections?.filter(s => menu.directions(service, s.dirs).length);
-    const directions = menu.directions(service, section?.dirs);
+    // 上り準急の運転区間は路線データの起点（岸和田）ではなく春木から。
+    const sections = line.sections?.filter(s => menu.directions(service, s.dirs).length)
+      .map(s => service === 'semiExpress' ? { ...s, name: '春木〜なんば', desc: '平日朝、春木3番線を7:05に発車。なんば7:52着・23.7 km' } : s);
+    const section = sections?.find(s => s.id === sectionOf(route.id)?.id);
+    const directions = menu.directions(service, section?.dirs).map(d => service === 'semiExpress' ? { ...d, desc: '春木 → なんば' } : d);
     const svcs = menu.services.map(v => `<button data-service="${v.id}" aria-pressed="${v.id === service}" class="svc-${v.id} ${v.id === service ? 'on' : ''}">${v.name}</button>`).join('');
-    const wait = svc?.waits?.filter(w => w.station > stage.from && w.station < stage.to)
+    const dynamicWait = svc?.waits?.filter(w => w.station >= stage.from && w.station < stage.to)
       .map(w => { const p = serviceOf(route, w.passedBy); return `<b>${route.stations[w.station].name}で${p?.name ?? ''}の${p?.stops.includes(w.station) ? '待ち合わせ' : '通過待ち'}</b>（出発信号が進行になってから発車）`; }).join('、') ?? '';
-    const stages = stagesOf(route).map(s => `<button data-stage="${s.id}" aria-pressed="${s.id === stage.id}" class="${s.id === stage.id ? 'on' : ''}">${s.label}${s.label === '全線通し' ? `<small>${route.stations[s.from].name} → ${route.stations[s.to].name}</small>` : ''}</button>`).join('');
+    const wait = [dynamicWait, ...st.timedWaits.map(w => w.text)].filter(Boolean).join('、');
+    const origins = [...new Set(stages.map(s => s.from))].sort((a, b) => a - b);
+    const goals = stages.filter(s => s.from === stage.from);
+    const whole = stages[stages.length - 1], next = goals[0], through = goals[goals.length - 1];
+    const options = (indices: number[], selected: number) => indices.map(i =>
+      `<option value="${i}" ${selected === i ? 'selected' : ''}>${route.stations[i].name}</option>`).join('');
+    const shortcuts = { all: whole, next, last: through };
+    const shortcut = (key: keyof typeof shortcuts, label: string) => {
+      const target = shortcuts[key];
+      const on = target === stage && (key === 'all' || stage !== whole && (key === 'next' || stage !== next));
+      return `<button type="button" data-shortcut="${key}" aria-pressed="${on}" class="${on ? 'on' : ''}">${label}</button>`;
+    };
     const modes = (Object.keys(MODE_LABEL) as GameMode[]).map(m => `<button data-mode="${m}" aria-pressed="${m === st.sel.mode}" class="${m === st.sel.mode ? 'on' : ''}">${MODE_LABEL[m]}<small>${MODE_DESC[m]}</small></button>`).join('');
     const km = ((last.stopS - first.stopS) / 1000).toFixed(1);
     const via = route.stations.slice(stage.from + 1, stage.to);
@@ -211,13 +225,25 @@ export function attachOverlay(ctx: GameContext) {
     <div ${panel('stage')}>
       <div class="dispatchGrid">
         <div>
-          ${svcs ? `<div class="selLbl">種別 <kbd>K</kbd></div><div class="sel" id="selService">${svcs}</div>` : ''}
-          ${sections ? `<div class="selLbl">区間</div><div class="sel" id="selSection">${sections.map(x => `<button data-section="${x.id}" aria-pressed="${x.id === section?.id}" aria-description="${x.desc}" class="${x.id === section?.id ? 'on' : ''}">${x.name}</button>`).join('')}</div>
+          ${svcs ? `<div class="dispatchService"><div class="selLbl">種別 <kbd>K</kbd></div><div class="sel" id="selService">${svcs}</div></div>` : ''}
+          ${sections ? `<div class="selLbl">コース</div><div class="sel" id="selSection">${sections.map(x => `<button data-section="${x.id}" aria-pressed="${x.id === section?.id}" aria-description="${x.desc}" class="${x.id === section?.id ? 'on' : ''}">${x.name}</button>`).join('')}</div>
             <p id="sectionDesc" class="dispatchHint">${section?.desc ?? ''}</p>` : ''}
           <div class="selLbl">方向</div><div class="sel" id="selDir">${directions.map(d => `<button data-dir="${d.id}" aria-pressed="${d.id === route.id}" class="${d.id === route.id ? 'on' : ''}">${d.label}<small>${d.desc}</small></button>`).join('')}</div>
         </div>
         <div>
-          <div class="selLbl">運転区間 <kbd>← →</kbd></div><div class="sel" id="selStage">${stages}</div>
+          <div class="dispatchRange">
+            <div class="selLbl">運転区間 <kbd>← →</kbd></div>
+            <div class="stationPick">
+              <label>出発駅<select data-range="from" ${origins.length === 1 ? 'disabled' : ''}>${options(origins, stage.from)}</select></label>
+              <span aria-hidden="true">→</span>
+              <label>終了駅<select data-range="to" ${goals.length === 1 ? 'disabled' : ''}>${options(goals.map(g => g.to), stage.to)}</select></label>
+            </div>
+            ${stages.length > 1 ? `<div class="sel" id="selStage">
+              ${shortcut('all', '全区間')}
+              ${shortcut('next', '次の停車駅まで')}
+              ${shortcut('last', '最後まで')}
+            </div>` : ''}
+          </div>
           ${svc ? `<p class="dispatchHint">${svc.name}　${svcDesc(route, svc)}</p>` : ''}
           <div class="selLbl">モード <kbd>↑ ↓</kbd></div><div class="sel" id="selMode">${modes}</div>
           <details class="dispatchItinerary" ${itineraryOpen ? 'open' : ''}>
@@ -229,7 +255,6 @@ export function attachOverlay(ctx: GameContext) {
       </div>
     </div>
     <div ${panel('car')}>${vehiclePane(svc)}</div>
-    <div ${panel('rec')}>${recordPane()}</div>
     <div ${panel('env')}></div>
     <div ${panel('sound')}></div>
     <div ${panel('keys')}>
@@ -249,7 +274,7 @@ export function attachOverlay(ctx: GameContext) {
     </div>
     <div id="titleExtra" hidden></div>
     <footer class="dispatchStart">
-      <div><b>${MODE_LABEL[st.sel.mode]}</b><span class="best">${best ? `自己ベスト ${best.total}点（${best.rank}）${best.date}` : '自己ベスト なし'}</span></div>
+      <div><b>${MODE_LABEL[st.sel.mode]}</b><span class="dispatchDestination">列車の行先　${destOf(route, svc)}</span></div>
       <button class="btn" id="go" ${ready ? '' : 'disabled'}>${ready ? '出発（Enter）' : '3D素材を読み込み中…'}</button>
     </footer>
     <p class="sub credit">3D素材: Kenney / Quaternius（CC0）。店名・塗装は架空。実在の路線・駅を参考にした概形</p>`;
@@ -270,10 +295,19 @@ export function attachOverlay(ctx: GameContext) {
       showTab(b.dataset.jump as Tab);
       if (!e.detail) card.querySelector<HTMLButtonElement>('.tabs .on')?.focus();
     });
-    card.querySelectorAll<HTMLButtonElement>('[data-stage]').forEach(b => b.onclick = () => {
-      const list = stagesOf(route), cur = list.findIndex(s => s.id === st.sel.stageId), to = list.findIndex(s => s.id === b.dataset.stage);
-      ctx.actions.selectStage(to - cur);
-    });
+    const choose = (target?: typeof stage) => {
+      if (target && target !== stage) ctx.actions.selectStage(stages.indexOf(target) - stages.indexOf(stage));
+    };
+    card.querySelector<HTMLSelectElement>('[data-range="from"]')!.onchange = e => {
+      const from = Number((e.currentTarget as HTMLSelectElement).value);
+      const choices = stages.filter(s => s.from === from);
+      // 出発駅を後ろへ動かして終了駅を追い越したときだけ、次の停車駅へ繰り下げる。
+      choose(choices.find(s => s.to === stage.to) ?? choices[0]);
+    };
+    card.querySelector<HTMLSelectElement>('[data-range="to"]')!.onchange = e =>
+      choose(goals.find(s => s.to === Number((e.currentTarget as HTMLSelectElement).value)));
+    card.querySelectorAll<HTMLButtonElement>('[data-shortcut]').forEach(b => b.onclick = () =>
+      choose(shortcuts[b.dataset.shortcut as keyof typeof shortcuts]));
     card.querySelectorAll<HTMLButtonElement>('[data-service]').forEach(b => b.onclick = () => {
       const cur = menu.services.findIndex(v => v.id === service), to = menu.services.findIndex(v => v.id === b.dataset.service);
       if (to !== cur) ctx.actions.selectService(to - cur);
@@ -303,8 +337,6 @@ export function attachOverlay(ctx: GameContext) {
     card.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach(b => b.onclick = () => ctx.actions.selectVehicle({ kind: b.dataset.kind as TrainKind }));
     card.querySelectorAll<HTMLButtonElement>('[data-free-kind]').forEach(b => b.onclick = () => ctx.actions.selectVehicle({ freeKind: b.dataset.freeKind as TrainKind }));
     card.querySelectorAll<HTMLButtonElement>('[data-units]').forEach(b => b.onclick = () => ctx.actions.selectVehicle({ units: b.dataset.units!.split('+').map(Number), unitKinds: b.dataset.unitKinds?.split('+') as TrainKind[] | undefined }));
-    const rb = card.querySelector<HTMLButtonElement>('#resetRec');
-    if (rb) rb.onclick = () => { if (confirm('自己ベストとプレイ履歴をすべて消します。よろしいですか？')) { resetRecords(); showTitle(); } };
     card.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(b => b.onclick = () => {
       const list = Object.keys(MODE_LABEL), cur = list.indexOf(st.sel.mode), to = list.indexOf(b.dataset.mode!);
       ctx.actions.selectMode(to - cur);
@@ -344,38 +376,10 @@ export function attachOverlay(ctx: GameContext) {
       <div class="sel col" id="selKind">${kb}</div>
       ${fb}
       <div class="selLbl">編成${forms.length < 2 ? '（固定）' : ''}${formationHint}</div><div class="sel" id="selCars">${cb}</div>
-      ${opt.platformLimit ? '<p class="sub">停車駅近くの踏切を塞がないよう、この区間では6両まで選べます。</p>' : ''}
+      ${svc.id === 'semiExpress' ? '<p class="sub">春木駅3番線から発車するため、6両まで選べます。</p>' : opt.platformLimit ? '<p class="sub">停車駅近くの踏切を塞がないよう、この区間では6両まで選べます。</p>' : ''}
       ${order ? `<p class="sub">進行方向の先頭から　${order}</p>` : ''}
       <p class="sub">駅では「${svc.cars >= 8 ? '6・8' : svc.cars}両」の停止位置目標に先頭を合わせます。</p>
       </div><div class="vehicle-preview"></div></div>`;
-  }
-
-  /** 記録タブ: 自己ベスト（種別×区間）と最近のプレイ */
-  function recordPane(): string {
-    const svcs = route.services ?? [];
-    const rows: string[] = [];
-    for (const v of svcs) for (const sg of stagesOfService(v.id)) {
-      const b = getBest(route.id, sg.id, st.sel.mode, v.id);
-      rows.push(`<tr><td><span class="svcBadge svc-${v.id}">${v.name}</span></td><td>${sg.label}</td><td>${b ? `${b.total}点 ${b.rank}` : '-'}</td></tr>`);
-    }
-    const hist = getHistory(route.id).slice(0, 20).map(h => {
-      const v = svcs.find(x => x.id === h.service), d = new Date(h.at);
-      const when = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      const sg = stagesOfService(h.service).find(x => x.id === h.stageId);
-      return `<tr><td>${when}</td><td>${v ? `<span class="svcBadge svc-${v.id}">${v.name}</span>` : ''} ${h.cars ?? ''}${h.cars ? '両' : ''}</td><td>${sg?.label ?? h.stageId}</td><td>${h.result === 'overrun' ? '失格' : `${h.total}点 ${h.rank}`}</td></tr>`;
-    }).join('');
-    return `<div class="selLbl">自己ベスト（${MODE_LABEL[st.sel.mode]}モード）</div>
-      <table class="res rec">${rows.join('')}</table>
-      <div class="selLbl">最近のプレイ</div>
-      ${hist ? `<table class="res rec">${hist}</table>` : '<p class="sub">まだ記録がありません。</p>'}
-      <button class="btn sub2" id="resetRec">記録をリセット</button>`;
-  }
-
-  /** 種別ごとのステージ一覧（route は選択中の種別で書き換わっているので停車駅から作り直す） */
-  function stagesOfService(id: string | undefined) {
-    const v = route.services?.find(x => x.id === id);
-    if (!v) return stagesOf(route);
-    return stagesOf({ ...route, activeServiceId: v.id, stations: route.stations.map((st, i) => ({ ...st, pass: !v.stops.includes(i) })) }, false);
   }
 
   function showResult(r: GameResult) {
@@ -385,7 +389,6 @@ export function attachOverlay(ctx: GameContext) {
     if (r.kind === 'overrun') note = '<div class="pitari" style="color:#ff7a6a">オーバーラン！</div>';
     else if (Math.abs(err) <= .3) note = '<div class="pitari">停止位置ピッタリ！</div>';
     else if (err < -15) note = '<div class="pitari" style="color:#ffb02e">停止位置まで届かず…</div>';
-    if (lastRecord.isNew) note += '<div class="pitari">自己ベスト更新！</div>';
     const stage = findStage(route, r.stageId);
     const sta = route.stations[j.index];
     const sgn = (x: number, d = 1) => `${x >= 0 ? '+' : ''}${x.toFixed(d)}`;
@@ -396,11 +399,10 @@ export function attachOverlay(ctx: GameContext) {
       ...r.passes.map(p => ({ i: p.index, html: `<tr><td>${route.stations[p.index].name}</td><td>${p.wrongStop ? '<span style="color:#ff7a6a">誤停車</span>' : '通過'}</td><td>${sgn(p.delay)}秒</td><td>-</td></tr>` })),
     ].sort((a, b) => a.i - b.i).map(x => x.html).join('');
     const ded = safetyDeductions(st).map(d => `${d.label} -${Math.round(d.pts)}`).join(' / ') || 'なし';
-    const best = getBest(route.id, r.stageId, r.mode, r.service);
     const svcName = route.services ? `${serviceOf(route, r.service)?.name ?? ''}・` : '';
     overlay.classList.remove('hidden');
     card.innerHTML = `
-    <h1>${r.kind === 'overrun' ? '失格' : `${sta.name} 到着`}<small>${svcName}${stage.label}・${MODE_LABEL[r.mode]}モード</small></h1>
+    <h1>${r.kind === 'overrun' ? '失格' : `${sta.name} 到着`}<small>${svcName}${route.stations[stage.from].name} → ${route.stations[stage.to].name}・${MODE_LABEL[r.mode]}モード</small></h1>
     <div class="rank ${r.rank}">${r.rank}</div>${note}
     <table class="res">
       <tr><td>停止位置誤差</td><td>${errTxt}</td></tr>
@@ -413,7 +415,6 @@ export function attachOverlay(ctx: GameContext) {
     ${r.stops.length + r.passes.length > 1 ? `<table class="res st"><tr><td>駅</td><td>停止位置</td><td>定刻比</td><td>点</td></tr>${rows}</table>` : ''}
     <p class="sub">安全減点: ${ded}</p>
     <div class="total">${r.total} 点</div>
-    <div class="best">${best ? `自己ベスト ${best.total}点（${best.rank}）` : ''}</div>
     <button class="btn" id="go">もう一度（Enter）</button>
     <div class="btnRow"><button class="btn sub2" id="replayBtn">リプレイ（R）</button><button class="btn sub2" id="titleBtn">タイトルへ（Esc）</button></div>`;
     bindGo();
@@ -435,22 +436,14 @@ export function attachOverlay(ctx: GameContext) {
     if (b && !ctx.assetsReady) b.textContent = `3D素材を読み込み中… ${done}/${total}`;
   });
   events.on('assetsReady', () => { if (st.state === 'title' && !overlay.classList.contains('landing')) renderTitle(); });
-  events.on('reset', () => { if (st.state === 'title') renderTitle(); });
+  events.on('reset', () => { lastResult = null; if (st.state === 'title') renderTitle(); });
   events.on('stateChange', ({ to }) => { if (to === 'run' || to === 'dwell') overlay.classList.add('hidden'); });
-  events.on('result', r => {
-    const rec = r.kind === 'stop' ? submitScore(route.id, r.stageId, r.mode, r.total, r.rank, r.service) : { isNew: false };
-    addHistory(route.id, {
-      at: new Date().toISOString(), service: r.service, kind: ctx.service?.kind, cars: ctx.service?.cars, stageId: r.stageId, mode: r.mode,
-      result: r.kind, total: r.total, rank: r.rank, err: r.last.err, delay: r.last.delay,
-    });
-    lastRecord = { isNew: rec.isNew };
-    showResult(r);
-  });
+  events.on('result', showResult);
   // リプレイ中は結果カードを隠し、終わったら戻す
   events.on('cameraMode', ({ mode }) => {
     if (st.state !== 'result' || !lastResult) return;
     if (mode === 'replay') overlay.classList.add('hidden');
-    else { lastRecord = { isNew: false }; showResult(lastResult); }
+    else showResult(lastResult);
   });
   return reel.frame;
 }

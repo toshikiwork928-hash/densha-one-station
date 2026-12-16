@@ -24,7 +24,7 @@ import { coastalThirdTracks } from '../src/world/coastal-stations';
 import { loadOsmFor, osmFor, waterMaskOf } from '../src/world/osm-town';
 import type { Route, ServiceId, TimeOfDay } from '../src/route/types';
 import { realTrainFor, realWaitsOf } from '../src/route/real-diagram';
-import { resetState, createState, departureTime, stagesOf, type VehicleSel } from '../src/game/state';
+import { resetState, createState, departureTime, presetStagesOf, stagesOf, type VehicleSel } from '../src/game/state';
 import { createGame } from '../src/game/loop';
 import { EventBus } from '../src/core/events';
 import { createTrainEnv, stepTrain, TRAIN_PERF } from '../src/sim/train';
@@ -65,7 +65,8 @@ for (const source of Object.values(ROUTES)) {
       for (const key of platformPhrases(call.text)) assert.ok(Object.hasOwn(offsets, key), key);
       assert.ok(!('english' in call));
       assert.doesNotMatch(ja + approachText(route, i) + call.text, /NK[0-9]/);
-      const terminal = ['なんば', '難波', '和歌山市', '和歌山港', '関西空港'].includes(station.name);
+      const terminal = ['なんば', '難波', '和歌山市', '和歌山港', '関西空港'].includes(station.name)
+        || (svc.id === 'semiExpress' && station.name === '春木');
       assert.equal(shouldCallDeparture(station, svc, false), terminal);
       assert.equal(shouldCallDeparture(station, svc, true), terminal || !superior);
       const english = en + approachEnglish(route, i);
@@ -154,7 +155,7 @@ function verifySouthThrough(): void {
       assert.deepEqual(services, tod === 'noon' ? ['local', 'southern'] : ['local', 'express', 'southern']);
       for (const service of services) {
         applyService(menu, service);
-        const stages = stagesOf(menu);
+        const stages = presetStagesOf(menu); // 旧版の通し区間も引き続き完走できること
         const city = menu.stations.findIndex(s => s.name === '和歌山市'), last = menu.stations.length - 1;
         const port = up ? tod === 'night' && service !== 'local' : tod === 'evening' && service === 'southern';
         const expectedStages = [up ? [city, last] : [0, city]];
@@ -204,7 +205,9 @@ for (const source of airportCourses) {
   for (const service of selectableServices(source)) {
     const ctx = context(source, service.id);
     const last = ctx.route.stations.length - 1;
-    assert.deepEqual(stagesOf(ctx.route).map(s => [s.from, s.to]), [[0, last]]);
+    const choices = stagesOf(ctx.route);
+    assert.equal(choices.length, service.stops.length * (service.stops.length - 1) / 2);
+    assert.deepEqual([choices.at(-1)!.from, choices.at(-1)!.to], [0, last]);
     assert.equal(ctx.route.stations[last - 1].name, 'りんくうタウン');
     assert.equal(ctx.route.stations[last - 2].name, '泉佐野');
     assert.deepEqual(service.stops.slice(-3), [last - 2, last - 1, last]);

@@ -5,9 +5,9 @@ import { spokenDest, spokenService } from './announce-text';
 
 const origins = new Set(['なんば', '難波', '和歌山市', '和歌山港', '関西空港']);
 
-/** 指定された4駅は途中駅として発車するときも対象。それ以外は実際に待避・接続した普通だけ。 */
+/** 指定された4駅は途中駅として発車するときも対象。ほかは春木始発の準急と、実際に待避・接続した普通だけ。 */
 export function shouldCallDeparture(station: Station, svc: ServiceSpec | undefined, localWait: boolean): boolean {
-  return !station.pass && (origins.has(station.name) || (svc?.id === 'local' && localWait));
+  return !station.pass && (origins.has(station.name) || (station.name === '春木' && svc?.id === 'semiExpress') || (svc?.id === 'local' && localWait));
 }
 
 // 待避の実績だけでなく、指定された駅種別も満たす場合だけ。

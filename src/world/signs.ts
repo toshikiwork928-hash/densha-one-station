@@ -51,7 +51,7 @@ const GAP = .35;
 const TRACK_CLEARANCE = 2.35;
 
 /** lat0 = 標識を立てる線路の横位置（待避線では横にずれる）。配置は place() が重なりを避けて決める */
-function define(sg: Sign, lat0: number, parent: THREE.Object3D): Def {
+function define(sg: Sign, lat0: number, parent: THREE.Object3D, sixOnly = false): Def {
   switch (sg.kind) {
     case 'limit': {
       const k = sg.size ?? 1.0;
@@ -66,7 +66,7 @@ function define(sg: Sign, lat0: number, parent: THREE.Object3D): Def {
       return { s: sg.s, lat: lat0 + (sg.lat ?? -2.0), w: .7, h: .7, y: sg.meters >= 200 ? 2.2 : 2.9, tex: () => textBoard([{ t: sg.meters, size: 120 }], '#fff', '#111'), pri: 1, parent };
     case 'stopMarker':
       // 6両と8両は先頭が同じ位置に止まる（ホームは 200m）
-      return { s: sg.s, lat: lat0 + (sg.lat ?? -2.0), w: .9, h: 1.05, y: 3.0, tex: () => textBoard([{ t: sg.cars === 6 ? '6・8' : String(sg.cars), size: sg.cars === 6 ? 100 : 150 }, { t: '停止位置', size: 34 }], '#1b4fd1', '#fff', 256, 300), pri: 0, parent };
+      return { s: sg.s, lat: lat0 + (sg.lat ?? -2.0), w: .9, h: 1.05, y: 3.0, tex: () => textBoard([{ t: sg.cars === 6 && !sixOnly ? '6・8' : String(sg.cars), size: sg.cars === 6 ? 100 : 150 }, { t: '停止位置', size: 34 }], '#1b4fd1', '#fff', 256, 300), pri: 0, parent };
   }
 }
 
@@ -131,7 +131,8 @@ export function buildSigns(ctx: GameContext): void {
     for (const sg of route.signs) {
       if (sg.kind === 'stopMarker' && sg.cars === 8 && combinedStops.has(sg.s)) continue;
       const lat = track.pathLat(sg.s), rightSta = route.stations.find(x => (x.enterLoop || x.island || (x.layout === 'custom' && x.platform.side === 'R')) && Math.abs(x.stopS - sg.s) < 520);
-      defs.push(define(rightSta && (lat < -1 || rightSta.layout === 'custom') ? { ...sg, lat: 2.0 } : sg, lat, stopGroup));
+      const sixOnly = route.activeServiceId === 'semiExpress' && rightSta?.name === '春木';
+      defs.push(define(rightSta && (lat < -1 || rightSta.layout === 'custom') ? { ...sg, lat: 2.0 } : sg, lat, stopGroup, sixOnly));
     }
     // 速度制限・解除: 自列車の走行線の左。解除標は、より厳しい制限の中・終着駅より先なら立てない
     const last = route.stations[route.stations.length - 1].stopS;

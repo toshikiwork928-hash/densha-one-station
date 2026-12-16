@@ -11,7 +11,7 @@ import { createRng } from './core/rng';
 import { buildTrack } from './route/track';
 import { createTrainEnv } from './sim/train';
 import { createState } from './game/state';
-import { loadSelection, saveSelection, selectionForLine } from './game/ranking';
+import { loadSelection, saveSelection, selectionForLine } from './game/selection';
 import { createGame } from './game/loop';
 import { createRenderCore } from './render/renderer';
 import { installRenderRecovery } from './render/recovery';

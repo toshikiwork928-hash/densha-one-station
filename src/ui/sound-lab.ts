@@ -23,6 +23,7 @@ const vehicleNames: Record<TrainKind, string> = {
   'commuter-2300': '2300系', 'southern-10000': '10000系 サザン', 'southern-12000': '12000系 サザン',
   limited: '50000系 ラピート', 'commuter-2000': '2000系', 'commuter-6300': '6300系',
   'limited-30000': '30000系 こうや',
+  'commuter-8000': '8000系',
 };
 for (const [key, name] of Object.entries(vehicleNames)) vehicle.add(new Option(name, key));
 for (const [key, name] of Object.entries(soundLabels)) {

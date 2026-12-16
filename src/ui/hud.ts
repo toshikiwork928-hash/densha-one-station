@@ -267,7 +267,7 @@ export function attachHud(ctx: GameContext): void {
   let quitArmed = false;
   const armQuit = (on: boolean) => {
     quitArmed = on;
-    pause.quit.textContent = on ? 'もう一度押すとタイトルへ（記録は残らない）' : 'タイトルへ戻る';
+    pause.quit.textContent = on ? 'もう一度押すと運転を終了' : 'タイトルへ戻る';
     pause.quit.classList.toggle('warn', on);
   };
   // pointerdown でなく click: 押した指を離したときの誤操作（停止画面の下の操作ボタン）を避ける

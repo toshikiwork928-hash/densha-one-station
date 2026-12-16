@@ -40,24 +40,7 @@ export function scheduledOvertakes(route: Route, train: RealTrain, service: Serv
   return plans;
 }
 
-type Plan = ReturnType<typeof scheduledOvertakes>[number];
-
-/** 駅の着発秒から停止位置までの距離を逆算する。減速・加速中は等加速度、それより外側は等速。 */
-function distanceFromStop(seconds: number, acceleration: number, speed: number) {
-  const accelerating = Math.min(seconds, speed / acceleration);
-  return .5 * acceleration * accelerating ** 2 + speed * (seconds - accelerating);
-}
-
-export function encounterMotion(plan: Plan, clock: number) {
-  const { arrival, departure, role, dest, station } = plan.encounter;
-  const seconds = clock - arrival;
-  const speed = (role === 'passing' ? 45 : 80) / 3.6;
-  if (arrival === departure) return { head: plan.stop + speed * seconds, doors: false };
-  if (seconds < 0) return { head: plan.stop - distanceFromStop(-seconds, .85, speed), doors: false };
-  if (clock <= departure) return { head: plan.stop, doors: clock < departure - 3 };
-  if (dest === station) return null;
-  return { head: plan.stop + distanceFromStop(clock - departure, .75, speed), doors: false };
-}
+export { encounterMotion } from '../game/timed-waits';
 
 /** 遅延で同じ分岐器に重なった場合は線路を共用する区間の車体を重ねない。 */
 export function separatedBodies(head: number, length: number, lane: (s: number) => number,

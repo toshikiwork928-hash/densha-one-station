@@ -3,7 +3,7 @@
 // 駅間は営業キロ（泉大津 20.4 → 忠岡 22.3 → 春木 23.7 → 和泉大宮 25.0 → 岸和田 26.0km）。
 // 曲線・踏切・橋・高架の範囲は OpenStreetMap の線路形状から読んだ位置を、駅間ごとに営業キロへ伸縮して写した概形（2026-10 調査）。
 // 配線の参考: 配線略図.net 南海本線 figures/011_04.svg（泉大津・忠岡・春木・和泉大宮）・011_05.svg（岸和田）。
-//   泉大津・岸和田 = 島式2面4線（外側に待避線）、忠岡・春木・和泉大宮 = 相対式2面2線。
+//   泉大津・岸和田 = 島式2面4線（外側に待避線）、忠岡・和泉大宮 = 相対式2面2線。春木は上り始発用の3番線を備える。
 import type { Route, Sign, Station, StationLoop } from '../types';
 import { reverseRoute } from '../reverse';
 import { airportService, loopZone, setDestinations } from '../service';
@@ -32,6 +32,18 @@ const stations: Station[] = names.map(([name, kana], i) => {
     ...(i === 0 ? { loopTrack: '1番線' } : i === LAST ? { loopTrack: '1番線', indoor: true } : {}),
   };
 });
+
+// 春木は下り1番線が単式、上り2・3番線が島式。なんば側だけに接続する3番線は6両用。
+// 構成: https://www.nankai.co.jp/sites/default/files/imce/pdf/library/traffic/station/pdf/haruki.pdf
+// 番線の長さ・分岐位置はゲーム用の概形。上り6両の最後尾から車止めまで10m確保する。
+const haruki = stations[2];
+haruki.layout = 'custom';
+haruki.mainTrack = '1番線';
+haruki.customPlatforms = [
+  { kind: 'side', lat: 0, side: 'L' },
+  { kind: 'island', lat: 8.6, width: 5.8, stairs: false },
+];
+const junction = haruki.platform.from - 170, bumper = haruki.platform.to - 50;
 
 const approachSigns = (stopS: number): Sign[] => [
   ...[500, 300, 200, 100, 50].map((d): Sign => ({ kind: 'distance', s: stopS - d, meters: d })),
@@ -87,6 +99,10 @@ signals.sort((a, b) => a.s - b.s);
 
 export const kishiwada: Route = {
   id: 'kishiwada', lineId: 'shiokaze', theme: 'coast', name: '南海本線 泉大津 → 岸和田',
+  extraTracks: [{
+    id: 'haruki-3', from: junction, to: bumper, ownDeck: false,
+    lat: [[junction, 4], [haruki.platform.from - 50, 13.2], [bumper, 13.2]], bumpers: [bumper],
+  }],
   lineLimit: 90, startS: 180, startClock: 10 * 3600, trainLength: 120,
   // 下りは南西へ進み、海（大阪湾）は右側
   seaSide: 1,
@@ -168,6 +184,7 @@ export const kishiwadaUp: Route = reverseRoute(kishiwada, {
   oncomingStops: STOP_SCENES, signs: approachSigns,
 });
 // 上り: 泉大津の普通は上りの待避線（4番線）へ入線。行先は難波。サザンは先頭が 7100系（難波側）
+kishiwadaUp.stations[2].mainTrack = '2番線';
 kishiwadaUp.stations[LAST].loopTrack = '4番線';
 kishiwadaUp.stations[0].loopTrack = '4番線';
 for (const v of kishiwadaUp.services!) {

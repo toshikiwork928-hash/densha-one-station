@@ -71,6 +71,29 @@ function longCourse(a: Route, b: Route, id: string): Route {
 
 export const nambaKishiwada = longCourse(nambaUp, throughUp, 'namba-kishiwada-up');
 export const kishiwadaNamba = longCourse(through, namba, 'kishiwada-namba');
+// 平日朝の春木始発だけを上り通しコースに追加。岸和田・和泉大宮は運転区間の外。
+// 堺以北は急行と同じ急行線・停車駅・進入番線を使い、春木では3番線から本線に合流する。
+function harukiSemiExpress(route: Route): ServiceSpec {
+  const first = route.stations.findIndex(s => s.name === '春木');
+  const join = through.stations.length - 1;
+  const local = through.services!.find(v => v.id === 'local')!;
+  const express = route.services!.find(v => v.id === 'express')!;
+  const onward = namba.services!.find(v => v.id === 'express')!;
+  const bay = route.extraTracks!.find(t => t.id === 'haruki-3')!;
+  return {
+    ...express, id: 'semiExpress', name: '準急', useLoop: true,
+    kind: 'commuter-new', units: [4, 2], cars: 6, formationOptions: [[4, 2], [4]],
+    stops: [...local.stops.filter(i => i >= first), ...express.stops.filter(i => i > join)],
+    timetable: joinTimes(local.timetable, onward.timetable, join, 25),
+    lane: [...bay.lat, ...(express.lane ?? []).filter(([s]) => s > bay.to)],
+    laneLimits: [{ from: bay.from, to: bay.to, kmh: 45, label: '分岐器制限' }, ...(express.laneLimits ?? [])],
+    trackNames: { ...express.trackNames, [first]: '3番線' },
+    platformSides: { ...express.platformSides, [first]: 'R' },
+    destination: 'なんば', destinationKana: 'なんば',
+  };
+}
+kishiwadaNamba.services!.push(harukiSemiExpress(kishiwadaNamba));
+
 export const sakaiIzumisano = longCourse(throughUp, izumisano, 'sakai-izumisano-up');
 export const izumisanoSakai = longCourse(izumisanoUp, through, 'izumisano-sakai');
 

@@ -232,21 +232,35 @@ type CounterConsist = Pick<OncomingSpec, 'cars' | 'units' | 'unitKinds' | 'label
 
 // 2026年11月22日の組成表を参考に、モデルのある系列で組める一般車を両数別に配分する。
 // 4両は8300系。6両は1000系を主体に、8両には7100系と9000系も入れる。
+// 8000系は既存の8300系の一部と置き換える。両数・列車種別・停車時刻は変えない。
 const sixCarSeries = [
-  'commuter-1000', 'commuter-new', 'commuter-1000', 'commuter-1000', 'commuter-new',
+  'commuter-1000', 'commuter-new', 'commuter-1000', 'commuter-1000', 'commuter-8000',
   'commuter-old', 'commuter-1000', 'commuter-1000', 'commuter-new', 'commuter-1000',
   'commuter-1000', 'commuter-1000', 'commuter-1000',
 ] as const;
 const eightCarSeries = [
   'commuter-new', 'commuter-old', 'commuter-new', 'commuter-new', 'commuter-9000',
-  'commuter-new', 'commuter-old', 'commuter-new', 'commuter-9000', 'commuter-1000',
+  'commuter-8000', 'commuter-old', 'commuter-new', 'commuter-9000', 'commuter-1000',
 ] as const;
+
+// 8000系には2両編成がない。難波側の4両を8000系、反対側の2両または4両を8300系とする。
+function mixed8000(id: CounterConsist['id'], label: string, cars: 6 | 8, towardWakayama: boolean): CounterConsist {
+  const units = [4, cars - 4], unitKinds: TrainKind[] = ['commuter-8000', 'commuter-new'];
+  if (towardWakayama) { units.reverse(); unitKinds.reverse(); }
+  return { id, label, cars, units, kind: unitKinds[0], unitKinds };
+}
+
+/** 南海線の7本（8007〜8013編成）を列車番号に固定。実際の日々の運用ではなく、ゲーム内の配車。 */
+export function fleet8000(kinds: TrainKind[] | undefined, trainNo: string) {
+  return kinds?.includes('commuter-8000') ? 8007 + ((hashSeed(trainNo) >>> 3) % 7) : undefined;
+}
 
 function commuterConsist(id: 'airport' | 'express' | 'local', k: number, label: string, towardWakayama: boolean): CounterConsist {
   if (id === 'local' && k % 3 !== 2) return { id, label, kind: 'commuter-new', cars: 4, units: [4] };
   if (id === 'local' || k % 2 === 0) {
     const ordinal = Math.floor(k / (id === 'local' ? 3 : 2));
     const kind = ordinal % 52 === 11 ? 'commuter-9000' : sixCarSeries[ordinal % sixCarSeries.length];
+    if (kind === 'commuter-8000') return mixed8000(id, label, 6, towardWakayama);
     return { id, label, kind, cars: 6, units: kind === 'commuter-1000' || kind === 'commuter-9000' ? [6] : [4, 2] };
   }
   const ordinal = Math.floor(k / 2);
@@ -254,6 +268,7 @@ function commuterConsist(id: 'airport' | 'express' | 'local', k: number, label: 
   // 列車ごとに組成を固定する。1000系の8両と9000系の混結は少数にとどめる。
   const cycle = Math.floor(ordinal / eightCarSeries.length);
   const kind = eightCarSeries[slot];
+  if (kind === 'commuter-8000') return mixed8000(id, label, 8, towardWakayama);
   if (kind === 'commuter-1000' || kind === 'commuter-9000') {
     const units = kind === 'commuter-1000' ? [6, 2] : [4, 4];
     const mixed = kind === 'commuter-1000' ? cycle % 2 === 1 : cycle % 5 === 1;

@@ -52,7 +52,7 @@ export function playerVehicleOptions(svc: ServiceSpec, kind = selectedVehicleKin
     : kind === 'commuter-1000' ? [[6], [6, 2]] : kind === 'commuter-9000' ? [[6], [4, 4]]
     : (svc.formationOptions ?? [base.units]).map(u => u.length === 1 && u[0] === 6 ? [4, 2] : u))
     .filter((u, i, all) => all.findIndex(v => sameUnits(v, u)) === i);
-  if ((kind === 'commuter-7100-restored' || kind === 'commuter-9000' || kind === 'commuter-1000') && route && !fitsEightCars(route, svc)) {
+  if (svc.id === 'semiExpress' || (kind === 'commuter-7100-restored' || kind === 'commuter-9000' || kind === 'commuter-1000') && route && !fitsEightCars(route, svc)) {
     return { kinds, formations: formations.filter(f => carsOf(f) <= 6), platformLimit: true };
   }
   return { kinds, formations };

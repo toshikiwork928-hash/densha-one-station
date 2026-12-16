@@ -23,6 +23,8 @@ function split(z: number, offset: number, y: number, w: number, h: number): Sign
 export function sideSignLayout(kind: TrainKind, head: boolean, length: number): Sign[] {
   const hz = length / 2;
   switch (kind) {
+    case 'commuter-8000': // 中央窓の上、車体中央から約0.5m寄せた一体型のLED。
+      return [{ ...one(.52, 3.20, .82, .15, 'led', 'silver'), mirror: true }];
     case 'commuter-new':    // 8310/8410と8610/8660：中央の2枚窓の上。青帯と橙帯にまたがる横長LED。
       return [one(0, 3.33, .83, .17, 'led', 'silver')];
     case 'commuter-9000':   // 9501編成：中央の窓上。8300系より幅が狭い。

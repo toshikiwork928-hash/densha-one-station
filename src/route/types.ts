@@ -127,16 +127,17 @@ export interface RunPass { from: number; to: number; passedBy: ServiceId }
 
 /** 運行種別（プレイヤーが選ぶ） */
 /** southern = 特急サザン（10000系 + 7100系の8両。座席指定車と自由席車の併結） */
-export type ServiceId = 'local' | 'express' | 'airport' | 'limited' | 'southern';
+export type ServiceId = 'local' | 'semiExpress' | 'express' | 'airport' | 'limited' | 'southern';
 /** 車両の見た目の種類（world/train-models.ts が生成） */
 /** commuter-2300 = 山岳線用の 2300系（18m 車体・2両ユニット）、southern-10000 = 特急サザンの座席指定車（10000系、4両ユニット）
  *  以下は運転できない車種（対向列車・高野線の電車・留置車両のモブ）: commuter-1000 = 1000系（本線・6両）、commuter-2000 = 2000系（17m・2扉。高野線 4両×2・支線 2両。本線には出さない）、
  *  commuter-6300 = 6300系（高野線。7100系と同じ形のステンレス無塗装）、limited-30000 = 30000系（特急こうや。17m・4両） */
 export type TrainKind = 'commuter-new' | 'commuter-old' | 'commuter-7100-restored' | 'limited' | 'commuter-2300' | 'southern-10000'
-  | 'southern-12000' | 'commuter-1000' | 'commuter-9000' | 'commuter-2000' | 'commuter-6300' | 'limited-30000';
+  | 'southern-12000' | 'commuter-1000' | 'commuter-9000' | 'commuter-2000' | 'commuter-6300' | 'limited-30000'
+  | 'commuter-8000'; // 南海線の対向・追越列車。4両ユニットのみ。
 export interface ServiceSpec {
   id: ServiceId;
-  /** 表示名（普通 / 急行 / 空港急行 / 特急ラピートβ / 特急サザン） */
+  /** 表示名（普通 / 準急 / 急行 / 空港急行 / 特急ラピートβ / 特急サザン） */
   name: string;
   /** 総両数（units の合計。種別適用で route/service.ts が更新） */
   cars: number;
@@ -234,7 +235,7 @@ export interface OncomingStop {
 export interface Route {
   /** 空港連絡橋で海を渡る範囲（ゲーム上の距離）。 */
   airportBridge?: { from: number; to: number; islandAtStart?: boolean };
-  /** 中間駅止まりのステージを作らず、全線通しだけを表示する。 */
+  /** 初期選択を全区間にする。途中の停車駅からも運転できる。 */
   fullCourseOnly?: boolean;
   /** 信号違反は採点し、ATS非常制動は終着進入の速度照査だけで扱う。 */
   terminalAtsOnly?: boolean;

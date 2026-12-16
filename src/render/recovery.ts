@@ -8,7 +8,7 @@ export function beginQualityChange(): void {
   try { sessionStorage.setItem(KEY, 'pending'); } catch { /* 保存不可 */ }
 }
 
-/** 3Dが起動しなくても使えるDOMだけの復旧口。記録・車両・音設定は保持する。 */
+/** 3Dが起動しなくても使えるDOMだけの復旧口。運転区間・車両・音設定は保持する。 */
 export function installRenderRecovery(canvas: HTMLCanvasElement) {
   let failed = false;
   let pending = false;
@@ -30,7 +30,7 @@ export function installRenderRecovery(canvas: HTMLCanvasElement) {
     panel.setAttribute('role', 'alert');
     panel.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#17212b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;font:16px sans-serif;text-align:center';
     const title = document.createElement('h2'); title.textContent = '描画を続けられないため停止した';
-    const detail = document.createElement('p'); detail.textContent = message + ' 低画質へ戻した。プレイ記録・車両選択は保持。';
+    const detail = document.createElement('p'); detail.textContent = message + ' 低画質へ戻した。運転区間・車両選択は保持。';
     const retry = document.createElement('button'); retry.textContent = '低画質で再読み込み';
     retry.style.cssText = 'font:inherit;padding:16px 24px;border-radius:8px';
     retry.onclick = () => { const url = new URL(location.href); url.searchParams.set('safe', '1'); url.searchParams.set('scenery', 'legacy'); location.replace(url.href); };

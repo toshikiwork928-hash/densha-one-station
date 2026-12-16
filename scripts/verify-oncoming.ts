@@ -253,6 +253,23 @@ for (const routeId of routeIds) for (const tod of TODS) {
   verify(held && released, 'なんばの急行は進路開通後に発車する');
 }
 
+// 下りを選んだときの対向4302も、春木3番線を出て上り本線へ合流する。
+for (const id of ['nankai-through-up', 'namba-kishiwada-up', 'sakai-izumisano-up', 'airport-namba']) {
+  const route = ROUTES[id], traffic = createCounterTraffic(route, 'morning', consist);
+  const bay = route.extraTracks?.find(t => t.id === 'haruki-3');
+  const train = traffic.trains.find(t => t.id === '4302')!;
+  verify(!!bay && train?.spec.cars === 6 && train.plan.points[0].depart === 25500, id + ' 春木始発の対向準急');
+  const start = train.plan.points[0].s;
+  verify(start + train.length < bay!.to && traffic.laneAt(train, bay!.from) === 4, id + ' 春木の車止めと本線合流');
+  for (let s = start; s <= start + train.length; s++)
+    verify(traffic.laneAt(train, s) === 13.2, id + ' 4302は3番線から発車');
+  for (const [name, arrival, departure] of [['泉大津', 25800, 25980], ['高石', 26350, 26660], ['浜寺公園', 26940, 27120]] as const) {
+    const point = train.plan.points.find(p => p.station != null && route.stations[p.station].name === name);
+    verify(!!point && point.arrive === arrival && point.depart === departure, id + ' 4302の待避時刻 ' + name);
+    verify(traffic.laneAt(train, point.s) > 7, id + ' 4302の待避線 ' + name);
+  }
+}
+
 // 朝の堺〜岸和田: 堺での普通6602と区急3808は同時停車しても3/4番線に分かれる。
 const throughMorning = ROUTES['nankai-through-up'];
 const throughTraffic = createCounterTraffic(throughMorning, 'morning', consist);

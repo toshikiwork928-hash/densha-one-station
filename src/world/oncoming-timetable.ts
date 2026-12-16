@@ -3,6 +3,7 @@ import { front7169ForRoute } from '../route/vehicle-direction';
 // 描画距離と運行を分離し、プレイヤーの位置・種別に発車や本数を依存させない。
 import * as THREE from 'three';
 import DATA from '../data/oncoming-timetable.json';
+import { realDayOf } from '../route/real-diagram';
 import type { GameContext } from '../core/context';
 import type { LatProfile, OncomingSpec, Route, ServiceId, TimeOfDay } from '../route/types';
 import { customPlatformSide, islandOffset, loopShape, loopZone, playerPathLat, profileLat, serviceOf, carLenOf, centeredHead, type LoopZone } from '../route/service';
@@ -11,7 +12,8 @@ import type { TrafficLivery } from './traffic-livery';
 import { TERMINAL_CHECKPOINTS } from '../game/terminal-ats';
 import { placeCar } from './emu';
 import { coastalThirdTracks } from './coastal-stations';
-import { hashSeed, scheduledConsist } from '../route/oncoming-stops';
+import { fleet8000, hashSeed, scheduledConsist } from '../route/oncoming-stops';
+import { airportJrView } from './airport-jr-view';
 
 export interface TimedPoint { s: number; depart: number; stop: boolean; station: number | null }
 export interface TimedTrain { id: string; code: string; dest?: string; points: TimedPoint[] }
@@ -41,6 +43,8 @@ export function makeCounterPlans(route: Route, tod: TimeOfDay, skipSharedOrigin 
     }
   }
   return (counterTimetable(route.id, tod) ?? []).map(tr => {
+    // 4302は自列車と同じ着発分を使う。本数の少ない準急は他便の標準時分で補えない。
+    const semi = tr.id === '4302' ? realDayOf({ id: 'kishiwada-namba' }, tod)?.trains.find(t => t.no === tr.id) : undefined;
     const spec = scheduledConsist(tr.code, hashSeed(tr.id), false);
     const length = spec.cars * carLenOf(spec.kind);
     // 自列車の到着番線と発車番線が同じときは、通しコース同様、対向列車を新今宮から運行する。
@@ -50,6 +54,15 @@ export function makeCounterPlans(route: Route, tod: TimeOfDay, skipSharedOrigin 
       // 対向列車の最後尾は先頭より s が大きい。泉佐野では空港線から来る列車もホーム内に収める。
       const center = p.stop && sta && (spec.cars === 4 || sta.name === '泉佐野');
       const s = center ? centeredHead(sta.platform, -length) + (sta.platformOpp ?? 0) : p.s + (p.stop ? sta?.platformOpp ?? 0 : 0);
+      if (semi && sta && p.stop) {
+        // 進行方向が逆なのでホームの小さいs側が先頭。3番線の車止めの10m手前に最後尾を置く。
+        if (sta.name === semi.from) {
+          const bumper = route.extraTracks?.find(x => x.id === 'haruki-3')?.bumpers?.[0];
+          if (bumper != null) return { ...p, s: bumper - length - 10, arrive: semi.start - DWELL, depart: semi.start };
+        }
+        const arr = semi.arrAt?.[sta.name], dep = semi.dep[sta.name];
+        if (arr != null && dep != null) return { ...p, s, arrive: semi.start + arr, depart: semi.start + dep };
+      }
       return { ...p, s, arrive: p.depart - (p.stop ? DWELL : 0) };
     });
     const segments: Segment[] = [];
@@ -58,7 +71,9 @@ export function makeCounterPlans(route: Route, tod: TimeOfDay, skipSharedOrigin 
       const minimal = minimumRun(distance, maximumSpeed(tr.code), a.stop, b.stop);
       // 分単位の原時刻が加減速・戸扱いに不足する場合は、早発せず後ろへずらす。
       b.depart = Math.max(b.depart, a.depart + minimal + (b.stop ? MIN_DWELL : 0));
-      const normal = (samples.get(keyOf(source[i - 1], source[i], tr.code)) ?? b.depart - a.depart) - (b.stop ? DWELL : 0);
+      const normal = semi && b.station != null && semi.arrAt?.[route.stations[b.station].name] != null
+        ? b.arrive - a.depart
+        : (samples.get(keyOf(source[i - 1], source[i], tr.code)) ?? b.depart - a.depart) - (b.stop ? DWELL : 0);
       const duration = Math.min(b.depart - a.depart - (b.stop ? MIN_DWELL : 0), Math.max(minimal, normal));
       b.arrive = b.stop ? a.depart + duration : b.depart;
       const travel = b.arrive - a.depart;
@@ -136,11 +151,13 @@ export function createCounterTraffic(route: Route, tod: TimeOfDay, consist: (cod
     for (const p of plan.points) {
       if (!p.stop || p.station == null) continue;
       const sta = route.stations[p.station];
-      if (local && sta.layout === 'hamadera') {
+      const semiWait = plan.id === '4302' && ['泉大津', '高石', '浜寺公園'].includes(sta.name);
+      if ((local || semiWait) && sta.layout === 'hamadera') {
         const zone = coastalThirdTracks(route, sta).find(line => line.main === main)?.counterZone;
         if (zone) { paths.push({ zone, station: p.station }); continue; }
       }
       let extra: string | undefined;
+      if (plan.id === '4302' && sta.name === '春木') extra = 'haruki-3';
       if (local && sta.name === '堺') extra = playerTowardNamba ? 'sakai-1' : 'sakai-3';
       if (sta.name === '泉佐野') {
         // 空港発の通しコースでは外側線が基準線。本線に残る列車だけ内側の追加線を通る。
@@ -170,7 +187,7 @@ export function createCounterTraffic(route: Route, tod: TimeOfDay, consist: (cod
           return pass > p.arrive && pass < p.depart;
         })
         : sta.name !== '尾崎' || p.depart - p.arrive > DWELL + 1;
-      if (local && usesLoop && sta.loop && sta.layout !== 'custom' && !route.oncomingLocal?.stations.includes(p.station)) {
+      if ((semiWait || (local && usesLoop)) && sta.loop && sta.layout !== 'custom' && !route.oncomingLocal?.stations.includes(p.station)) {
         const scene = route.oncoming.find(o => o.stop?.station === p.station && o.stop.loop);
         const zone = scene?.stop?.zone ?? loopZone(sta);
         if (zone) paths.push({ zone, station: p.station });
@@ -371,9 +388,10 @@ export function createCounterTraffic(route: Route, tod: TimeOfDay, consist: (cod
 export function createTimetableOncoming(ctx: GameContext, trafficLivery: TrafficLivery, consist: (code: string, ordinal: number, playerTowardNamba: boolean) => Consist) {
   interface View { group: THREE.Group; cars: TrainCar[]; key: string; train?: CounterTrain }
   const pool: View[] = [];
+  const jr = airportJrView(ctx);
   const horned = new Set<string>();
   let traffic: ReturnType<typeof createCounterTraffic> | undefined;
-  const reset = () => { traffic = undefined; horned.clear(); for (const v of pool) { v.group.visible = false; v.train = undefined; for (const c of v.cars) c.setDoors(false); } };
+  const reset = () => { traffic = undefined; jr?.reset(); horned.clear(); for (const v of pool) { v.group.visible = false; v.train = undefined; for (const c of v.cars) c.setDoors(false); } };
   const pa = new THREE.Vector3(), pb = new THREE.Vector3();
   const update = () => {
     if (!counterTimetable(ctx.route.id, ctx.envState.timeOfDay) || ctx.route.singleTrack) return false;
@@ -382,17 +400,18 @@ export function createTimetableOncoming(ctx: GameContext, trafficLivery: Traffic
     const ps = ctx.state.train.s;
     const visible = new Set(traffic.trains.filter(o => o.active && o.head <= ctx.route.extent.to && o.head + o.length >= ctx.route.extent.from && o.head > ps - 500 - ctx.route.trainLength && o.head < ps + 2400));
     for (const view of pool) if (view.train && !visible.has(view.train)) { view.group.visible = false; view.train = undefined; }
-    let proximity = 0;
+    let proximity = jr?.update(traffic) ?? 0;
     for (const o of visible) {
       let view = pool.find(v => v.train === o);
       if (!view) {
         const units = o.spec.units ?? defaultUnits(o.spec.kind, o.spec.cars);
         const { kind, unitKinds } = trafficLivery(o.spec.kind, units, o.spec.unitKinds, `counter:${o.id}`);
-        const key = JSON.stringify([kind, units, unitKinds, o.spec.label, o.spec.dest]);
+        const set8000 = fleet8000(unitKinds, o.id);
+        const key = JSON.stringify([kind, units, unitKinds, o.spec.label, o.spec.dest, set8000]);
         view = pool.find(v => !v.train && v.key === key);
         if (!view) {
           const group = new THREE.Group(); ctx.scene.add(group);
-          const cars = createTrainSet(kind, o.spec.cars, ctx.renderer, { nambaFirst: !front7169ForRoute(ctx.route.id), units, unitKinds, label: o.spec.label, dest: o.spec.dest });
+          const cars = createTrainSet(kind, o.spec.cars, ctx.renderer, { nambaFirst: !front7169ForRoute(ctx.route.id), units, unitKinds, label: o.spec.label, dest: o.spec.dest, set8000 });
           for (const c of cars) group.add(c.object);
           view = { group, cars, key }; pool.push(view);
         }

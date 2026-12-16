@@ -1,4 +1,4 @@
-import { addSideLettering } from './trains/side-lettering';
+import { add8000Lettering, addSideLettering } from './trains/side-lettering';
 // 車両モデルの窓口。種別ごとの外観を手続き生成する（通勤形 新・旧、特急形、山岳線用 2300系。モブの 1000系・2000系・6300系・30000系）
 // 1両 = 材質別に結合したメッシュ数個。ジオメトリ・材質・テクスチャは種別ごとに共有し、行先 LED のみ編成ごと
 import * as THREE from 'three';
@@ -13,6 +13,7 @@ import { addSideDisplays } from './trains/side-displays';
 import { buildNewLiveryCar, paintNewLiveryFace, paintNewLiverySide } from './trains/c1000';
 import { build30000Car, paint30000Face, paint30000Side } from './trains/c30000';
 import { build9000Car, paint9000Face, paint9000Side } from './trains/c9000';
+import { build8000Car, paint8000Face, paint8000Side } from './trains/c8000';
 import { build12000Car, paint12000Face, paint12000Side } from './trains/c12000';
 import { paint7100Side } from './trains/c7100-side';
 import { paint7100Cab } from './trains/c7100-cab';
@@ -42,6 +43,8 @@ export interface TrainSetOptions {
   dark?: boolean;
   /** 先頭が編成の難波方か。パンタグラフ配置と復刻塗装の車号に使う。 */
   nambaFirst?: boolean;
+  /** 8000系の難波方先頭車の番号。車体の形と材質は全編成で共有する。 */
+  set8000?: number;
 }
 
 
@@ -58,6 +61,7 @@ export const TRAIN_KINDS: Record<TrainKind, { label: string; service: string }> 
   'commuter-9000': { label: '9000系（更新・ステンレス4扉）', service: '急行' },
   'southern-12000': { label: '12000系（サザンプレミアム・銀色1扉）', service: '特急' },
   // 以下は運転しない車種（対向列車・高野線の電車・留置車両）
+  'commuter-8000': { label: '8000系（軽量ステンレス・4両）', service: '普通' },
   'commuter-1000': { label: '1000系（本線・6両）', service: '普通' },
   'commuter-2000': { label: '2000系（17m・2扉・2両ユニット）', service: '普通' },
   'commuter-6300': { label: '6300系（高野線・ステンレス）', service: '各停' },
@@ -120,6 +124,10 @@ export interface TrainLookListener {
   material(mat: THREE.Material): void;
 }
 const lookListeners = new Set<TrainLookListener>();
+/** 別線の景観車両にも、標準車両と同じ輪郭線・質感の切替を適用する。 */
+export function registerSceneryCar(object: THREE.Object3D): void {
+  for (const l of lookListeners) l.car(object);
+}
 /** 登録する。すでにあるドア開放の外板はすぐ渡す。戻り値で登録を解除する */
 export function addTrainLookListener(l: TrainLookListener): () => void {
   lookListeners.add(l);
@@ -176,6 +184,15 @@ function kindKit(kind: TrainKind, renderer: THREE.WebGLRenderer): KindKit {
       face: sheetMat(paint2300Face(), env, false, .9),
       paint, glass, base: { env: .9, paintEnv: .6 },
       openMats: [], open: h => openMat(k!, h, () => sheetMat(paint2300Side(LB, h, true), env, false, .9)),
+    };
+  } else if (kind === 'commuter-8000') {
+    const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .42, envMap: env, envMapIntensity: .75 });
+    const side = (h: boolean, open = false) => sheetMat(paint8000Side(LB, h, open), env, false, .9);
+    k = {
+      geo: cached((c, panZ) => build8000Car(c, LB, panZ)),
+      side: { head: side(true), mid: side(false) }, face: sheetMat(paint8000Face(), env, false, .9),
+      paint, glass, base: { env: .9, paintEnv: .75 },
+      openMats: [], open: h => openMat(k!, h, () => side(h, true)),
     };
   } else if (kind === 'commuter-9000') {
     const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4, metalness: .7, envMap: env, envMapIntensity: .8 });
@@ -317,7 +334,7 @@ const blankLed = new THREE.MeshBasicMaterial({ color: 0x060606 });
 /** 優等列車（急行・特急・サザン）の表示。標識灯は普通 = 前から見て左のみ、優等 = 両方点灯 */
 const isExpress = (label: string) => /急|特|サザン/.test(label);
 
-function makeCar(kit: KindKit, kind: CarKind, panZ: readonly number[], role: Role, led: THREE.MeshBasicMaterial, led2: THREE.MeshBasicMaterial | undefined, express: boolean, trainKind: TrainKind, label: string, dest: string, front7169: boolean, carNumber: number): { car: THREE.Group; setDoors: TrainCar['setDoors'] } {
+function makeCar(kit: KindKit, kind: CarKind, panZ: readonly number[], role: Role, led: THREE.MeshBasicMaterial, led2: THREE.MeshBasicMaterial | undefined, express: boolean, trainKind: TrainKind, label: string, dest: string, front7169: boolean, carNumber: number, set8000 = 8008): { car: THREE.Group; setDoors: TrainCar['setDoors'] } {
   const g = kit.geo(kind, panZ), car = new THREE.Group(), body = new THREE.Group();
   const closed = kind === 'head' ? kit.side.head : kit.side.mid;
   // 外板は +X 側 / -X 側の2グループ（材質配列 [+X, -X]）。+X = 車の進行方向右。後ろ向きの運転台付き車（body を PI 回転）は左右が入れ替わる
@@ -337,7 +354,10 @@ function makeCar(kit: KindKit, kind: CarKind, panZ: readonly number[], role: Rol
   if (g.led) body.add(new THREE.Mesh(g.led, lit ? frontDisplay(led) : blankLed));
   if (g.led2) body.add(new THREE.Mesh(g.led2, lit && led2 ? frontDisplay(led2) : blankLed));
   addSideDisplays(body, g.shell, trainKind, kind === 'head', lbOf(trainKind), label, dest, carNumber);
-  if (kind === 'head') addSideLettering(body, trainKind, lbOf(trainKind), panZ.length > 0);
+  if (trainKind === 'commuter-8000') {
+    car.name = 'commuter-8000-' + set8000;
+    add8000Lettering(body, lbOf(trainKind), front7169 ? carNumber - 1 : 4 - carNumber, set8000);
+  } else if (kind === 'head') addSideLettering(body, trainKind, lbOf(trainKind), panZ.length > 0);
   if (kind === 'head') {
     // 前: 前照灯点灯（尾灯は付けない）、後: 尾灯点灯・前照灯は消灯色
     if (role === 'front' && g.head) body.add(new THREE.Mesh(g.head, shared.headOn));
@@ -374,8 +394,8 @@ function makeCar(kit: KindKit, kind: CarKind, panZ: readonly number[], role: Rol
 export const createTrainSet: CreateTrainSet = (kind, cars, renderer, opts = {}) => {
   const label = opts.label ?? TRAIN_KINDS[kind].service, dest = opts.dest ?? '堺';
   const shown = label === '特急サザン' ? 'サザン' : label, express = isExpress(label);
-  // 前面の表示器: 8300系・1000系・12000系・2300系は左に種別・右に行先の2面。
-  const leds = (k: TrainKind) => k === 'commuter-new' || k === 'commuter-2300' || k === 'commuter-1000' || k === 'commuter-2000' || k === 'southern-12000'
+  // 2面式の前面表示器は左に種別・右に行先。
+  const leds = (k: TrainKind) => k === 'commuter-new' || k === 'commuter-8000' || k === 'commuter-2300' || k === 'commuter-1000' || k === 'commuter-2000' || k === 'southern-12000'
     ? { led: ledMatPart('type', shown, dest), led2: ledMatPart('dest', shown, dest) }
     : k === 'southern-10000' ? { led: ledSouthernMat(label, dest), led2: undefined } : { led: ledMat(shown, dest, .47, k === 'commuter-old' || k === 'commuter-7100-restored'), led2: undefined };
   const nambaFirst = opts.nambaFirst ?? (opts.dest ? opts.dest === 'なんば' || opts.dest === '難波' : true);
@@ -395,7 +415,7 @@ export const createTrainSet: CreateTrainSet = (kind, cars, renderer, opts = {}) 
       const role: Role = i === 0 ? (first ? 'front' : 'jointFront') : lastCar ? (last ? 'rear' : 'jointRear') : 'mid';
       const panZ = pantographPositions(uk, m, i, nambaFirst, lbOf(uk));
       const carKind = i === 0 || lastCar ? 'head' : panZ.length ? 'pan' : 'mid';
-      const c = makeCar(kit, carKind, panZ, role, led, led2, express, uk, shown, dest, nambaFirst, i + 1);
+      const c = makeCar(kit, carKind, panZ, role, led, led2, express, uk, shown, dest, nambaFirst, i + 1, opts.set8000);
       out.push({ object: c.car, length: len, setDoors: c.setDoors });
     }
   });

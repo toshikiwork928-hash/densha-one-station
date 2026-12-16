@@ -52,16 +52,19 @@ export function createSignalSystem(ctx: GameContext, forceEB: () => void, meet?:
     if (single) { const o = meet?.occupying(); return o ? [o] : []; }
     return precOnLoop() ? [] : [[st.precedingS, plan.length]];
   };
+  let heldDeparture = -1;
   /** 上限（場内）と待避の抑止（出発）を反映 */
   const adjust = (i: number, a: SignalAspect): SignalAspect => {
     const o = st.overtake;
     if (o && !o.cleared && o.localStopped && o.depSignal === i) return 'R';
+    if (heldDeparture === i) return 'R';
     if (meet && meet.heldSignal() === i) return 'R'; // 交換駅: 対向列車の到着まで出発信号は停止
     return restrict(a, caps[i]);
   };
   const precOnly = (i: number): SignalAspect => adjust(i, aspectOf(sigS, i, precTrains()));
 
   function refreshAspects() {
+    heldDeparture = st.state === 'dwell' ? st.timedWaits.find(w => w.index === st.target && st.t < w.clear)?.signal ?? -1 : -1;
     // 自列車が通過する待避線駅では、自列車が抜けるまで先行を待避線に止めておく
     const tail = st.train.s - route.trainLength;
     let following = false;

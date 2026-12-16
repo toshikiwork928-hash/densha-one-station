@@ -27,7 +27,7 @@ function stationEnglish(s: Station): string {
   const name = englishName(s);
   return codes[s.name] ? name + ', station number NK' + codes[s.name] : name;
 }
-const SERVICE_EN = { express: 'Express', airport: 'Airport Express', limited: 'Limited Express Rapi:t', southern: 'Limited Express Southern', local: 'Local' };
+const SERVICE_EN = { semiExpress: 'Semi Express', express: 'Express', airport: 'Airport Express', limited: 'Limited Express Rapi:t', southern: 'Limited Express Southern', local: 'Local' };
 export const serviceEnglish = (svc?: ServiceSpec): string => svc?.id === 'limited' ? 'Rapi:t ' + (svc.name.includes('α') ? 'Alpha' : 'Beta') + ' Limited Express' : SERVICE_EN[svc?.id ?? 'local'];
 export const destinationEnglish = (route: Route, svc?: ServiceSpec): string => {
   const name = destOf(route, svc);

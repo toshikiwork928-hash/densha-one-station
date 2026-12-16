@@ -32,7 +32,7 @@ interface At { t: number; stop: boolean; arr?: number }
 interface Train { no: string; type: string; svc: ServiceId | null; rank: number; dir: Dir; origin: string; dest: string; at: Map<number, At>; airportAt?: Map<number, At> }
 const stopAt = (tr: Train, i: number) => tr.airportAt?.get(i) ?? tr.at.get(i);
 
-const svcOf = (type: string): ServiceId | null => type === '普通' ? 'local' : type === '急行' ? 'express' : type === '空港急行' ? 'airport'
+const svcOf = (type: string): ServiceId | null => type === '普通' ? 'local' : type === '準急' ? 'semiExpress' : type === '急行' ? 'express' : type === '空港急行' ? 'airport'
   : type.startsWith('サザン') ? 'southern' : type.startsWith('ラピート') ? 'limited' : null;
 const rankOf = (type: string) => type === '普通' ? 0 : type === '区急' || type === '準急' ? 1 : type === '急行' || type === '空港急行' || type === '-急行-' ? 2 : /^(サザン|ラピート)/.test(type) ? 3 : -1;
 
@@ -122,6 +122,8 @@ function pick(tod: TimeOfDay, dir: Dir, svc: ServiceId): Train | null {
   const ok = (tr: Train) => {
     if (tr.dir !== dir || tr.svc !== svc) return false;
     if (svc === 'limited' && !tr.type.startsWith(rapitType)) return false;
+    if (svc === 'semiExpress') return tod === 'morning' && dir === 'up' && tr.no === '4302' && tr.origin === '春木' && tr.dest === '難波';
+    if (tod === 'evening' && dir === 'down' && svc === 'express') return tr.no === '1717' && tr.origin === '難波' && tr.dest === '和歌山市';
     if (retained && tr.no !== retained) return false;
     const airportLine = svc === 'airport' || svc === 'limited';
     if (dir === 'down') return tr.origin === '難波' && (airportLine ? tr.dest === '関西空港' : tr.dest === '和歌山市' || tr.dest === '和歌山港');
@@ -166,6 +168,11 @@ function orderReverses(slow: Train, fast: Train, i: number) {
     for (let j = i + step; j >= 0 && j < LINE.length; j += step) {
       const a = slow.at.get(j), b = fast.at.get(j);
       if (a && b) return a.t - b.t;
+      // 春木始発より前にラピートの泉佐野停車があるため、始発以降の通過時刻で比較する。
+      if (a && slow.svc === 'semiExpress' && fast.type.startsWith('ラピート')) {
+        const pass = timeAt(fast, j);
+        if (pass != null) return a.t - pass;
+      }
     }
     return null;
   };
@@ -179,12 +186,14 @@ function encountersFor(player: Train): Encounter[] {
     const own = stationVisit(player, station);
     if (!own) continue;
     for (const other of trains) {
-      if (other.dir !== player.dir || other.rank < 0 || other.rank === player.rank) continue;
+      // 春木始発の準急は堺まで各駅に停車し、高石では区急も先に通す。
+      const rank = (t: Train) => t.svc === 'semiExpress' && idx(station) > idx('堺') ? 0 : t.rank;
+      if (other.dir !== player.dir || other.rank < 0 || rank(other) === rank(player)) continue;
       // 泉佐野で本線と空港線へ分岐するだけの同時停車を追越扱いしない。
       if (station === '泉佐野' && !!other.airportAt !== !!player.airportAt) continue;
       const visit = stationVisit(other, station);
       if (!visit) continue;
-      const waiting = player.rank < other.rank;
+      const waiting = rank(player) < rank(other);
       const slow = waiting ? own : visit, fast = waiting ? visit : own;
       if (slow.departure - slow.arrival < 120 || slow.arrival > fast.arrival || fast.departure >= slow.departure) continue;
       const fastTrain = waiting ? other : player, i = idx(station);
@@ -202,10 +211,10 @@ function encountersFor(player: Train): Encounter[] {
 
 interface Entry { svc: ServiceId; no: string; name?: string; to: string; origin: string; from: string; end: string; start: number; dep: Record<string, number>; arrAt?: Record<string, number>; arr: number; encounters: Encounter[] }
 const out: { source: string; license: string; revision: string; picks: Record<string, Record<string, string>>; routes: Record<string, Partial<Record<TimeOfDay, { trains: Entry[]; waits: [string, ServiceId][] }>>> } = {
-  source: '鉄道運用Hub 南海電鉄の平日時刻表（https://unyohub.2pd.jp/railroad_nankai/ 、2024-12-21 改正）を基に、代表列車の着発をYahoo!乗換案内の平日時刻表で照合。scripts/real-diagram.ts で作成',
+  source: '鉄道運用Hub 南海電鉄の平日時刻表（https://unyohub.2pd.jp/railroad_nankai/ 、2024-12-21 改正）を基に、代表列車の着発をYahoo!乗換案内・NAVITIMEの平日時刻表で照合。scripts/real-diagram.ts で作成',
   license: '鉄道運用Hubの元データはCC BY 4.0', revision: '2024-12-21', picks: {}, routes: {},
 };
-const SVCS: ServiceId[] = ['local', 'express', 'airport', 'southern', 'limited'];
+const SVCS: ServiceId[] = ['local', 'semiExpress', 'express', 'airport', 'southern', 'limited'];
 const fmt = (t: number) => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
 const picks: Record<string, Train | null> = {};
 for (const tod of TODS) for (const dir of ['down', 'up'] as const) for (const svc of SVCS) {

@@ -18,6 +18,7 @@ interface CabShell {
 const oldCab: CabShell = { wall: 0xc3beb1, desk: 0x999994, sill: 2.51, lintel: 3.66, divider: .25, radius: .062, rake: .015 };
 const wideCab: CabShell = { wall: 0xa8a69e, desk: 0x394148, sill: 2.46, lintel: 3.69, divider: .37, radius: .09, rake: .105 };
 const shells: Record<TrainKind, CabShell> = {
+  'commuter-8000': wideCab,
   'commuter-old': oldCab,
   'commuter-7100-restored': oldCab,
   'commuter-6300': { ...oldCab, wall: 0xb8b6af, desk: 0x54585b },
