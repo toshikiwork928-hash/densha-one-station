@@ -89,7 +89,18 @@ for (const [no, service, tod, start, calls, count] of [
     assert.equal(track.pathLat(bay.to), 0);
     assert.equal(track.limitAt(bay.to + r.trainLength - 1), 45);
     assert.equal(r.signals!.filter(g => g.s > r.stations[a].platform.to && g.s <= bay.lat[1][0]).length, 1);
-    assert.deepEqual(scheduledOvertakes(r, train, svc, a, z).map(p => p.encounter.no), ['1702', '0202', '3808', '2108']);
+    const encounters = scheduledOvertakes(r, train, svc, a, z).map(p => p.encounter);
+    assert.deepEqual(encounters.map(e => [
+      e.station, e.no, e.code, e.arrival === e.departure ? '通過' : '停車',
+    ]), [
+      ['泉大津', '1702', 'E急行', '停車'],
+      ['高石', '0202', 'Rb', '通過'],
+      ['高石', '3808', 'E区急', '通過'],
+      ['浜寺公園', '2108', 'A', '通過'],
+    ]);
+    const connection = encounters[0];
+    assert.deepEqual([connection.arrival, connection.departure].map(t => Math.floor(t / 60)), [7 * 60 + 11, 7 * 60 + 12]);
+    assert.equal(connection.departure % 60, 25, '急行1702の既存発車秒は変更しない');
     createState(r, { ...sel, service: 'local' });
     assert.equal(r.stations[a].mainTrack, '2番線');
     assert.equal(track.pathLat(r.stations[a].stopS), 0);

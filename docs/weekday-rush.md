@@ -9,11 +9,27 @@
 
 - [南海電鉄・春木駅なんば方面時刻表](https://www.nankai.co.jp/traffic/jikoku/pdf/haruki/n_02.pdf)、[春木駅構内図](https://www.nankai.co.jp/sites/default/files/imce/pdf/library/traffic/station/pdf/haruki.pdf)（始発の印と番線、配線）。[春木駅の現地記録](https://express22.xsrv.jp/maintarminal/【関西各駅探訪第762回】南海本線春木駅/)を参考に、3番線の編成選択は6両以下とした。
 - [南海電鉄・なんば駅時刻表](https://www.nankai.co.jp/traffic/jikoku/pdf/namba/n_01.pdf)、[南海電鉄・JR西日本共同資料の2ページ](https://www.westjr.co.jp/press/article/2026/07/23/items/260723_00_press_wester_nankaidentetsu.pdf#page=2)（18:02発急行の行先）。
-- 列車番号・発車時刻・対向列車の基礎データ：[鉄道運用Hub 南海電鉄](https://unyohub.2pd.jp/railroad_nankai/) 平日・2024年12月21日改正（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)、ゲーム用に抽出・時刻補正・位置補間）。各駅の着発分は NAVITIME の[下り急行](https://www.navitime.co.jp/diagram/stops/00000821/826d0107/?day=19&month=11&node=00007182&year=2026)と[上り準急](https://www.navitime.co.jp/diagram/stops/00000821/026d0080/?day=16&month=11&node=00003594&year=2026)で照合。
+- 列車番号・対向列車などの基礎データ：[鉄道運用Hub 南海電鉄](https://unyohub.2pd.jp/railroad_nankai/) 平日・2024年12月21日改正（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)、ゲーム用に抽出・時刻補正・位置補間）。1717・4302の全停車駅は、[南海電鉄のダイヤ検索](https://kensaku.nankai.co.jp/sp/N1)で2026年12月16日（水）の同じ直通列車について、始発駅から各駅への到着と、各駅から終着駅への発車を照合。
 - `npm run verify:real-diagram` で対象全コースの停車駅・着発分、準急の選択条件、春木駅の車止めと自列車の位置、ホームとドアの側、待避列車の出現、普通車へ戻したときの番線を検証する。
 
 ## 運転区間と待避
 
 - 出発駅と終了駅には、その列車の停車駅だけを選べる。途中で終了しても行先と途中の停車時刻は変わらない。待避駅を出発駅にすると、着時刻から先行・後続列車との待ち合わせを行う。終了駅に選んだときは、停車後に採点して終わる。
 - 準急の待避は泉大津（急行）、高石（ラピートβ・区急）、浜寺公園（空港急行）。本線の通過列車と同じ速度曲線・車両長から、最後尾が分岐器を抜ける時刻を求め、待避線の出発信号を制御する。
+- 泉大津では準急が4番線に7:10着・7:13発。3番線の急行1702は7:11着・7:12発。[南海電鉄のダイヤ検索](https://kensaku.nankai.co.jp/sp/N1)の岸和田7:06発→泉大津の急行で到着分、[泉大津駅の平日時刻表](https://kensaku.nankai.co.jp/sp/T5?USR=PC&d=1&dw=0&slCode=306-17)で発車分を確認した。ゲームの推定秒は急行7:11:35着・7:12:25発。
+- 高石は[ラピートβ42号](https://www.nankai.co.jp/lib/traffic/express/rapit/pdf/rairt_up.pdf)（岸和田7:11発・堺7:28発）と区間急行3808（泉大津7:20発・羽衣7:25発）が通過。浜寺公園は空港急行2108（羽衣7:30発・堺7:36発）が通過する。[高石駅](https://kensaku.nankai.co.jp/sp/T5?USR=PC&d=1&dw=0&slCode=306-14)・[浜寺公園駅](https://kensaku.nankai.co.jp/sp/T5?USR=PC&d=1&dw=0&slCode=306-12)の平日時刻表と前後の停車駅を照合した。通過分・秒は非公表のため推定のまま。
 - `npm run verify:stages` は停車駅の全組み合わせ・行先・出発時刻・終端照査・待避の対象を照合し、実ダイヤの待避駅を出発駅にしたときの戸閉めと信号灯を調べる。`npm run verify:haruki-layout` は春木駅の架線柱の離隔と3番線の現示、`npm run verify:airport-jr` は空港線のJR離合を検査する。
+
+## 18:02発急行と先行する普通
+
+[南海電鉄のダイヤ検索](https://kensaku.nankai.co.jp/sp/N1)の2026年12月16日（水）を基準に、急行1717の先行普通を待避線に描く。発着の秒は公開されていないためゲーム用の補間。実車の当日編成は固定せず、編成モデルはゲームの既存配車規則を使う。
+
+| 駅 | 普通の列車・行先 | 普通の着発分 | 自列車 |
+| --- | --- | --- | --- |
+| 浜寺公園 | 7005 関西空港行き | 18:12着・18:18発 | 本線を通過 |
+| 泉大津 | 6705 みさき公園行き | 18:18着・18:23発 | 本線側に停車して先発 |
+| 貝塚 | 6601 樽井行き | 18:29着・18:32発 | 本線側に停車して先発 |
+
+[浜寺公園](https://www.nankai.co.jp/traffic/station/hamaderakoen.html)、[泉大津](https://www.nankai.co.jp/traffic/station/izumiotsu.html)、[貝塚](https://www.nankai.co.jp/traffic/station/kaizuka.html)の構内図と公式ダイヤ検索の発着番線表示を参照し、既存の和歌山市方面の待避線（ホームのある1番線側）を利用する。時刻で動く描画用の列車なので、自列車の運転判定・信号・音声・粉浜の緩行線を走る先行普通には影響しない。コース境界の泉大津でも、到着側と発車側で同じ6705を表示する。
+
+粉浜は既存の演出を引き継いだ。自列車の位置で普通が動き始める方式で、特定列車の着発分を再生する仕組みではない。

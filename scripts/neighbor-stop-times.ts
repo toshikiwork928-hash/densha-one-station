@@ -1,6 +1,9 @@
 // 代表列車の前後を走る平日列車の待避駅をYahoo!乗換案内の各駅時刻と照合（2026-11-28）。
-// 各組は [停車する分数, 鉄道運用Hubの発時刻に加える分数]。同分着発・補正ゼロは省略する。
-export const neighborStopTimes: Record<string, Record<string, [number, number]>> = {
+// 各組は [着発の分差, 鉄道運用Hubの発時刻に加える分数, 任意のゲーム用の秒 [着, 発]]。
+type NeighborStopTime = [gapMinutes: number, offsetMinutes: number, seconds?: [arrival: number, departure: number]];
+export const neighborStopTimes: Record<string, Record<string, NeighborStopTime>> = {
+  // 南海公式の平日ダイヤ（2026-12-16）で7:11着・7:12発。既存の発車秒は維持する。
+  '1702': { 泉大津: [1, 0, [35, 25]] },
   '1712': { 岸和田: [1, 0] },
   '1714': { 堺: [1, 0] },
   '1715': { 泉佐野: [1, 0] },

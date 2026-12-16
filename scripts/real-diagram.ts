@@ -156,9 +156,10 @@ function stationVisit(train: Train, station: string) {
   }
   const published = publishedStop(train.no, station, at.t, false);
   if (published) return published;
-  const [gap, offset] = neighborStopTimes[train.no]?.[station] ?? [0, 0];
+  const [gap, offset, seconds] = neighborStopTimes[train.no]?.[station] ?? [0, 0];
   const minute = at.t + offset * 60;
-  return { arrival: minute - gap * 60 + (gap === 1 ? 35 : 0), departure: minute + (gap === 0 ? 25 : 0) };
+  const [arr, dep] = seconds ?? [gap === 1 ? 35 : 0, gap === 0 ? 25 : 0];
+  return { arrival: minute - gap * 60 + arr, departure: minute + dep };
 }
 
 /** 通過時刻を補間した駅では、その前後の共通の時刻記録でも列車の順序が逆転することを確かめる。 */
