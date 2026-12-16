@@ -1,7 +1,9 @@
 import offsets from '../../assets/platform/offsets.json';
+import numberedOffsets from '../../assets/platform/numbered-departures.json';
 import { platformPhrases } from './platform-phrases';
 
 const clips: Record<string, number[]> = offsets;
+const numberedClips: Record<string, number[]> = numberedOffsets;
 const rate = 22050;
 
 /** ホームの屋根や向かいの壁から返る初期反射と、短く減衰する残響。 */
@@ -34,12 +36,15 @@ export function createPlatformVoice(ac: BaseAudioContext, destination: AudioNode
   const active = new Set<AudioScheduledSourceNode>();
   let generation = 0, pending = false;
   // 元のサンプリング周波数で保持し、再生時に出力機器の周波数へ変換する。
-  const url = new URL('../../assets/platform/announcements.mp3', import.meta.url);
-  const ready = fetch(url).then(async response => {
+  const load = (url: URL) => fetch(url).then(async response => {
     if (!response.ok) throw new Error('駅放送を取得できません。');
     const decoder = new OfflineAudioContext(1, 1, rate);
     return decoder.decodeAudioData(await response.arrayBuffer());
   }).catch(() => null);
+  const ready = load(new URL('../../assets/platform/announcements.mp3', import.meta.url));
+  // 番号付きの発車案内も、無加工の端末音声ではなくこの駅スピーカーから流す。
+  // 既存の音声バンクは変更せず、この文だけ別のバンクを使う。
+  const numberedReady = load(new URL('../../assets/platform/numbered-departures.mp3', import.meta.url));
 
   function cancel() {
     generation++;
@@ -60,6 +65,8 @@ export function createPlatformVoice(ac: BaseAudioContext, destination: AudioNode
       const token = generation;
       pending = true;
       const parts = platformPhrases(ja);
+      const numbered = Object.hasOwn(numberedClips, ja);
+      const index = numbered ? numberedClips : clips;
       const start = ac.currentTime;
       // 接続時だけ、同じホーム放送バスで三音チャイム。ポーズ・消音・取消も音声と共通。
       if (chime) [784, 659, 1047].forEach((freq, i) => {
@@ -72,16 +79,16 @@ export function createPlatformVoice(ac: BaseAudioContext, destination: AudioNode
         active.add(osc); osc.start(t); osc.stop(t + .65);
       });
       const speechAt = start + (chime ? 1.15 : 0);
-      const buffer = await Promise.race([ready, new Promise<null>(resolve => setTimeout(() => resolve(null), 1200))]);
+      const buffer = await Promise.race([numbered ? numberedReady : ready, new Promise<null>(resolve => setTimeout(() => resolve(null), 1200))]);
       if (token !== generation) return;
       pending = false;
-      if (!buffer || parts.some(key => !Object.hasOwn(clips, key))) {
+      if (!buffer || parts.some(key => !Object.hasOwn(index, key))) {
         fallback(Math.max(0, speechAt - ac.currentTime));
         return;
       }
       let at = Math.max(ac.currentTime + .025, speechAt);
       for (const key of parts) {
-        const [start, length] = clips[key];
+        const [start, length] = index[key];
         const source = ac.createBufferSource();
         source.buffer = buffer;
         source.connect(hp);

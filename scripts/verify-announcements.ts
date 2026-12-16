@@ -15,6 +15,7 @@ import { attachSfx } from '../src/audio/sfx';
 import { approachMessages, departureMessages, doorWarning, isTerminus, spoken, spokenDest, spokenService, destinationEnglish, serviceEnglish } from '../src/audio/announce-text';
 import { arrivedCall, connectingCall, connectionService, departureAt, departureCall, shouldCallDeparture } from '../src/audio/platform-text';
 import { realTrainFor } from '../src/route/real-diagram';
+import numberedDepartures from '../assets/platform/numbered-departures.json';
 
 const introStations = new Set(['なんば', '難波', '堺', '岸和田', '泉佐野', '関西空港', '和歌山市']);
 // 実在駅は両場面で駅番号が必要。練習用の架空駅には番号を付けない。
@@ -83,7 +84,11 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
           assert.equal(shouldCallDeparture(s, svc, false), atTerminal, tag);
           if (atTerminal) {
             const track = s.enterLoop ? s.loopTrack : s.mainTrack;
-            if (track) assert.equal(departureAt(s), track.replace(/番線$/, '番乗り場から、電車が発車いたします。扉にご注意ください。'), tag);
+            if (track) {
+              const text = departureAt(s);
+              assert.equal(text, track.replace(/番線$/, '番乗り場から、電車が発車いたします。扉にご注意ください。'), tag);
+              assert(Object.hasOwn(numberedDepartures, text), tag + ' 番号付き発車案内は駅の録音を使う');
+            }
             seenOrigins.add(s.name); platformDepartures++;
           }
         } else assert.deepEqual(lines, [], tag);
