@@ -58,6 +58,7 @@ const introStops = new Set(['なんば', '難波', '堺', '岸和田', '泉佐�
 const superior = (svc?: ServiceSpec) => !!svc && svc.id !== 'local';
 const introAt = (r: Route, i: number, svc?: ServiceSpec) => superior(svc) && introStops.has(r.stations[i].name);
 export const doorWarning = '扉が閉まります。ご注意ください。';
+export const previewSpeech = { ja: '次は、みなと、みなとです。', en: 'The next stop is Minato, station number NK12.' };
 const priority = [
   { lang: 'ja-JP', text: 'みなさま、各車両に優先座席を設けています。お年寄りや、体の不自由な方、妊婦の方がご利用いただけますよう、ご協力をお願いいたします。' },
   { lang: 'en-US', text: 'There are priority seats in each car. Please offer them to elderly passengers, passengers with disabilities, and expectant mothers.' },

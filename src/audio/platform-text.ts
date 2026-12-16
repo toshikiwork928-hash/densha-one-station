@@ -19,7 +19,7 @@ export function isDepartureWaitStation(route: Route, index: number): boolean {
 }
 
 // 番線が資料に無い場合（高石・浜寺公園など）と音量確認用。推測した番号は読まない。
-export const departureCall = 'みなさま、まもなく電車が発車いたします。扉にご注意ください。';
+export const departureCall = 'みなさま、まもなく、電車が発車いたします。扉にご注意ください。';
 export function departureAt(station: Station): string {
   const track = station.enterLoop ? station.loopTrack : station.mainTrack;
   const number = track?.match(/^([0-9０-９]+)番(?:線|乗り場|のりば)$/)?.[1];

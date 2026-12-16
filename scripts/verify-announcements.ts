@@ -15,8 +15,22 @@ import { attachSfx } from '../src/audio/sfx';
 import { approachMessages, departureMessages, doorWarning, isTerminus, spoken, spokenDest, spokenService, destinationEnglish, serviceEnglish } from '../src/audio/announce-text';
 import { arrivedCall, connectingCall, connectionService, departureAt, departureCall, shouldCallDeparture } from '../src/audio/platform-text';
 import { realTrainFor } from '../src/route/real-diagram';
+import cabRecordings from '../assets/voice/mei-cab.json';
+import platformRecordings from '../assets/voice/mei-platform.json';
+import { cabPhrases, japaneseReading } from '../src/audio/japanese-reading';
+import { platformPhrases, soonTrainParts } from '../src/audio/platform-phrases';
 import numberedDepartures from '../assets/platform/numbered-departures.json';
 
+const kanaOnly = /^[ぁ-ゖー、。 ]+$/u;
+function checkCab(text: string, tag: string) {
+  assert.match(japaneseReading(text), kanaOnly, tag);
+  assert(cabPhrases(text).every(x => Object.hasOwn(cabRecordings, x)), tag + ' 未収録の車内放送: ' + text);
+}
+function checkPlatform(text: string, tag: string) {
+  assert.match(japaneseReading(text), kanaOnly, tag);
+  assert(Object.hasOwn(numberedDepartures, text) || platformPhrases(text).every(x => Object.hasOwn(platformRecordings, x)),
+    tag + ' 未収録の構内放送: ' + text);
+}
 const introStations = new Set(['なんば', '難波', '堺', '岸和田', '泉佐野', '関西空港', '和歌山市']);
 // 実在駅は両場面で駅番号が必要。練習用の架空駅には番号を付けない。
 const fictionalStations = new Set(['桜ヶ丘', 'みなと川']);
@@ -66,6 +80,12 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
           const nextNumber = stationNumber.exec(lines[1].text)?.[1];
           assert.equal(nextNumber, stationNumber.exec(approachMessages(r,next.i)[1].text)?.[1], tag);
           assert.doesNotMatch(lines[1].text, /[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u, tag);
+          for (const afterWait of [false, true]) for (const l of departureMessages(r,i,afterWait,svc,i===st.fromIndex,st.endIndex))
+            if (l.lang === 'ja-JP') checkCab(l.text, tag);
+          if (priority) {
+            assert.match(japaneseReading(lines[2].text), /からだの ふじゆうな かた、にんぷの かた/);
+            assert.match(lines[2].text, /体の不自由な方/);
+          }
           if (intro) {
             intros++;
             assert(lines[0].text.startsWith('お待たせいたしました。') && lines[0].text.includes(spokenDest(r,svc)), tag);
@@ -74,7 +94,7 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
             example = lines;
             assert.match(lines[2].text,/優先座席/); assert.match(lines[3].text,/priority seats/);
           } else {
-            for (const line of lines) assert.doesNotMatch(line.text, /優先座席|priority seats/i, tag);
+            for (const line of lines) assert.doesNotMatch(line.text, /優先座席|ゆうせんざせき|priority seats/i, tag);
           }
           if (intro && (svc.id === 'limited' || svc.id === 'southern')) {
             limitedDepartures.set(svc.id, (limitedDepartures.get(svc.id) ?? 0) + 1);
@@ -89,10 +109,12 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
               assert.equal(text, track.replace(/番線$/, '番乗り場から、電車が発車いたします。扉にご注意ください。'), tag);
               assert(Object.hasOwn(numberedDepartures, text), tag + ' 番号付き発車案内は駅の録音を使う');
             }
+            checkPlatform(departureAt(s), tag);
             seenOrigins.add(s.name); platformDepartures++;
           }
         } else assert.deepEqual(lines, [], tag);
         const approach = approachMessages(r,i);
+        checkCab(approach[0].text, tag);
         assert.deepEqual(approach.map(x=>x.lang), ['ja-JP','en-US'], tag);
         assert.equal(approach[0].text, spoken(s) + '、' + spoken(s) + 'です。', tag);
         const code = stationNumber.exec(approach[1].text)?.[1];
@@ -107,6 +129,8 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
             const passer = r.services!.find(v => v.id === wait.passedBy)!;
             const actual = connectionService(r, i, passer, seq, st.fromIndex, st.endIndex);
             const call = connectingCall(r,i,actual);
+            checkPlatform(call.text, tag);
+            if (actual.stops.includes(i)) checkPlatform(arrivedCall(r,actual).text, tag);
             assert.equal(call.chime, passer.stops.includes(i)); assert(!('english' in call));
             assert.match(call.text, /点字タイル/);
             const encounter = realTrainFor(r, 'local', st.fromIndex, st.endIndex)?.encounters
@@ -127,6 +151,10 @@ assert.equal(seenOrigins.size,5); assert(intros && matched && localCalls);
 assert((limitedDepartures.get('limited') ?? 0) > 0 && (limitedDepartures.get('southern') ?? 0) > 0);
 assert.equal(departureAt({ ...ROUTES.shiokaze.stations[0], enterLoop:true, loopTrack:undefined, mainTrack:'3番線' }), departureCall);
 assert.equal(doorWarning,'扉が閉まります。ご注意ください。');
+assert.equal(japaneseReading(doorWarning),'とびらがしまります。ごちゅういください。');
+assert.equal(japaneseReading('特急、ラピートβ、８番線に、'), 'とっきゅう、らぴーとべーた、はちばんせんに、');
+checkCab(doorWarning, '戸閉め');
+checkPlatform(departureCall, '番線の案内なし');
 // 合成エンジンの終了・失敗と実時間を再現。speak の呼び出し順だけでは途中取消を検出できない。
 type Utterance = { text: string; lang: string; onend(): void; onerror(e: { error: string }): void };
 let now = 0, timerId = 0;
@@ -163,7 +191,7 @@ const synth = {
     assert(!active, '読み上げ中に次の文を投入しない');
     active = u;
     spokenLines.push(u);
-    if (autoEnd) later(() => { if (active === u) complete(); }, u.text === doorWarning ? 2300 : u.lang === 'ja-JP' ? 4000 : 5500);
+    if (autoEnd) later(() => { if (active === u) complete(); }, u.text === japaneseReading(doorWarning) ? 2300 : u.lang === 'ja-JP' ? 4000 : 5500);
   },
   cancel() {
     if (active) cancelled.push(active.text);
@@ -228,9 +256,9 @@ assert(!voice.busy);
   events.emit('stationApproach', { index: to, station: route.stations[to], remain: 200, stage: 'near' });
   advance(25000);
   assert.deepEqual(spokenLines.map(x => x.lang), ['ja-JP', 'en-US', 'ja-JP', 'en-US']);
-  assert.match(spokenLines[0].text, /普通車、ナンバ行きです。次は、キタスケマツです。/);
+  assert.match(spokenLines[0].text, /ふつうしゃ、なんばゆきです。つぎは、きたすけまつです。/);
   assert.match(spokenLines[1].text, /^This is the Local bound for Namba\. The next stop is Kitasukematsu/);
-  assert.equal(spokenLines[2].text, 'キタスケマツ、キタスケマツです。');
+  assert.equal(spokenLines[2].text, 'きたすけまつ、きたすけまつです。');
   assert.equal(spokenLines[3].text, 'Kitasukematsu, station number N K eighteen.');
 }
 // 実際の発車イベントでも特急から優先座席案内が音声キューに入らない。
@@ -241,7 +269,7 @@ for (const [id, { route, service, state, index }] of limitedExamples) {
   events.emit('depart', { index, station: route.stations[index] });
   advance(15000);
   assert.deepEqual(spokenLines.map(x => x.lang), ['ja-JP', 'en-US'], id);
-  for (const line of spokenLines) assert.doesNotMatch(line.text, /優先座席|priority seats/i, id);
+  for (const line of spokenLines) assert.doesNotMatch(line.text, /優先座席|ゆうせんざせき|priority seats/i, id);
 }
 console.log({ stages, intros, limitedDepartures, localCalls, platformDepartures, matched, overrides, seenOrigins, stations: observedStations.size });
 
@@ -306,7 +334,7 @@ for (const [id, time, service] of [
     assert.equal(service, 'local'); assert.equal(state.state, 'dwell'); assert.equal(state.doors, 'open');
     assert.equal(state.train.v, 0); assert.equal(state.target, e.station); assert.equal(state.overtake?.seq, e.seq);
     assert.ok(state.overtake?.localStopped && !state.overtake.cleared);
-    waiting.push(e.text.replace(/α/g, 'アルファ').replace(/β/g, 'ベータ'));
+    waiting.push(...(soonTrainParts(e.text) ?? [e.text]).map(japaneseReading).filter(t => /てんじたいる|ただいまとうちゃく/.test(t)));
   });
   spokenLines.length = cancelled.length = 0;
   attachAutodrive(ctx, (sec, dt = 1 / 30, hook) => {
@@ -323,18 +351,18 @@ for (const [id, time, service] of [
   assert.equal(state.state, 'result', id);
   assert.deepEqual(cancelled, [], id);
   assert.equal(warnings, stops.length);
-  assert.equal(lines.filter(t => t === doorWarning).length, warnings);
-  assert.deepEqual(lines.filter(t => /点字タイル|ただいま到着/.test(t)), waiting);
-  assert.ok(!lines.some(t => /反対側のホーム/.test(t)));
+  assert.equal(lines.filter(t => t === japaneseReading(doorWarning)).length, warnings);
+  assert.deepEqual(lines.filter(t => /てんじたいる|ただいまとうちゃく/.test(t)), waiting);
+  assert.ok(!lines.some(t => /はんたいがわのほーむ/.test(t)));
   assert.equal(waiting.length > 0, service === 'local');
   if (service !== 'local') {
-    assert.ok(lines.every(t => !/優先座席|priority seats/.test(t)));
-    assert.equal(lines.filter(t => t.includes('発車いたします')).length, 1);
+    assert.ok(lines.every(t => !/優先座席|ゆうせんざせき|priority seats/.test(t)));
+    assert.equal(lines.filter(t => t.includes('はっしゃいたします')).length, 1);
   }
   for (const index of stops) {
     const [ja, en] = approachMessages(route, index);
-    const k = lines.indexOf(ja.text);
-    assert.ok(k >= 0 && k === lines.lastIndexOf(ja.text), id + '/' + ja.text);
+    const reading = japaneseReading(ja.text), k = lines.indexOf(reading);
+    assert.ok(k >= 0 && k === lines.lastIndexOf(reading), id + '/' + ja.text);
     assert.equal(lines[k + 1], spokenEnglish(en.text));
   }
   console.log(id, time, service, { stops: stops.length, warnings, waiting: waiting.length });
@@ -355,7 +383,7 @@ for (const [id, time, service] of [
   state.train.s = station.platform.from - 100; state.train.v = 12;
   events.emit('stationApproach', { ...stationEvent, remain: 500, stage: 'announce' });
   frame(); advance(1200);
-  assert.equal(active?.text, 'タカイシ、タカイシです。');
+  assert.equal(active?.text, 'たかいし、たかいしです。');
   const call = { station: index, seq: 0, text: '待機中のみ' };
   events.emit('platformAnnouncement', call);
   state.state = 'dwell'; state.doors = 'open'; state.dwellT = 12;
@@ -370,8 +398,66 @@ for (const [id, time, service] of [
   state.state = 'run'; events.emit('depart', stationEvent); frame(); advance(3300);
   assert.deepEqual(cancelled, []); assert.equal(spokenLines.length, 1);
   complete(); assert.equal(active?.text, 'Takaishi, station number N K seventeen.');
-  complete(); assert.match(active!.text, /普通車、ナンバ行きです。/);
+  complete(); assert.match(active!.text, /ふつうしゃ、なんばゆきです。/);
   complete(); assert.match(active!.text, /Local bound for Namba/);
   complete(); assert(!active); autoEnd = true;
-  assert(!spokenLines.some(l => l.text === call.text || l.text === doorWarning));
+  assert(!spokenLines.some(l => l.text === japaneseReading(call.text) || l.text === japaneseReading(doorWarning)));
+}
+
+
+// 固定日本語音源と端末英語を一つのキューで再生。中断や音源取得失敗は次の文を追い越さない。
+{
+  const playing: { text: string; finish: (ok: boolean) => void; stopped: boolean }[] = [];
+  const recorded = createAnnouncer((text, finish) => {
+    const x = { text, finish, stopped: false };
+    playing.push(x);
+    return () => { x.stopped = true; };
+  });
+  autoEnd = false;
+  spokenLines.length = 0;
+  recorded.saySequence(example);
+  advance(0);
+  assert.equal(playing[0].text, example[0].text);
+  assert.equal(spokenLines.length, 0);
+  recorded.pause();
+  assert(playing[0].stopped);
+  recorded.resume();
+  assert.equal(playing[1].text, example[0].text);
+  playing[0].finish(true);
+  assert.equal(spokenLines.length, 0);
+  playing[1].finish(true);
+  assert.equal(active?.text, spokenEnglish(example[1].text));
+  complete();
+  assert.equal(playing[2].text, example[2].text);
+  playing[2].finish(false);
+  assert.match(active!.text, /からだの ふじゆうな かた/);
+  assert.doesNotMatch(active!.text, /体|方/);
+  complete();
+  assert.equal(active?.text, spokenEnglish(example[3].text));
+  complete();
+  assert(!recorded.busy);
+  recorded.sayDoorWarning(doorWarning); advance(0);
+  recorded.setVolume(0, 1);
+  assert(playing[3].stopped);
+  playing[3].finish(true); assert(!recorded.busy);
+  autoEnd = true;
+}
+
+// 「電車が」に直接つながるときだけ、既存の「まもなく」の導入音と後半を分ける。
+{
+  assert.deepEqual(platformPhrases(departureCall), ['皆さま、まもなく、', '電車が発車いたします。扉にご注意ください。']);
+  assert.deepEqual(soonTrainParts('皆さま、まもなく、電車が到着いたします。'), ['皆さま、まもなく、', '電車が到着いたします。']);
+  assert.equal(soonTrainParts('皆さま、まもなく、4番線に、電車が到着いたします。'), undefined);
+  assert.equal(soonTrainParts('皆さま、まもなく、急行が通過します。'), undefined);
+  autoEnd = false; spokenLines.length = 0;
+  voice.sayPlatform(departureCall); advance(0);
+  assert.equal(active?.text, 'みなさま、まもなく、');
+  complete();
+  advance(299); assert(!active && voice.busy);
+  advance(1); assert.equal(spokenLines[1].text, 'でんしゃがはっしゃいたします。とびらにごちゅういください。');
+  complete(); assert(!voice.busy);
+  voice.sayPlatform(departureCall); advance(0); complete();
+  voice.cancel('platform'); advance(400);
+  assert(!active && !voice.busy, '戸閉めや消音のあとに後半だけを流さない');
+  autoEnd = true;
 }

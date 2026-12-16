@@ -15,8 +15,9 @@ import { createAlarms, type Alarms } from './alarms';
 import { createAmbience, type Ambience } from './ambience';
 import { departureAt, departureCall, isDepartureWaitStation, shouldCallDeparture } from './platform-text';
 import { createPlatformVoice } from './platform-voice';
+import { createCabVoice } from './cab-voice';
 import { createAnnouncer, type SpeechLine } from './announce';
-import { approachMessages, departureMessages, doorWarning } from './announce-text';
+import { approachMessages, departureMessages, doorWarning, previewSpeech } from './announce-text';
 import { createSettings, renderSettingsUi, type SettingsStore } from './settings';
 
 interface Parts {
@@ -33,7 +34,8 @@ export interface Sfx {
 
 export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
   const settings = createSettings();
-  const announcer = createAnnouncer();
+  let cabVoice: ReturnType<typeof createCabVoice> | undefined;
+  const announcer = createAnnouncer((text, complete) => cabVoice?.(text, complete));
   let platform: ReturnType<typeof createPlatformVoice> | undefined;
   let waitingCall: EventMap['platformAnnouncement'] | undefined;
   function stopPlatform() {
@@ -96,6 +98,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     try {
       ac = new Ctor({ latencyHint: 'interactive' });
       const core = createCore(ac);
+      cabVoice = createCabVoice(ac, core.voice);
       platform = createPlatformVoice(ac, core.master);
       const brakes = createBrakes(core);
       p = {
@@ -216,7 +219,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     if (mode === 'stop') return;
     ensure();
     if (mode === 'platform') playPlatform(departureCall);
-    else announcer.sayBilingual('次は、みなと、みなとです。', 'The next stop is Minato, station number NK12.');
+    else announcer.sayBilingual(previewSpeech.ja, previewSpeech.en);
   }));
 
   // カメラの位置ではなく、自車の停車・待避・戸閉めにだけ連動する。

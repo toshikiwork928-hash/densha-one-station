@@ -37,7 +37,7 @@ import { createSignalSystem } from '../src/game/signals';
 
 (globalThis as any).window = {};
 
-assert.equal(departureCall, 'みなさま、まもなく電車が発車いたします。扉にご注意ください。');
+assert.equal(departureCall, 'みなさま、まもなく、電車が発車いたします。扉にご注意ください。');
 assert.ok(Object.hasOwn(offsets, departureCall));
 for (const [code, pronunciation] of Object.entries({
   '01': 'zero one', '09': 'zero nine', '10': 'ten', '12': 'twelve', '19': 'nineteen',

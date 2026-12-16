@@ -4,13 +4,14 @@ import { applyService } from '../src/route/service';
 import { arrivedCall, connectingCall, connectionService, departureAt, departureCall, platformCall } from '../src/audio/platform-text';
 import { platformPhrases } from '../src/audio/platform-phrases';
 
-const phrases = new Set<string>([departureCall]);
+const phrases = new Set<string>();
 const add = (call: { text: string }) =>
   platformPhrases(call.text).forEach(text => phrases.add(text));
+add({ text: departureCall });
 for (const line of LINES) for (const dir of line.dirs) {
   const route = structuredClone(ROUTES[dir.id]);
   for (const sta of route.stations) {
-    phrases.add(departureAt(sta));
+    add({ text: departureAt(sta) });
     for (const stops of [false, true]) {
       for (const track of [undefined, sta.mainTrack, sta.loopTrack]) add(platformCall(stops, '電車', track));
     }
@@ -40,7 +41,7 @@ for (const line of LINES) for (const dir of line.dirs) {
 for (const stops of [false, true]) {
   for (let i = 1; i <= 9; i++) {
     add(platformCall(stops, '電車', i + '番線'));
-    phrases.add(departureAt({ ...ROUTES.shiokaze.stations[0], mainTrack: i + '番線', enterLoop: false }));
+    add({ text: departureAt({ ...ROUTES.shiokaze.stations[0], mainTrack: i + '番線', enterLoop: false }) });
   }
   for (const label of ['電車','普通車','各停','急行','区間急行','空港急行','特急サザン','特急ラピートα','特急ラピートβ']) {
     add(platformCall(stops, (stops ? '反対側のホームに、' : '反対側のホームを、') + label));

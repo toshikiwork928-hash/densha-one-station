@@ -1,5 +1,6 @@
-// 車内放送: Web Speech API。非対応・音声なしの環境では何もしない
-// 女性音声を優先し、一覧が未取得でも言語を指定してブラウザーに読み上げを依頼する。
+// 日本語は合成済み音源を優先。英語と音源が使えない場合の日本語は端末音声。
+import { japaneseReading } from './japanese-reading';
+import { soonTrainParts, SOON_TRAIN_PAUSE } from './platform-phrases';
 type Cue = 'departure' | 'approach' | 'door' | 'platform';
 export interface Announcer {
   readonly busy: boolean;
@@ -28,17 +29,18 @@ export function spokenEnglish(text: string): string {
   });
 }
 type SpeechLanguage = 'ja-JP' | 'en-US';
-export interface SpeechLine { text: string; lang: SpeechLanguage }
-interface SpeechItem extends SpeechLine { cue: Cue; retry?: boolean }
+export interface SpeechLine { text: string; lang: SpeechLanguage; pauseBefore?: number }
+interface SpeechItem extends SpeechLine { cue: Cue; retry?: boolean; noRecording?: boolean }
+type RecordedCab = (text: string, complete: (played: boolean) => void) => (() => void) | undefined;
 interface Pending { id: number; at: number; items: SpeechItem[]; left: number }
 
-export function createAnnouncer(): Announcer {
+export function createAnnouncer(recordedCab?: RecordedCab): Announcer {
   const synth: SpeechSynthesis | null = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
   let volume = 1, platformVolume = .6, paused = false;
   const timers: Pending[] = [];
   // 音声合成に渡すのは先頭の1文だけ。言語の切替と場面ごとの取消をこちらで管理する。
   const queue: SpeechItem[] = [];
-  let current: SpeechSynthesisUtterance | undefined;
+  let current: { stop: () => void } | undefined;
   let watchdog = 0;
   const gain = (item: SpeechItem) => item.cue === 'platform' ? platformVolume : volume;
 
@@ -56,48 +58,67 @@ export function createAnnouncer(): Announcer {
   // 初回の放送までに音声一覧の取得を始める。
   synth?.getVoices();
   function pump() {
-    if (!synth || paused || current || !queue.length) return;
+    if (paused || current || !queue.length) return;
     const item = queue[0];
-    const text = item.lang === 'ja-JP'
-      ? item.text.replace(/α/g, 'アルファ').replace(/β/g, 'ベータ')
-      : spokenEnglish(item.text);
+    const job = { stop: () => {} };
+    current = job;
+    const done = (retry = false) => {
+      // cancel / pause の後で古い end や error が届いても、次の文に触れない。
+      if (current !== job) return;
+      window.clearTimeout(watchdog);
+      current = undefined;
+      if (retry && !item.retry) item.retry = true; // 指定音声を外し、同じ言語で一度だけ再試行
+      else queue.shift();
+      pump();
+    };
+    if (item.pauseBefore) {
+      // 句読点だけでは間を置かない端末がある。前半の終了から後半までを実時間で空ける。
+      const timer = window.setTimeout(() => {
+        if (current !== job) return;
+        current = undefined;
+        item.pauseBefore = 0;
+        pump();
+      }, item.pauseBefore * 1000);
+      job.stop = () => window.clearTimeout(timer);
+      return;
+    }
+    if (item.lang === 'ja-JP' && item.cue !== 'platform' && !item.noRecording && recordedCab) {
+      const stop = recordedCab(item.text, played => {
+        if (current !== job) return;
+        if (played) { done(); return; }
+        current = undefined;
+        item.noRecording = true;
+        pump();
+      });
+      if (stop) { job.stop = stop; return; }
+    }
+    if (!synth) { done(); return; }
+    const text = item.lang === 'ja-JP' ? japaneseReading(item.text) : spokenEnglish(item.text);
     try {
       const u = new SpeechSynthesisUtterance(text);
-      current = u;
+      job.stop = () => synth.cancel();
       u.lang = item.lang;
       const voice = !item.retry && pickVoice(item.lang);
       if (voice) u.voice = voice;
       u.volume = Math.max(0, Math.min(1, gain(item)));
-      const done = (retry = false) => {
-        // cancel / pause の後で古い end や error が届いても、次の文に触れない。
-        if (current !== u) return;
-        window.clearTimeout(watchdog);
-        current = undefined;
-        if (retry && !item.retry) item.retry = true; // 指定音声を外し、同じ言語で一度だけ再試行
-        else queue.shift();
-        pump();
-      };
       u.onend = () => done();
       u.onerror = e => done(e.error !== 'not-allowed');
-      // 一部の端末で終了通知が失われても、読み上げが止まった後に次の言語へ進める。
+      // 一部端末で終了通知が消えても、読み上げが止まったら次の言語へ進む。
       const check = () => {
-        if (current !== u) return;
+        if (current !== job) return;
         if (!synth.speaking && !synth.pending) done();
         else watchdog = window.setTimeout(check, 1000);
       };
       watchdog = window.setTimeout(check, 5000);
       synth.speak(u);
     } catch {
-      window.clearTimeout(watchdog);
-      current = undefined;
-      queue.shift();
-      pump();
+      done();
     }
   }
 
   function schedule(lines: SpeechLine[], delaySec: number, cue: Cue) {
     const items = lines.map(line => ({ ...line, cue }));
-    if (!synth || !items.length || gain(items[0]) <= 0) return;
+    if ((!synth && !recordedCab) || !items.length || gain(items[0]) <= 0) return;
     const p: Pending = { id: 0, at: performance.now() + delaySec * 1000, items, left: delaySec * 1000 };
     timers.push(p);
     if (paused) return;
@@ -112,9 +133,10 @@ export function createAnnouncer(): Announcer {
 
   function stopCurrent() {
     if (!current) return;
+    const job = current;
     current = undefined;
     window.clearTimeout(watchdog);
-    try { synth?.cancel(); } catch { /* 非対応端末 */ }
+    try { job.stop(); } catch { /* 非対応端末 */ }
   }
   function discard(matches: (item: SpeechItem) => boolean) {
     for (let i = timers.length - 1; i >= 0; i--) {
@@ -137,7 +159,10 @@ export function createAnnouncer(): Announcer {
       schedule(items, delaySec, cue);
     },
     sayPlatform(ja, delaySec = 0) {
-      schedule([{ text: ja, lang: 'ja-JP' }], delaySec, 'platform');
+      const parts = soonTrainParts(ja);
+      schedule(parts
+        ? [{ text: parts[0], lang: 'ja-JP' }, { text: parts[1], lang: 'ja-JP', pauseBefore: SOON_TRAIN_PAUSE }]
+        : [{ text: ja, lang: 'ja-JP' }], delaySec, 'platform');
     },
     cancel(cue) {
       discard(item => !cue || item.cue === cue);

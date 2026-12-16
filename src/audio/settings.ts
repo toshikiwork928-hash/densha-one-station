@@ -79,7 +79,7 @@ export function renderSettingsUi(container: HTMLElement, store: SettingsStore, p
   select.addEventListener('keydown', e => e.stopPropagation());
   traction.append(tl, select);
   const hint = document.createElement('div'); hint.className = 'env-hint';
-  hint.textContent = '駅の残響を上げると、ホームに声が響きます。駅の音声を読み込めない場合は端末の音声で放送します。';
+  hint.textContent = '日本語は車内も駅も同じ声です。駅の音量と残響は車内とは別に設定できます。英語と、音源を読み込めなかったときの日本語には端末の声を使います。';
   box.append(row('全体', 'master'), row('効果音', 'sfx'), row('車内放送', 'voice'), row('駅放送', 'platform'), row('駅の残響', 'echo'));
   const samples = document.createElement('div');
   samples.className = 'sel';
