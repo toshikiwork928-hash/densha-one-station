@@ -71,10 +71,8 @@ export interface EventMap {
   serviceChange: { service: ServiceSpec };
   /** 一時停止の開始/解除（停止中はシミュレーション・音・放送を止める） */
   pause: { paused: boolean; reason: 'user' | 'hidden' };
-  /** [G] 待避中に後続列車が本線を通過（0..1 の近さ。風切り音用。通過中は毎フレーム） */
-  overtakePass: { proximity: number };
-  /** [G] 停車中の普通車が実際に待つ後続列車だけを案内 */
-  platformAnnouncement: { station: number; seq: number; text: string; chime?: boolean; arrived?: boolean };
+  /** [G] 自車の待避中に、実際に近づく後続列車を案内。時刻表の待避は列番で識別する。 */
+  platformAnnouncement: { station: number; seq: number; timedNo?: string; text: string; chime?: boolean; arrived?: boolean };
 }
 
 export type SignalAspect = 'R' | 'Y' | 'YG' | 'G';

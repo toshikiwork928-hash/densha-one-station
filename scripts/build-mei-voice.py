@@ -36,10 +36,14 @@ def render(text):
 phrases = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 directory = Path("assets/voice")
 directory.mkdir(parents=True, exist_ok=True)
+supplement = "--supplement" in sys.argv[2:]
 with tempfile.TemporaryDirectory(prefix="nankai-mei-") as temp:
     for channel, clips in phrases.items():
         if channel not in {"cab", "platform"}:
             raise RuntimeError(channel)
+        if supplement:
+            existing = json.loads((directory / f"mei-{channel}.json").read_text(encoding="utf-8"))
+            clips = [x for x in clips if x["key"] not in existing]
         print(f"Rendering {channel}: {len(clips)} phrases", flush=True)
         offsets, cursor = {}, 0
         wav = Path(temp) / f"{channel}.wav"
@@ -51,7 +55,7 @@ with tempfile.TemporaryDirectory(prefix="nankai-mei-") as temp:
                 f.writeframes(pcm.tobytes())
                 f.writeframes(bytes(8820))
                 cursor += len(pcm) + 4410
-        stem = directory / f"mei-{channel}"
+        stem = directory / (f"mei-{channel}" + ("-extra" if supplement else ""))
         subprocess.run(
             ["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-map_metadata", "-1", "-b:a", "32k",
              str(stem.with_suffix(".mp3"))], check=True

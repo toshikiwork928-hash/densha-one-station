@@ -11,15 +11,15 @@ import type { ServiceSpec, TrainKind } from '../route/types';
 import { placeCar } from './emu';
 import { bogieOffset, createTrainSet, type TrainCar } from './train-models';
 import { createTrafficLivery } from './traffic-livery';
+import { platformBoardingTrains } from './scenery-pilot-boarding';
 
 interface SetView { group: THREE.Group; cars: TrainCar[] }
 
 /** 近さの判定距離 [m]（風切り音） */
-const NEAR = 60;
 
 export function createOvertaking(ctx: GameContext, trafficLivery = createTrafficLivery(ctx)): void {
   const { scene, track, route, events } = ctx, st = ctx.state;
-  const cache = new Map<string, SetView>();
+  const cache = new Map<string, SetView>(), boarding = platformBoardingTrains(ctx);
   const destAll = route.stations[route.stations.length - 1]?.name ?? '';
   const view = (sourceKind: TrainKind, units: number[], label: string, sourceUnits?: TrainKind[], dest = destAll, tag = '', trainId?: string): SetView => {
     const { kind, unitKinds } = trafficLivery(sourceKind, units, sourceUnits, trainId);
@@ -55,7 +55,7 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
   /** 本線のホーム側 / 待避線のホーム側（島式: 本線は進行方向左、待避線は右。自列車が待避線に入る駅は platform.side が 'R' に変わる） */
   const mainSide = (i: number): 'L' | 'R' => { const sta = route.stations[i]; return sta.enterLoop ? (sta.platform.side === 'R' ? 'L' : 'R') : sta.platform.side; };
   const flip = (x: 'L' | 'R'): 'L' | 'R' => x === 'L' ? 'R' : 'L';
-  let hornDone = false, wasNear = false, lastH = 0, lastStation = -1;
+  let hornDone = false, lastH = 0, lastStation = -1;
 
   let plans: ReturnType<typeof scheduledOvertakes> | undefined;
   // 同じ列車が隣り合う2駅で待避することもある。画面内の同一列番と分岐器の占有を共有する。
@@ -69,7 +69,7 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
   reset();
   events.on('reset', reset);
 
-  function showEncounter(plan: ReturnType<typeof scheduledOvertakes>[number], head: number, doors: boolean) {
+  function showEncounter(plan: ReturnType<typeof scheduledOvertakes>[number], head: number, doors: boolean, left: number) {
     const { encounter, index, consist, lane } = plan;
     if (occupied.some(t => t.no === encounter.no || !separatedBodies(head, plan.length, lane, t.head, t.length, t.lane))) return;
     occupied.push({ no: encounter.no, head, length: plan.length, lane });
@@ -82,6 +82,7 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
     v.group.visible = true;
     for (const c of v.cars) c.setDoors(doors, side);
     place(v, head, lane);
+    if (doors && left > 0) boarding.push({train:v.group,station:index,left});
   }
 
   // 優等列車で堺・泉大津を終着にするとき: 終着駅の普通の番線（待避線、堺は3番線・1番線）に普通が止まっている（時間帯によらず）
@@ -110,9 +111,10 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
     place(v, head, latAt);
   }
   events.on('frame', () => {
+    boarding.length = 0;
     for (const v of cache.values()) v.group.visible = false;
     const playing = st.state === 'run' || st.state === 'dwell' || st.state === 'result';
-    if (!playing) { if (wasNear) { events.emit('overtakePass', { proximity: 0 }); wasNear = false; } return; }
+    if (!playing) return;
     const ps = st.train.s, plen = route.trainLength;
     occupied.length = 0;
     occupied.push({ head: ps, length: plen, lane: track.pathLat });
@@ -124,7 +126,7 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
     if (o && o.phase === 'run') {
       if (lastStation !== o.station) { lastStation = o.station; hornDone = false; }
       const connecting = o.stage === 'stopped' && o.localStopped;
-      if (actual) showEncounter(actual, o.head, connecting);
+      if (actual) showEncounter(actual, o.head, connecting, o.dwellLeft);
       else {
         const svc = serviceOf(route, o.passedBy)!;
         const v = view(svc.kind, svc.units, svc.name, svc.unitKinds, destOf(route, svc), '', `passing:${o.station}:${o.seq}`);
@@ -133,14 +135,11 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
         for (const c of v.cars) c.setDoors(connecting, side);
         const lane = (s: number) => svc.lane ? profileLat(svc.lane, s) + stationIslandOffset(route, 0, s) : islandOffset(route, 0, s);
         place(v, o.head, lane);
+        if (connecting) boarding.push({train:v.group,station:o.station,left:o.dwellLeft});
         occupied.push({ head: o.head, length: o.len, lane });
       }
-      const gap = o.head < ps - plen ? ps - plen - o.head : o.head - o.len > ps ? o.head - o.len - ps : 0;
       if (!hornDone && o.head > ps - plen - 250) { hornDone = true; events.emit('oncomingHorn', { distance: Math.max(0, ps - plen - o.head) }); }
-      const prox = Math.max(0, 1 - gap / NEAR);
-      if (prox > 0 || wasNear) events.emit('overtakePass', { proximity: prox });
-      wasNear = prox > 0;
-    } else if (wasNear) { events.emit('overtakePass', { proximity: 0 }); wasNear = false; }
+    }
 
     if (plans) {
       const clock = route.startClock + st.t;
@@ -149,7 +148,7 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
         const motion = encounterMotion(plan, clock);
         if (!motion || Math.abs(motion.head - plan.stop) > 1100 || Math.abs(motion.head - ps) > 1600) continue;
         if (motion.head < route.extent.from || motion.head - plan.length > route.extent.to) continue;
-        showEncounter(plan, motion.head, motion.doors);
+        showEncounter(plan, motion.head, motion.doors, plan.encounter.departure - clock);
       }
       return;
     }

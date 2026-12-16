@@ -102,6 +102,7 @@ export function paintSouthernSide(Lb: number, head: boolean, open = false): Shee
     const w = DOOR_W;
     s.rect(zc - w / 2 - .035, zc + w / 2 + .035, 1.13, 3.08, '#8f959c', .5, .3);
     if (open) {
+      s.passengerDoor(zc - .06, 1.16);
       s.glass(zc - w / 2, zc + w / 2, 1.16, 3.05, '', 0, ['#4a463e', '#23262b']);
       s.rect(zc - w / 2, zc + w / 2, 1.16, 1.3, '#5b5f66', .6, .1);
       s.rect(zc - w / 2, zc + w / 2, 2.98, 3.05, '#d9d6c8', .5, 0);

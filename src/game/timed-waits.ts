@@ -30,6 +30,12 @@ export interface TimedWait {
   passing: number;
   clear: number;
   text: string;
+  /** 放送・通過音も、描画と同じ列車の位置を使う。時刻は運転開始時計に対する秒。 */
+  encounter: StationEncounter;
+  stop: number;
+  length: number;
+  entry: number;
+  platformClear: number;
 }
 
 /** 描画側と同じ編成・速度曲線で信号の開通時刻を求める。選択した終了駅では発車しない。 */
@@ -51,8 +57,8 @@ export function timedWaits(route: Route, train: RealTrain | null, service: Servi
     const stop = stationStopS(route, index, consist), paths = stationPassingPaths(route, index);
     if (!paths || Math.abs(paths.passing(stop) - playerPathLat(route, stop)) < 3.4) return [];
     const length = consist.cars * carLenOf(consist.kind);
-    const crosses = (s: number) => {
-      let lo = encounter.departure, hi = lo + 90;
+    const crosses = (s: number, from = encounter.departure, to = from + 90) => {
+      let lo = from, hi = to;
       for (let i = 0; i < 14; i++) {
         const mid = (lo + hi) / 2;
         if ((encounterMotion({ stop, encounter }, mid)?.head ?? Infinity) < s) lo = mid;
@@ -63,6 +69,8 @@ export function timedWaits(route: Route, train: RealTrain | null, service: Servi
     const label = consist.label ?? '後続列車';
     return [{ index, signal, no: encounter.no, approach: encounter.arrival - clock - 55,
       passing: crosses(route.signals![signal].s), clear: crosses(zone.outTo + length + 5),
+      encounter, stop, length, entry: crosses(station.platform.from, encounter.arrival - 75, encounter.arrival),
+      platformClear: crosses(station.platform.to + length),
       text: station.name + 'で' + label + (encounter.arrival === encounter.departure ? 'の通過待ち' : 'と待ち合わせ') }];
   });
 }

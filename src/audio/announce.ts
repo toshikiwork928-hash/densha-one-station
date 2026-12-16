@@ -1,12 +1,12 @@
 // 日本語は合成済み音源を優先。英語と音源が使えない場合の日本語は端末音声。
 import { japaneseReading } from './japanese-reading';
 import { soonTrainParts, SOON_TRAIN_PAUSE } from './platform-phrases';
-type Cue = 'departure' | 'approach' | 'door' | 'platform';
+type Cue = 'departure' | 'approach' | 'door' | 'platform' | 'terminus';
 export interface Announcer {
   readonly busy: boolean;
   sayDoorWarning(text: string): void;
   sayBilingual(ja: string, en: string, delaySec?: number): void;
-  saySequence(items: SpeechLine[], delaySec?: number, cue?: 'departure' | 'approach'): void;
+  saySequence(items: SpeechLine[], delaySec?: number, cue?: 'departure' | 'approach' | 'terminus'): void;
   sayPlatform(ja: string, delaySec?: number): void;
   cancel(cue?: Cue): void;
   leaveStation(): void;

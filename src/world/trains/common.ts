@@ -30,11 +30,13 @@ export function canvasTexture(c: HTMLCanvasElement, srgb: boolean): THREE.Canvas
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-export interface SheetMaps { map: THREE.Texture; emissive: THREE.Texture; rm: THREE.Texture }
+export interface PassengerDoor { u: number; v: number }
+export interface SheetMaps { map: THREE.Texture; emissive: THREE.Texture; rm: THREE.Texture; passengerDoors?: readonly PassengerDoor[] }
 
 /** 塗装シート: 色・発光マスク・粗さ金属度（G=粗さ, B=金属度）を同時に塗る。座標は (u[m], y[m]) */
 export class Sheet {
   readonly c: CanvasRenderingContext2D; readonly e: CanvasRenderingContext2D; readonly r: CanvasRenderingContext2D;
+  private boarding: PassengerDoor[] = [];
   private cc: HTMLCanvasElement; private ec: HTMLCanvasElement; private rc: HTMLCanvasElement;
   constructor(readonly W: number, readonly H: number, readonly X: (u: number) => number, readonly Y: (y: number) => number) {
     [this.cc, this.c] = cv(W, H); [this.ec, this.e] = cv(W, H); [this.rc, this.r] = cv(W, H);
@@ -118,7 +120,9 @@ export class Sheet {
     const g = this.c; g.fillStyle = col; g.font = `${weight} ${Math.round(sizeM * Math.abs(this.Y(0) - this.Y(1)))}px ${FONT}`;
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, this.X(u), this.Y(y));
   }
-  textures(): SheetMaps { return { map: canvasTexture(this.cc, true), emissive: canvasTexture(this.ec, true), rm: canvasTexture(this.rc, false) }; }
+  /** 実際に描いた開口の中心。乗務員扉や閉扉には付けない。 */
+  passengerDoor(z: number, sill: number) { this.boarding.push({ u: this.X(z) / this.W, v: 1 - this.Y(sill) / this.H }); }
+  textures(): SheetMaps { return { map: canvasTexture(this.cc, true), emissive: canvasTexture(this.ec, true), rm: canvasTexture(this.rc, false), passengerDoors: this.boarding.length ? this.boarding : undefined }; }
 }
 
 /** 側面用シート（u = z。左右の側面で共用するので文字は描かない） */
@@ -129,6 +133,7 @@ export function sideSheet(Lb: number, ytop: number, W = 2048, H = 256): Sheet {
 export function paintDoor(s: ReturnType<typeof sideSheet>, zc: number, w: number, y1: number, win: V2, col: string, open: boolean, dbl: boolean, metal = .7) {
   s.rect(zc - w / 2 - .03, zc + w / 2 + .03, 1.13, y1 + .03, '#868c93', .5, .3);
   if (open && dbl) {
+    s.passengerDoor(zc, 1.16);
     s.glass(zc - w / 2, zc + w / 2, 1.16, y1, '', 0, ['#4a463e', '#23262b']);
     s.rect(zc - w / 2, zc + w / 2, 1.16, 1.3, '#5b5f66', .6, .1);
     s.rect(zc - w / 2, zc + w / 2, y1 - .07, y1, '#d9d6c8', .5, 0);

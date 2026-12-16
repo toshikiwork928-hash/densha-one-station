@@ -19,6 +19,7 @@ import { buildElevatedConcourse, buildHeritageFacade, buildCoastalSpecialStation
 import { addCanopyRoof, addCanopyBraces, addPlatformWall, architectureOf } from './station-architecture';
 import { isDaigakumae } from '../route/routes/misaki-wakayamako-daigakumae';
 import { sakaiAccessOpenings, sakaiConcourseLevel, sakaiSouthSign } from './sakai-station';
+import { registerWaitingPassenger, type BoardingSlab } from './scenery-pilot-boarding';
 
 const platMat = new THREE.MeshLambertMaterial({ name: 'platform-slab', color: 0xc9c5bc });
 const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -33,9 +34,28 @@ const hairCap = basePart(new THREE.SphereGeometry(.5, 12, 7, 0, Math.PI * 2, 0, 
 const hand = basePart(new THREE.SphereGeometry(.5, 6, 4));
 const limb = basePart(new THREE.CylinderGeometry(.5, .36, 1, 6));
 
+function personStyle(rnd: () => number) {
+  const h = 1.5 + rnd() * .32, shirtIndex = Math.floor(rnd() * SHIRTS.length), pantsIndex = Math.floor(rnd() * PANTS.length);
+  const hair = rnd() < .8 ? 0x241d1a : 0x655448;
+  const bag = rnd() < .4 ? [0x222222, 0x6a4a2a, 0xb0a090][Math.floor(rnd() * 3)] : undefined;
+  return { h, shirtIndex, pantsIndex, hair, bag };
+}
+
 /** 人（立ち姿、ローカル座標 y=0 が床） */
 export function person(b: GeoBatch, rnd: () => number, x: number, z: number, ry: number): void {
-  const h = 1.5 + rnd() * .32, shirtIndex = Math.floor(rnd() * SHIRTS.length), pantsIndex = Math.floor(rnd() * PANTS.length);
+  standingPerson(b, personStyle(rnd), x, z, ry);
+}
+
+/** 配置済みの客を置き換える。床が確認できなければ従来の立ち姿のまま。 */
+export function waitingPerson(b: GeoBatch, rnd: () => number, x: number, z: number, ry: number,
+  ctx: GameContext, station: string, slabs: readonly BoardingSlab[], face: number, world: THREE.Vector3, yaw: number): void {
+  const style = personStyle(rnd);
+  if (!registerWaitingPassenger(ctx, station, slabs, face, world, yaw, SHIRTS[style.shirtIndex], style.bag != null))
+    standingPerson(b, style, x, z, ry);
+}
+
+function standingPerson(b: GeoBatch, { h, shirtIndex, pantsIndex, hair, bag }: ReturnType<typeof personStyle>,
+  x: number, z: number, ry: number): void {
   const shirt = SHIRTS[shirtIndex], pants = PANTS[pantsIndex];
   const legH = h * .46, torso = h * .35, shoulder = legH + torso;
   // 追加の乱数を使わず、服の組合せから姿勢だけを変えて同じ並びの再現性を保つ。
@@ -64,7 +84,6 @@ export function person(b: GeoBatch, rnd: () => number, x: number, z: number, ry:
   }
   b.add('body', jacket, pose(0, legH + torso / 2, 0, .418, torso, .265, lean), shirt);
   b.add('body', P.cyl6, pose(0, shoulder + .031, 0, .119, .09, .126), 0xdab191);
-  const hair = rnd() < .8 ? 0x241d1a : 0x655448;
   const faceY = shoulder + .151, faceZ = reading ? .048 : .019;
   b.add('body', P.sphere, pose(0, faceY, faceZ, .19, .247, .206, tiltHead), 0xe0b896);
   b.add('body', hairCap, pose(0, faceY + .009, faceZ - .011, .218, .269, .237, tiltHead - .4), hair);
@@ -74,8 +93,7 @@ export function person(b: GeoBatch, rnd: () => number, x: number, z: number, ry:
     b.add('body', hand, pose(side * .037, faceY + .009 - .094 * Math.sin(tiltHead), faceZ + .092 * Math.cos(tiltHead), .018, .009, .012), 0x493a32);
   }
   b.add('body', hand, pose(0, faceY - .019 - .1 * Math.sin(tiltHead), faceZ + .102 * Math.cos(tiltHead), .032, .043, .034, tiltHead), 0xd8ae8a);
-  if (rnd() < .4) {
-    const bag = [0x222222, 0x6a4a2a, 0xb0a090][Math.floor(rnd() * 3)];
+  if (bag != null) {
     b.add('body', P.box, pose(.228, shoulder - .78 + lean, .081, .117, .27, .35), bag);
     for (const end of [-1, 1]) b.add('body', P.box, pose(.215, shoulder - .615 + lean, .081 + end * .043, .018, .098, .018, -end * .68), bag);
   }
@@ -220,7 +238,10 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   for (let k = 0; k < n; k++) {
     const z = (rnd() - .5) * len * .8, x = -(3.0 + rnd() * 2.8);
     b.parent = new THREE.Matrix4().makeTranslation(0, 1.1, 0);
-    person(b, rnd, X(x), z, rnd() < .7 ? (sx > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6);
+    const ry = rnd() < .7 ? (sx > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6;
+    if (k % 2 === 0) waitingPerson(b, rnd, X(x), z, ry, ctx, sta.name, [plat], sx,
+      grp.localToWorld(new THREE.Vector3(X(x), 1.1, z)), grp.rotation.y + ry);
+    else person(b, rnd, X(x), z, ry);
     b.parent = null;
   }
 
@@ -322,9 +343,10 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     : platMat;
   const accessZ = (ctx.route.airportBridge?.islandAtStart ? -1 : 1) * (below ? 5 : 9);
   const access = (z: number) => (below || above) && Math.abs(z - accessZ) < 6;
+  const floors: BoardingSlab[] = [];
   const slab = (x: number, width: number, from: number, to: number) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, 1.1, to-from), platformMat);
-    mesh.position.set(x,.55,(from+to)/2); grp.add(mesh);
+    mesh.position.set(x,.55,(from+to)/2); grp.add(mesh); floors.push(mesh);
     registerPlatformFloor(ctx, mesh);
   };
   for (const face of [-1, 1]) {
@@ -445,7 +467,11 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     if (Math.abs(z) < 8) continue;
     b.parent = new THREE.Matrix4().makeTranslation(0, 1.1, 0);
     // 人の腕・かばんまで黄色線の内側。狭いホームも幅に追従する。
-    person(b, rnd, sx * Math.min(1.0 + rnd(), Math.max(0, PW / 2 - 1)), z, rnd() < .7 ? (sx > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6);
+    const x = sx * Math.min(1.0 + rnd(), Math.max(0, PW / 2 - 1));
+    const ry = rnd() < .7 ? (sx > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6;
+    if (k % 2 === 0) waitingPerson(b, rnd, x, z, ry, ctx, sta.name, floors, sx,
+      grp.localToWorld(new THREE.Vector3(x, 1.1, z)), grp.rotation.y + ry);
+    else person(b, rnd, x, z, ry);
     b.parent = null;
   }
   const furnishing = above ? new THREE.MeshBasicMaterial({vertexColors:true,color:0xd4d4d0}) : bodyMat;

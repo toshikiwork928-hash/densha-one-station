@@ -9,7 +9,10 @@ node_modules/.bin/esbuild scripts/platform-phrases.ts --bundle --platform=node -
 node output/mei/platform.mjs > output/mei/old-platform.json
 node_modules/.bin/esbuild scripts/mei-phrases.ts --bundle --platform=node --format=esm --external:three --outfile=output/mei/phrases.mjs
 node output/mei/phrases.mjs output/mei/old-platform.json > output/mei/phrases.json
-python3 scripts/build-mei-voice.py output/mei/phrases.json
+python3 scripts/build-mei-voice.py output/mei/phrases.json --supplement
 npm run verify:announcements
 ```
 両音源は 22.05 kHz・モノラル。JSON の値は開始サンプルとサンプル数。新しい文言が既存の音源にない場合、ビルドの放送テストで検知する。
+
+
+追加の終着・待避放送は `mei-cab-extra` と `mei-platform-extra` にだけ生成する。`--supplement` は基準音源の既存キーを除外するので、従来の録音・番号付き発車放送・英語は更新しない。待避の文面と音量は [放送仕様](waiting-announcements.md) を参照。

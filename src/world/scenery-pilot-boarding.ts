@@ -1,124 +1,271 @@
-// 乗降は描画だけ。プレイヤー車両の実際の開扉材質と、ホーム床版がそろう場合だけに限定する。
+// すでにホームに立っている客のうち、床・開扉・動線のそろった人だけが乗る。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
-import type { TrainKind } from '../route/types';
-import { platformClearance } from './platform-clearance';
+import { lineHits, platformClearance } from './platform-clearance';
 import type { pilotActors } from './scenery-pilot-actors';
+import type { PassengerDoor } from './trains/common';
 
 type Actors = ReturnType<typeof pilotActors>;
-type Slab = THREE.Mesh<THREE.BoxGeometry>;
-interface Door {
-  sill: THREE.Vector3;
-  outward: THREE.Vector3;
-  along: THREE.Vector3;
-  gap: number; drop: number; side: number;
-  alighted: boolean;
+export type BoardingSlab = THREE.Mesh<THREE.BoxGeometry>;
+type Face = -1 | 1;
+interface Journey {
+  points: THREE.Vector3[];
+  pace: number; start: number; length: number;
+  train: THREE.Object3D;
+}
+interface Passenger {
+  station: string;
+  slab: BoardingSlab;
+  face: Face;
+  origin: THREE.Vector3;
+  world: THREE.Vector3;
+  yaw: number;
+  coat: number;
+  bag: boolean;
+  gone?: boolean;
+  journey?: Journey;
+}
+interface Slot { edge: THREE.Vector3; entry: THREE.Vector3; ordinal: number }
+
+const passengers = new WeakMap<THREE.Scene, Passenger[]>();
+interface PlatformTrain { train: THREE.Object3D; station: number; left: number }
+const arrivals = new WeakMap<THREE.Scene, PlatformTrain[]>();
+
+/** 表示された停車列車のみ。次のフレームで車両側が空にして、動き出した列車を取り除く。 */
+export function platformBoardingTrains(ctx: GameContext) {
+  let list = arrivals.get(ctx.scene);
+  if (!list) { list = []; arrivals.set(ctx.scene, list); }
+  return list;
+}
+const referenceMat = new THREE.MeshBasicMaterial();
+const MAX_DRAW = 16, MAX_BOARD = 8, CELL = 165, MAX_WALK = 8.6;
+const margin = .36;
+
+// 一部の専用駅では元の床が結合メッシュ。その箱と同じ行列の判定面だけを作る。
+export function boardingReference(parent: THREE.Object3D, width: number, height: number, depth: number,
+  x: number, y: number, z: number): BoardingSlab {
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), referenceMat);
+  slab.visible = false;
+  slab.userData.boardingReference = true;
+  slab.position.set(x, y, z);
+  parent.add(slab);
+  return slab;
 }
 
-// 同じ駅の隣り合う客用扉に、同じ服・髪形の人が並ばないようにする。
-const alightingColors = [0x425d78, 0xa67563, 0x56655c, 0x655872];
-const boardingColors = [0x9c624b, 0xbdac82, 0x566e7c, 0x635760];
+export function registerWaitingPassenger(ctx: GameContext, station: string, possible: readonly BoardingSlab[], face: number,
+  world: THREE.Vector3, yaw: number, coat: number, bag: boolean): boolean {
+  const origin = new THREE.Vector3();
+  const slab = possible.find(s => {
+    const {width, height, depth} = s.geometry.parameters;
+    s.worldToLocal(origin.copy(world));
+    return Math.abs(origin.y - height / 2) <= .12 && Math.abs(origin.x) <= width / 2 - margin &&
+      Math.abs(origin.z) <= depth / 2 - margin;
+  });
+  if (!slab) return false;
+  origin.y = slab.geometry.parameters.height / 2;
+  const all = passengers.get(ctx.scene) ?? [];
+  if (!passengers.has(ctx.scene)) passengers.set(ctx.scene, all);
+  all.push({ station, slab, face: face < 0 ? -1 : 1, origin: origin.clone(), world: slab.localToWorld(origin), yaw, coat, bag });
+  return true;
+}
 
-// 各側面シートが使う先頭車の客用扉中心（乗務員扉を除外）。形式不明・異形式混結なら省略。
-function doorLayout(kind: TrainKind) {
-  switch (kind) {
-    case 'commuter-new': case 'commuter-6300': // trains/commuter.ts の HEAD_SHIFT
-      return { z: [-6.8, -2.4, 2.4, 7.2], sill: 1.16 };
-    case 'commuter-old': case 'commuter-7100-restored': // trains/c7100-side.ts
-      return { z: [.185, .417, .649, .88].map(u => (u - .5) * 19.5), sill: 1.19 };
-    case 'commuter-1000': // trains/c1000.ts
-      return { z: [-7.2, -2.4, 2.4, 7.2], sill: 1.16 };
-    case 'commuter-9000': // trains/c9000.ts
-      return { z: [.187, .416, .646, .882].map(u => (u - .5) * 19.5), sill: 1.16 };
+// 開口を描いた側面シートのUVから、実際の外板三角形上の敷居を求める。
+export function paintedDoorSill(shell: THREE.BufferGeometry, material: number, door: PassengerDoor): THREE.Vector3 | undefined {
+  const group = shell.groups.find(g => g.materialIndex === material);
+  const uv = shell.attributes.uv, p = shell.attributes.position, ix = shell.index;
+  if (!group || !ix || !uv) return;
+  for (let i = group.start; i < group.start + group.count; i += 3) {
+    const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2);
+    const u0 = uv.getX(a), v0 = uv.getY(a);
+    const bu = uv.getX(b) - u0, bv = uv.getY(b) - v0, cu = uv.getX(c) - u0, cv = uv.getY(c) - v0;
+    const d = bu * cv - bv * cu;
+    if (Math.abs(d) < 1e-9) continue;
+    const x = door.u - u0, y = door.v - v0;
+    const wb = (x * cv - y * cu) / d, wc = (bu * y - bv * x) / d, wa = 1 - wb - wc;
+    if (wb < -1e-6 || wc < -1e-6 || wa < -1e-6) continue;
+    return new THREE.Vector3(p.getX(a) * wa + p.getX(b) * wb + p.getX(c) * wc,
+      p.getY(a) * wa + p.getY(b) * wb + p.getY(c) * wc, p.getZ(a) * wa + p.getZ(b) * wb + p.getZ(c) * wc);
   }
 }
 
-function findDoors(ctx: GameContext, slabs: Slab[], shell: THREE.Mesh, side: number, clearance: ReturnType<typeof platformClearance>) {
-  const kind = ctx.service?.kind ?? 'commuter-new';
-  const layout = doorLayout(kind);
-  const doors: Door[] = [];
-  if (!layout || ctx.service?.unitKinds?.some(k => k !== kind)) return doors;
-  shell.updateWorldMatrix(true, false);
-  const outward = new THREE.Vector3(side, 0, 0).transformDirection(shell.matrixWorld);
-  const along = new THREE.Vector3(0, 0, 1).transformDirection(shell.matrixWorld);
-  if (Math.abs(along.y) > .005) return doors;
-  for (const z of layout.z) {
-    const sill = new THREE.Vector3(1.45 * side, layout.sill, z).applyMatrix4(shell.matrixWorld);
-    for (const slab of slabs) {
-      const local = slab.worldToLocal(sill.clone());
-      const { width, height, depth } = slab.geometry.parameters;
-      const gap = -side * local.x - width / 2, drop = local.y - height / 2;
-      if (gap < .02 || gap > .48 || drop < -.03 || drop > .52 || Math.abs(local.z) > depth / 2 - 3) continue;
-      const normal = new THREE.Vector3(side, 0, 0).transformDirection(slab.matrixWorld);
-      if (normal.dot(outward) < .999 || !clearance.queue(slab, local.z, side)) continue;
-      doors.push({ sill, outward, along, gap, drop, side, alighted: false });
-      break;
+function slotAt(slab: BoardingSlab, face: Face, sill: THREE.Vector3, normal: THREE.Vector3, ordinal: number): Slot | undefined {
+  const {width, height, depth} = slab.geometry.parameters;
+  const v = slab.worldToLocal(sill.clone());
+  const sign = new THREE.Vector3(face, 0, 0).transformDirection(slab.matrixWorld);
+  const gap = face * v.x - width / 2, step = v.y - height / 2;
+  if (gap < .015 || gap > .60 || step < -.045 || step > .55 || Math.abs(v.z) > depth / 2 - .62 || sign.dot(normal) > -.985) return;
+  return {
+    ordinal,
+    edge: new THREE.Vector3(face * (width / 2 - .54), height / 2, v.z),
+    // 敷居より数cm内側で非表示にする。外板が描かれる視点では先に車体に隠れる。
+    entry: slab.worldToLocal(sill.clone().addScaledVector(normal, -.10)),
+  };
+}
+
+function openSlots(train: THREE.Object3D, waiting: Passenger[]) {
+  const slots = new Map<BoardingSlab, Map<Face, Slot[]>>();
+  for (const p of waiting) {
+    let faces = slots.get(p.slab);
+    if (!faces) slots.set(p.slab, faces = new Map());
+    if (!faces.has(p.face)) faces.set(p.face, []);
+  }
+  let ordinal = 0;
+  for (const car of train.children) {
+    const shell = car.getObjectByName('train-shell');
+    if (!(shell instanceof THREE.Mesh) || !Array.isArray(shell.material)) continue;
+    shell.updateWorldMatrix(true, false);
+    for (let m = 0; m < 2; m++) {
+      const mat = shell.material[m];
+      const doors: readonly PassengerDoor[] | undefined = mat?.userData.doorsOpen ? mat.userData.passengerDoors : undefined;
+      if (!doors) continue;
+      const normal = new THREE.Vector3(m === 0 ? 1 : -1, 0, 0).transformDirection(shell.matrixWorld);
+      for (const door of doors) {
+        const sill = paintedDoorSill(shell.geometry, m, door)?.applyMatrix4(shell.matrixWorld);
+        if (!sill) continue;
+        for (const [slab, faces] of slots) for (const [face, values] of faces) {
+          const slot = slotAt(slab, face, sill, normal, ordinal);
+          if (slot) values.push(slot);
+        }
+        ordinal++;
+      }
     }
-    if (doors.length === 2) break;
   }
-  return doors;
+  return slots;
 }
 
-export function pilotBoarding(ctx: GameContext, clearance = platformClearance(ctx)) {
-  const train = ctx.scene.getObjectByName('playerTrain');
-  const slabs: Slab[] = [];
-  ctx.scene.traverse(o => {
-    if (o instanceof THREE.Mesh && o.material.name === 'platform-slab' &&
-        o.geometry instanceof THREE.BoxGeometry && o.geometry.parameters.width >= 4.8 &&
-        o.geometry.parameters.depth >= 20) slabs.push(o as Slab);
-  });
-  let opened = -1, at = 0, doors: Door[] | undefined;
-  const clear = () => { opened = -1; doors = undefined; };
-  ctx.events.on('reset', clear);
-  ctx.events.on('serviceChange', clear);
-  ctx.events.on('doorOpen', ({ index, station }) => {
-    clear();
-    if (station.pass || ctx.state.dwellT < 7) return;
-    opened = index; at = ctx.state.t;
-  });
-  const p = new THREE.Vector3(), ease = THREE.MathUtils.smoothstep;
+function journeyFor(p: Passenger, slot: Slot, people: Passenger[], clear: ReturnType<typeof platformClearance>): THREE.Vector3[] | undefined {
+  const { slab, origin } = p, { edge, entry } = slot;
+  // AABB の近くを通る斜め横断も調べる。スロープの最後はこの開口に対して垂直。
+  function usable(a: THREE.Vector3, b: THREE.Vector3, crossing = false) {
+    if (!clear.boardingSegment(slab, a, b, crossing)) return false;
+    return people.every(q => {
+      if (q === p || q.gone || q.slab !== slab) return true;
+      if (lineHits(a, b, { x0:q.origin.x, x1:q.origin.x, z0:q.origin.z, z1:q.origin.z }, .45)) return false;
+      // 先に動き始める他の客の歩行帯と重ねない。
+      const path = q.journey?.points;
+      return !path || path.slice(1).every((to, i) => !lineHits(a, b,
+        { x0: Math.min(path[i].x, to.x), x1: Math.max(path[i].x, to.x),
+          z0: Math.min(path[i].z, to.z), z1: Math.max(path[i].z, to.z) }, .5));
+    });
+  }
+  if (!usable(edge, entry, true)) return;
+  const { width, depth } = slab.geometry.parameters, e = p.face * width / 2;
+  const withWaypoint = [
+    new THREE.Vector3(e - p.face * .95, origin.y, origin.z),
+    new THREE.Vector3(e - p.face * 1.30, origin.y, edge.z),
+  ];
+  const inside = (v: THREE.Vector3) => Math.abs(v.x) <= width / 2 - margin && Math.abs(v.z) <= depth / 2 - margin;
+  const candidates = [[origin, edge], ...withWaypoint.filter(inside).map(v => [origin, v, edge])];
+  return candidates.find(nodes => nodes.slice(1).every((b, i) => usable(nodes[i], b)))?.concat(entry);
+}
+
+function nearCells(all: Passenger[]) {
+  const cells = new Map<string, Passenger[]>();
+  for (const p of all) for (let x = Math.floor((p.world.x - CELL) / CELL); x <= Math.floor((p.world.x + CELL) / CELL); x++)
+    for (let z = Math.floor((p.world.z - CELL) / CELL); z <= Math.floor((p.world.z + CELL) / CELL); z++) {
+      const key = x + ':' + z, list = cells.get(key);
+      if (list) list.push(p); else cells.set(key, [p]);
+    }
+  return cells;
+}
+
+export function pilotBoarding(ctx: GameContext, clear = platformClearance(ctx)) {
+  const train = ctx.scene.getObjectByName('playerTrain'), all = passengers.get(ctx.scene) ?? [];
+  const cells = nearCells(all), byStation = new Map<string, Passenger[]>();
+  for (const p of all) {
+    const list = byStation.get(p.station);
+    if (list) list.push(p); else byStation.set(p.station, [p]);
+  }
+  const other = platformBoardingTrains(ctx), calls: PlatformTrain[] = [];
+  const planned = new Set<THREE.Object3D>(), active = new Set<Passenger>();
+  let opened = -1;
+  const reset = () => {
+    opened = -1; planned.clear(); active.clear();
+    for (const p of all) { p.gone = false; p.journey = undefined; }
+  };
+  ctx.events.on('reset', reset);
+  ctx.events.on('serviceChange', reset);
+  ctx.events.on('doorClose', () => { opened = -1; });
+  ctx.events.on('doorOpen', ({index}) => { opened = index; });
+
+  const pWorld = new THREE.Vector3(), pLocal = new THREE.Vector3(), d = new THREE.Vector3();
+  function plan(calling: PlatformTrain, tout: number) {
+    const waiting = (byStation.get(ctx.route.stations[calling.station].name) ?? []).filter(p => !p.gone);
+    const slots = openSlots(calling.train, waiting), used = new Set<number>();
+    const ranked = waiting.flatMap(p => (slots.get(p.slab)?.get(p.face) ?? []).flatMap(slot => {
+      const distance = slot.edge.distanceTo(p.origin);
+      return distance <= MAX_WALK ? [{ p, slot, distance }] : [];
+    })).sort((a, b) => a.distance - b.distance);
+    for (const { p, slot } of ranked) {
+      if (used.size >= MAX_BOARD) break;
+      if (p.journey || used.has(slot.ordinal)) continue;
+      const points = journeyFor(p, slot, waiting, clear);
+      if (!points) continue;
+      const length = points.slice(1).reduce((sum, b, i) => sum + b.distanceTo(points[i]), 0);
+      const pace = 1.24 + (p.coat % 11) * .019, delay = .55 + (p.coat % 7) * .11;
+      if (length > MAX_WALK || delay + length / pace + .8 > calling.left) continue;
+      p.journey = { points, pace, start: tout + delay, length, train: calling.train };
+      active.add(p); used.add(slot.ordinal);
+    }
+  }
 
   return (actors: Actors, time: number) => {
-    if (opened < 0 || !train?.visible || ctx.cameraMode !== 'outside') return 0;
-    const st = ctx.state;
-    if (st.state === 'title' || st.state === 'result') return 0;
-    const side = ctx.route.stations[opened].platform.side === 'L' ? -1 : 1;
-    const elapsed = st.t - at;
-    const shell = train.children[0]?.getObjectByName('train-shell');
-    const open = st.state === 'dwell' && st.target === opened && st.doors === 'open' && st.train.v === 0 &&
-      shell instanceof THREE.Mesh && Array.isArray(shell.material) &&
-      shell.material[side > 0 ? 0 : 1]?.userData.doorsOpen === true;
-    if (!doors && open && elapsed >= 0 && elapsed < 6.4) doors = findDoors(ctx, slabs, shell, side, clearance);
-    if (!doors?.length) return 0;
-    let count = 0;
-    for (let i = 0; i < doors.length; i++) {
-      const door = doors[i], t = elapsed - .38 * i;
-      if (door.sill.distanceToSquared(ctx.camera.position) > 135 ** 2) continue;
-      // 先に降りる。乗る人は脇で待ち、正面が空いてから扉中央に合流。
-      // ゲームの扉は車内を描いた不透明な面。敷居の内側は既存の外板が自然に隠す。
-      for (let j = 0; j < 2; j++) {
-        const boarding = j === 1;
-        if (!open && (boarding || !door.alighted)) continue;
-        const u = boarding ? ease(t, 3.15, 6.0) : open ? ease(t, .25, 2.95) : 1;
-        if (boarding && u === 1 || !boarding && u === 0) continue;
-        if (!boarding && u === 1) door.alighted = true;
-        const dist = THREE.MathUtils.lerp(-.56, door.gap + 1.5, boarding ? 1 - u : u);
-        const turn = ease(dist, .59, door.gap + 1.47);
-        const shift = (boarding ? .82 : -.82) * turn;
-        p.copy(door.sill).addScaledVector(door.outward, dist).addScaledVector(door.along, shift);
-        p.y -= door.drop * ease(dist, .47, .94);
-        const angle = Math.atan2(door.outward.x, door.outward.z);
-        // 待つ人は車両を向き、降りる人を避けて扉の中央に向き直る。
-        const bend = boarding ? .42 + .7 * ease(u, 0, .21) : 1.1;
-        const yaw = angle + (boarding ? Math.PI : 0) + (boarding ? -1 : 1) * side * turn * bend;
-        actors.place(p, yaw, 0, false, dist > .95);
-        const moving = Math.min(1, 8 * u * (1 - u));
-        const stepUp = ease(dist, .28, .6) * (1 - ease(dist, .74, 1.2));
-        const stride = (u * (2.06 + door.gap) + .34 * (boarding ? 1 - turn : turn)) / .6;
-        const coat = (boarding ? boardingColors : alightingColors)[(opened + i) % 4];
-        actors.walk(coat, stride * Math.PI, moving, boarding !== (i === 1), time, stepUp);
-        count++;
+    const s = ctx.state, replay = ctx.cameraMode === 'replay';
+    calls.length = 0;
+    if (s.state === 'dwell' && s.train.v === 0 && !replay) {
+      if (train && opened >= 0 && opened === s.target && s.doors === 'open') calls.push({ train, station: opened, left: s.dwellT });
+      for (const call of other) if (call.station === s.target && call.train.visible) calls.push(call);
+    }
+    const valid = (train: THREE.Object3D) => calls.some(c => c.train === train);
+    for (const group of planned) if (!valid(group)) planned.delete(group);
+    for (const p of active) {
+      const j = p.journey!;
+      if (!valid(j.train) || (s.t - j.start) * j.pace >= j.length) {
+        p.gone = valid(j.train);
+        p.journey = undefined; active.delete(p);
       }
+    }
+    for (const call of calls) if (!planned.has(call.train)) {
+      plan(call, s.t); planned.add(call.train);
+    }
+
+    const camera = ctx.camera.position;
+    const nearby = cells.get(Math.floor(camera.x / CELL) + ':' + Math.floor(camera.z / CELL));
+    if (!nearby) return 0;
+    // 描画上限に達しても、乗車動作は画面外で進む。近くの人と動作中の人を優先。
+    const visible = nearby.filter(p => (!p.gone || replay) && p.world.distanceToSquared(camera) < CELL ** 2)
+      .sort((a, b) => Number(!!b.journey) - Number(!!a.journey) || a.world.distanceToSquared(camera) - b.world.distanceToSquared(camera));
+    let count = 0;
+    for (const p of visible) {
+      if (count >= MAX_DRAW) break;
+      let yaw = p.yaw, stride = 0, swing = 0, contact = true, step = 0;
+      pWorld.copy(p.world);
+      if (p.journey) {
+        const j = p.journey, t = s.t - j.start;
+        if (t > -.35) {
+          let walk = Math.max(0, t) * j.pace;
+          stride = walk * Math.PI / .6;
+          swing = Math.min(1, Math.max(0, t * 3));
+          for (let i = 1; i < j.points.length; i++) {
+            const a = j.points[i - 1], b = j.points[i], len = a.distanceTo(b);
+            if (walk > len && i + 1 < j.points.length) { walk -= len; continue; }
+            const u = Math.min(1, walk / len);
+            pLocal.lerpVectors(a, b, u);
+            pWorld.copy(pLocal).applyMatrix4(p.slab.matrixWorld);
+            d.subVectors(b, a).transformDirection(p.slab.matrixWorld);
+            const wanted = Math.atan2(d.x, d.z), delta = THREE.MathUtils.euclideanModulo(wanted - yaw + Math.PI, Math.PI * 2) - Math.PI;
+            yaw += delta * THREE.MathUtils.smoothstep(t, -.35, .12);
+            if (i === j.points.length - 1) {
+              contact = u <= .1;
+              step = Math.sin(u * Math.PI) * Math.min(1, Math.abs(b.y - a.y) * 3);
+            }
+            break;
+          }
+        }
+      }
+      actors.place(pWorld, yaw, 0, false, contact);
+      actors.walk(p.coat, stride, swing, p.bag, time, step);
+      count++;
     }
     return count;
   };

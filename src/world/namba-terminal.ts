@@ -7,7 +7,8 @@ import { NAMBA_END } from '../route/routes/namba';
 import { GeoBatch, M, P, onLight } from './batch';
 import { canvasTex } from './canvas-tex';
 import { cullByDistance } from './cull';
-import { nameTex, person } from './stations';
+import { nameTex, waitingPerson } from './stations';
+import { boardingReference } from './scenery-pilot-boarding';
 import { getTerrain } from './terrain';
 import { registerPlatformPaving, registerPlatformTrim } from './scenery-pilot-cab-station';
 
@@ -86,7 +87,7 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   };
   const arc = (sc: number, lat: number, h = 10) => { const a = track.at(sc - h, lat, 0), c = track.at(sc + h, lat, 0); return Math.hypot(a.x - c.x, a.z - c.z); };
 
-  const det = new GeoBatch(new Set(['signA', 'signB'])), big = new GeoBatch(new Set(FACE_KEYS)), park = new GeoBatch(new Set(FACE_KEYS));
+  const det = GeoBatch.station(new Set(['signA', 'signB'])), big = new GeoBatch(new Set(FACE_KEYS)), park = new GeoBatch(new Set(FACE_KEYS));
   const dy0 = dyAt(9900), top0 = -.12; // 高架下の底（地面）と、既存の高架床の下に隠れる上面
 
   // ================= ホーム（9面） =================
@@ -103,6 +104,7 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   })));
   for (const p of PLATS) {
     solid(det, 'body', PS0, PS1, p.cx - p.w / 2, p.cx + p.w / 2, top0, 1.1, 0xc9c5bc);
+    const floor = boardingReference(paving, p.w, 1.1 - top0, PS1 - PS0, p.cx, (1.1 + top0) / 2, 0);
     for (const e of p.edges) {
       const ex = p.cx + e * p.w / 2;
       solid(det, 'body', PS0, PS1, ex - e * .7 - .15, ex - e * .7 + .15, 1.1, 1.12, 0xf2c200);  // 点字ブロック
@@ -132,10 +134,13 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
     // 人（まばら）
     const n = p.edges.length === 2 ? 7 : 4;
     for (let k = 0; k < n; k++) {
-      const s = PS1 - 8 - rnd() * 180, e = p.edges[Math.floor(rnd() * p.edges.length)];
+      const s = PS1 - 8 - rnd() * 180, sampled = Math.floor(rnd() * p.edges.length);
+      // 各面に先着客を残す。乱数列は同じにして什器や景観の配置には触れない。
+      const e = p.edges[k < p.edges.length ? k : sampled];
       const lat = p.cx + e * (1.1 + rnd() * 1.1), v = track.at(s, lat, 1.1);
       det.parent = new THREE.Matrix4().makeRotationY(-phiAt(s)).setPosition(v);
-      person(det, rnd, 0, 0, rnd() < .7 ? (e > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6);
+      const ry = rnd() < .7 ? (e > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6;
+      waitingPerson(det, rnd, 0, 0, ry, active, sta.name, [floor], e, v, ry - phiAt(s));
       det.parent = null;
     }
   }

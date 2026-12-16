@@ -139,7 +139,7 @@ function pick(tod: TimeOfDay, dir: Dir, svc: ServiceId): Train | null {
 
 interface Encounter {
   station: string; role: 'passing' | 'waiting'; no: string; svc: ServiceId;
-  code: string; dest: string; arrival: number; departure: number;
+  code: string; dest: string; next?: string; arrival: number; departure: number;
 }
 
 // いずれも本線の同方向列車が別の線路で待ち合わせられる駅。
@@ -160,6 +160,17 @@ function stationVisit(train: Train, station: string) {
   const minute = at.t + offset * 60;
   const [arr, dep] = seconds ?? [gap === 1 ? 35 : 0, gap === 0 ? 25 : 0];
   return { arrival: minute - gap * 60 + arr, departure: minute + dep };
+}
+
+/** 接続放送のための次の停車駅。コース境界と泉佐野の空港線直通をまたいでも列番は同一。 */
+function followingStop(train: Train, index: number) {
+  const here = stopAt(train, index);
+  if (!here?.stop) return;
+  return [...new Set([...train.at.keys(), ...train.airportAt?.keys() ?? []])]
+    .filter(j => j !== index && stopAt(train, j)?.stop && stopAt(train, j)!.t > here.t)
+    .filter(j => !(train.type.startsWith('ラピートα') && ['堺', '岸和田'].includes(LINE[j])))
+    .sort((a, b) => stopAt(train, a)!.t - stopAt(train, b)!.t)
+    .map(j => LINE[j] === '難波' ? 'なんば' : LINE[j])[0];
 }
 
 /** 通過時刻を補間した駅では、その前後の共通の時刻記録でも列車の順序が逆転することを確かめる。 */
@@ -203,8 +214,9 @@ function encountersFor(player: Train): Encounter[] {
       const svc = other.svc ?? 'express';
       const code = svc === 'local' ? 'L' : svc === 'airport' ? 'A' : svc === 'southern' ? 'S'
         : svc === 'limited' ? (other.type.startsWith('ラピートα') ? 'Ra' : 'Rb') : 'E' + other.type.replaceAll('-', '');
+      const next = waiting && visit.arrival < visit.departure ? followingStop(other, i) : undefined;
       result.push({ station, role: waiting ? 'waiting' : 'passing', no: other.no, svc, code,
-        dest: other.dest === '難波' ? 'なんば' : other.dest, ...visit });
+        dest: other.dest === '難波' ? 'なんば' : other.dest, ...(next ? { next } : {}), ...visit });
     }
   }
   return result.sort((a, b) => a.arrival - b.arrival || a.no.localeCompare(b.no));

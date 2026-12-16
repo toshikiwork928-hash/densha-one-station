@@ -65,7 +65,8 @@ export function createPlayerTrain(ctx: GameContext): PlayerTrain {
     }
     const s = titleHead ?? ctx.state.train.s;
     group.visible = titleHead != null || ctx.cameraMode !== 'cab';
-    if (!group.visible) return;
+    // 運転台でも、停車時は窓から見える乗客が実際の開扉位置へ歩く。
+    if (!group.visible && ctx.state.doors !== 'open') return;
     let sc = s;
     const open = ctx.state.doors === 'open';
     // ホーム側（進行方向に対して）だけ開ける。待避線に入ると右側

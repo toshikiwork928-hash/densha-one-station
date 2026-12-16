@@ -75,8 +75,9 @@ function probe(id: string) {
   const paths = slabs.map(()=>new THREE.Box3()), points = slabs.map(()=>[] as THREE.Vector3[]);
   for(let i=0;i<1600;i++){
     ctx.events.emit('frame',{dt:.05,time:i/20,state:'run'});
-    assert.equal(contacts.count,2);
-    for(let j=0;j<contacts.count;j++){
+    assert(contacts.count >= 2);
+    // 最後の2体がホーム端の従来の歩行者。その前は新しい待ち客。
+    for(let j=contacts.count-2;j<contacts.count;j++){
       contacts.getMatrixAt(j,world);
       for(let k=0;k<slabs.length;k++) {
         pos.setFromMatrixPosition(world).applyMatrix4(inverse[k]);

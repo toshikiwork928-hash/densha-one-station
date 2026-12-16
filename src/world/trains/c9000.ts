@@ -42,7 +42,10 @@ export function paint9000Side(Lb: number, head: boolean, open = false): SheetMap
   const win: [number, number] = [2.02, 2.96];
   for (const z of doors) {
     s.rect(z - .68, z + .68, 1.12, 3.08, '#aeb4ba', .45, .55);
-    if (open) s.glass(z - .62, z + .62, 1.16, 3.04, '', 0, ['#4a463e', '#23262b']);
+    if (open) {
+      s.passengerDoor(z, 1.16);
+      s.glass(z - .62, z + .62, 1.16, 3.04, '', 0, ['#4a463e', '#23262b']);
+    }
     else {
       s.rect(z - .58, z + .58, 1.16, 3.04, '#c4c9ce', .4, .7);
       s.rect(z - .015, z + .015, 1.16, 3.04, '#727980', .4, .5);

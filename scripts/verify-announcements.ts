@@ -12,9 +12,13 @@ import { buildTrack } from '../src/route/track';
 import { createTrainEnv } from '../src/sim/train';
 import { createAnnouncer, spokenEnglish } from '../src/audio/announce';
 import { attachSfx } from '../src/audio/sfx';
-import { approachMessages, departureMessages, doorWarning, isTerminus, spoken, spokenDest, spokenService, destinationEnglish, serviceEnglish } from '../src/audio/announce-text';
+import { approachMessages, departureMessages, doorWarning, isTerminus, spoken, spokenDest, spokenService, destinationEnglish, serviceEnglish, terminusText } from '../src/audio/announce-text';
 import { arrivedCall, connectingCall, connectionService, departureAt, departureCall, shouldCallDeparture } from '../src/audio/platform-text';
 import { realTrainFor } from '../src/route/real-diagram';
+import { localConnectionEncounter, timedConnectionService } from '../src/audio/connection-info';
+import { waitingTrafficSample } from '../src/audio/waiting-traffic';
+import extraCab from '../assets/voice/mei-cab-extra.json';
+import extraPlatform from '../assets/voice/mei-platform-extra.json';
 import cabRecordings from '../assets/voice/mei-cab.json';
 import platformRecordings from '../assets/voice/mei-platform.json';
 import { cabPhrases, japaneseReading } from '../src/audio/japanese-reading';
@@ -24,11 +28,11 @@ import numberedDepartures from '../assets/platform/numbered-departures.json';
 const kanaOnly = /^[ぁ-ゖー、。 ]+$/u;
 function checkCab(text: string, tag: string) {
   assert.match(japaneseReading(text), kanaOnly, tag);
-  assert(cabPhrases(text).every(x => Object.hasOwn(cabRecordings, x)), tag + ' 未収録の車内放送: ' + text);
+  assert(cabPhrases(text).every(x => (Object.hasOwn(cabRecordings, x) || Object.hasOwn(extraCab, x))), tag + ' 未収録の車内放送: ' + text);
 }
 function checkPlatform(text: string, tag: string) {
   assert.match(japaneseReading(text), kanaOnly, tag);
-  assert(Object.hasOwn(numberedDepartures, text) || platformPhrases(text).every(x => Object.hasOwn(platformRecordings, x)),
+  assert(Object.hasOwn(numberedDepartures, text) || platformPhrases(text).every(x => (Object.hasOwn(platformRecordings, x) || Object.hasOwn(extraPlatform, x))),
     tag + ' 未収録の構内放送: ' + text);
 }
 const introStations = new Set(['なんば', '難波', '堺', '岸和田', '泉佐野', '関西空港', '和歌山市']);
@@ -113,6 +117,20 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
             seenOrigins.add(s.name); platformDepartures++;
           }
         } else assert.deepEqual(lines, [], tag);
+        if (i === st.endIndex && isTerminus(r, i, svc)) checkCab(terminusText(r, i), tag + '/終着');
+        if (i === st.fromIndex) assert(shouldCallDeparture(s, svc, false, true), tag + '/出発駅');
+        for (const w of st.timedWaits.filter(w => w.index === i)) {
+          const e = w.encounter;
+          if (e.svc === 'local') continue;
+          const actual = timedConnectionService(r, e);
+          checkPlatform(connectingCall(r, i, actual, e).text, tag);
+          if (e.arrival < e.departure) {
+            const phrase = arrivedCall(r, i, actual, e).text;
+            assert(e.next, tag + ' 時刻指定の接続は次駅を既知');
+            assert(phrase.includes('次は、') && phrase.includes('に停まります。'), tag);
+            checkPlatform(phrase, tag);
+          }
+        }
         const approach = approachMessages(r,i);
         checkCab(approach[0].text, tag);
         assert.deepEqual(approach.map(x=>x.lang), ['ja-JP','en-US'], tag);
@@ -122,7 +140,7 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
         if (expectedNumbers[s.name]) assert.equal(code, expectedNumbers[s.name], tag);
         assert.match(approach[1].text, /^[\p{Script=Latin} -]+(?:, station number NK\d{2}(?:-\d+)?)?\.$/u, tag);
         assert.doesNotMatch(approach[1].text, /platform|doors open|final stop/i, tag);
-        if (svc.id === 'local') {
+        if (svc.id === 'local' && i > 0 && i < st.endIndex) {
           localCalls++;
           const waits = svc.waits?.filter(w => w.station === i) ?? [];
           for (const [seq, wait] of waits.entries()) {
@@ -130,7 +148,8 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
             const actual = connectionService(r, i, passer, seq, st.fromIndex, st.endIndex);
             const call = connectingCall(r,i,actual);
             checkPlatform(call.text, tag);
-            if (actual.stops.includes(i)) checkPlatform(arrivedCall(r,actual).text, tag);
+            const adjacent = localConnectionEncounter(r, i, passer, seq, st.fromIndex, st.endIndex);
+            if (actual.stops.includes(i)) checkPlatform(arrivedCall(r,i,actual,adjacent).text, tag);
             assert.equal(call.chime, passer.stops.includes(i)); assert(!('english' in call));
             assert.match(call.text, /点字タイル/);
             const encounter = realTrainFor(r, 'local', st.fromIndex, st.endIndex)?.encounters
@@ -138,7 +157,7 @@ for (const source of Object.values(ROUTES)) for (const time of ['morning','noon'
             if (encounter?.length === 1) {
               matched++; if (passer.destination !== encounter[0].dest) overrides++;
               assert.equal(actual.destination,encounter[0].dest,tag);
-              assert(arrivedCall(r,actual).text.includes(spokenDest(r,actual)),tag);
+              assert(arrivedCall(r,i,actual,adjacent).text.includes(spokenDest(r,actual)),tag);
 
             }
           }
@@ -318,6 +337,8 @@ for (const [id, time, service] of [
   ['nankai-through', 'noon', 'local'], ['nankai-through-up', 'noon', 'local'],
   ['nankai-through', 'morning', 'local'], ['nankai-through', 'evening', 'local'],
   ['namba-up', 'noon', 'limited'], ['namba-up', 'noon', 'southern'],
+  ['kishiwada-namba', 'morning', 'semiExpress'], ['airport-namba', 'evening', 'airport'],
+  ['airport', 'morning', 'local'],
 ] as const) {
   const route = structuredClone(ROUTES[id]); route.timeOfDay = time;
   const state = createState(route, { stageId: 'all', service, mode: 'normal', vehicles: {} });
@@ -327,13 +348,34 @@ for (const [id, time, service] of [
   const game = createGame(ctx);
   attachSfx(events, ctx);
   const stops: number[] = [], waiting: string[] = [];
+  const byStation: Record<string, string[]> = {};
+  const loudness: Record<string, number> = {};
   let warnings = 0;
+  const summarize = (u: string) => /はっしゃいたします/.test(u) ? '発車' : /ただいまとうちゃく/.test(u) ? '到着'
+    : /でんしゃがまいります/.test(u) ? '接近' : /でんしゃがつうか/.test(u) ? '通過' : '';
+  let lastVoice = 0;
+  events.on('frame', () => {
+    if (state.state !== 'dwell') { lastVoice = spokenLines.length; return; }
+    const station = route.stations[state.target].name;
+    const sound = waitingTrafficSample(ctx);
+    if (sound) loudness[station] = Math.max(loudness[station] ?? 0, sound.gain * sound.speed);
+    for (const u of spokenLines.slice(lastVoice)) {
+      const short = summarize(u.text);
+      if (short) (byStation[station] ??= []).push(short);
+    }
+    lastVoice = spokenLines.length;
+  });
   events.on('arrive', e => stops.push(e.index));
   events.on('doorWarning', () => warnings++);
   events.on('platformAnnouncement', e => {
-    assert.equal(service, 'local'); assert.equal(state.state, 'dwell'); assert.equal(state.doors, 'open');
-    assert.equal(state.train.v, 0); assert.equal(state.target, e.station); assert.equal(state.overtake?.seq, e.seq);
-    assert.ok(state.overtake?.localStopped && !state.overtake.cleared);
+    assert.equal(state.state, 'dwell'); assert.equal(state.doors, 'open');
+    assert.equal(state.train.v, 0); assert.equal(state.target, e.station);
+    if (e.timedNo) assert.equal(state.timedWaits[e.seq].no, e.timedNo);
+    else {
+      assert.equal(service, 'local');
+      assert.equal(state.overtake?.seq, e.seq);
+      assert.ok(state.overtake?.localStopped && !state.overtake.cleared);
+    }
     waiting.push(...(soonTrainParts(e.text) ?? [e.text]).map(japaneseReading).filter(t => /てんじたいる|ただいまとうちゃく/.test(t)));
   });
   spokenLines.length = cancelled.length = 0;
@@ -354,10 +396,29 @@ for (const [id, time, service] of [
   assert.equal(lines.filter(t => t === japaneseReading(doorWarning)).length, warnings);
   assert.deepEqual(lines.filter(t => /てんじたいる|ただいまとうちゃく/.test(t)), waiting);
   assert.ok(!lines.some(t => /はんたいがわのほーむ/.test(t)));
-  assert.equal(waiting.length > 0, service === 'local');
-  if (service !== 'local') {
+  if (id === 'airport') {
+    assert.equal(waiting.length, 0, '待避のない空港線普通で他列車の放送を足さない');
+    assert.deepEqual(loudness, {});
+  } else if (service === 'semiExpress' || service === 'local') {
+    assert(waiting.length > 0 && Object.keys(loudness).length > 0, id + '待避音');
+  }
+  if (service === 'limited' || service === 'southern') {
     assert.ok(lines.every(t => !/優先座席|ゆうせんざせき|priority seats/.test(t)));
     assert.equal(lines.filter(t => t.includes('はっしゃいたします')).length, 1);
+  }
+  if (service === 'semiExpress') {
+    assert.deepEqual(byStation['泉大津'], ['接近', '到着', '発車']);
+    assert.deepEqual(byStation['高石'], ['通過', '通過', '発車']);
+    assert.deepEqual(byStation['浜寺公園'], ['通過', '発車']);
+    assert.match(lines.find(t => /ただいまとうちゃく/.test(t))!, /きゅうこう、なんばゆきです。つぎは、はごろもにとまります/);
+    for (const station of ['泉大津', '高石', '浜寺公園']) assert(loudness[station] > 5, station);
+  }
+  const at = stops.at(-1)!;
+  const expectedTerminal = isTerminus(route, at, ctx.service);
+  assert.equal(lines.filter(t => t.includes('ありがとうございました。しゅうてん、')).length, Number(expectedTerminal), id);
+  if (expectedTerminal) {
+    const k = lines.indexOf(japaneseReading(terminusText(route, at)));
+    assert(k > lines.indexOf(spokenEnglish(approachMessages(route, at)[1].text)), id + '/終着の順序');
   }
   for (const index of stops) {
     const [ja, en] = approachMessages(route, index);
@@ -365,7 +426,23 @@ for (const [id, time, service] of [
     assert.ok(k >= 0 && k === lines.lastIndexOf(reading), id + '/' + ja.text);
     assert.equal(lines[k + 1], spokenEnglish(en.text));
   }
-  console.log(id, time, service, { stops: stops.length, warnings, waiting: waiting.length });
+  console.log(id, time, service, { stops: stops.length, warnings, waiting: waiting.length, byStation, loudness });
+}
+
+// 運転区間の終了やオーバーランを、列車そのものの終着とは放送しない。
+{
+  const route = structuredClone(ROUTES['kishiwada-namba']);
+  route.timeOfDay = 'morning';
+  const state = createState(route, { stageId: 'all', service: 'semiExpress', mode: 'normal', vehicles: {} });
+  const service = route.services!.find(s => s.id === 'semiExpress')!;
+  const events = new EventBus();
+  attachSfx(events, { route, service, state, events } as GameContext);
+  for (const [index, kind] of [[4, 'stop'], [state.endIndex, 'overrun']] as const) {
+    spokenLines.length = 0;
+    events.emit('arrive', { index, station: route.stations[index], final: true, judgement: { kind } } as any);
+    advance(10000);
+    assert.deepEqual(spokenLines, [], route.stations[index].name + '/' + kind);
+  }
 }
 
 // 高石の発話が異常に長引く場合。構内放送・戸閉め・次の発車のいずれも、始まった日英の組を分断しない。

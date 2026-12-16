@@ -13,7 +13,7 @@ for (const line of LINES) for (const dir of line.dirs) {
   for (const sta of route.stations) {
     add({ text: departureAt(sta) });
     for (const stops of [false, true]) {
-      for (const track of [undefined, sta.mainTrack, sta.loopTrack]) add(platformCall(stops, '電車', track));
+      for (const track of [undefined, sta.mainTrack, sta.loopTrack]) add(platformCall(stops, track));
     }
   }
   for (const time of ['morning', 'noon', 'evening', 'night'] as const) {
@@ -24,7 +24,7 @@ for (const line of LINES) for (const dir of line.dirs) {
       if (!svc || !route.stations[wait.station]) continue;
       const addService = (passer: typeof svc) => {
         add(connectingCall(route, wait.station, passer));
-        if (passer.stops.includes(wait.station)) add(arrivedCall(route, passer));
+        if (passer.stops.includes(wait.station)) add(arrivedCall(route, wait.station, passer));
       };
       addService(svc);
       const seq = local!.waits!.filter(w => w.station === wait.station).indexOf(wait);
@@ -40,11 +40,8 @@ for (const line of LINES) for (const dir of line.dirs) {
 }
 for (const stops of [false, true]) {
   for (let i = 1; i <= 9; i++) {
-    add(platformCall(stops, '電車', i + '番線'));
+    add(platformCall(stops, i + '番線'));
     add({ text: departureAt({ ...ROUTES.shiokaze.stations[0], mainTrack: i + '番線', enterLoop: false }) });
-  }
-  for (const label of ['電車','普通車','各停','急行','区間急行','空港急行','特急サザン','特急ラピートα','特急ラピートβ']) {
-    add(platformCall(stops, (stops ? '反対側のホームに、' : '反対側のホームを、') + label));
   }
 }
 console.log(JSON.stringify([...phrases].map(key => ({

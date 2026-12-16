@@ -48,7 +48,10 @@ export function paint12000Side(Lb: number, head: boolean, open = false): SheetMa
   }
   for (const z of doors) {
     s.rect(z - .46, z + .46, 1.06, 3.10, SILVER_DARK, .3, .7, .02);
-    if (open) s.glass(z - .40, z + .40, 1.12, 3.03, '', 0, ['#2d3943', '#11161b']);
+    if (open) {
+      s.passengerDoor(z, 1.12);
+      s.glass(z - .40, z + .40, 1.12, 3.03, '', 0, ['#2d3943', '#11161b']);
+    }
     else {
       s.rect(z - .40, z + .40, 1.12, 3.03, SILVER, .3, .7, .02);
       s.rect(z - .40, z + .40, 1.12, 1.80, BLUE, .28, .35);

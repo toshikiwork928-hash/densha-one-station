@@ -140,7 +140,9 @@ function sheetMat(m: SheetMaps, env: THREE.Texture, physical: boolean, envI: num
     map: m.map, roughnessMap: m.rm, metalnessMap: m.rm, emissiveMap: m.emissive, emissive: 0xfff1d6, emissiveIntensity: 0,
     roughness: 1, metalness: 1, envMap: env, envMapIntensity: envI,
   };
-  return physical ? new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .07 }) : new THREE.MeshStandardMaterial(p);
+  const mat = physical ? new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .07 }) : new THREE.MeshStandardMaterial(p);
+  if (m.passengerDoors) mat.userData.passengerDoors = m.passengerDoors;
+  return mat;
 }
 
 function kindKit(kind: TrainKind, renderer: THREE.WebGLRenderer): KindKit {

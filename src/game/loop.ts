@@ -12,6 +12,7 @@ import { lineOf } from '../route';
 import { courseMenu } from '../route/course-menu';
 import { createOvertake, waitsAt } from './overtake';
 import { timedWaitText } from './timed-waits';
+import { updateTimedPlatformCalls } from '../audio/waiting-platform';
 import { createMeet } from './meet';
 import { createReplay } from './replay';
 import { judgeStop, scoreGame } from './scoring';
@@ -173,6 +174,7 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
     signals.update(dt, false);
     const sta = route.stations[st.target];
     if (st.doors === 'open') {
+      updateTimedPlatformCalls(ctx);
       // 遅着しても、最後の待避相手がホームを抜ける前に戸閉め予告を始めない。
       const o = st.overtake;
       if (o?.station === st.target && o.localStopped && !o.cleared &&

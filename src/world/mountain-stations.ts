@@ -12,7 +12,8 @@ import { getTerrain } from './terrain';
 import { registerPlatformTrim } from './scenery-pilot-cab-station';
 import { registerDepartureBoard } from './station-departure-board';
 import type { MountainTerrain, StationYard } from './mountain-terrain';
-import { buildIsland, buildStation, nameTex, person } from './stations';
+import { buildIsland, buildStation, nameTex, person, waitingPerson } from './stations';
+import { boardingReference, type BoardingSlab } from './scenery-pilot-boarding';
 
 const VERMILION = 0xc8402c, WOOD = 0x6b4f38, WALL = 0xe6dfcf, ROOF = 0x4a5560, CONC = 0xc9c5bc;
 
@@ -135,6 +136,8 @@ function passingStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: S
 function haltStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: StationYard, prev: string, next: string): void {
   const s0 = sta.platform.from, s1 = sta.platform.to, sc = (s0 + s1) / 2, side = y.side, len = s1 - s0;
   const P3 = new Put(ctx), y0 = T.trackY(sc), c = side * 3.3;
+  P3.b = GeoBatch.station();
+  const floors: BoardingSlab[] = [];
   for (let s = s0; s < s1; s += 10) {
     const e = Math.min(s1, s + 10), m = (s + e) / 2, yy = T.trackY(m), l = e - s + .05;
     P3.box(m, c, yy + .55, 3.2, 1.1, l, CONC);
@@ -146,6 +149,7 @@ function haltStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: Stat
     const pos = P3.pos(m, 0);
     segment.position.set(pos.x, yy, pos.z); segment.rotation.y = P3.yaw(m);
     ctx.scene.add(segment);
+    floors.push(boardingReference(segment, 3.2, 1.1, l, c, .55, 0));
     registerPlatformTrim(ctx, segment, e - s, [{ tactile: side * 2.3, white: side * 1.85, whiteHalfWidth: .1 }]);
   }
   for (let s = s0; s <= s1; s += 2.5) P3.box(s, side * 4.85, T.trackY(s) + 1.6, .06, 1.0, .06, 0x6b7076);
@@ -176,7 +180,12 @@ function haltStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: Stat
   const se = s0 - 3;
   P3.box(se, c, T.trackY(se) + .3, 2.2, .6, 6, CONC, -Math.atan2(1.1, 6), 0);
   const rnd = ctx.rng;
-  for (let k = 0; k < 3; k++) { const s = sc + (rnd() - .5) * len * .6, p = P3.pos(s, side * (3.0 + rnd())); P3.b.parent = new THREE.Matrix4().makeTranslation(0, T.trackY(s) + 1.1, 0); person(P3.b, rnd, p.x, p.z, rnd() * 6); P3.b.parent = null; }
+  for (let k = 0; k < 3; k++) {
+    const s = sc + (rnd() - .5) * len * .6, p = P3.pos(s, side * (3.0 + rnd())), y = T.trackY(s) + 1.1, ry = rnd() * 6;
+    P3.b.parent = new THREE.Matrix4().makeTranslation(0, y, 0);
+    waitingPerson(P3.b, rnd, p.x, p.z, ry, ctx, sta.name, floors, -side, new THREE.Vector3(p.x, y, p.z), ry);
+    P3.b.parent = null;
+  }
   P3.build();
 }
 

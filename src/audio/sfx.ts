@@ -3,7 +3,7 @@
 //       ambience（天候・すれ違い）/ announce（車内放送 = Web Speech）/ settings（音量保存・UI）
 import { DOOR_WARNING_LEAD, JOINT_INTERVAL } from '../core/config';
 import type { GameContext } from '../core/context';
-import type { EventBus, EventMap } from '../core/events';
+import type { EventBus } from '../core/events';
 import { createCore, type AudioCore } from './engine';
 import { createVvvf, type Vvvf } from './vvvf';
 import { createResistance } from './resistance';
@@ -17,10 +17,13 @@ import { departureAt, departureCall, isDepartureWaitStation, shouldCallDeparture
 import { createPlatformVoice } from './platform-voice';
 import { createCabVoice } from './cab-voice';
 import { createAnnouncer, type SpeechLine } from './announce';
-import { approachMessages, departureMessages, doorWarning, previewSpeech } from './announce-text';
+import { approachMessages, departureMessages, doorWarning, isTerminus, previewSpeech, terminusText } from './announce-text';
+import { waitingCallEligible, type WaitingCall } from './waiting-platform';
+import { createWaitingTrafficSound, waitingTrafficSample } from './waiting-traffic';
 import { createSettings, renderSettingsUi, type SettingsStore } from './settings';
 
 interface Parts {
+  waitingTraffic: ReturnType<typeof createWaitingTrafficSound>;
   core: AudioCore; vvvf: Vvvf; resistance: Vvvf; running: Running; brakes: Brakes; station: StationSfx; alarms: Alarms; ambience: Ambience;
 }
 
@@ -37,9 +40,9 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
   let cabVoice: ReturnType<typeof createCabVoice> | undefined;
   const announcer = createAnnouncer((text, complete) => cabVoice?.(text, complete));
   let platform: ReturnType<typeof createPlatformVoice> | undefined;
-  let waitingCall: EventMap['platformAnnouncement'] | undefined;
+  let waitingCalls: WaitingCall[] = [];
   function stopPlatform() {
-    waitingCall = undefined;
+    waitingCalls = [];
     platform?.cancel();
     announcer.cancel('platform'); // 録音が読めず音声合成に切り替わった場合も対象
   }
@@ -102,7 +105,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
       platform = createPlatformVoice(ac, core.master);
       const brakes = createBrakes(core);
       p = {
-        core, brakes,
+        core, brakes, waitingTraffic: createWaitingTrafficSound(core),
         vvvf: createVvvf(core, core.layers.traction,
           () => saved?.sound ?? (settings.value.traction === 'legacy' ? 'legacy' : tuning.sound),
           () => !saved && settings.value.traction === 'legacy' ? legacyTuning : tuning.vvvf, () => vehicle),
@@ -126,6 +129,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     stopAnnouncements();
     hornStop?.(); hornStop = null;
     if (!p) return;
+    p.waitingTraffic();
     p.vvvf.silence(); p.resistance.silence(); p.running.silence(); p.brakes.silence(); p.station.silence(); p.alarms.silence(); p.ambience.silence();
   }
 
@@ -153,7 +157,14 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
   events.on('jointPass', e => p?.running.joint(e.v, e.s, Math.floor(e.s / JOINT_INTERVAL) * JOINT_INTERVAL));
   events.on('alarm', () => p?.alarms.beep());
 
-  events.on('arrive', () => announcer.cancel('departure'));
+  events.on('arrive', e => {
+    announcer.cancel('departure');
+    if (!e.final) return;
+    stopPlatform();
+    if (e.judgement.kind !== 'stop' || !isTerminus(ctx.route, e.index, ctx.service)) return;
+    // 既存の接近案内の日英の組を終えてから、日本語の終着案内。採点チャイムとは間を空ける。
+    announcer.saySequence([{ text: terminusText(ctx.route, e.index), lang: 'ja-JP' }], 1.3, 'terminus');
+  });
   events.on('depart', e => {
     stopPlatform();
     announcer.leaveStation();
@@ -175,10 +186,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     announce('approach', approachMessages(ctx.route, e.index), delay);
   });
   events.on('platformAnnouncement', e => {
-    const st = ctx.state, o = st.overtake;
-    if (st.state !== 'dwell' || st.paused || st.doors !== 'open' || st.train.v !== 0 || ctx.service?.id !== 'local') return;
-    if (!o?.localStopped || o.cleared || o.passedBy === 'local' || st.target !== e.station || o.station !== e.station || o.seq !== e.seq) return;
-    waitingCall = e;
+    if (waitingCallEligible(ctx, e)) waitingCalls.push(e);
   });
   events.on('stateChange', e => {
     if (e.to === 'dwell') departureSoundPlayed = false;
@@ -205,11 +213,11 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
   });
   events.on('oncomingHorn', e => p?.alarms.horn(1.3, { far: Math.max(0, Math.min(1, e.distance / 700)), pitch: 1.03 }));
   events.on('oncomingPass', e => p?.ambience.pass(e.proximity));
-  events.on('overtakePass', e => p?.ambience.pass(e.proximity)); // [G] 待避中の通過列車
   events.on('envChange', e => p?.ambience.setEnv(e));
   events.on('crossing', e => p?.alarms.crossing(e.id, e.active, e.distance, ctx.state.train.v));
   events.on('tunnel', e => p?.running.setTunnel(e.inside));
   events.on('cameraMode', e => {
+    if (e.mode === 'replay') stopAnnouncements();
     if (!p) return;
     // 車外視点: 車体越しのこもりを外す
     p.core.runTone.frequency.setTargetAtTime(e.mode === 'cab' ? 9000 : 18000, p.core.now(), .1);
@@ -228,23 +236,22 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     if (st.state !== 'dwell' || st.paused || st.doors !== 'open' || st.train.v !== 0 || departureSoundPlayed) return;
     const { target, dwellT, overtake: o, flags } = st;
     const sta = ctx.route.stations[target];
-    const waited = ctx.service?.id === 'local' && o?.station === target && o.localStopped;
-    // 車内の日英案内が長引いたときは、まだ同じ列車を待っている間だけ再生を保留。
-    if (waitingCall) {
-      const call = waitingCall;
-      if (!waited || o.cleared || o.seq !== call.seq || o.station !== call.station ||
-          (call.arrived ? o.stage !== 'stopped' : o.head >= sta.stopS || o.stage === 'stopped')) {
-        waitingCall = undefined;
-      } else if (!announcer.busy && !platform?.busy) {
-        waitingCall = undefined;
-        playPlatform(call.text, call.chime);
-      }
+    const dynamic = !!o?.localStopped && o.station === target;
+    const timed = st.timedWaits.filter(w => w.index === target);
+    // 先行の車内放送が長くても日英を分断しない。終わった列車の案内を後から流さない。
+    waitingCalls = waitingCalls.filter(call => waitingCallEligible(ctx, call));
+    if (waitingCalls.length && !announcer.busy && !platform?.busy) {
+      const call = waitingCalls.shift()!;
+      playPlatform(call.text, call.chime);
     }
-    // 遅着した最初のフレームでは、待避による停車時間延長がまだ反映されていない。
-    if (waited && !o.cleared && o.head - o.len < sta.platform.to) return;
-    const buzzer = shouldCallDeparture(sta, ctx.service, !!waited && isDepartureWaitStation(ctx.route, target));
+    // 自車の案内を相手の接近・停車中に出さない。本線の出発信号や運転時分は変更しない。
+    if (dynamic && !o.cleared && o.head - o.len < sta.platform.to) return;
+    if (timed.some(w => st.t < (w.encounter.arrival < w.encounter.departure
+      ? w.encounter.departure - ctx.route.startClock : w.platformClear))) return;
+    const callOwn = shouldCallDeparture(sta, ctx.service, dynamic || timed.length > 0, target === st.fromIndex);
+    const buzzer = shouldCallDeparture(sta, ctx.service, dynamic && isDepartureWaitStation(ctx.route, target));
     const key = 'departCall:' + target;
-    if (buzzer && !flags[key] && dwellT <= 14 && dwellT > 5.6 && !announcer.busy && !platform?.busy) {
+    if (callOwn && !flags[key] && dwellT <= 14 && dwellT > 5.6 && !announcer.busy && !platform?.busy) {
       flags[key] = true;
       playPlatform(departureAt(sta));
     }
@@ -268,6 +275,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     p.brakes.update(e.dt, tr.v, tr.notch, live);
     p.alarms.update(e.dt);
     p.ambience.update(e.dt, tr.v);
+    p.waitingTraffic(waitingTrafficSample(ctx));
     p.station.update();
 
     // ホームに停車中はざわめき（ドア開で大きく）

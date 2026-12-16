@@ -6,6 +6,19 @@ import { catenaryPoles } from './catenary';
 
 type Slab = THREE.Mesh<THREE.BoxGeometry>;
 interface Area { x0: number; x1: number; z0: number; z1: number }
+
+/** 人の幅を含む線分と障害物。両端の確認だけでは柱を横切れるため、区間全体を調べる。 */
+export function lineHits(a: THREE.Vector3, b: THREE.Vector3, o: Area, pad: number): boolean {
+  let lo = 0, hi = 1;
+  for (const [start, end, min, max] of [[a.x,b.x,o.x0-pad,o.x1+pad],[a.z,b.z,o.z0-pad,o.z1+pad]]) {
+    const d = end - start;
+    if (Math.abs(d) < 1e-8) { if (start < min || start > max) return false; continue; }
+    const r = (min - start) / d, s = (max - start) / d;
+    lo = Math.max(lo, Math.min(r, s)); hi = Math.min(hi, Math.max(r, s));
+    if (lo > hi) return false;
+  }
+  return true;
+}
 const reach = .64; // 腕・かばん・向き直り・停止時の余裕
 
 export function platformClearance(ctx: GameContext) {
@@ -49,7 +62,7 @@ export function platformClearance(ctx: GameContext) {
     }
     // 直接の子でない、回転・平行移動された駅設備も含める。
     slab.parent?.traverse(o => {
-      if (o === slab || !(o instanceof THREE.Mesh) || o.geometry.userData.stationEnds || o.material.name === 'platform-slab') return;
+      if (o === slab || !(o instanceof THREE.Mesh) || o.geometry.userData.stationEnds || o.userData.boardingReference || o.material.name === 'platform-slab') return;
       o.updateWorldMatrix(true,false); read(o);
     });
     for (const mesh of parts) read(mesh);
@@ -86,5 +99,11 @@ export function platformClearance(ctx: GameContext) {
     const a = edge-side*.18, b = edge+side*2.14;
     return !obstacles(slab).some(o => o.x1>=Math.min(a,b) && o.x0<=Math.max(a,b) && o.z0<=z+1.46 && o.z1>=z-1.46);
   }
-  return {walk,queue};
+  function boardingSegment(slab: Slab, a: THREE.Vector3, b: THREE.Vector3, crossing: boolean) {
+    const {width,depth} = slab.geometry.parameters;
+    const inside = (p: THREE.Vector3) => Math.abs(p.x) <= width / 2 - .35 && Math.abs(p.z) <= depth / 2 - .35;
+    if (!inside(a) || (!crossing && !inside(b))) return false;
+    return !obstacles(slab).some(o => lineHits(a, b, o, .34));
+  }
+  return {walk,queue,boardingSegment};
 }

@@ -3,7 +3,8 @@
 // 優等列車は普通が駅に近づく間に後方から追い付く形で現れる（普通が停まる前に本線ホームを通り過ぎないよう間隔を保つ）
 import type { GameContext } from '../core/context';
 import { carLenOf, loopZone, serviceOf, stationStopS } from '../route/service';
-import { arrivedCall, connectingCall, connectionService } from '../audio/platform-text';
+import { arrivedCall, connectingCall } from '../audio/platform-text';
+import { localConnectionEncounter, namedConnection } from '../audio/connection-info';
 import { sakaiLayout } from '../route/sakai-layout';
 import type { Route, ServiceSpec } from '../route/types';
 
@@ -93,8 +94,14 @@ export interface Overtake {
 export function createOvertake(ctx: GameContext): Overtake {
   const { route, events } = ctx, st = ctx.state;
   const sigs = route.signals ?? [];
-  const announcedService = (o: NonNullable<typeof st.overtake>) =>
-    connectionService(route, o.station, serviceOf(route, o.passedBy)!, o.seq, st.fromIndex, st.endIndex);
+  const callFor = (o: NonNullable<typeof st.overtake>, arrived: boolean) => {
+    const svc = serviceOf(route, o.passedBy)!;
+    const encounter = localConnectionEncounter(route, o.station, svc, o.seq, st.fromIndex, st.endIndex);
+    const named = encounter ? namedConnection(route, svc, encounter) : svc;
+    // 動的待避ではゲーム上の停止・通過に従う。予定データは行先と次駅だけに使う。
+    const phrase = arrived ? arrivedCall(route, o.station, named, encounter) : connectingCall(route, o.station, named);
+    events.emit('platformAnnouncement', { station: o.station, seq: o.seq, ...phrase });
+  };
   const banner = (text: string, sec = 3) => events.emit('banner', { text, sec });
 
   /** 優等列車を出現させる（普通がこの駅へ向かっている間 / 駅から始めるとき / 前の列車が抜けた後）。arriveIn = 到着までの秒数、seq = この駅で何本目か */
@@ -198,12 +205,12 @@ export function createOvertake(ctx: GameContext): Overtake {
         && st.doors === 'open' && o.localStopped && o.passedBy !== 'local';
       if (waiting && !st.flags[key] && o.v > 1 && (remaining > 0 || startsInside) && remaining <= o.v * 12) {
         st.flags[key] = true;
-        events.emit('platformAnnouncement', { station: o.station, seq: o.seq, ...connectingCall(route, o.station, announcedService(o)) });
+        callFor(o, false);
       }
       // 接続列車が実際に停車してから種別と行先を案内する。通過列車では流さない。
       if (waiting && o.stage === 'stopped' && !st.flags[key + ':arrived']) {
         st.flags[key + ':arrived'] = true;
-        events.emit('platformAnnouncement', { station: o.station, seq: o.seq, ...arrivedCall(route, announcedService(o)) });
+        callFor(o, true);
       }
       if (!o.cleared && o.head - o.len > z.outTo + CLEAR_DIST) {
         const next = waitsAt(route, serviceOf(route, st.sel.service), o.station)[o.seq + 1];

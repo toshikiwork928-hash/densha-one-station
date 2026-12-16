@@ -55,8 +55,8 @@ class Buf {
 /** マテリアルキー別に部品を積む。uv は uvKeys に含まれるキーのみ保持（メモリ節約） */
 export class GeoBatch {
   /** 駅構内のみ部品の境界を残す。描画メッシュは分割せず、歩行時の空間判定に使う。 */
-  static station() {
-    const b = new GeoBatch();
+  static station(uvKeys?: Set<string>) {
+    const b = new GeoBatch(uvKeys);
     b.stationParts = true;
     return b;
   }

@@ -107,6 +107,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 32735,
         "departure": 32760
        },
@@ -117,6 +118,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 32915,
         "departure": 32940
        }
@@ -282,6 +284,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 42180,
         "departure": 42205
        },
@@ -292,6 +295,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 42420,
         "departure": 42445
        }
@@ -427,6 +431,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 68555,
         "departure": 68580
        },
@@ -437,6 +442,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 68700,
         "departure": 68725
        }
@@ -580,6 +586,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 82740,
         "departure": 82765
        },
@@ -745,6 +752,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "羽衣",
         "arrival": 28115,
         "departure": 28140
        },
@@ -755,6 +763,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "岸和田",
         "arrival": 28415,
         "departure": 28440
        }
@@ -917,6 +926,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "羽衣",
         "arrival": 37140,
         "departure": 37165
        }
@@ -1067,6 +1077,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "岸和田",
         "arrival": 62460,
         "departure": 62485
        }
@@ -1215,6 +1226,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "関西空港",
+        "next": "岸和田",
         "arrival": 79800,
         "departure": 79825
        },
@@ -1225,6 +1237,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "和歌山市",
+        "next": "羽衣",
         "arrival": 79920,
         "departure": 79945
        }
@@ -1392,6 +1405,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 31235,
         "departure": 31260
        },
@@ -1402,6 +1416,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 31440,
         "departure": 31465
        },
@@ -1422,6 +1437,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 32735,
         "departure": 32760
        },
@@ -1432,6 +1448,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 32915,
         "departure": 32940
        }
@@ -1588,6 +1605,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 40835,
         "departure": 40860
        },
@@ -1598,6 +1616,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 42180,
         "departure": 42205
        },
@@ -1608,6 +1627,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 42420,
         "departure": 42445
        }
@@ -1716,6 +1736,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 67380,
         "departure": 67405
        },
@@ -1726,6 +1747,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 68555,
         "departure": 68580
        },
@@ -1736,6 +1758,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 68700,
         "departure": 68725
        }
@@ -1858,6 +1881,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 81395,
         "departure": 81420
        },
@@ -1868,6 +1892,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 82740,
         "departure": 82765
        },
@@ -2012,6 +2037,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "羽衣",
         "arrival": 28115,
         "departure": 28140
        },
@@ -2022,6 +2048,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "岸和田",
         "arrival": 28415,
         "departure": 28440
        },
@@ -2042,6 +2069,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "和歌山市",
+        "next": "岸和田",
         "arrival": 29880,
         "departure": 29905
        },
@@ -2198,6 +2226,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "羽衣",
         "arrival": 37140,
         "departure": 37165
        },
@@ -2218,6 +2247,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "春木",
         "arrival": 38615,
         "departure": 38640
        }
@@ -2312,6 +2342,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "岸和田",
         "arrival": 62460,
         "departure": 62485
        },
@@ -2429,6 +2460,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "関西空港",
+        "next": "岸和田",
         "arrival": 79800,
         "departure": 79825
        },
@@ -2439,6 +2471,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "和歌山市",
+        "next": "羽衣",
         "arrival": 79920,
         "departure": 79945
        },
@@ -2459,6 +2492,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "春木",
         "arrival": 81240,
         "departure": 81265
        }
@@ -2593,6 +2627,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "和歌山市",
+        "next": "岸和田",
         "arrival": 29880,
         "departure": 29905
        },
@@ -2613,6 +2648,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "貝塚",
         "arrival": 30660,
         "departure": 30685
        }
@@ -2716,6 +2752,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "春木",
         "arrival": 38615,
         "departure": 38640
        }
@@ -2781,6 +2818,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "関西空港",
+        "next": "泉佐野",
         "arrival": 64260,
         "departure": 64285
        },
@@ -2791,6 +2829,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "和歌山市",
+        "next": "貝塚",
         "arrival": 64440,
         "departure": 64465
        }
@@ -2841,6 +2880,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山港",
+        "next": "泉佐野",
         "arrival": 64980,
         "departure": 65005
        }
@@ -2887,6 +2927,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "春木",
         "arrival": 81240,
         "departure": 81265
        }
@@ -2977,6 +3018,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 30395,
         "departure": 30420
        },
@@ -2987,6 +3029,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "なんば",
+        "next": "泉大津",
         "arrival": 30575,
         "departure": 30600
        },
@@ -2997,6 +3040,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 31235,
         "departure": 31260
        },
@@ -3007,6 +3051,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 31440,
         "departure": 31465
        }
@@ -3124,6 +3169,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 39935,
         "departure": 39960
        },
@@ -3134,6 +3180,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 40835,
         "departure": 40860
        }
@@ -3214,6 +3261,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 67380,
         "departure": 67405
        }
@@ -3265,6 +3313,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 63335,
         "departure": 63360
        },
@@ -3321,6 +3370,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 80735,
         "departure": 80760
        },
@@ -3331,6 +3381,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 81395,
         "departure": 81420
        }
@@ -3392,6 +3443,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 77735,
         "departure": 77760
        },
@@ -3464,6 +3516,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 30395,
         "departure": 30420
        },
@@ -3474,6 +3527,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "なんば",
+        "next": "泉大津",
         "arrival": 30575,
         "departure": 30600
        },
@@ -3484,6 +3538,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 31235,
         "departure": 31260
        },
@@ -3494,6 +3549,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 31440,
         "departure": 31465
        },
@@ -3514,6 +3570,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 32735,
         "departure": 32760
        },
@@ -3524,6 +3581,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 32915,
         "departure": 32940
        }
@@ -3828,6 +3886,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 39935,
         "departure": 39960
        },
@@ -3838,6 +3897,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 40835,
         "departure": 40860
        },
@@ -3848,6 +3908,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 42180,
         "departure": 42205
        },
@@ -3858,6 +3919,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 42420,
         "departure": 42445
        }
@@ -4048,6 +4110,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 67380,
         "departure": 67405
        },
@@ -4058,6 +4121,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 68555,
         "departure": 68580
        },
@@ -4068,6 +4132,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 68700,
         "departure": 68725
        }
@@ -4140,6 +4205,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 63335,
         "departure": 63360
        },
@@ -4308,6 +4374,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 80735,
         "departure": 80760
        },
@@ -4318,6 +4385,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 81395,
         "departure": 81420
        },
@@ -4328,6 +4396,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 82740,
         "departure": 82765
        },
@@ -4420,6 +4489,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 77735,
         "departure": 77760
        },
@@ -4553,6 +4623,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "羽衣",
         "arrival": 28115,
         "departure": 28140
        },
@@ -4563,6 +4634,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "岸和田",
         "arrival": 28415,
         "departure": 28440
        },
@@ -4583,6 +4655,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "和歌山市",
+        "next": "岸和田",
         "arrival": 29880,
         "departure": 29905
        },
@@ -4603,6 +4676,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "貝塚",
         "arrival": 30660,
         "departure": 30685
        }
@@ -4820,6 +4894,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "羽衣",
         "arrival": 37140,
         "departure": 37165
        },
@@ -4840,6 +4915,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "春木",
         "arrival": 38615,
         "departure": 38640
        }
@@ -5012,6 +5088,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "岸和田",
         "arrival": 62460,
         "departure": 62485
        },
@@ -5032,6 +5109,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "関西空港",
+        "next": "泉佐野",
         "arrival": 64260,
         "departure": 64285
        },
@@ -5042,6 +5120,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "和歌山市",
+        "next": "貝塚",
         "arrival": 64440,
         "departure": 64465
        }
@@ -5113,6 +5192,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山港",
+        "next": "泉佐野",
         "arrival": 64980,
         "departure": 65005
        }
@@ -5277,6 +5357,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "関西空港",
+        "next": "岸和田",
         "arrival": 79800,
         "departure": 79825
        },
@@ -5287,6 +5368,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "和歌山市",
+        "next": "羽衣",
         "arrival": 79920,
         "departure": 79945
        },
@@ -5307,6 +5389,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "春木",
         "arrival": 81240,
         "departure": 81265
        }
@@ -5547,6 +5630,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "貝塚",
         "arrival": 30660,
         "departure": 30685
        },
@@ -5557,6 +5641,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "羽倉崎",
+        "next": "羽倉崎",
         "arrival": 31535,
         "departure": 31560
        },
@@ -5567,6 +5652,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "尾崎",
         "arrival": 31715,
         "departure": 31740
        }
@@ -5797,6 +5883,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "関西空港",
+        "next": "泉佐野",
         "arrival": 64260,
         "departure": 64285
        },
@@ -5807,6 +5894,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "和歌山市",
+        "next": "貝塚",
         "arrival": 64440,
         "departure": 64465
        },
@@ -5817,6 +5905,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山港",
+        "next": "尾崎",
         "arrival": 65435,
         "departure": 65460
        },
@@ -5827,6 +5916,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "和歌山市",
+        "next": "尾崎",
         "arrival": 65915,
         "departure": 65940
        }
@@ -5872,6 +5962,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山港",
+        "next": "泉佐野",
         "arrival": 64980,
         "departure": 65005
        }
@@ -6151,6 +6242,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 30395,
         "departure": 30420
        },
@@ -6161,6 +6253,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "なんば",
+        "next": "泉大津",
         "arrival": 30575,
         "departure": 30600
        }
@@ -6323,6 +6416,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 39935,
         "departure": 39960
        }
@@ -6466,6 +6560,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 63335,
         "departure": 63360
        }
@@ -6563,6 +6658,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 80735,
         "departure": 80760
        }
@@ -6629,6 +6725,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 77735,
         "departure": 77760
        }
@@ -6706,6 +6803,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "羽倉崎",
+        "next": "羽倉崎",
         "arrival": 31535,
         "departure": 31560
        },
@@ -6716,6 +6814,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "尾崎",
         "arrival": 31715,
         "departure": 31740
        }
@@ -6829,6 +6928,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "みさき公園",
         "arrival": 41315,
         "departure": 41340
        }
@@ -6919,6 +7019,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山港",
+        "next": "尾崎",
         "arrival": 65435,
         "departure": 65460
        },
@@ -6929,6 +7030,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "和歌山市",
+        "next": "尾崎",
         "arrival": 65915,
         "departure": 65940
        }
@@ -7135,6 +7237,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "泉佐野",
         "arrival": 28175,
         "departure": 28200
        },
@@ -7145,6 +7248,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "なんば",
+        "next": "泉佐野",
         "arrival": 28320,
         "departure": 28345
        }
@@ -7422,6 +7526,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "泉佐野",
         "arrival": 78755,
         "departure": 78780
        }
@@ -8007,6 +8112,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "羽倉崎",
+        "next": "羽倉崎",
         "arrival": 31535,
         "departure": 31560
        },
@@ -8017,6 +8123,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "尾崎",
         "arrival": 31715,
         "departure": 31740
        }
@@ -8146,6 +8253,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "みさき公園",
         "arrival": 41315,
         "departure": 41340
        }
@@ -8248,6 +8356,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山港",
+        "next": "尾崎",
         "arrival": 65435,
         "departure": 65460
        },
@@ -8258,6 +8367,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "和歌山市",
+        "next": "尾崎",
         "arrival": 65915,
         "departure": 65940
        }
@@ -8498,6 +8608,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "泉佐野",
         "arrival": 28175,
         "departure": 28200
        },
@@ -8508,6 +8619,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "なんば",
+        "next": "泉佐野",
         "arrival": 28320,
         "departure": 28345
        }
@@ -8829,6 +8941,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "泉佐野",
         "arrival": 78755,
         "departure": 78780
        }
@@ -8975,6 +9088,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "羽衣",
         "arrival": 28115,
         "departure": 28140
        },
@@ -8985,6 +9099,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "岸和田",
         "arrival": 28415,
         "departure": 28440
        },
@@ -9005,6 +9120,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "和歌山市",
+        "next": "岸和田",
         "arrival": 29880,
         "departure": 29905
        },
@@ -9025,6 +9141,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "貝塚",
         "arrival": 30660,
         "departure": 30685
        }
@@ -9305,6 +9422,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "羽衣",
         "arrival": 37140,
         "departure": 37165
        },
@@ -9325,6 +9443,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "春木",
         "arrival": 38615,
         "departure": 38640
        }
@@ -9551,6 +9670,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "岸和田",
         "arrival": 62460,
         "departure": 62485
        },
@@ -9571,6 +9691,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "関西空港",
+        "next": "泉佐野",
         "arrival": 64260,
         "departure": 64285
        },
@@ -9581,6 +9702,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "和歌山市",
+        "next": "貝塚",
         "arrival": 64440,
         "departure": 64465
        }
@@ -9664,6 +9786,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山港",
+        "next": "泉佐野",
         "arrival": 64980,
         "departure": 65005
        }
@@ -9866,6 +9989,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "関西空港",
+        "next": "岸和田",
         "arrival": 79800,
         "departure": 79825
        },
@@ -9876,6 +10000,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "和歌山市",
+        "next": "羽衣",
         "arrival": 79920,
         "departure": 79945
        },
@@ -9896,6 +10021,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "春木",
         "arrival": 81240,
         "departure": 81265
        }
@@ -10204,6 +10330,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 30395,
         "departure": 30420
        },
@@ -10214,6 +10341,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "なんば",
+        "next": "泉大津",
         "arrival": 30575,
         "departure": 30600
        },
@@ -10224,6 +10352,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 31235,
         "departure": 31260
        },
@@ -10234,6 +10363,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 31440,
         "departure": 31465
        },
@@ -10254,6 +10384,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 32735,
         "departure": 32760
        },
@@ -10264,6 +10395,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 32915,
         "departure": 32940
        }
@@ -10316,6 +10448,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 25895,
         "departure": 25945
        },
@@ -10696,6 +10829,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 39935,
         "departure": 39960
        },
@@ -10706,6 +10840,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 40835,
         "departure": 40860
        },
@@ -10716,6 +10851,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 42180,
         "departure": 42205
        },
@@ -10726,6 +10862,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 42420,
         "departure": 42445
        }
@@ -10956,6 +11093,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 67380,
         "departure": 67405
        },
@@ -10966,6 +11104,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 68555,
         "departure": 68580
        },
@@ -10976,6 +11115,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 68700,
         "departure": 68725
        }
@@ -11060,6 +11200,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 63335,
         "departure": 63360
        },
@@ -11262,6 +11403,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 80735,
         "departure": 80760
        },
@@ -11272,6 +11414,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 81395,
         "departure": 81420
        },
@@ -11282,6 +11425,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 82740,
         "departure": 82765
        },
@@ -11386,6 +11530,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 77735,
         "departure": 77760
        },
@@ -11558,6 +11703,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "羽衣",
         "arrival": 28115,
         "departure": 28140
        },
@@ -11568,6 +11714,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "岸和田",
         "arrival": 28415,
         "departure": 28440
        },
@@ -11588,6 +11735,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "和歌山市",
+        "next": "岸和田",
         "arrival": 29880,
         "departure": 29905
        },
@@ -11608,6 +11756,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "貝塚",
         "arrival": 30660,
         "departure": 30685
        },
@@ -11618,6 +11767,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "羽倉崎",
+        "next": "羽倉崎",
         "arrival": 31535,
         "departure": 31560
        },
@@ -11628,6 +11778,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "尾崎",
         "arrival": 31715,
         "departure": 31740
        }
@@ -11888,6 +12039,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "羽衣",
         "arrival": 37140,
         "departure": 37165
        },
@@ -11908,6 +12060,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "春木",
         "arrival": 38615,
         "departure": 38640
        }
@@ -12124,6 +12277,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山市",
+        "next": "岸和田",
         "arrival": 62460,
         "departure": 62485
        },
@@ -12144,6 +12298,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "関西空港",
+        "next": "泉佐野",
         "arrival": 64260,
         "departure": 64285
        },
@@ -12154,6 +12309,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "和歌山市",
+        "next": "貝塚",
         "arrival": 64440,
         "departure": 64465
        },
@@ -12164,6 +12320,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山港",
+        "next": "尾崎",
         "arrival": 65435,
         "departure": 65460
        },
@@ -12174,6 +12331,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "和歌山市",
+        "next": "尾崎",
         "arrival": 65915,
         "departure": 65940
        }
@@ -12253,6 +12411,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山港",
+        "next": "泉佐野",
         "arrival": 64980,
         "departure": 65005
        }
@@ -12471,6 +12630,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "関西空港",
+        "next": "岸和田",
         "arrival": 79800,
         "departure": 79825
        },
@@ -12481,6 +12641,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "和歌山市",
+        "next": "羽衣",
         "arrival": 79920,
         "departure": 79945
        },
@@ -12501,6 +12662,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "関西空港",
+        "next": "春木",
         "arrival": 81240,
         "departure": 81265
        }
@@ -12819,6 +12981,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 30395,
         "departure": 30420
        },
@@ -12829,6 +12992,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "なんば",
+        "next": "泉大津",
         "arrival": 30575,
         "departure": 30600
        },
@@ -12839,6 +13003,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 31235,
         "departure": 31260
        },
@@ -12849,6 +13014,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 31440,
         "departure": 31465
        },
@@ -12869,6 +13035,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 32735,
         "departure": 32760
        },
@@ -12879,6 +13046,7 @@
         "svc": "express",
         "code": "E急行",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 32915,
         "departure": 32940
        }
@@ -13231,6 +13399,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 39935,
         "departure": 39960
        },
@@ -13241,6 +13410,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 40835,
         "departure": 40860
        },
@@ -13251,6 +13421,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 42180,
         "departure": 42205
        },
@@ -13261,6 +13432,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 42420,
         "departure": 42445
        }
@@ -13491,6 +13663,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 67380,
         "departure": 67405
        },
@@ -13501,6 +13674,7 @@
         "svc": "express",
         "code": "E区急",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 68555,
         "departure": 68580
        },
@@ -13511,6 +13685,7 @@
         "svc": "limited",
         "code": "Rb",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 68700,
         "departure": 68725
        }
@@ -13591,6 +13766,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 63335,
         "departure": 63360
        },
@@ -13791,6 +13967,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 80735,
         "departure": 80760
        },
@@ -13801,6 +13978,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "羽衣",
         "arrival": 81395,
         "departure": 81420
        },
@@ -13811,6 +13989,7 @@
         "svc": "airport",
         "code": "A",
         "dest": "なんば",
+        "next": "天下茶屋",
         "arrival": 82740,
         "departure": 82765
        },
@@ -13921,6 +14100,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 77735,
         "departure": 77760
        },
@@ -14474,6 +14654,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山港",
+        "next": "泉佐野",
         "arrival": 64980,
         "departure": 65005
        }
@@ -14732,6 +14913,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 63335,
         "departure": 63360
        }
@@ -14799,6 +14981,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 77735,
         "departure": 77760
        }
@@ -15145,6 +15328,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "和歌山港",
+        "next": "泉佐野",
         "arrival": 64980,
         "departure": 65005
        }
@@ -15663,6 +15847,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 63335,
         "departure": 63360
        },
@@ -15792,6 +15977,7 @@
         "svc": "southern",
         "code": "S",
         "dest": "なんば",
+        "next": "堺",
         "arrival": 77735,
         "departure": 77760
        },

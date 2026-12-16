@@ -1,5 +1,6 @@
 import offsets from '../../assets/platform/offsets.json';
 import meiOffsets from '../../assets/voice/mei-platform.json';
+import extraOffsets from '../../assets/voice/mei-platform-extra.json';
 import numberedOffsets from '../../assets/platform/numbered-departures.json';
 import { platformPhrases, soonTrainParts, SOON_TRAIN_PAUSE } from './platform-phrases';
 import { announcementRate as rate, loadAnnouncementBank, waitForAnnouncement, type AnnouncementOffsets } from './announcement-bank';
@@ -7,6 +8,7 @@ import { announcementRate as rate, loadAnnouncementBank, waitForAnnouncement, ty
 const legacyClips: AnnouncementOffsets = offsets;
 const numberedClips: AnnouncementOffsets = numberedOffsets;
 const meiClips: AnnouncementOffsets = meiOffsets;
+const extraClips: AnnouncementOffsets = extraOffsets;
 
 /** ホームの屋根や向かいの壁から返る初期反射と、短く減衰する残響。 */
 function platformImpulse(ac: BaseAudioContext) {
@@ -38,6 +40,7 @@ export function createPlatformVoice(ac: BaseAudioContext, destination: AudioNode
   const active = new Set<AudioScheduledSourceNode>();
   let generation = 0, pending = false;
   const ready = loadAnnouncementBank(new URL('../../assets/voice/mei-platform.mp3', import.meta.url));
+  const extraReady = loadAnnouncementBank(new URL('../../assets/voice/mei-platform-extra.mp3', import.meta.url));
   const numberedReady = loadAnnouncementBank(new URL('../../assets/platform/numbered-departures.mp3', import.meta.url));
   // 旧バンクの英語録音には手を加えない。現行の構内放送は日本語のみ。
   let legacyReady: Promise<AudioBuffer | null> | undefined;
@@ -63,7 +66,13 @@ export function createPlatformVoice(ac: BaseAudioContext, destination: AudioNode
       const parts = platformPhrases(ja), shortPause = !!soonTrainParts(ja);
       const numbered = Object.hasOwn(numberedClips, ja);
       const legacyEnglish = parts.every(key => /^[A-Za-z]/.test(key) && Object.hasOwn(legacyClips, key));
-      const index = numbered ? numberedClips : legacyEnglish ? legacyClips : meiClips;
+      const clips = parts.map(key => {
+        if (numbered) return { offset: numberedClips[key], bank: numberedReady };
+        if (legacyEnglish) return { offset: legacyClips[key],
+          bank: legacyReady ??= loadAnnouncementBank(new URL('../../assets/platform/announcements.mp3', import.meta.url)) };
+        return Object.hasOwn(meiClips, key) ? { offset: meiClips[key], bank: ready }
+          : { offset: extraClips[key], bank: extraReady };
+      });
       const start = ac.currentTime;
       // 接続時だけ、同じホーム放送バスで三音チャイム。ポーズ・消音・取消も音声と共通。
       if (chime) [784, 659, 1047].forEach((freq, i) => {
@@ -76,20 +85,18 @@ export function createPlatformVoice(ac: BaseAudioContext, destination: AudioNode
         active.add(osc); osc.start(t); osc.stop(t + .65);
       });
       const speechAt = start + (chime ? 1.15 : 0);
-      const bank = numbered ? numberedReady : legacyEnglish
-        ? (legacyReady ??= loadAnnouncementBank(new URL('../../assets/platform/announcements.mp3', import.meta.url))) : ready;
-      const buffer = await waitForAnnouncement(bank);
+      const buffers = await Promise.all(clips.map(clip => waitForAnnouncement(clip.bank)));
       if (token !== generation) return;
       pending = false;
-      if (!buffer || parts.some(key => !Object.hasOwn(index, key))) {
+      if (buffers.some(buffer => !buffer) || clips.some(clip => !clip.offset)) {
         fallback(Math.max(0, speechAt - ac.currentTime));
         return;
       }
       let at = Math.max(ac.currentTime + .025, speechAt);
       for (const [i, key] of parts.entries()) {
-        const [start, length] = index[key];
+        const [start, length] = clips[i].offset;
         const source = ac.createBufferSource();
-        source.buffer = buffer;
+        source.buffer = buffers[i];
         source.connect(hp);
         source.onended = () => { active.delete(source); source.disconnect(); };
         active.add(source);

@@ -18,6 +18,8 @@ export interface StationEncounter {
   svc: ServiceId;
   code: string;
   dest: string;
+  /** 接続案内専用。相手列車の次の実停車駅（運転区間の境界を越える場合も含む）。 */
+  next?: string;
   /** 相手列車のこの駅での着発（0時からの秒数）。 */
   arrival: number;
   departure: number;

@@ -1,4 +1,5 @@
-import offsets from '../assets/platform/offsets.json';
+import meiPlatform from '../assets/voice/mei-platform.json';
+import meiExtra from '../assets/voice/mei-platform-extra.json';
 import { spokenEnglish } from '../src/audio/announce';
 import { platformPhrases } from '../src/audio/platform-phrases';
 import { departureCall, platformCall, shouldCallDeparture } from '../src/audio/platform-text';
@@ -38,7 +39,7 @@ import { createSignalSystem } from '../src/game/signals';
 (globalThis as any).window = {};
 
 assert.equal(departureCall, 'みなさま、まもなく、電車が発車いたします。扉にご注意ください。');
-assert.ok(Object.hasOwn(offsets, departureCall));
+assert(platformPhrases(departureCall).every(key => Object.hasOwn(meiPlatform, key) || Object.hasOwn(meiExtra, key)));
 for (const [code, pronunciation] of Object.entries({
   '01': 'zero one', '09': 'zero nine', '10': 'ten', '12': 'twelve', '19': 'nineteen',
   '20': 'twenty', '45': 'forty-five', '45-1': 'forty-five dash one', '86': 'eighty-six',
@@ -60,15 +61,15 @@ for (const source of Object.values(ROUTES)) {
         assert.equal(lines.some(x => x.text.includes('優先座席')), intro);
         assert.ok(lines.every(x => !/携帯電話|phone|女性専用/i.test(x.text)));
       }
-      const call = platformCall(true, '電車');
+      const call = platformCall(true);
       assert.match(approachEnglish(route, i), /^[\p{Script=Latin} -]+(?:, station number NK\d{2}(?:-\d+)?)?\.$/u, station.name);
-      for (const key of platformPhrases(call.text)) assert.ok(Object.hasOwn(offsets, key), key);
+      for (const key of platformPhrases(call.text)) assert.ok(Object.hasOwn(meiPlatform, key) || Object.hasOwn(meiExtra, key), key);
       assert.ok(!('english' in call));
       assert.doesNotMatch(ja + approachText(route, i) + call.text, /NK[0-9]/);
       const terminal = ['なんば', '難波', '和歌山市', '和歌山港', '関西空港'].includes(station.name)
         || (svc.id === 'semiExpress' && station.name === '春木');
       assert.equal(shouldCallDeparture(station, svc, false), terminal);
-      assert.equal(shouldCallDeparture(station, svc, true), terminal || !superior);
+      assert(shouldCallDeparture(station, svc, true));
       const english = en + approachEnglish(route, i);
       assert.doesNotMatch(english, /[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u);
     }
@@ -859,16 +860,17 @@ for (const source of [kishiwada, kishiwadaUp, izumisano, izumisanoUp, throughUp,
     let zoneMax = 0;
     const observedWaits = new Set<number>(), stopT: Record<number, number> = {}, arriveT: Record<number, number> = {};
     const platformCalls: number[] = [], arrivals: number[] = [], connections: number[] = [];
-    ctx.events.on('platformAnnouncement', ({ text, arrived, chime }) => {
+    ctx.events.on('platformAnnouncement', ({ text, arrived, chime, timedNo }) => {
+      if (timedNo) return; // 時刻指定の待避は verify:announcements が専用検査
       assert.equal(ctx.state.state, 'dwell');
       const o = ctx.state.overtake!;
       if (arrived) {
         assert.equal(o.stage, 'stopped'); assert.equal(o.v, 0);
-        assert.match(text, /^ただいま到着の電車は、.+行きです。$/);
+        assert.match(text, /^ただいま到着の電車は、.+行きです。(次は、.+に停まります。)?$/);
         arrivals.push(ctx.state.target); return;
       }
-      assert.match(text, /到着いたします|通過します/);
-      assert.match(text, /黄色い点字タイル/);
+      assert.match(text, /まいります|通過します/);
+      assert.match(text, /黄色の点字タイルの内側まで/);
       assert.equal(chime, o.stopAt != null);
       if (chime) connections.push(ctx.state.target);
       const distance = ctx.route.stations[o.station].platform.from - o.head;
