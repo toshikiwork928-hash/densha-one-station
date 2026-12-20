@@ -3,6 +3,7 @@ import type { TrainKind } from '../route/types';
 import type { GameContext } from '../core/context';
 import { GeoBatch, M, P } from './batch';
 import { canvasTex } from './canvas-tex';
+import { classic7100Sill } from './trains/classic-cab-surfaces';
 
 interface CabShell {
   wall: number;
@@ -22,7 +23,7 @@ const shells: Record<TrainKind, CabShell> = {
   'commuter-old': oldCab,
   'commuter-7100-restored': oldCab,
   'commuter-6300': { ...oldCab, wall: 0xb8b6af, desk: 0x54585b },
-  'commuter-new': { ...wideCab, wall: 0x979792, desk: 0x57595a, divider: .43 },
+  'commuter-new': { ...wideCab, wall: 0x585853, desk: 0x464749, divider: .43, radius: .063 },
   'commuter-1000': { ...wideCab, wall: 0xb8b3a7, desk: 0x35393e, divider: .5 },
   'commuter-9000': { ...wideCab, wall: 0xc4c3b4, desk: 0x303648, divider: .31 },
   'commuter-2000': { ...wideCab, wall: 0xc3bcaa, desk: 0x635d51, divider: .27 },
@@ -198,6 +199,7 @@ export function buildCabShell(root: THREE.Group, kind: TrainKind) {
     box(cx, p.lintel - .2, -1.18, shadeWidth, .014, .023, 0x30343b);
   }
   const classic = kind === 'commuter-old' || kind === 'commuter-7100-restored' || kind === 'commuter-6300';
+  if (kind==='commuter-old'||kind==='commuter-7100-restored')classic7100Sill(root,p.sill,p.wall);
   if (classic) {
     // 窓台の上に露出した空気式ワイパーの駆動箱と二本のリンク。
     const y = p.sill + .125;
@@ -225,7 +227,7 @@ export function buildCabShell(root: THREE.Group, kind: TrainKind) {
   }
   // 左側の受話器と、窓柱に沿って垂れるカールコード。
   const phoneX = kind === 'limited' ? -1.29 : -1.38;
-  if (!classic) {
+  if (!classic && kind !== 'commuter-new') {
     if (kind === 'commuter-1000') {
       box(-1.422, 3.07, -1.25, .125, .36, .06, 0xaaa49a);
       box(phoneX, 3.075, -1.19, .047, .065, .105, 0x777771);

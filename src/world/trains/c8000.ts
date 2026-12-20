@@ -1,18 +1,18 @@
+import { skin, cabInterior, doorThresholds, sideWindow, truckFinish } from './modern-car-finish';
 // 南海8000系（後期車）。側面の車幅・機器位置は写真をゲームの20mピッチに合わせた近似。
 // 8300系とは別のFRP前頭部、貫通扉を横切る帯、独立したスカート、外付け雨樋。
 import * as THREE from 'three';
 import { basePart, GeoBatch, M, P } from '../batch';
 import {
-  Y0, adder, addEndWall, addSingleArm, addUnderfloor, capGeo, faceSheet,
-  paintDoor, roundRings, shellGeo, sideSheet, sweepBand, type CarKind, type CarParts, type V2,
+  Y0, adder, addEndWall, addSingleArm, addUnderfloor, faceSheet,
+  paintDoor, sideSheet, sweepBand, type CarKind, type CarParts, type V2,
 } from './common';
+import { continuousCommuterShell, commuterMetalSetback } from './modern-continuous-shell';
 import { mergeLed } from './commuter';
 import { add7100Gangway } from './c7100-cab';
 import { windowSill } from './cab-glazing';
 
-const HW = 1.415, R = .095, TOP = 3.81, BLUE = '#344aa7', ORANGE = '#f39b2c';
-const HALF: V2[] = [[HW - .085, Y0], [HW, 1.50], [HW, 3.40], [1.40, 3.52], [1.35, 3.61],
-  [1.25, 3.68], [1.08, 3.73], [.72, 3.775], [.36, 3.80], [0, TOP]];
+const HW = 1.415, TOP = 3.81, BLUE = '#344aa7', ORANGE = '#f39b2c';
 const WIN: V2 = [1.975, 2.89];
 const TINT: [string, string] = ['#7d9696', '#385051'];
 
@@ -21,7 +21,7 @@ export function paint8000Side(length: number, head: boolean, open = false) {
   const silver = s.c.createLinearGradient(0, 0, 0, s.H);
   silver.addColorStop(0, '#b6bbc3'); silver.addColorStop(.45, '#d6dadd');
   silver.addColorStop(.8, '#c4c7c8'); silver.addColorStop(1, '#b1b5b7');
-  s.base(silver, .42, .69);
+  s.base(silver, .42, .69); skin(s,'8000');
   s.rect(-end, end, 3.36, TOP, '#b3b9bc', .53, .48);
   // 客室窓は戸間に幅広い2枚窓、車端は狭い1枚窓。先頭の第1扉だけ腰帯を引かない。
   const doors = [-7.02, -2.34, 2.34, 7.02];
@@ -39,20 +39,24 @@ export function paint8000Side(length: number, head: boolean, open = false) {
   }
   for (const z of [-4.68, 0, 4.68]) {
     s.cabGlass(z - .92, z + .92, ...WIN, '#798284', .13, TINT);
+    sideWindow(s,'8000',z-.92,z+.92,...WIN,true);
     s.rect(z - .034, z + .034, WIN[0], WIN[1], '#bcc3c4', .41, .49);
     s.line(z + .035, WIN[0], z + .035, WIN[1], '#737e80', 1);
   }
   for (const z of head ? [end - .965] : [-end + .965, end - .965]) {
     s.cabGlass(z - .34, z + .34, ...WIN, '#798284', .13, TINT);
+    sideWindow(s,'8000',z-.34,z+.34,...WIN);
   }
   if (head) {
     // 銀色の前頭部、乗務員室扉と帯が立ち上がる通路側の壁。
     s.rect(-end, -end + .56, Y0, TOP, '#e3e6e7', .37, .25);
     s.rect(-end + .555, -end + .573, Y0, 3.55, '#858c92');
     paintDoor(s, -end + .91, .54, 3.00, [2.21, 2.895], '#c9ced0', false, false);
-    s.emit(-end, -end + 1.3, Y0, TOP, '#000');
     sweepBand(s, length, [1.405, 1.49], [3.03, 3.093], -end + .95, .605, ORANGE, .38, .1);
     sweepBand(s, length, [1.54, 1.94], [3.13, 3.275], -end + .90, .605, BLUE, .38, .13, -.13);
+    // 8104の写真では斜帯は乗務員扉の板金だけを通り、ガラスには乗らない。
+    s.cabGlass(-end + .76, -end + 1.06, 2.21, 2.895, '#5a6067', .03);
+    s.emit(-end, -end + 1.3, Y0, TOP, '#000');
     for (const dz of [.62, 1.20]) s.rect(-end + dz, -end + dz + .022, 1.17, 3.004, '#666d72');
     s.rect(-end + 1.055, -end + 1.15, 1.89, 1.925, '#dbe0e0');
   } else {
@@ -73,12 +77,13 @@ export function paint8000Side(length: number, head: boolean, open = false) {
   }
   low(start, end);
   for (const z of [-4.2, 4.2]) s.rect(z - .046, z + .046, 3.15, 3.25, '#263343', .27, .3, .03);
+  doorThresholds(s,doors,1.30,2.997);
   return s.textures();
 }
 
 export function paint8000Face() {
   const s = faceSheet(HW, TOP);
-  s.base('#e6e7e9', .39, .21);
+  s.base('#e6e7e9', .39, .21); skin(s,'8000',true);
   for (const side of [-1, 1]) {
     const x = (w: number) => w * side;
     s.poly([[x(.478), 1.94], [x(1.262), 1.94], [x(1.262), 3.385], [x(1.24), 3.456],
@@ -92,6 +97,7 @@ export function paint8000Face() {
   s.rect(-.44, .44, 1.20, 3.285, '#adafb1', .46, .23, .11);
   s.rect(-.392, .392, 1.22, 3.246, '#d8dbdf', .37, .33, .095);
   s.cabGlass(-.229, .229, 2.122, 2.925, '#565c60', .014, ['#263033', '#181d20']);
+  cabInterior(s,'8000');
   // 側窓・車内と異なり、運転台の窓は夜も暗い。上部の2灯と角形の標識灯は実際に点消灯する。
   s.emit(-HW, HW, Y0, TOP, '#000');
   s.rect(-.33, .33, 3.364, 3.605, '#141820', .29, .12, .016);
@@ -121,20 +127,20 @@ const guard = (() => {
 
 export function build8000Car(kind: CarKind, length: number, panZ: readonly number[]): CarParts {
   const head = kind === 'head', hz = length / 2, zf = -hz;
-  const rings = [...(head ? roundRings(zf, R, 1) : [{ z: zf, inset: 0 }]), { z: hz, inset: 0 }];
-  const shell = shellGeo(HALF, rings, TOP, length), b = new GeoBatch(), add = adder(b);
+  const b = new GeoBatch(), add = adder(b);
+  const shape=continuousCommuterShell('8000',length,HW,head,b), shell=shape.shell;
   const lights = new GeoBatch(), glows: THREE.Vector3[] = [];
   let face: CarParts['face'], led: CarParts['led'], led2: CarParts['led2'], marks: CarParts['marks'];
-  addEndWall(b, hz, HALF, TOP, HW, 0xb9bec4);
+  addEndWall(b, hz, shape.endSection, TOP, HW, 0xb9bec4);
   if (head) {
-    face = capGeo(HALF, { z: zf, inset: R }, TOP, HW, -1);
+    face = shape.face;
     add7100Gangway(b, zf, 0xc3c6ca);
     add(0, 1.265, zf - .10, .734, .036, .20, 0xb6bbbe);
     for (const side of [-1, 1]) {
-      const x = side * .21, y = 3.482;
-      add(x, y, zf - .012, .135, .116, .022, 0x777c80);
-      lights.add('head', P.cyl, M(x, y, zf - .03, 0, .104, .018, .10, Math.PI / 2), 0xfff6e1);
-      glows.push(new THREE.Vector3(x, y, zf - .128));
+      const x = side * .21, y = 3.482, z = zf+commuterMetalSetback('8000',x,y);
+      add(x, y, z - .012, .135, .116, .022, 0x777c80);
+      lights.add('head', P.cyl, M(x, y, z - .03, 0, .104, .018, .10, Math.PI / 2), 0xfff6e1);
+      glows.push(new THREE.Vector3(x, y, z - .128));
       lights.add(side > 0 ? 'l' : 'r', P.box, M(side * .90, 1.676, zf - .021, 0, .238, .086, .024), 0xffab58);
       add(side * .795, 2.366, zf - .04, .024, .676, .02, 0x161a20, 0, 0, side * .54);
       add(side * .646, 2.635, zf - .047, .035, .09, .023, 0x232628, 0, 0, side * .54);
@@ -153,7 +159,8 @@ export function build8000Car(kind: CarKind, length: number, panZ: readonly numbe
     add(0, .578, zf - .055, .457, .173, .318, 0x54565a);
     add(0, TOP + .052, zf + .864, .142, .127, .365, 0x9ca0a5);
     add(0, TOP + .20, zf + .862, .045, .213, .117, 0x858b92);
-  } else addEndWall(b, zf, HALF, TOP, HW, 0xb9bec4);
+  } else addEndWall(b, zf, shape.endSection, TOP, HW, 0xb9bec4);
+  truckFinish(b,length,'8000');
   addUnderfloor(b, length, kind, { frame: 0x414548, equip: 0x34363b, bogie: 0x292c31, equipmentDetail: true, frontCut: head ? .64 : 0 });
   // 屋根の肩を走る雨樋、2基の冷房機とパンタグラフ付近の引き通し線。
   for (const side of [-1, 1]) {

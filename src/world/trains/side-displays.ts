@@ -1,3 +1,4 @@
+import { sideHeadSignInk } from './front-headsign';
 // 側面写真を車体長・客用扉と照合した近似。寸法は外枠の幅/高さ [m]。
 import * as THREE from 'three';
 import { FONT } from '../../core/config';
@@ -32,7 +33,7 @@ export function sideSignLayout(kind: TrainKind, head: boolean, length: number): 
     case 'commuter-1000':   // 1002編成：幕板の帯境目に独立した小窓2つ。既存の縮尺は維持。
       return split(0, C1000_SIGN.center, C1000_SIGN.y, C1000_SIGN.frameWidth, C1000_SIGN.frameHeight);
     case 'commuter-2000':   // 2039編成：中央窓上に2つ。位置はモデルの青/橙帯の境に合わせる。
-      return split(.025, .505, 3.16, .43, .18);
+      return split(.025, .505, 3.16, .43, .18).map(s=>({...s,finish:'roll'}));
     case 'commuter-6300':   // 6351の側面窓上に1つ。橙帯の下辺にかかる小さな幕。
       return [one(0, 3.17, .52, .17, 'roll', 'silver')];
     case 'commuter-2300':   // 2352公式写真の中央窓列上にある2つの小窓。
@@ -52,7 +53,7 @@ export function sideSignLayout(kind: TrainKind, head: boolean, length: number): 
       ];
     }
     case 'southern-12000':
-      return [{ ...one(1.05, 3.20, .82, .15, 'amber', 'black'), mirror: true }];
+      return [{ ...one(1.05, 3.20, .82, .15, 'led', 'black'), mirror: true }];
     case 'limited':
       return [one(head ? hz - length * .195 : -hz + 2.45, 3.11, .43, .17, 'pale', 'black', 'rapit')];
     case 'limited-30000': { // 30001編成：乗降扉の客室側に、列車名・号車と行先の幕が別々に付く。
@@ -73,7 +74,11 @@ const frameMats = {
   silver: new THREE.MeshStandardMaterial({ color: 0x93999b, roughness: .4, metalness: .55 }),
 };
 const inkMats = new Map<string, THREE.MeshBasicMaterial>();
-function inkFor(s: Sign, label: string, dest: string, carNumber: number) {
+function inkFor(s: Sign, kind: TrainKind, label: string, dest: string, carNumber: number) {
+  if(s.content==='type'||s.content==='dest'||s.content==='combined'){
+    const profile=sideHeadSignInk(kind,s.content,(s.w-.028)/(s.h-.024),label,dest);
+    if(profile)return profile;
+  }
   const key = [s.content, s.finish, s.w, s.h, label, dest, (s.content === 'car' || s.content === 'nameCar') ? carNumber : ''].join('|');
   const cached = inkMats.get(key);
   if (cached) return cached;
@@ -139,7 +144,7 @@ export function addSideDisplays(body: THREE.Group, shell: THREE.BufferGeometry, 
     const frame = new THREE.Mesh(box, frameMats[s.frame]);
     frame.position.set(side * (x + .001), s.y, z); frame.scale.set(.014, s.h, s.w);
     frame.name = 'side-display-frame'; body.add(frame);
-    const panel = new THREE.Mesh(plane, inkFor(s, label, dest, carNumber));
+    const panel = new THREE.Mesh(plane, inkFor(s, kind, label, dest, carNumber));
     panel.rotation.y = side * Math.PI / 2;
     panel.position.set(side * (x + .009), s.y, z); panel.scale.set(s.w - .028, s.h - .024, 1);
     panel.name = 'side-display'; body.add(panel);

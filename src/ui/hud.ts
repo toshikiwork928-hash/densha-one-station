@@ -1,3 +1,4 @@
+import './cab-8300-layout.css';
 // HUD（時計・制限速度・距離・ノッチ表示・バナー・信号/ATS・戸閉・時刻表）
 import { NOTCH_EB, NOTCH_MAX, NOTCH_MIN, OVERSPEED_MARGIN, notchName } from '../core/config';
 import type { GameContext } from '../core/context';
@@ -290,6 +291,12 @@ export function attachHud(ctx: GameContext): void {
     if (pause.btn.hidden === show) pause.btn.hidden = !show;
   };
 
+  // 通常の8300運転台だけ、狭い画面でタッチ操作を計器の下に置く。
+  const hud = $('hud');
+  const layoutCab = () => hud.classList.toggle('cab8300', (ctx.service?.unitKinds?.[0] ?? ctx.service?.kind) === 'commuter-new');
+  layoutCab();
+  events.on('serviceChange', layoutCab);
+  events.on('reset', layoutCab);
   let passCount = 0;
   renderTarget();
   renderNotches();

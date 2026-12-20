@@ -182,7 +182,7 @@ export function buildHagurazakiDepotTrains(ctx: GameContext): void {
   const group = new THREE.Group(); group.name = 'oncoming-hagurazaki-depot';
   for (const p of PARKED) {
     const lat = yardLat(p.track);
-    const cars = createTrainSet(p.kind, p.units.reduce((x, y) => x + y, 0), ctx.renderer, { nambaFirst: false, dest: '', label: p.label, units: p.units, dark: true });
+    const cars = createTrainSet(p.kind, p.units.reduce((x, y) => x + y, 0), ctx.renderer, { nambaFirst: false, dest: '', label: p.label, units: p.units, dark: true, identity7100: `hagurazaki-yard:${p.track}` });
     // 先頭を車止めの側（s の増える向き）へ、後ろへ連ねる
     let cur = DEPOT.bumper - 4 - p.gap;
     for (const c of cars) {

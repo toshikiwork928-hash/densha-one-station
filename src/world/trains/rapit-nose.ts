@@ -1,123 +1,132 @@
 import * as THREE from 'three';
-import { basePart, GeoBatch, M, P } from '../batch';
+import type { GeoBatch } from '../batch';
+import { rapitFront, exteriorCab } from './rapit-windows';
+import { rapitParts, onFace, type RapitParts } from './rapit-parts';
+import { rapitPoint, rapitRows, lensCenter, LAMPS, RAPIT_BLUE } from './rapit-profile';
 
-// クハ50701の側面写真を基にした断面。レール面からの高さ、半幅、中央の鼻先と側面の接線までの後退量（m）。
-const profiles = [
-  [.26, 1.14, .00, 2.32], [1.04, 1.30, .10, 2.16], [1.10, 1.31, .11, 2.11],
-  [1.48, 1.38, .20, 2.10], [1.97, 1.42, .38, 2.12], [2.41, 1.42, .59, 2.20],
-  [2.76, 1.42, .82, 2.28], [3.13, 1.39, 1.13, 2.44], [3.28, 1.37, 1.32, 2.56],
-  [3.60, 1.20, 1.98, 2.96], [3.79, .80, 2.68, 3.37], [3.86, 0, 3.52, 3.65],
-];
-export const RAPIT_NOSE_LENGTH = 4.55;
-export const RAPIT_BLUE = 0x1b295e;
-const point = (u: number, y: number) => {
-  const i = profiles.findIndex(row => row[0] >= y);
-  const b = profiles[i < 0 ? profiles.length - 1 : i], a = profiles[Math.max(0, (i < 0 ? profiles.length - 1 : i) - 1)];
-  const t = THREE.MathUtils.clamp((y - a[0]) / (b[0] - a[0] || 1), 0, 1);
-  const [, width, front, side] = a.map((v, k) => THREE.MathUtils.lerp(v, b[k], t));
-  const angle = Math.min(1, Math.abs(u)) * Math.PI / 2;
-  const x = Math.sign(u) * width * Math.sin(angle);
-  const shoulder = Math.max(0, 1 - Math.abs(u));
-  const keelWidth = .13 + .28 * THREE.MathUtils.smoothstep(2.48 - y, 0, 2.2);
-  const prow = .185 * Math.max(0, 1 - Math.abs(x) / keelWidth) * (1 - THREE.MathUtils.smoothstep(y, 2.42, 3.65));
-  const cheek = .44 * Math.exp(-(((Math.abs(x) - .77) / .45) ** 2) - (((y - 1.88) / .43) ** 2));
-  const depth = Math.abs(u) > 1 ? THREE.MathUtils.lerp(side, RAPIT_NOSE_LENGTH, Math.abs(u) - 1)
-    : front + (side - front) * (1 - Math.cos(angle)) + cheek * shoulder - prow;
-  return new THREE.Vector3(x, y, Math.abs(u) > 1 ? THREE.MathUtils.lerp(side * 1.13, RAPIT_NOSE_LENGTH, Math.abs(u) - 1) : depth * 1.13);
-};
+export { RAPIT_BLUE, RAPIT_NOSE_LENGTH } from './rapit-profile';
+const { lerp, smoothstep } = THREE.MathUtils;
+const V = THREE.Vector3;
+const RUBBER = 0x090f1c;
+const SEAM = 0x0d1b49;
+const RAIL = 0x294fa5;
+const DARK = 0x122866;
 
-/** 曲面の座標と外向き法線から、ガラス・ゴム縁・灯具を同じ外板に沿わせる。 */
-function surface(u: number, y: number, lift = 0) {
-  const du = point(u + .001, y).sub(point(u - .001, y));
-  const dy = point(u, y + .001).sub(point(u, y - .001));
-  const n = dy.cross(du).normalize();
-  return { p: point(u, y).addScaledVector(n, lift), n };
+function skin(p:RapitParts,side:number) {
+  const at=(u:number,y:number)=>rapitPoint(side,u,y);
+  const yAt=(v:number)=>rapitRows[Math.round(v*(rapitRows.length-1))];
+  const panel=(a:number,b:number,cols:number,color:number)=>
+    p.patch(side,cols,rapitRows.length-1,(t,v)=>at(lerp(a,b,t),yAt(v)),color);
+  panel(-1,0,2,RAPIT_BLUE);
+  rapitFront(p,side);
+  // At the inner edge a change of tangent, not a detached strip, creates the lamp shelf.
+  panel(1,2,5,RAPIT_BLUE);
+  panel(2,3,7,RAPIT_BLUE);
+  p.patch(side,8,rapitRows.length-1,(t,v)=>{
+    const y=yAt(v),cut=y>=1.05?1:lerp(.19,.70,1-Math.sqrt(Math.max(0,1-((y-.26)/.79)**1.75)));
+    return at(3+cut*t,y);
+  },RAPIT_BLUE);
+  // The rounded fixing line runs along the nose and continues onto the side.
+  p.patch(side,64,1,(t,v)=>{
+    const u=lerp(-1,4,t),y=1.073+.013*v;
+    const q=at(u,y);
+    if (u>.93) q.x+=side*.005;
+    q.z-=.007;return q;
+  },SEAM);
+  const screw=(x:THREE.Vector3,axis:THREE.Vector3,d:number)=>{
+    p.cylinder(x,axis,d,.014,0x354778);
+    p.cylinder(x.clone().addScaledVector(axis,.009),axis,d*.49,.007,0x101935);
+  };
+  for (const u of [.19,.35,.51,.67,.82,.96,2.47,3.13]) {
+    const axis=new V(side*(u>1?1:.79),.05,u>1?-.17:-.62).normalize(),q=at(u,1.04).addScaledVector(axis,.013);
+    p.cylinder(q,axis,.064,.037,0x132656);
+    screw(q.addScaledVector(axis,.023),axis,.046);
+  }
+  for (const u of [.63,2.53]) {
+    p.stroke(t=>{const q=at(u,.27+.77*t);q.x+=side*.004;q.z-=.003;return q},5,.009,SEAM);
+    for (const y of [.35,.59,.84]) {
+      const axis=new V(side*.85,.02,u>1?-.1:-.53).normalize();
+      screw(at(u,y).addScaledVector(axis,.008),axis,.024);
+    }
+  }
+  for(const y of [.34,.62,.90,1.25,1.62,1.97]) {
+    const a=at(.022,y);a.z-=.011;
+    screw(a,new V(side*.83,.1,-.56).normalize(),.041);
+  }
+  // Narrow highlight on the spine tapers into the dome and stops above the lower cover.
+  p.patch(side,2,42,(u,v)=>{
+    const y=1.805+2.035*v;
+    const half=at(0,y).x*side;
+    const q=at(-1+u*Math.min(.975,.046/half),y);
+    q.z-=.006;q.y+=.006*smoothstep(y,3.3,3.84);return q;
+  },0xdbe2e8);
 }
 
-export function addRapitNose(b: GeoBatch, lamps: GeoBatch, tails: GeoBatch, glows: THREE.Vector3[], hz: number) {
-  const forward = new THREE.Vector3(0, 0, -hz);
-  function patch(cols: number, rows: number, sample: (u: number, v: number) => THREE.Vector3, color: number, material = 'paint') {
-    const pos: number[] = [], ind: number[] = [];
-    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
-      const p = sample(i / cols, j / rows); pos.push(p.x, p.y, p.z - hz);
-    }
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      const a = j * (cols + 1) + i, c = a + cols + 1;
-      ind.push(a, c, a + 1, a + 1, c, c + 1);
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(ind); g.computeVertexNormals(); b.add(material, basePart(g), M(0, 0, 0), color);
-  }
-  // 下端は台車の前で切り上げ、車体側板の下に車輪を露出させる。
-  const body = (u: number, v: number) => {
-    const s = 4 * u - 2, cut = THREE.MathUtils.smoothstep(Math.abs(s), 1.22, 1.64);
-    return point(s, THREE.MathUtils.lerp(.26 + .79 * cut, 3.86, v));
-  };
-  patch(80, 38, body, RAPIT_BLUE);
+function glazing(p:RapitParts,side:number) {
+  // Both arms and the resting blade follow the curvature, rather than chords through the glass.
+  const pt=(u:number,y:number,d=.051)=>onFace(side,u,y,d);
+  const pivot=pt(.089,2.55,.046);
+  p.cylinder(pivot,new V(side*.05,.39,-1),.049,.026,RUBBER);
+  p.stroke(t=>pt(lerp(.088,.447,t),lerp(2.551,2.676,t),.056),10,.014,0x141b24);
+  p.stroke(t=>pt(lerp(.105,.456,t),lerp(2.551,2.667,t),.055),10,.007,0x42494e);
+  p.stroke(t=>pt(lerp(.188,.701,t),2.67+.032*Math.sin(Math.PI*t)-.036*t,.045),14,.017,0x0a0e13,.014);
+  p.stroke(t=>pt(lerp(.31,.579,t),2.682-.012*t,.053),6,.009,0x29313c);
+  // Short eyebrow, flush at each end.
+  p.patch(side,32,3,(u,v)=>{
+    const t=.009+.958*u;
+    const q=onFace(side,t,3.342-.021*t*t+.026*v,.016+.025*Math.sin(Math.PI*v));
+    return q;
+  },DARK);
+  p.patch(side,30,2,(u,v)=>onFace(side,.007+.842*u,2.491+.023*u*u+.018*v,.012),0x223975);
+}
 
-  // 前面の窓は上辺が庇の下にあり、下辺は中央の稜線の脇で少し持ち上がる。
-  function pane(left: number, right: number, bottom: number, top: number, sideWindow = false) {
-    for (const [inset, lift, color] of [[0, .025, 0x152642], [.014, .046, 0x193747]]) {
-      patch(24, 12, (p, q) => {
-        const round = .045 * (1 - Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - Math.min(q, 1 - q) * 7) ** 2)));
-        const u = THREE.MathUtils.lerp(left + inset + round, right - inset - round, p);
-        const rake = sideWindow ? .10 * (1 - q) * Math.sign(u) : 0;
-        const y = THREE.MathUtils.lerp(bottom + inset + .05 * Math.abs(u), top - inset - .025 * Math.abs(u), q);
-        return surface(u + rake, y, lift).p;
-      }, color, inset ? 'glass' : 'paint');
+function lightBank(p:RapitParts,side:number,lamps:GeoBatch,tails:GeoBatch,glows:THREE.Vector3[]) {
+  // The raised fairing tapers at both ends. The back of each lens trails away
+  // on the flank, leaving the quarter-light completely clear when seen from the side.
+  p.patch(side,6,42,(s,v)=>{
+    const y=1.57+1.866*v, f=smoothstep(y,1.57,2.0)*(1-smoothstep(y,3.23,3.436));
+    const q=rapitPoint(side,1+s*f,y); q.z-=.0035+.005*f;
+    return q;
+  },RAIL);
+  for (const [i,y] of LAMPS.entries()) {
+    const q=lensCenter(side,y);
+    const axis=new V(side*.19,.067,-1).normalize();
+    const c=(dist:number)=>q.clone().addScaledVector(axis,dist);
+    const len=.476+(2-i)*.022;
+    // The narrow recess starts at the outside corner of the bezel, hugging
+    // the side all the way to the trailing point. No free-standing spikes.
+    for(const [h,col,lift] of [[1,RAPIT_BLUE,.006],[.6,0x13234f,.008],[.31,0x091638,.010]] as const) {
+      p.patch(side,10,4,(u,v)=>{
+        const t=1-u,m=2*v-1;
+        const yy=y-.031*t+.069*h*(1-t)**.66*m;
+        const a=rapitPoint(side,2,yy),d=rapitPoint(side,3,yy);
+        const z=a.z+.004+len*t;
+        const r=Math.min(1,(z-a.z)/(d.z-a.z));
+        const x=lerp(a.x,d.x,Math.sin(r*Math.PI*.5));
+        return new V(x+side*(lift+.004*(1-m*m)*(1-t)),yy,z);
+      },col);
     }
+    p.cylinder(c(-.005),axis,.177,.086,0x1a3889);
+    p.cylinder(c(.039),axis,.157,.012,0x526487);
+    p.cylinder(c(.046),axis,.145,.012,0x101828);
+    p.cylinder(c(.052),axis,.148,0,0x8090a1,'paint',undefined,true);
+    p.cylinder(c(.054),axis,.124,.008,0x1a2639);
+    p.cylinder(c(.059),axis,.099,.007,i===1?0x43202b:0x263345);
+    const glint=c(.064);glint.x+=.014*side;glint.y+=.024;
+    p.cylinder(glint,axis,.032,.005,0x465667);
+    if (i===0) {
+      p.cylinder(c(.071),axis,.117,.009,0xffffff,'l',lamps);
+      glows.push(p.rel(c(.128)));
+    } else if (i===1) p.cylinder(c(.070),axis,.111,.009,0xffffff,'l',tails);
   }
-  pane(-.78, -.012, 2.39, 3.24); pane(.012, .78, 2.39, 3.24);
-  // 運転台窓を分ける細い稜線が、屋根から鼻先へ向かって細く消える。
-  patch(4, 36, (u, v) => {
-    const y = 1.80 + v * 1.97;
-    return surface((2 * u - 1) * (.005 + .016 * Math.sin(Math.PI * v)), y, .055).p;
-  }, 0x9ba5b2);
-  for (const sign of [-1, 1]) {
-    const l = sign > 0 ? 1.01 : -1.19, r = sign > 0 ? 1.19 : -1.01;
-    pane(l, r, 2.42, 3.13, true);
-    // 客室側の板が灯具列の縁にかぶさる。下端で縁を後ろへ引き、頬のふくらみを出す。
-    patch(8, 24, (i, j) => {
-      const across = sign > 0 ? i : 1 - i;
-      const y = 1.30 + 2.02 * j;
-      const edge = .77 + .21 * (1 - Math.sin(Math.PI * j));
-      const u = sign * (edge + across * (.17 + .04 * j));
-      return surface(u, y, .013 + .075 * (1 - across) * Math.sin(Math.PI * j)).p;
-    }, 0x2b3c89);
-    // 三段の灯具の後ろに、側面へ向かって薄く消える流線形の覆いを付ける。
-    for (const [index, y] of [2.00, 2.46, 2.93].entries()) {
-      const u0 = .93, u1 = 1.52, rise = .075;
-      patch(18, 6, (i, j) => {
-        const along = sign < 0 ? 1 - i : i;
-        const u = sign * THREE.MathUtils.lerp(u0, u1, along);
-        const h = .115 * (1 - along) + .006;
-        return surface(u, y + along * rise + (j * 2 - 1) * h,
-          .022 + .075 * (1 - along) * Math.sin(Math.PI * j)).p;
-      }, 0x233377);
-      const lens = surface(sign * u0, y, .094).p.add(forward);
-      const axis = new THREE.Vector3(sign * .38, .08, -1).normalize();
-      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);
-      const mount = (offset: number, diameter: number, depth: number) => new THREE.Matrix4().compose(
-        lens.clone().addScaledVector(axis, offset), q, new THREE.Vector3(diameter, depth, diameter));
-      b.add('paint', P.cyl, mount(0, .19, .075), 0x485374);
-      b.add('paint', P.cyl, mount(.042, .154, .021), 0x272f40);
-      if (index === 0) { lamps.add('l', P.cyl, mount(.056, .127, .016), 0xffffff); glows.push(lens.clone().addScaledVector(axis, .18)); }
-      if (index === 1) tails.add('l', P.cyl, mount(.056, .127, .016), 0xffffff);
-    }
-    const w0 = surface(sign * .13, 2.51, .040).p.add(forward), w1 = surface(sign * .43, 2.68, .040).p.add(forward);
-    const delta = w1.clone().sub(w0), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.clone().normalize());
-    b.add('paint', P.box, new THREE.Matrix4().compose(w0.lerp(w1, .5), q, new THREE.Vector3(.022, delta.length(), .025)), 0x242d32);
-    // 小窓の後ろ、屋根肩の通風スリット。
-    for (let i = 0; i < 10; i++) {
-      const u = 1.30 + i * .047;
-      patch(1, 3, (p, h) => surface(sign * (u + .012 * (sign > 0 ? p : 1 - p) + .06 * h), 3.28 + .19 * h, .012).p, 0x192c60);
-    }
-  }
-  // 下部カバーの分割線と締結具を、中央の尖った鼻先から側面まで回す。
-  patch(64, 1, (u, v) => surface((2 * u - 1) * 1.60, 1.055 + .019 * v, .009).p, 0x172452);
-  for (const u of [-1.37, -1.14, -.96, -.77, -.56, -.31, 0, .31, .56, .77, .96, 1.14, 1.37]) {
-    const { p, n } = surface(u, 1.035, .014); p.add(forward);
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
-    b.add('paint', P.cyl, new THREE.Matrix4().compose(p, q, new THREE.Vector3(.058, .032, .058)), 0x354577);
+}
+
+export function addRapitNose(b:GeoBatch,lamps:GeoBatch,tails:GeoBatch,glows:THREE.Vector3[],hz:number) {
+  const p=rapitParts(b,hz);
+  exteriorCab(p);
+  for(const side of [-1,1]) {
+    skin(p,side);
+    glazing(p,side);
+    lightBank(p,side,lamps,tails,glows);
   }
 }

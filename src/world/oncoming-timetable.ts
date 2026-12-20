@@ -12,6 +12,7 @@ import type { TrafficLivery } from './traffic-livery';
 import { TERMINAL_CHECKPOINTS } from '../game/terminal-ats';
 import { placeCar } from './emu';
 import { coastalThirdTracks } from './coastal-stations';
+import { fleet7100Slot, usesFleet7100 } from '../route/fleet7100';
 import { fleet8000, hashSeed, scheduledConsist } from '../route/oncoming-stops';
 import { airportJrView } from './airport-jr-view';
 
@@ -407,11 +408,12 @@ export function createTimetableOncoming(ctx: GameContext, trafficLivery: Traffic
         const units = o.spec.units ?? defaultUnits(o.spec.kind, o.spec.cars);
         const { kind, unitKinds } = trafficLivery(o.spec.kind, units, o.spec.unitKinds, `counter:${o.id}`);
         const set8000 = fleet8000(unitKinds, o.id);
-        const key = JSON.stringify([kind, units, unitKinds, o.spec.label, o.spec.dest, set8000]);
+        const slot7100 = usesFleet7100(unitKinds ?? [kind]) ? fleet7100Slot(o.id) : undefined;
+        const key = JSON.stringify([kind, units, unitKinds, o.spec.label, o.spec.dest, set8000, slot7100]);
         view = pool.find(v => !v.train && v.key === key);
         if (!view) {
           const group = new THREE.Group(); ctx.scene.add(group);
-          const cars = createTrainSet(kind, o.spec.cars, ctx.renderer, { nambaFirst: !front7169ForRoute(ctx.route.id), units, unitKinds, label: o.spec.label, dest: o.spec.dest, set8000 });
+          const cars = createTrainSet(kind, o.spec.cars, ctx.renderer, { nambaFirst: !front7169ForRoute(ctx.route.id), units, unitKinds, label: o.spec.label, dest: o.spec.dest, set8000, identity7100: o.id });
           for (const c of cars) group.add(c.object);
           view = { group, cars, key }; pool.push(view);
         }

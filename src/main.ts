@@ -20,6 +20,7 @@ import { createCabCamera } from './render/camera';
 import { createEnvironment } from './env/environment';
 import { attachEnvSystem } from './env';
 import { buildWorld } from './world';
+import { setHeadSignViewTime } from './world/trains/front-headsign';
 import { enableImprovedScenery, supportsSceneryPilot } from './render/scenery-pilot-switch';
 import { attachPilotStatic } from './world/scenery-pilot-static';
 import { attachPilotMotion } from './world/scenery-pilot-motion';
@@ -115,6 +116,7 @@ function step(dt: number, time: number) {
     cab.update(time);
   }
   inspectScene?.();
+  setHeadSignViewTime(time);
   renderer.render(scene, camera);
 }
 function loop() {

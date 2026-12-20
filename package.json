@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && npm run verify:announcements && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "verify:8300": "esbuild scripts/verify-8300-cab.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-8300.mjs --log-level=warning && node node_modules/.cache/verify-8300.mjs",
     "verify:boarding": "esbuild scripts/verify-scenery-pilot-boarding.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-boarding.mjs --log-level=warning && node node_modules/.cache/verify-boarding.mjs",
     "verify:vehicles": "esbuild scripts/verify-vehicles.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-vehicles.mjs --log-level=warning && node node_modules/.cache/verify-vehicles.mjs",
     "benchmark:runtime": "esbuild scripts/benchmark-runtime.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/benchmark-runtime.mjs --log-level=warning && node node_modules/.cache/benchmark-runtime.mjs",

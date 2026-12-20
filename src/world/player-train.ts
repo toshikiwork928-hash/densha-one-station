@@ -29,7 +29,7 @@ export function createPlayerTrain(ctx: GameContext): PlayerTrain {
     if (key === built) return;
     built = key;
     for (const c of cars) group.remove(c.object);
-    cars = createTrainSet(kind, n, ctx.renderer, { dest: destOf(route, svc), label: svc?.name, units, unitKinds: svc?.unitKinds, nambaFirst: front7169ForRoute(route.id) });
+    cars = createTrainSet(kind, n, ctx.renderer, { dest: destOf(route, svc), label: svc?.name, units, unitKinds: svc?.unitKinds, nambaFirst: front7169ForRoute(route.id), own7100: true });
     for (const c of cars) group.add(c.object);
   }
   build();

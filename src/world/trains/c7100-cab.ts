@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { basePart, GeoBatch, M, P } from '../batch';
+import { CLASSIC_WINDSCREENS } from './classic-windows';
 import { faceSheet, Y0, type V2 } from './common';
 import { BLUE_7100, FRONT_BLUE_7100, FRONT_ORANGE_7100, ORANGE_7100, RESTORED_LOWER, RESTORED_UPPER, RESTORED_SPLIT } from './c7100-side';
 
@@ -13,6 +14,17 @@ export const SECTION_7100: V2[] = [
 export function curve7100Z(x: number, _y: number, zf: number): number {
   const edge = Math.max(0, Math.abs(x) - .46);
   return zf + .15 * edge * edge;
+}
+
+/**
+ * The pressed/stamped waist is slightly convex across the whole face even
+ * though the three window apertures line up in front elevation. Fade it out
+ * before the windows, marker-lights and skirt so their mounts do not travel.
+ * Quantities are model precedents inferred from oblique views, not dimensions.
+ */
+export function classicWaistSetback(x:number,y:number,steel:boolean):number{
+  const s=THREE.MathUtils.smoothstep;
+  return (steel?.046:.073)*s(Math.abs(x),.22,1.27)*s(y,1.30,1.67)*(1-s(y,1.96,2.10));
 }
 
 /** シェル最前リングにも同じ曲率を与え、前面外周との白い隙間を防ぐ。 */
@@ -36,11 +48,6 @@ export function paint7100Cab(hw: number, top: number, restored = false, number =
     s.rect(-hw, hw, Y0, RESTORED_SPLIT, RESTORED_LOWER, .45, .12);
   } else {
     s.base(enamel, stainless ? .32 : .43, stainless ? .65 : .14);
-    if (stainless) {
-      for (let y = 1.39; y < 2.1; y += .055) {
-        for (const [l, r] of [[-hw, -.47], [.47, hw]]) s.rect(l, r, y, y + .016, '#90969a', .33, .65);
-      }
-    }
     s.rect(-hw, hw, ...FRONT_BLUE_7100, BLUE_7100, .38, .12);
     s.rect(-hw, hw, ...FRONT_ORANGE_7100, ORANGE_7100, .38, .12);
     if (stainless) {
@@ -50,22 +57,18 @@ export function paint7100Cab(hw: number, top: number, restored = false, number =
     }
   }
 
-  function windshield(x: number, half: number) {
-    const lo = 2.15, hi = 2.94;
-    const l = x - half, r = x + half;
-    s.rect(l - .042, r + .042, lo - .042, hi + .042, '#929699', .32, .52, .065);
-    s.rect(l - .02, r + .02, lo - .02, hi + .02, '#2b3135', .62, .06, .05);
-    if (stainless) {
-      s.cabGlass(l, r, lo, hi, '', .035);
-      return;
+  for(const {kind,centre,half,bottom,top:high,radius} of CLASSIC_WINDSCREENS){
+    const l=centre-half,r=centre+half, frame=kind==='windscreen';
+    if(frame){
+      s.rect(l-.037,r+.037,bottom-.037,high+.037,'#929699',.32,.52,radius+.021);
+      s.rect(l-.016,r+.016,bottom-.016,high+.016,'#2b3135',.62,.06,radius+.009);
+    }else{
+      // Both original doors have glazing set into the panel, not an external
+      // bright metal surround like the two independently framed outer panes.
+      s.rect(l-.012,r+.012,bottom-.012,high+.012,'#444b4a',.60,.10,radius+.008);
     }
-    s.glass(l, r, lo, hi, '', .035, ['#405359', '#202d31']);
-    s.poly([[l + .025, hi - .08], [r - .025, hi - .08], [r - .025, hi - .24], [l + .025, hi - .37]], 'rgba(174,199,203,.13)');
-    s.rect(l + .025, r - .025, lo + .025, lo + .095, '#262d30');
+    s.cabGlass(l,r,bottom,high,'',radius);
   }
-  windshield(.855, .325);
-  windshield(-.855, .325);
-  windshield(0, .255);
   s.text(number, 0, 1.83, .17, '#f4f5f4', 600);
   s.rect(.50, 1.20, 3.025, 3.275, '#939899', .29, .46, .10);
   s.rect(.52, 1.18, 3.045, 3.255, '#24282c', .34, .1, .08);
@@ -82,15 +85,27 @@ function roundedLoop(path: THREE.Path, w: number, h: number, r: number) {
   path.lineTo(-x + r, y); path.quadraticCurveTo(-x, y, -x, y - r);
   path.lineTo(-x, -y + r); path.quadraticCurveTo(-x, -y, -x + r, -y);
 }
-function gangwayFrame(width: number, height: number, radius: number, rim: number, depth: number) {
-  const frame = new THREE.Shape(), opening = new THREE.Path();
-  roundedLoop(frame, width, height, radius);
-  roundedLoop(opening, width - 2 * rim, height - 2 * rim, radius - rim);
-  frame.holes.push(opening);
-  return basePart(new THREE.ExtrudeGeometry(frame, {depth, bevelEnabled: false, curveSegments: 4}));
+// The shoulder arch is round above; the tread end is noticeably squarer.
+// 7100 and 6300 share this opening. No bulk rubber box in front of the door.
+const ARCH_X=.457, ARCH_Y=2.265, ARCH_H=1.073, ARCH_TOP=.186, ARCH_LOW=.063;
+export function classicGangwayInset(x:number,y:number){
+  const h=y-ARCH_Y, radius=(h>0?ARCH_TOP:ARCH_LOW)-.032;
+  const u=Math.abs(x)-(ARCH_X-.032-radius),v=Math.abs(h)-(ARCH_H-.027-radius);
+  const d=Math.hypot(Math.max(0,u),Math.max(0,v))+Math.min(0,Math.max(u,v))-radius;
+  return .035*(1-THREE.MathUtils.smoothstep(d,-.017,.012));
 }
-const rubber = gangwayFrame(.94, 2.14, .16, .048, .06);
-const metal = gangwayFrame(.89, 2.09, .14, .034, .035);
+function archPts(expand:number,z:number,steel:boolean){
+  const out:THREE.Vector3[]=[];
+  for(const [j,[sx,sy]] of ([[1,1],[-1,1],[-1,-1],[1,-1]] as const).entries()){
+    const r=sy>0?ARCH_TOP:ARCH_LOW;
+    for(let i=0;i<=9;i++){
+      const t=(j+i/9)*Math.PI/2;
+      const x=sx*(ARCH_X-r)+Math.cos(t)*(r+expand),y=ARCH_Y+sy*(ARCH_H-r)+Math.sin(t)*(r+expand);
+      out.push(new THREE.Vector3(x,y,z+classicWaistSetback(x,y,steel)));
+    }
+  }
+  return out;
+}
 const headlightShape = new THREE.Shape();
 roundedLoop(headlightShape, .89, .30, .13);
 const headlightShell = basePart(new THREE.ExtrudeGeometry(headlightShape, {
@@ -122,7 +137,31 @@ export function add7100CornerSteps(b: GeoBatch, zf: number, restored: boolean) {
   }
 }
 
+// Retain the historic shared frame for 8000 and the two Southern series.
+function gangwayFrame(width: number, height: number, radius: number, rim: number, depth: number) {
+  const frame = new THREE.Shape(), opening = new THREE.Path();
+  roundedLoop(frame, width, height, radius);
+  roundedLoop(opening, width - 2 * rim, height - 2 * rim, radius - rim);
+  frame.holes.push(opening);
+  return basePart(new THREE.ExtrudeGeometry(frame, {depth, bevelEnabled: false, curveSegments: 4}));
+}
+const rubber = gangwayFrame(.94, 2.14, .16, .048, .06);
+const metal = gangwayFrame(.89, 2.09, .14, .034, .035);
 export function add7100Gangway(b: GeoBatch, z: number, frameColor = 0xbabcb9) {
   b.add('paint', rubber, M(0, 2.27, z - .066), 0x333638);
   b.add('paint', metal, M(0, 2.27, z - .085), frameColor);
+}
+
+export function addClassicGangway(b:GeoBatch,z:number,frameColor=0xbabcb9,steel=false){
+  const profiles=[[.013,.003],[-.001,-.014],[-.017,-.037],[-.041,-.027],[-.054,.029]] as const;
+  const colors=[frameColor,0x292e2a,0x363b35,0x242a26];
+  const rings=profiles.map(([ext,depth])=>archPts(ext,z+depth,steel));
+  for(let layer=1;layer<rings.length;layer++){
+    const a=rings[layer-1],d=rings[layer],xyz:number[]=[];
+    for(let j=0;j<a.length;j++){
+      const k=(j+1)%a.length;
+      for(const v of [a[j],d[j],a[k],d[j],d[k],a[k]])xyz.push(v.x,v.y,v.z);
+    }
+    b.addTris('paint',xyz,colors[layer-1]);
+  }
 }

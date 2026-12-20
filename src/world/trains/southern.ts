@@ -1,6 +1,6 @@
 import { windowSill } from './cab-glazing';
 import { southernCab, cabPanel } from './southern-cab';
-import { add7100Skirt } from './c7100-skirt';
+import { apron, cabLight, wiper, coachView, doorReveal } from './southern-koya-finish';
 // 特急サザンの座席指定車「10000系」（架空塗装）: 鋼製 20m 級・メタリックシルバー。帯の形は 7100系と同じ
 //  （窓上の太い青＋細い橙、窓下の細い青＋橙。先頭車は運転台寄りで窓上の帯が斜めに下がって前面の帯へつながる）
 //  先頭車: 乗務員扉 → 客用の折戸1か所 → 独立した客室窓8枚
@@ -65,13 +65,13 @@ function addSouthernCooler(batch: GeoBatch, length: number, panZ: readonly numbe
   batch.add('paint', cooler, M(0, base, 0, 0, 1, 1, span), 0xd8d9d4);
   const angle = Math.atan(.12 / .32);
   for (const side of [-1, 1]) {
-    for (const fraction of [-.405, -.30, -.11, .11, .30, .405]) {
-      const z = span * fraction;
-      const width = span * .059;
-      add(side * .851, base + .195, z, .012, .163, width, 0x525858, 0, 0, side * angle);
-      for (const dy of [-.043, 0, .043]) {
-        add(side * (.861 - dy * .375), base + .195 + dy, z, .013, .012, width, 0x969994, 0, 0, side * angle);
-      }
+    // 10909 in Nankai's standard colors has paired, upright intake grilles on the long cover (also visible on 10009).
+    // Keep the long housing and pantograph clearances unchanged.
+    for (const fraction of [-.34,0,.34]) for (const offset of [-.18,.18]) {
+      const z = span * fraction+offset, width = .18;
+      add(side * .851, base + .195, z, .014, .201, width, 0x424749, 0, 0, side * angle);
+      for (const dz of [-.061,-.024,.014,.052])
+        add(side * .858, base + .194,z+dz,.012,.184,.010,0x888f8a,0,0,side*angle);
     }
   }
 }
@@ -79,9 +79,9 @@ function addSouthernCooler(batch: GeoBatch, length: number, panZ: readonly numbe
 /** 側面（head = 先頭車。前端 -Z 側に乗務員扉）。open = 折戸を開けた状態 */
 export function paintSouthernSide(Lb: number, head: boolean, open = false): SheetMaps {
   const s = sideSheet(Lb, YTOP_S), hz = Lb / 2;
-  const grd = s.c.createLinearGradient(0, 0, 0, s.H); grd.addColorStop(0, '#dfe2e7'); grd.addColorStop(1, '#bcc1c8');
+  const grd = s.c.createLinearGradient(0, 0, 0, s.H); grd.addColorStop(0, '#c9cecf'); grd.addColorStop(.24, '#dbdedb'); grd.addColorStop(.66, '#c7ccca'); grd.addColorStop(1, '#adb4b9');
   s.base(grd, .3, .7);
-  s.rect(-hz - 1, hz + 1, 3.7, YTOP_S + .1, '#c4c8ce', .4, .6); // 屋根
+  s.rect(-hz - 1, hz + 1, 3.7, YTOP_S + .1, '#c9cecf', .48, .55); // 屋根
   const hband = (b: V2, col: string, z0 = -hz - 1, z1 = hz + 1) => s.rect(z0, z1, b[0], b[1], col, .3, .2);
   if (head) {
     // 7100系と同じ: 乗務員扉の後ろで、前面の帯（青・橙）から窓上の帯へ斜めに立ち上がる。窓下の帯は客用扉から後ろ
@@ -110,11 +110,13 @@ export function paintSouthernSide(Lb: number, head: boolean, open = false): Shee
       s.emit(zc - w / 2, zc + w / 2, 1.16, 3.05, s.emitGrad(1.3, 3.05, '#ffffff', '#6a5e48'));
       s.emit(zc - w / 2, zc + w / 2, 1.16, 1.3, '#000');
       s.emit(zc + w / 2 - .12, zc + w / 2, 1.16, 3.05, '#000');
+      doorReveal(s,zc,w/2,1.16,3.05,'fold',true);
       return;
     }
     s.rect(zc - w / 2, zc + w / 2, 1.16, 3.05, '#cfd3d9', .3, .65); // 扉は車体と同じ銀（7100系と同じく窓下の帯は扉で切れる）
     s.rect(zc - .012, zc + .012, 1.16, 3.05, '#6a7078');
     for (const sg of [-1, 1]) s.glass(zc + sg * .24 - .15, zc + sg * .24 + .15, WIN[0], WIN[1], '#5a6067', .05);
+    doorReveal(s,zc,w/2,1.16,3.05,'fold');
   };
   const smallWin = (zc: number, w: number) => s.glass(zc - w / 2, zc + w / 2, WIN[0], WIN[1], '#3f454b', .05);
   if (head) {
@@ -125,14 +127,16 @@ export function paintSouthernSide(Lb: number, head: boolean, open = false): Shee
     s.rect(cz - CREW_W / 2, cz + CREW_W / 2, FRONT_BAND[0], FRONT_BAND[1], BLUE, .3, .2);
     s.rect(cz - CREW_W / 2, cz + CREW_W / 2, FRONT_LINE[0], FRONT_LINE[1], ORANGE, .3, .2);
     s.glass(cz - .2, cz + .2, WIN[0] + .15, WIN[1], '#5a6067', .03);
+    doorReveal(s,cz,CREW_W/2,1.16,3.05,'crew');
     fold(-hz + HEAD_DOOR);
     // 客室窓 8枚（独立した窓）
     const n = 8, gap = .42, z0 = -hz + HEAD_DOOR + DOOR_W / 2 + .5, z1 = hz - .55, pitch = (z1 - z0 + gap) / n, w = pitch - gap;
-    for (let i = 0; i < n; i++) s.glass(z0 + i * pitch, z0 + i * pitch + w, WIN[0], WIN[1], '#3a4046', .07, ['#34414f', '#141b23']);
+    for (let i = 0; i < n; i++) { const a = z0+i*pitch; s.glass(a,a+w,...WIN,'#3a4046',.07,['#53656b','#263438']); coachView(s,a,a+w,...WIN,.9,'rgba(80,63,60,.83)'); }
   } else {
     fold(-hz + MID_DOOR);
     // 連続した1枚の大きな横長窓（黒い帯状）+ 車端側に小窓2枚
     s.glass(-hz + MID_DOOR + DOOR_W / 2 + .45, hz - 2.4, WIN[0], WIN[1], '#14181c', .06, ['#2a343f', '#0d1217']);
+    coachView(s,-hz + MID_DOOR + DOOR_W / 2 + .45,hz - 2.4,...WIN,.99,'rgba(80,63,60,.83)');
     smallWin(hz - 1.8, .6); smallWin(hz - .9, .6);
   }
   return s.textures();
@@ -155,21 +159,24 @@ function southernWindow(s: Sheet, side: number) {
     }
     return points;
   };
-  s.poly(outline(0), '#282c30', .53, .15);
-  const glass = outline(.032);
-  s.poly(glass, '#415359', .62, .04);
+  s.poly(outline(-.016), '#354046', .53, .16);
+  s.poly(outline(.001), '#838f92', .33, .56);
+  s.poly(outline(.019), '#242d32', .57, .14);
+  const glass = outline(.037);
+  s.poly(glass, '#415359', .39, .08);
+  cabLight(s, glass, [Math.min(side*.45,side*1.73),Math.max(side*.45,side*1.73),FWIN[0],FWIN[1]], 'split', side);
   // 日よけの下端を水平に保ち、左右端を窓ガラスの輪郭で切る。
   const ctx = s.c;
   ctx.save(); ctx.beginPath();
   glass.forEach(([u,y],i) => i ? ctx.lineTo(s.X(u),s.Y(y)) : ctx.moveTo(s.X(u),s.Y(y)));
   ctx.closePath(); ctx.clip();
-  ctx.fillStyle = '#38534d'; ctx.fillRect(0,0,s.W,s.Y(3.19));
+  ctx.fillStyle = 'rgba(44,72,63,.38)'; ctx.fillRect(0,0,s.W,s.Y(3.19));
   ctx.restore();
 }
 
 export function paintSouthernFace(number = '10909'): SheetMaps {
   const H = FACE_WIDTH, s = faceSheet(H, YTOP_S, 1024, 768);
-  const grd = s.c.createLinearGradient(0, 0, 0, s.H); grd.addColorStop(0, '#d9dce1'); grd.addColorStop(1, '#bcc1c8');
+  const grd = s.c.createLinearGradient(0, 0, 0, s.H); grd.addColorStop(0, '#c9cecf'); grd.addColorStop(.24, '#dbdedb'); grd.addColorStop(.66, '#c7ccca'); grd.addColorStop(1, '#adb4b9');
   s.base(grd, .3, .7);
   s.rect(-.50, .50, 2.04, 3.58, '#33383e', .55, .15, .055);
   s.rect(-H, H, ...FRONT_BAND, BLUE, .3, .2);
@@ -221,7 +228,6 @@ export function buildSouthernCar(kind: CarKind, Lb: number, panZ: readonly numbe
     // 10000系の大型前面ガラスは、貫通扉の左右から側面へ滑らかに回り込む。
     // 下端は側面寄りほど後退するため、前面下側の台形状にも連続する。
     face = cab!.face;
-    const z = zf - .005;
     // 行先表示器は中央上部の黒い枠に収める。
     led = cabPanel([-.32, .32], [-.32, .32], 3.35, 3.55, zAt, .006);
     add7100Gangway(b, zf, 0x43474a);
@@ -236,20 +242,20 @@ export function buildSouthernCar(kind: CarKind, Lb: number, panZ: readonly numbe
       };
       panel(b, 'paint', sx * .89, .58, .26, .015, 0xd7dbdc);
       panel(b, 'paint', sx * .89, .51, .205, .021, 0x676e73);
-      panel(lit, 'l', sx * .775, .196, .137, .029, 0xffffff);
-      panel(sx > 0 ? mkL : mkR, 'l', sx * 1.005, .196, .137, .029, 0xffffff);
+      // Two separate optically ribbed units in one chrome casting: leave a legible
+      // smoke-tinted border even while the headlight / marker material is switched on.
+      for (const [cx,target] of [[sx*.775,lit],[sx*1.005,sx>0?mkL:mkR]] as const) {
+        panel(b,'paint',cx,.211,.157,.025,0x343c3e);
+        panel(b,'paint',cx,.180,.121,.028,0x9aaba7);
+        panel(target,'l',cx,.110,.078,.032,0xf4f2db);
+        for (const sign of [-1,1]) panel(b,'paint',cx+sign*.072,.009,.098,.033,0xc7cec1);
+      }
       glows.push(new THREE.Vector3(sx * .775, 1.685, zAt(sx * .775) - .2));
     }
-    // ワイパー（前面窓の下）
-    for (const sx of [-1, 1]) add(sx * .75, 2.20, z - .045, .024, .45, .023, 0x363c3d, 0, 0, sx * .57);
-    // 裾（銀）・連結器・ホース
-    // 10000系は灰色の左右分割スカートと中央の露出連結器。
-    add7100Skirt(b, zf + .10, 0x757c84);
-    // 開口の奥に機器箱と取付梁を置き、連結器の左右から台車を覆う。
-    add(0, .80, zf + .70, 2.02, .48, .18, 0x35383a);
-    for (const side of [-1, 1]) {
-      add(side * 1.18, .70, zf + .60, .08, .68, .65, 0x636b72, 0, 0, -side * .23);
-    }
+    // 前窓の曲率に沿うリンク。塗り分けは外板で続き、灰色の裙は一段引いた実車の形。
+    for (const side of [-1,1]) wiper(b,side,[.50,2.12],[.69,2.31],[.92,2.63],zAt);
+    apron(b,{width:HALF[0][0],r:R_S,inner:.99,lowerInner:.81,toe:1.15,depth:.96,bottom:.38,setback:.115,color:0x646970,
+      skin:(x,d)=>zf+d+(zAt(x)-zf)*(1-THREE.MathUtils.smoothstep(d,R_S,1.4))});
     marks = { l: mkL.geometry('l')!, r: mkR.geometry('l')! };
   } else addEndWall(b, -hz, HALF, YTOP_S, HW_S, 0xc2c6cc);
   addUnderfloor(b, Lb, kind, { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });

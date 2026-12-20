@@ -25,7 +25,7 @@ export function createRunPasses(ctx: GameContext, trafficLivery: TrafficLivery):
   const pa = new THREE.Vector3(), pb = new THREE.Vector3();
   const make = (pass: RunPass, svc: ServiceSpec, mode: Actor['mode'], head: number, v: number, stage: Actor['stage']): Actor => {
     const { kind, unitKinds } = trafficLivery(svc.kind, svc.units, svc.unitKinds, `run-pass:${pass.from}:${pass.to}:${pass.passedBy}`);
-    const cars = createTrainSet(kind, svc.cars, ctx.renderer, { nambaFirst: front7169ForRoute(route.id), dest: destOf(route, svc), label: svc.name, units: svc.units, unitKinds });
+    const cars = createTrainSet(kind, svc.cars, ctx.renderer, { nambaFirst: front7169ForRoute(route.id), dest: destOf(route, svc), label: svc.name, units: svc.units, unitKinds, identity7100: `run-pass:${route.id}:${pass.from}:${pass.to}:${pass.passedBy}` });
     const group = new THREE.Group(); group.name = 'overtake-runpass';
     for (const c of cars) group.add(c.object);
     scene.add(group);

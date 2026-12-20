@@ -55,7 +55,7 @@ export class Sheet {
     this.c.fillStyle = col; this.path(this.c, pts); this.c.fill();
     if (rough != null) { this.r.fillStyle = this.rm(rough, metal ?? 0); this.path(this.r, pts); this.r.fill(); }
   }
-  rect(u0: number, u1: number, y0: number, y1: number, col: string, rough?: number, metal?: number, rad = 0) {
+  rect(u0: number, u1: number, y0: number, y1: number, col: string | CanvasGradient, rough?: number, metal?: number, rad = 0) {
     const x0 = Math.min(this.X(u0), this.X(u1)), x1 = Math.max(this.X(u0), this.X(u1));
     const ya = this.Y(y1), yb = this.Y(y0);
     const draw = (g: CanvasRenderingContext2D) => {

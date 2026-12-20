@@ -1,10 +1,13 @@
+import { addModernCabDeskRelief } from './trains/modern-driving-desk';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { FONT, NOTCH_EB } from '../core/config';
 import type { GameContext } from '../core/context';
 import type { TrainKind } from '../route/types';
 import { registerCabFinish } from './scenery-pilot-cab-station';
+import { create8300Desk } from './cab-8300';
 import { createCabMonitor } from './cab-monitor';
+import { addClassicCabRelief } from './trains/classic-cab-relief';
 
 type Instrument = 'speed' | 'brake' | 'reservoir' | 'current' | 'voltage';
 const scales: Record<Instrument, [number, string]> = {
@@ -16,7 +19,6 @@ interface Desk {
   width: number;
   gauges: Instrument[];
   pillar?: boolean;
-  upperScreen?: boolean;
   digital?: boolean;
   low?: boolean;
   panelY?: number;
@@ -29,13 +31,13 @@ const desks: Record<TrainKind, Desk> = {
   'commuter-old': { ...oldDesk, panelY: 2.57 },
   'commuter-7100-restored': { ...oldDesk, panelY: 2.57 },
   'commuter-6300': { ...oldDesk, color: 0x414249 },
-  'commuter-new': { ...threeDial, color: 0x262a29, dial: '#c7cfc1', upperScreen: true },
+  'commuter-new': threeDial, // 専用機器に分岐
   'commuter-1000': { ...digitalDesk, width: 1.38, panelY: 2.73, color: 0x262727 },
   'commuter-9000': { ...threeDial, color: 0x292f40, gauges: ['speed', 'brake'], pillar: true },
   'commuter-2000': { ...threeDial, pillar: true },
   'commuter-2300': { ...threeDial, width: 1.08, color: 0x52504b },
-  'southern-10000': { ...oldDesk, color: 0x2d3348, dial: '#e7cfa5' },
-  'southern-12000': { ...threeDial, width: 1.12, color: 0x484c4c, dial: '#ddddcd' },
+  'southern-10000': { ...oldDesk, color: 0x303234, dial: '#dfd8c2' },
+  'southern-12000': { ...threeDial, width: 1.08, color: 0x393c3d, dial: '#ddddcd', gauges: ['reservoir','brake','speed'] },
   limited: { ...digitalDesk, width: 1.34 },
   'limited-30000': { ...threeDial, width: 1.24, dial: '#e0d6bd', color: 0x444345, low: true },
 };
@@ -102,6 +104,7 @@ function dialArt(type: Instrument, paper: string) {
 }
 
 export function createCabInstruments(ctx: GameContext, root: THREE.Group, kind: TrainKind) {
+  if (kind === 'commuter-new') return create8300Desk(ctx, root);
   const spec = desks[kind];
   let pilot = false;
   const finishes: ((enabled: boolean) => void)[] = [];
@@ -160,14 +163,24 @@ export function createCabInstruments(ctx: GameContext, root: THREE.Group, kind: 
   const panel = new THREE.Group();
   const integrated = kind === 'commuter-1000';
   const is7100 = kind === 'commuter-old' || kind === 'commuter-7100-restored';
+  const isPremium = kind === 'southern-12000';
+  const isSouthern = isPremium || kind === 'southern-10000';
+  const isKoya2300 = kind === 'commuter-2300';
   panel.position.set(-.46, spec.panelY ?? (spec.low ? 2.58 : 2.635), -1.045);
-  panel.rotation.x = integrated ? -.28 : -.43;
+  panel.rotation.x = integrated ? -.28 : isPremium ? -.18 : -.43;
   root.add(panel);
-  const height = integrated ? .44 : spec.low ? .215 : .266;
+  const height = integrated ? .44 : isPremium ? .295 : spec.low ? .215 : .266;
   housing(panel, spec.width, height, .14, paint, 0, 0, -.07, .035);
+  if (kind === 'commuter-1000' || kind === 'commuter-9000') addModernCabDeskRelief(panel,kind,spec.width,height);
   const left = -spec.width / 2;
   const dialRadius = spec.gauges.length === 5 ? .088 : .092;
   const step = 2 * dialRadius + .024;
+  if (is7100 || kind === 'commuter-6300') addClassicCabRelief(panel, spec.width, height, dialRadius, step, kind === 'commuter-6300');
+  if (isSouthern || isKoya2300) {
+    // One cast shade over the panel, picked out by a narrow rolled lip.
+    housing(panel,spec.width-.025,.030,.115,rubber,0,height/2-.009,.008,.010);
+    housing(panel,spec.width-.073,.005,.018,steel,0,height/2+.005,.052,.002);
+  }
   spec.gauges.forEach((type, i, all) => {
     const center = spec.pillar && all.length === 2 ? .09 : spec.low ? -.14 : 0;
     gauge(panel, type, center + (i - (all.length - 1) / 2) * step, .012, dialRadius);
@@ -202,21 +215,6 @@ export function createCabInstruments(ctx: GameContext, root: THREE.Group, kind: 
     : is7100 ? createCabMonitor(ctx, root, .045, 2.92, -1.17, .36, .535, 'classic')
     : createCabMonitor(ctx, root, monitorX, spec.digital ? 2.65 : 2.85,
       spec.digital ? -.973 : -1.13, spec.digital ? .185 : .245, spec.digital ? .218 : .36);
-  if (spec.upperScreen) {
-    housing(root, .33, .205, .09, rubber, .37, 3.31, -1.22);
-    const lcd = artwork(256, 144, g => {
-      g.fillStyle = '#203132'; g.fillRect(0, 0, 256, 144);
-      g.fillStyle = '#aacfc1'; g.font = `13px ${FONT}`; g.fillText('車両モニタ', 12, 20);
-      for (let i = 0; i < 6; i++) {
-        g.strokeStyle = '#9aafa4'; g.strokeRect(10 + 40 * i, 48, 34, 19);
-        g.fillStyle = '#8eb08f'; g.fillRect(14 + 40 * i, 71, 26, 5);
-      }
-      g.fillStyle = '#405975'; g.fillRect(6, 116, 244, 17);
-    });
-    part(root, new THREE.PlaneGeometry(.285, .158), new THREE.MeshBasicMaterial({map: lcd.texture}), .37, 3.31, -1.171);
-    housing(root, .05, .34, .06, rubber, .37, 3.52, -1.25);
-  }
-
   const readout = is7100 ? undefined : artwork(512, 192, () => {});
   const displayW = integrated ? .88 : spec.digital ? .69 : .145;
   const clockPanel = spec.digital ? panel : new THREE.Group();
@@ -249,7 +247,7 @@ export function createCabInstruments(ctx: GameContext, root: THREE.Group, kind: 
         g.fillStyle = i / 36 <= kmh / 120 ? '#d5a75c' : '#595b53';
         g.fillRect(-2, -95, 4, i % 3 === 0 ? 12 : 6); g.restore();
       }
-      g.textAlign = 'center'; g.fillStyle = '#e3b770'; g.font = 'bold 51px monospace'; g.fillText(String(kmh), 244, 121);
+      g.textAlign = 'center'; g.fillStyle = integrated ? '#e95d49' : '#e3b770'; g.font = 'bold 51px monospace'; g.fillText(String(kmh), 244, 121);
       g.font = '19px sans-serif'; g.fillText('km/h', 244, 149); g.textAlign = 'left';
       g.strokeStyle = '#63675c'; g.strokeRect(365, 22, 123, 71); g.strokeRect(365, 101, 123, 65);
       g.fillStyle = '#b5bea5'; g.font = '19px sans-serif'; g.fillText('ATS', 377, 52);
@@ -333,7 +331,20 @@ export function createCabInstruments(ctx: GameContext, root: THREE.Group, kind: 
   // 手前の左右にある主幹制御器とブレーキ弁は、それぞれの操作域で動かす。
   function controller(x: number, right: boolean) {
     const z = right ? -.69 : -.755;
-    cylinder(root, right ? .09 : .105, .067, paint, x, 2.503, z);
+    if(isKoya2300 && !right) {
+      // Toyo Denki Technical Review no.111 fig.4: left master on a cream upright
+      // pedestal and polished horizontal head. Display only; control mapping stays unchanged.
+      const enamel=new THREE.MeshStandardMaterial({color:0xd1caba,roughness:.58});
+      housing(root,.237,.45,.229,enamel,x,2.262,z,.031);
+      housing(root,.248,.035,.240,rubber,x,2.491,z,.019);
+      housing(root,.229,.031,.223,steel,x,2.52,z,.016);
+      housing(root,.127,.027,.005,rubber,x,2.405,z+.118,.005);
+    } else if(isPremium) {
+      // 12102 photograph: the two separate lever arcs are let into a broad
+      // dark sloping console, rather than two large round aftermarket-looking bases.
+      housing(root,.22,.075,.24,paint,x,2.497,z,.024);
+      housing(root,.145,.023,.18,rubber,x,2.543,z,.012);
+    } else cylinder(root, right ? .09 : .105, .067, paint, x, 2.503, z);
     cylinder(root, .058, .035, steel, x, 2.548, z);
     const pivot = new THREE.Group(); pivot.position.set(x, 2.577, z); root.add(pivot);
     const dir = right ? -1 : 1;
@@ -342,6 +353,15 @@ export function createCabInstruments(ctx: GameContext, root: THREE.Group, kind: 
     return pivot;
   }
   const master = controller(-.99, false), brake = controller(.015, true);
+  // Keep the operator's rail / signal sightline clear: desk edge and kick panel
+  // are below the existing instrument housing, not a higher screen or windscreen sill.
+  if(isPremium) {
+    const console=new THREE.Group();console.position.set(-.465,2.466,-.702);console.rotation.x=-.08;
+    housing(console,1.32,.124,.325,paint,0,0,0,.032);
+    housing(console,1.03,.013,.021,steel,0,.052,.17,.004);
+    housing(console,.72,.26,.045,steel,0,-.183,.12,.025);
+    root.add(console);
+  }
   let pressure = 0;
   return {
     redrawCard,

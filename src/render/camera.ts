@@ -189,6 +189,10 @@ export function createCabCamera(ctx: GameContext): CabCamera {
       if (mode === 'cab') {
         const shake = Math.min(1, v / 22);
         const kind = leadingCabKind(ctx), lift = cabEyeLift(kind);
+        // 縦持ちでは速度計が画面から切れないよう、水平方向の見える幅を確保する。
+        const portrait = kind === 'commuter-new' && ctx.camera.aspect <= .75;
+        const wide = 2 * THREE.MathUtils.radToDeg(Math.atan(.394 / ctx.camera.aspect));
+        setFov(portrait ? THREE.MathUtils.clamp(wide, CAB_FOV, 87) : CAB_FOV);
         const lat = -.45 + cabSeatOffset(kind);
         camPos.copy(at(s + (kind === 'limited' ? 0 : .12), lat, 3.0 + lift));
         camPos.y += Math.sin(time * 11.3) * .006 * shake + Math.sin(time * 3.1) * .012 * shake;
@@ -197,7 +201,7 @@ export function createCabCamera(ctx: GameContext): CabCamera {
         // 南海本線の R500 以上では 3〜4° 程度で従来とほぼ同じ）。上下は従来どおり 60m 先の線路。
         // 待避線の分岐器では注視点を先の線路に合わせず、現在の横ずれの傾きで延長する（車体の向きも台車の並びなので横ずれを含む）
         const pl = ctx.track.pathLat(s), slope = (ctx.track.pathLat(s - 3) - ctx.track.pathLat(s - 17)) / 14;
-        camLook.copy(ctx.track.at(s + 60, pl + slope * 60 + lat * .3, (kind === 'limited' ? 1.45 : 4.55) + lift));
+        camLook.copy(ctx.track.at(s + 60, pl + slope * 60 + lat * .3, (kind === 'limited' || kind === 'commuter-new' ? 1.45 : 4.55) + lift));
         bogieA.copy(at(s - 3, 0, 0)); bogieB.copy(at(s - 17, 0, 0));
         const bodyYaw = Math.atan2(bogieA.x - bogieB.x, bogieA.z - bogieB.z);
         const dx = camLook.x - camPos.x, dz = camLook.z - camPos.z, dh = Math.hypot(dx, dz);

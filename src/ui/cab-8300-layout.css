@@ -1,0 +1,52 @@
+/* 通常の8300運転台。速度計を右側の操作列で隠さず、HUDは操作列の直上まで。 */
+@media (max-aspect-ratio: 3/4) and (max-width: 640px),
+       (max-aspect-ratio: 3/4) and (any-pointer: coarse) {
+  body:not(.cam-outside):has(#hud.cab8300) #touch {
+    display:grid; grid-template-columns:repeat(5,minmax(0,1fr));
+    left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); gap:5px;
+  }
+  body:not(.cam-outside):has(#hud.cab8300) #touch button {
+    min-width:0; width:100%; height:58px; padding:0 2px;
+  }
+  body:not(.cam-outside) #hud.cab8300 {
+    padding-bottom:calc(74px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ノッチ一覧は順序を保ったまま速度HUDの隣に置き、8300の圧力計にかぶせない。 */
+@media (max-aspect-ratio: 3/4) and (max-width: 640px),
+       (max-aspect-ratio: 3/4) and (any-pointer: coarse) {
+  body:not(.cam-outside) #hud.cab8300 #dash {
+    --cab8300-meter:230px;
+    --cab8300-legacy-notch:286px;
+    display:grid; grid-template-columns:var(--cab8300-meter) minmax(0,1fr);
+    grid-template-areas:"distance ." "meter notches";
+    gap:6px; padding-right:0;
+  }
+  body:not(.cam-outside) #hud.cab8300 #distPanel {
+    grid-area:distance; min-width:0;
+    margin-bottom:max(0px,calc(var(--cab8300-legacy-notch) - var(--cab8300-meter)));
+  }
+  body:not(.cam-outside) #hud.cab8300 #meter { grid-area:meter; }
+  body:not(.cam-outside) #hud.cab8300 #dash > .panel:last-child {
+    grid-area:notches; min-width:0; padding:4px;
+  }
+  body:not(.cam-outside) #hud.cab8300 #notches {
+    display:grid; grid-template-columns:repeat(9,minmax(0,1fr));
+    gap:1px; font-size:10px;
+  }
+  body:not(.cam-outside) #hud.cab8300 #notches div { padding:3px 0; line-height:1; }
+  body:not(.cam-outside) #hud.cab8300 #notches > .n + .b { grid-column:1; }
+}
+@media (max-aspect-ratio: 3/4) and (max-width: 640px) {
+  body:not(.cam-outside) #hud.cab8300 #dash {
+    --cab8300-meter:160px;
+    --cab8300-legacy-notch:226px;
+  }
+}
+@media (max-aspect-ratio: 3/4) and (max-width: 364px) and (min-height: 501px) {
+  body:not(.cam-outside) #hud.cab8300 #dash { --cab8300-meter:140px; }
+}
+@media (max-aspect-ratio: 3/4) and (max-width: 640px) and (min-height:501px) and (max-height:705px) {
+  body:not(.cam-outside) #hud.cab8300 #dash { --cab8300-legacy-notch:160px; }
+}

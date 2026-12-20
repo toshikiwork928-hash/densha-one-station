@@ -1,3 +1,6 @@
+import { exteriorReflection8300 } from './trains/c8300-reflections';
+import { classicExteriorEnv, classicFinish, classicTrackShadow, isClassicTrain } from './trains/classic-exterior-finish';
+import { undercarShadow8300 } from './trains/c8300';
 import { add8000Lettering, addSideLettering } from './trains/side-lettering';
 // 車両モデルの窓口。種別ごとの外観を手続き生成する（通勤形 新・旧、特急形、山岳線用 2300系。モブの 1000系・2000系・6300系・30000系）
 // 1両 = 材質別に結合したメッシュ数個。ジオメトリ・材質・テクスチャは種別ごとに共有し、行先 LED のみ編成ごと
@@ -6,6 +9,9 @@ import { pantographPositions } from './trains/pantograph-layout';
 import type { TrainKind } from '../route/types';
 import { envMap, glowTexture, ledDestTexture, ledTexture, ledTypeTexture, type CarKind, type CarParts, type SheetMaps } from './trains/common';
 import { buildCommuterCar, paintCommuterFace, paintCommuterSide, HW, YTOP } from './trains/commuter';
+import { rapitFinish } from './trains/rapit-finish';
+import { paintRapitNambaSide } from './trains/rapit-namba-side';
+import { buildHeadSigns, hasHeadSignProfile } from './trains/front-headsign';
 import { buildLimitedCar, paintLimitedSide, HW_L } from './trains/limited';
 import { build2300Car, paint2300Face, paint2300Side } from './trains/c2300';
 import { buildSouthernCar, ledSouthernTexture, paintSouthernFace, paintSouthernSide } from './trains/southern';
@@ -13,12 +19,15 @@ import { addSideDisplays } from './trains/side-displays';
 import { buildNewLiveryCar, paintNewLiveryFace, paintNewLiverySide } from './trains/c1000';
 import { build30000Car, paint30000Face, paint30000Side } from './trains/c30000';
 import { build9000Car, paint9000Face, paint9000Side } from './trains/c9000';
+import { gangway9000 } from './trains/c9000-gangway';
 import { build8000Car, paint8000Face, paint8000Side } from './trains/c8000';
 import { build12000Car, paint12000Face, paint12000Side } from './trains/c12000';
-import { paint7100Side } from './trains/c7100-side';
-import { paint7100Cab } from './trains/c7100-cab';
+import { buildClassicBody, type ClassicVariant } from './trains/classic-body';
+import { paintClassicFace, paintClassicSide } from './trains/classic-surface';
 import { CAR_LEN, carLenOf } from '../route/service';
 import { orientUnits, playerFormationKinds } from '../route/formation-kinds';
+import { fleet7100ForFormation, fleet7100Slot, type Fleet7100Car } from '../route/fleet7100';
+import { addFleet7100Number } from './trains/fleet7100-lettering';
 export { front7169ForRoute } from '../route/vehicle-direction';
 
 /** 1両分の生成結果。原点 = 車体中心・レール面高さ、前 = -Z */
@@ -45,6 +54,11 @@ export interface TrainSetOptions {
   nambaFirst?: boolean;
   /** 8000系の難波方先頭車の番号。車体の形と材質は全編成で共有する。 */
   set8000?: number;
+  /** 編成の割付だけに使う。留置を含む他車は自車の候補を使わない。 */
+  identity7100?: string;
+  own7100?: boolean;
+  /** 専用塗装・番号の整合が取れない支線の代用モデルには実車番を付けない。 */
+  anonymous7100?: boolean;
 }
 
 
@@ -90,9 +104,10 @@ export function defaultUnits(kind: TrainKind, n: number): number[] {
 
 interface KindKit {
   geo(k: CarKind, panZ: readonly number[]): CarParts;
-  side: { head: THREE.MeshStandardMaterial; mid: THREE.MeshStandardMaterial };
+  side: { head: THREE.MeshStandardMaterial; mid: THREE.MeshStandardMaterial; headNamba?: THREE.MeshStandardMaterial };
   /** ドアを開けた側面（初めて開けるときに作る） */
   open(head: boolean): THREE.MeshStandardMaterial;
+  openNamba?(): THREE.MeshStandardMaterial;
   openMats: THREE.MeshStandardMaterial[];
   face?: THREE.MeshStandardMaterial;
   faceRear?: THREE.MeshStandardMaterial;
@@ -148,8 +163,10 @@ function sheetMat(m: SheetMaps, env: THREE.Texture, physical: boolean, envI: num
 function kindKit(kind: TrainKind, renderer: THREE.WebGLRenderer): KindKit {
   let k = kindKits.get(kind);
   if (k) return k;
-  const env = envMap(renderer), geos = new Map<string, CarParts>();
-  shared.off ??= new THREE.MeshStandardMaterial({ color: 0x8a8f95, roughness: .2, metalness: .5, envMap: env });
+  // Use the original procedural panoramic reflections for these painted metal fleet sets.
+  const exteriorReflections = kind === 'commuter-new' || kind === 'southern-10000' || kind === 'southern-12000' || kind === 'commuter-2300' || kind === 'limited-30000' || kind === 'commuter-1000' || kind === 'commuter-2000' || kind === 'commuter-8000' || kind === 'commuter-9000';
+  const env = exteriorReflections ? exteriorReflection8300() : envMap(renderer), geos = new Map<string, CarParts>();
+  shared.off ??= new THREE.MeshStandardMaterial({ color: 0x8a8f95, roughness: .2, metalness: .5, envMap: envMap(renderer) });
   const LB = lbOf(kind);
   const cached = (build: KindKit['geo']): KindKit['geo'] => (car, panZ) => {
     const key = [car, ...panZ].join(':');
@@ -159,13 +176,20 @@ function kindKit(kind: TrainKind, renderer: THREE.WebGLRenderer): KindKit {
   };
   const glass = new THREE.MeshStandardMaterial({ color: 0x0c0f13, roughness: .06, metalness: .3, envMap: env, envMapIntensity: 1.2, emissive: 0xfff1d6, emissiveIntensity: 0 });
   if (kind === 'limited') {
-    glass.color.setHex(0x38434b); glass.roughness = .72; glass.metalness = .03;
-    const paint = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .35, metalness: .24, clearcoat: .50, clearcoatRoughness: .22, envMap: env, envMapIntensity: 1.05, side: THREE.DoubleSide });
+    const rapitEnv = rapitFinish(glass);
+    const side = (head: boolean, open = false, namba = false) => {
+      const maps = namba ? paintRapitNambaSide(LB, open) : paintLimitedSide(LB, head, open);
+      const m = sheetMat(maps, rapitEnv, true, 1.06);
+      if (m instanceof THREE.MeshPhysicalMaterial) { m.clearcoat = .72; m.clearcoatRoughness = .12; }
+      return m;
+    };
+    const paint = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .30, metalness: .18, clearcoat: .80, clearcoatRoughness: .12, envMap: rapitEnv, envMapIntensity: 1.05, side: THREE.DoubleSide });
     k = {
       geo: cached((c, panZ) => buildLimitedCar(c, LB, panZ)),
-      side: { head: sheetMat(paintLimitedSide(LB, true), env, true, 1.2), mid: sheetMat(paintLimitedSide(LB, false), env, true, 1.2) },
-      paint, glass, base: { env: 1.2, paintEnv: 1.2 },
-      openMats: [], open: h => openMat(k!, h, () => sheetMat(paintLimitedSide(LB, h, true), env, true, 1.2)),
+      side: { head: side(true), mid: side(false), headNamba: side(true, false, true) },
+      paint, glass, base: { env: 1.06, paintEnv: 1.06 },
+      openMats: [], open: h => openMat(k!, h, () => side(h, true)),
+      openNamba: () => openMat(k!, 'headNamba', () => side(true, true, true)),
     };
   } else if (kind === 'southern-10000' || kind === 'southern-12000') {
     const premium = kind === 'southern-12000';
@@ -226,24 +250,38 @@ function kindKit(kind: TrainKind, renderer: THREE.WebGLRenderer): KindKit {
       paint, glass, base: { env: .8, paintEnv: .6 },
       openMats: [], open: h => openMat(k!, h, () => sheetMat(paint30000Side(LB, h, true), env, false, .8)),
     };
-  } else if (kind === 'commuter-7100-restored') {
-    const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .12, envMap: env, envMapIntensity: .6 });
+  } else if (kind === 'commuter-7100-restored' || kind === 'commuter-old' || kind === 'commuter-6300') {
+    const v: ClassicVariant = kind === 'commuter-7100-restored' ? '7169F' : kind === 'commuter-6300' ? '6300' : '7100';
+    const finish=classicFinish(v==='6300'?'steel':v==='7169F'?'restore':'enamel'), envI=finish.strength;
+    const outdoors=classicExteriorEnv();
+    const skin=(m:SheetMaps)=>{
+      const mat=sheetMat(m,outdoors,true,envI) as THREE.MeshPhysicalMaterial;
+      mat.clearcoat=finish.clearcoat;
+      mat.clearcoatRoughness=finish.coatRoughness;
+      // Per-pixel paint/metal masks decide the main reflection. Keep a modest
+      // highlight over the glazing so it does not wipe out the recessed detail.
+      return mat;
+    };
+    const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .47, metalness: finish.trimMetal, envMap: outdoors, envMapIntensity: .58 });
     k = {
-      geo: cached((c, panZ) => buildCommuterCar('old', c, LB, false, panZ, true)),
-      side: { head: sheetMat(paint7100Side(LB, YTOP, true, false, true), env, false, .6), mid: sheetMat(paint7100Side(LB, YTOP, false, false, true), env, false, .6) },
-      face: sheetMat(paint7100Cab(HW, YTOP, true, '7169'), env, false, .6),
-      faceRear: sheetMat(paint7100Cab(HW, YTOP, true, '7170'), env, false, .6),
-      paint, glass, base: { env: .6, paintEnv: .5 },
-      openMats: [], open: h => openMat(k!, h, () => sheetMat(paint7100Side(LB, YTOP, h, true, true), env, false, .6)),
+      geo: cached((c, panZ) => buildClassicBody(v, c, LB, panZ)),
+      side: { head: skin(paintClassicSide(v, LB, true)), mid: skin(paintClassicSide(v, LB, false)) },
+      face: skin(paintClassicFace(v, v === '7100' ? '' : undefined)),
+      faceRear: v === '7169F' ? skin(paintClassicFace(v, '7170')) : undefined,
+      paint, glass, base: { env: envI, paintEnv: .58 },
+      openMats: [], open: h => openMat(k!, h, () => skin(paintClassicSide(v, LB, h, true))),
     };
   } else {
     // 8300系・7100系と、ステンレス無塗装の6300系を描き分ける。
-    const v = kind === 'commuter-new' ? 'new' : 'old', ss = kind === 'commuter-6300', envI = v === 'new' || ss ? .9 : .6;
+    const v = 'new', ss = false, envI = .9;
     const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: v === 'new' ? .35 : .15, envMap: env, envMapIntensity: .6 });
+    const face = sheetMat(paintCommuterFace(v, ss), env, false, envI);
+    // 8300系のスカートだけ静的な弱い接触陰を保持。ライトと反射は従来どおり動く。
+    face.vertexColors = kind === 'commuter-new';
     k = {
       geo: cached((c, panZ) => buildCommuterCar(v, c, LB, ss, panZ)),
       side: { head: sheetMat(paintCommuterSide(v, LB, true, false, ss), env, false, envI), mid: sheetMat(paintCommuterSide(v, LB, false, false, ss), env, false, envI) },
-      face: sheetMat(paintCommuterFace(v, ss), env, false, envI),
+      face,
       paint, glass, base: { env: envI, paintEnv: .6 },
       openMats: [], open: h => openMat(k!, h, () => sheetMat(paintCommuterSide(v, LB, h, true, ss), env, false, envI)),
     };
@@ -261,19 +299,21 @@ function darkKit(kind: TrainKind, renderer: THREE.WebGLRenderer): KindKit {
   const k = kindKit(kind, renderer);
   d = {
     ...k, dark: true, openMats: [],
-    side: { head: k.side.head.clone(), mid: k.side.mid.clone() }, face: k.face?.clone(), faceRear: k.faceRear?.clone(), glass: k.glass.clone(),
+    side: { head: k.side.head.clone(), mid: k.side.mid.clone(), headNamba: k.side.headNamba?.clone() },
+    face: k.face?.clone(), faceRear: k.faceRear?.clone(), glass: k.glass.clone(),
     open: h => openMat(d!, h, () => k.open(h).clone()),
+    openNamba: k.openNamba ? () => openMat(d!, 'headNamba', () => k.openNamba!().clone()) : undefined,
   };
   darkKits.set(kind, d);
   applyNight(d);
   return d;
 }
 
-const openCache = new Map<KindKit, Partial<Record<'head' | 'mid', THREE.MeshStandardMaterial>>>();
-function openMat(k: KindKit, head: boolean, make: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+const openCache = new Map<KindKit, Partial<Record<'head' | 'mid' | 'headNamba', THREE.MeshStandardMaterial>>>();
+function openMat(k: KindKit, head: boolean | 'headNamba', make: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   let c = openCache.get(k);
   if (!c) { c = {}; openCache.set(k, c); }
-  const key = head ? 'head' : 'mid';
+  const key = typeof head === 'boolean' ? (head ? 'head' : 'mid') : head;
   if (!c[key]) {
     c[key] = make(); c[key]!.userData.doorsOpen = true; k.openMats.push(c[key]!); applyNight(k);
     for (const l of lookListeners) l.material(c[key]!);
@@ -336,13 +376,21 @@ const blankLed = new THREE.MeshBasicMaterial({ color: 0x060606 });
 /** 優等列車（急行・特急・サザン）の表示。標識灯は普通 = 前から見て左のみ、優等 = 両方点灯 */
 const isExpress = (label: string) => /急|特|サザン/.test(label);
 
-function makeCar(kit: KindKit, kind: CarKind, panZ: readonly number[], role: Role, led: THREE.MeshBasicMaterial, led2: THREE.MeshBasicMaterial | undefined, express: boolean, trainKind: TrainKind, label: string, dest: string, front7169: boolean, carNumber: number, set8000 = 8008): { car: THREE.Group; setDoors: TrainCar['setDoors'] } {
+function makeCar(kit: KindKit, kind: CarKind, panZ: readonly number[], role: Role, led: THREE.MeshBasicMaterial | undefined, led2: THREE.MeshBasicMaterial | undefined, express: boolean, trainKind: TrainKind, label: string, dest: string, front7169: boolean, carNumber: number, set8000 = 8008, stock7100?: Fleet7100Car): { car: THREE.Group; setDoors: TrainCar['setDoors'] } {
   const g = kit.geo(kind, panZ), car = new THREE.Group(), body = new THREE.Group();
-  const closed = kind === 'head' ? kit.side.head : kit.side.mid;
+  // The Namba cab is a physical end, independent of leading/trailing status.
+  const nambaRapit = trainKind === 'limited' && kind === 'head' &&
+    (front7169 ? role === 'front' : role === 'rear');
+  const closed = kind === 'head' ? (nambaRapit ? kit.side.headNamba ?? kit.side.head : kit.side.head) : kit.side.mid;
   // 外板は +X 側 / -X 側の2グループ（材質配列 [+X, -X]）。+X = 車の進行方向右。後ろ向きの運転台付き車（body を PI 回転）は左右が入れ替わる
   const shell = new THREE.Mesh(g.shell, [closed, closed]);
   shell.name = 'train-shell';
   body.add(shell);
+  if (trainKind === 'commuter-new' || trainKind === 'southern-10000' || trainKind === 'southern-12000') body.add(undercarShadow8300());
+  else if (trainKind === 'commuter-2300' || trainKind === 'limited-30000') {
+    const shadow=undercarShadow8300();shadow.scale.z=lbOf(trainKind)/19.5;body.add(shadow);
+  }
+  else if (isClassicTrain(trainKind)) body.add(classicTrackShadow(lbOf(trainKind)));
   body.add(new THREE.Mesh(g.paint, kit.paint));
   const restoredFace = trainKind === 'commuter-7100-restored';
   const numberedCab = restoredFace || trainKind === 'southern-10000' || trainKind === 'commuter-2000' || trainKind === 'commuter-9000';
@@ -350,16 +398,33 @@ function makeCar(kit: KindKit, kind: CarKind, panZ: readonly number[], role: Rol
     : numberedCab && (role === 'rear' || role === 'jointRear') ? (front7169 ? kit.faceRear ?? kit.face : kit.face)
     : role === 'rear' ? kit.faceRear ?? kit.face : kit.face;
   if (g.face && face) body.add(new THREE.Mesh(g.face, face));
+  if (kind === 'head' && trainKind === 'commuter-9000') {
+    const folded = face === kit.face;
+    const gangway = new THREE.Mesh(gangway9000(folded), kit.paint);
+    gangway.position.z = -lbOf(trainKind) / 2;
+    gangway.name = folded ? '9000-folded-gangway' : '9000-flush-gangway';
+    body.add(gangway);
+  }
   if (g.glass) body.add(new THREE.Mesh(g.glass, kit.glass));
   const lit = role === 'front' || role === 'rear';
   const frontDisplay = (ink: THREE.MeshBasicMaterial) => trainKind === 'commuter-old' || restoredFace || trainKind === 'commuter-6300' ? ink : displayBehindGlass(ink, kit.glass);
-  if (g.led) body.add(new THREE.Mesh(g.led, lit ? frontDisplay(led) : blankLed));
-  if (g.led2) body.add(new THREE.Mesh(g.led2, lit && led2 ? frontDisplay(led2) : blankLed));
+  if (kind === 'head' && hasHeadSignProfile(trainKind)) {
+    body.add(...buildHeadSigns(trainKind, g, label, dest, lit));
+  } else {
+    if (g.led) body.add(new THREE.Mesh(g.led, lit && led ? frontDisplay(led) : blankLed));
+    if (g.led2) body.add(new THREE.Mesh(g.led2, lit && led2 ? frontDisplay(led2) : blankLed));
+  }
   addSideDisplays(body, g.shell, trainKind, kind === 'head', lbOf(trainKind), label, dest, carNumber);
   if (trainKind === 'commuter-8000') {
     car.name = 'commuter-8000-' + set8000;
     add8000Lettering(body, lbOf(trainKind), front7169 ? carNumber - 1 : 4 - carNumber, set8000);
   } else if (kind === 'head') addSideLettering(body, trainKind, lbOf(trainKind), panZ.length > 0);
+  if (stock7100) {
+    car.userData.fleetUnit = stock7100.unit;
+    car.userData.vehicleNumber = stock7100.number;
+    addFleet7100Number(body, stock7100.number, trainKind === 'commuter-old' ? g.face : undefined,
+      restoredFace ? { length: lbOf(trainKind), head: kind === 'head' } : undefined);
+  }
   if (kind === 'head') {
     // 前: 前照灯点灯（尾灯は付けない）、後: 尾灯点灯・前照灯は消灯色
     if (role === 'front' && g.head) body.add(new THREE.Mesh(g.head, shared.headOn));
@@ -387,7 +452,7 @@ function makeCar(kit: KindKit, kind: CarKind, panZ: readonly number[], role: Rol
       const k = `${l ? 1 : 0}${r ? 1 : 0}`;
       if (k === key) return;
       key = k;
-      const o = kit.open(kind === 'head');
+      const o = nambaRapit ? (l || r ? kit.openNamba?.() ?? kit.open(true) : closed) : kit.open(kind === 'head');
       shell.material = flip ? [l ? o : closed, r ? o : closed] : [r ? o : closed, l ? o : closed];
     },
   };
@@ -397,9 +462,10 @@ export const createTrainSet: CreateTrainSet = (kind, cars, renderer, opts = {}) 
   const label = opts.label ?? TRAIN_KINDS[kind].service, dest = opts.dest ?? '堺';
   const shown = label === '特急サザン' ? 'サザン' : label, express = isExpress(label);
   // 2面式の前面表示器は左に種別・右に行先。
-  const leds = (k: TrainKind) => k === 'commuter-new' || k === 'commuter-8000' || k === 'commuter-2300' || k === 'commuter-1000' || k === 'commuter-2000' || k === 'southern-12000'
-    ? { led: ledMatPart('type', shown, dest), led2: ledMatPart('dest', shown, dest) }
-    : k === 'southern-10000' ? { led: ledSouthernMat(label, dest), led2: undefined } : { led: ledMat(shown, dest, .47, k === 'commuter-old' || k === 'commuter-7100-restored'), led2: undefined };
+  const leds = (k: TrainKind) => hasHeadSignProfile(k) ? { led: undefined, led2: undefined }
+    : k === 'commuter-new' ? { led: ledMatPart('type', shown, dest), led2: ledMatPart('dest', shown, dest) }
+    : k === 'southern-10000' ? { led: ledSouthernMat(label, dest), led2: undefined }
+    : { led: ledMat(shown, dest, .47, false), led2: undefined };
   const nambaFirst = opts.nambaFirst ?? (opts.dest ? opts.dest === 'なんば' || opts.dest === '難波' : true);
   const units = opts.units?.length ? opts.units.slice() : defaultUnits(kind, Math.max(1, cars));
   const kinds = opts.unitKinds?.slice() ?? playerFormationKinds(kind, units);
@@ -407,6 +473,7 @@ export const createTrainSet: CreateTrainSet = (kind, cars, renderer, opts = {}) 
     units.reverse(); kinds.reverse();
   }
   orientUnits(units, kinds, nambaFirst);
+  const roster7100 = opts.anonymous7100 ? [] : fleet7100ForFormation(units, kinds, nambaFirst, fleet7100Slot(opts.identity7100 ?? [label, dest, ...units].join(':')), opts.own7100);
   const out: TrainCar[] = [];
   units.forEach((m, u) => {
     // ユニットごとの車種（サザンは 10000系 + 7100系）。未指定は編成の kind
@@ -417,7 +484,7 @@ export const createTrainSet: CreateTrainSet = (kind, cars, renderer, opts = {}) 
       const role: Role = i === 0 ? (first ? 'front' : 'jointFront') : lastCar ? (last ? 'rear' : 'jointRear') : 'mid';
       const panZ = pantographPositions(uk, m, i, nambaFirst, lbOf(uk));
       const carKind = i === 0 || lastCar ? 'head' : panZ.length ? 'pan' : 'mid';
-      const c = makeCar(kit, carKind, panZ, role, led, led2, express, uk, shown, dest, nambaFirst, i + 1, opts.set8000);
+      const c = makeCar(kit, carKind, panZ, role, led, led2, express, uk, shown, dest, nambaFirst, i + 1, opts.set8000, roster7100[u]?.[i]);
       out.push({ object: c.car, length: len, setDoors: c.setDoors });
     }
   });
@@ -427,7 +494,7 @@ export const createTrainSet: CreateTrainSet = (kind, cars, renderer, opts = {}) 
 
 function applyNight(k: KindKit) {
   const lit = k.dark ? 0 : night; // 留置中の編成は車内灯を点けない（反射は昼夜で同じに落とす）
-  for (const m of [k.side.head, k.side.mid, k.face, k.faceRear, ...k.openMats]) if (m) { m.emissiveIntensity = lit * 1.1; m.envMapIntensity = k.base.env * (1 - night * .75); }
+  for (const m of [k.side.head, k.side.mid, k.side.headNamba, k.face, k.faceRear, ...k.openMats]) if (m) { m.emissiveIntensity = lit * 1.1; m.envMapIntensity = k.base.env * (1 - night * .75); }
   if (!k.dark) k.paint.envMapIntensity = k.base.paintEnv * (1 - night * .75);
   k.glass.envMapIntensity = 1.2 - night * .9; k.glass.emissiveIntensity = lit * .5;
 }

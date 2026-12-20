@@ -1,3 +1,4 @@
+import { fleet7100Slot, usesFleet7100 } from '../route/fleet7100';
 import { front7169ForRoute } from '../route/vehicle-direction';
 // 対向列車。南海本線は oncoming-timetable の時刻付き共通運行を使う。
 // 以下の路線設定による処理は、実ダイヤ未収録のコース・単線交換用。警笛・すれ違いをイベントで通知。
@@ -122,11 +123,13 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
   const dest = route.stations[0]?.name ?? route.prevName ?? '';
   const sets = new Map<string, SetView[]>();
   const labelOf = (o: { spec: OncomingSpec; kind: TrainKind }) => o.spec.label ?? TRAIN_KINDS[o.kind].service;
-  const keyOf = (o: { spec: OncomingSpec; kind: TrainKind }) => `${o.spec.unitKinds?.join('+') ?? o.kind}:${o.spec.units?.join('+') ?? o.spec.cars}:${labelOf(o)}:${o.spec.dest ?? dest}`;
-  const build = (o: { spec: OncomingSpec; kind: TrainKind }): SetView => {
+  type Appearance = Pick<OncomingTrain,'spec'|'kind'|'idx'>;
+  const identity7100 = (o: Appearance) => `scenery:${route.id}:${ctx.envState.timeOfDay}:${o.idx}`;
+  const keyOf = (o: Appearance) => `${o.spec.unitKinds?.join('+') ?? o.kind}:${o.spec.units?.join('+') ?? o.spec.cars}:${labelOf(o)}:${o.spec.dest ?? dest}${usesFleet7100(o.spec.unitKinds ?? [o.kind]) ? ':7100-' + fleet7100Slot(identity7100(o)) : ''}`;
+  const build = (o: Appearance): SetView => {
     const key = keyOf(o);
     const group = new THREE.Group(); group.visible = false; group.name = `oncoming-${o.kind}`; scene.add(group);
-    const list = createTrainSet(o.kind, o.spec.cars, ctx.renderer, { nambaFirst: !front7169ForRoute(ctx.route.id), dest: o.spec.dest ?? dest, label: labelOf(o), units: o.spec.units, unitKinds: o.spec.unitKinds });
+    const list = createTrainSet(o.kind, o.spec.cars, ctx.renderer, { nambaFirst: !front7169ForRoute(ctx.route.id), dest: o.spec.dest ?? dest, label: labelOf(o), units: o.spec.units, unitKinds: o.spec.unitKinds, identity7100: identity7100(o) });
     for (const c of list) group.add(c.object);
     const v: SetView = { key, group, cars: list, length: list.reduce((a, c) => a + c.length, 0), inUse: false };
     const arr = sets.get(key) ?? []; arr.push(v); sets.set(key, arr);
@@ -161,7 +164,7 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
   const acquire = (o: OncomingTrain): SetView => {
     const units = o.spec.units ?? defaultUnits(o.kind, o.spec.cars);
     const assigned = trafficLivery(o.kind, units, o.spec.unitKinds, `counter:${o.idx}`);
-    const appearance = assigned.unitKinds === o.spec.unitKinds ? o : { kind: assigned.kind, spec: { ...o.spec, ...assigned, units } };
+    const appearance = assigned.unitKinds === o.spec.unitKinds ? o : { idx: o.idx, kind: assigned.kind, spec: { ...o.spec, ...assigned, units } };
     const v = sets.get(keyOf(appearance))?.find(x => !x.inUse) ?? build(appearance);
     v.inUse = true; v.group.visible = true;
     for (const c of v.cars) c.setDoors(false);

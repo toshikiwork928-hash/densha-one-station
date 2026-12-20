@@ -17,7 +17,7 @@ export function buildMisakiParkTrain(ctx: GameContext): void {
   if (!sta || !x || !x.bumpers?.length) return;
   const sc = (sta.platform.from + sta.platform.to) / 2, far = x.bumpers[0];
   const dir = far > sc ? 1 : -1; // 先頭の向き（多奈川線の車止めの側）
-  const cars = createTrainSet('commuter-old', 2, ctx.renderer, { dest: '多奈川', label: '普通', units: [2] });
+  const cars = createTrainSet('commuter-old', 2, ctx.renderer, { dest: '多奈川', label: '普通', units: [2], anonymous7100: true });
   const group = new THREE.Group(); group.name = 'misaki-park-parked';
   const a = new THREE.Vector3(), z = new THREE.Vector3();
   // 先頭をホームの多奈川線寄りの端の 10m 手前に置き、最後尾へ連ねる
