@@ -17,7 +17,19 @@ function skin(p:RapitParts,side:number) {
   const yAt=(v:number)=>rapitRows[Math.round(v*(rapitRows.length-1))];
   const panel=(a:number,b:number,cols:number,color:number)=>
     p.patch(side,cols,rapitRows.length-1,(t,v)=>at(lerp(a,b,t),yAt(v)),color);
-  panel(-1,0,2,RAPIT_BLUE);
+  // The silver stripe occupies its own part of the spine. Both colours use
+  // the same edge samples so the curved metal never cuts through the stripe.
+  const stripeStart=rapitRows.findIndex(y=>y>=1.94);
+  const spine=(t:number,j:number)=>{
+    const y=rapitRows[j],half=Math.abs(at(0,y).x);
+    const split=-1+Math.min(.975,.046/Math.max(.001,half));
+    return at(t<=.5?lerp(-1,split,t*2):lerp(split,0,t*2-1),y);
+  };
+  const last=rapitRows.length-1;
+  p.patch(side,2,last,(t,v)=>spine(t,Math.round(v*last)),RAPIT_BLUE,'paint',
+    (i,j)=>i===1||j<stripeStart);
+  p.patch(side,1,last-stripeStart,(t,v)=>
+    spine(t*.5,stripeStart+Math.round(v*(last-stripeStart))),0xdbe2e8);
   rapitFront(p,side);
   // At the inner edge a change of tangent, not a detached strip, creates the lamp shelf.
   panel(1,2,5,RAPIT_BLUE);
@@ -53,13 +65,6 @@ function skin(p:RapitParts,side:number) {
     const a=at(.022,y);a.z-=.011;
     screw(a,new V(side*.83,.1,-.56).normalize(),.041);
   }
-  // Narrow highlight on the spine tapers into the dome and stops above the lower cover.
-  p.patch(side,2,42,(u,v)=>{
-    const y=1.805+2.035*v;
-    const half=at(0,y).x*side;
-    const q=at(-1+u*Math.min(.975,.046/half),y);
-    q.z-=.006;q.y+=.006*smoothstep(y,3.3,3.84);return q;
-  },0xdbe2e8);
 }
 
 function glazing(p:RapitParts,side:number) {
@@ -74,7 +79,7 @@ function glazing(p:RapitParts,side:number) {
   // Short eyebrow, flush at each end.
   p.patch(side,32,3,(u,v)=>{
     const t=.009+.958*u;
-    const q=onFace(side,t,3.342-.021*t*t+.026*v,.016+.025*Math.sin(Math.PI*v));
+    const q=onFace(side,t,3.291+.013*t*t+.026*v,.005+.016*Math.sin(Math.PI*v));
     return q;
   },DARK);
   p.patch(side,30,2,(u,v)=>onFace(side,.007+.842*u,2.491+.023*u*u+.018*v,.012),0x223975);

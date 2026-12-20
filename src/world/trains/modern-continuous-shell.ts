@@ -16,8 +16,9 @@ const outlines: Record<Series,Outline> = {
   // 1000系は1010編成相当のすそ絞り車。1509前面・1000系の側面で屋根肩と風防の傾きを合わせた。
   '1000': {edge:[[1.338,Y0],[1.367,1.20],[1.402,1.38],[1.422,1.58],[1.425,1.76],[1.425,2.87],[1.417,3.30],[1.391,3.46],
     [1.316,3.60],[1.205,3.682],[1.016,3.739],[.72,3.786],[.35,3.822],[0,3.84]],
-    radius:.154,drop:.102,slope:.291,belly:.081,bow:.094,roofStart:3.15,leanStart:2.04,recess:[[.550,1.19,1.94,3.255],[-.25,.25,1.78,3.15]],
-    apron:{top:Y0-.024,bottom:.316,inset:.021,opening:.72,tail:.89,color:0x7b8993}},
+    // モハ1004正面とクハ1507斜め。拡幅断面は維持し、顔の手前だけ丸めすぎない。
+    radius:.116,drop:.061,slope:.265,belly:.060,bow:.074,roofStart:3.15,leanStart:2.04,recess:[[.550,1.19,1.94,3.255],[-.237,.237,1.835,3.005]],
+    apron:{top:Y0-.024,bottom:.316,inset:.105,opening:.72,tail:.89,color:0x7b8993}},
   // 2039F。側窓下と屋根上端の前後の差は1000系より小さい。前面外周の角を丸めすぎない。
   '2000': {edge:[[1.343,Y0],[1.357,1.19],[1.373,1.40],[1.377,1.65],[1.377,2.8],[1.367,3.36],[1.342,3.52],
     [1.269,3.634],[1.115,3.704],[.888,3.74],[.48,3.779],[.21,3.796],[0,3.80]],
@@ -57,13 +58,28 @@ function smoothProfile(shape:Outline) {
 }
 const profiles = new Map<Outline,V2[]>();
 function profile(shape:Outline){let p=profiles.get(shape);if(!p){p=smoothProfile(shape);profiles.set(shape,p);}return p;}
+// 1009の正面では、肩のアールを出た側縁が青帯下辺までほぼ垂直。
+// 最大幅を増やさず、先頭面の輪郭だけをそろえ、橙帯下の裾絞りは維持。
+function straightCab1000([w,y]:V2):V2 {
+  const bodyWidth=outlines['1000'].edge[5][0];
+  const vertical=sm(y,1.345,1.47)*(1-sm(y,3.425,3.60));
+  return [T.MathUtils.lerp(w,bodyWidth,vertical),y];
+}
 function lean(shape:Outline,x:number,y:number,guard=false) {
   const top=shape.edge.at(-1)![1], h=Math.max(0,(Math.min(top,y)-shape.leanStart)/(top-shape.leanStart));
   // Front follows the slightly raked cab, and the roll-under at the blue stripe does not bend its y coordinate.
   const w=shape.edge[5][0], cheek=Math.max(0,Math.abs(x)-.40)/(w-.40);
   const lower=Math.max(0,1.74-y);
-  let z=shape.slope*h*h*(1.35-.35*h)+shape.bow*cheek*cheek+shape.belly*lower*lower;
-  if(!guard) z+=.025*Math.max(0,y-shape.roofStart)**2;
+  const sideRake=shape===outlines['1000']&&!guard ? 1-.92*sm(cheek,.77,1) : 1;
+  let z=shape.slope*h*h*(1.35-.35*h)*sideRake+shape.bow*cheek*cheek+shape.belly*lower*lower;
+  if(!guard) {
+    z+=.025*Math.max(0,y-shape.roofStart)**2;
+    if(shape===outlines['1000']) {
+      // オレンジ帯下の浅い段押し。奥に入る上の面と前に出る薄い裾で
+      // 丸い大きな頬に見せない。帯・中間車・排障器そのものは変えない。
+      z+=.061 * sm(y,1.23,1.28)*(1-sm(y,1.31,1.39)) * (1-.28*cheek);
+    }
+  }
   return z;
 }
 function glass(shape:Outline,x:number,y:number) {
@@ -91,7 +107,8 @@ function mesh(xyz:number[], uv:number[], normal:number[], tris:number[]){
 type Sample={x:number;y:number;z:number};
 function point(shape:Outline,[w,h]:V2,col:number,open=0,under=false):Sample{
   const aa=Math.max(0,Math.abs(col)-1)*Math.PI*.5, a=Math.sin(aa), c=Math.cos(aa);
-  const width=w-shape.radius*sm(w,0,.72)*(1-a);
+  const taper=shape===outlines['1000']&&!under ? .022*sm(1.38-h,0,1.38-Y0) : 0;
+  const width=w-(taper+shape.radius)*sm(w,0,.72)*(1-a);
   const sign=col<0 || Object.is(col,-0)?-1:1;
   const x=sign*(open+(width-open)*Math.min(1,Math.abs(col)));
   const y=h-shape.drop*sm(h,3.12,shape.edge.at(-1)![1])*(1-a);
@@ -114,14 +131,14 @@ function normal(L:Sample,R:Sample,B:Sample,U:Sample, sideEnd:boolean) {
 
 
 // 見付けでは下端まで一続きの排障器。1505号の赤枠外の車体を触らない。
-// 透視補正した写真では開口幅は上で外幅の約66%、中ほどで70%、下の面が見付け高さの約18%。
+// モハ1004正面の投影では外幅は車体最大幅の約8割、開口は約6割。
 // 裾と底を同一の曲面で作り、連結器の開口を角丸に切り抜く（写真を面に貼らない）。
 function pressed1000Apron(shape:Outline,zf:number,skirt:NonNullable<Outline['apron']>,b:GeoBatch) {
   type Position = [number,number,number];
   const floor=skirt.bottom+.127, rx=.066, ry=.052, curveTop=floor+ry;
   const sectionW=shape.edge[0][0];
-  const width=(y:number)=>sectionW-skirt.inset-.091*(skirt.top-y)-.075*sm(skirt.top-y,.46,.72);
-  const aperture=(y:number)=>.892+.011*sm(y,curveTop,.75)-.027*sm(y,.78,skirt.top);
+  const width=(y:number)=>sectionW-skirt.inset-.079*(skirt.top-y)-.057*sm(skirt.top-y,.46,.72);
+  const aperture=(y:number)=>.831+.010*sm(y,curveTop,.75)-.018*sm(y,.78,skirt.top);
   const tangent=aperture(curveTop)-rx;
   const inner=(y:number)=>y>=curveTop?aperture(y):y>=floor?tangent+rx*Math.sqrt(Math.max(0,1-((y-curveTop)/ry)**2)):tangent;
   const front=(x:number,y:number)=>zf+.030+lean(shape,x,y,true)+.019*(1-sm(y,skirt.bottom,skirt.bottom+.041));
@@ -197,7 +214,10 @@ export function continuousCommuterShell(series:Series,L:number,hw:number,head:bo
   const N=2*p.length-1, xyz:number[]=[], uv:number[]=[], nrm:number[]=[], tris:number[]=[];
   const all = [...cols.slice(1).reverse().map(q=>-q),...cols];
   const slots=all.length;
-  const at=(i:number,col:number):Sample=>point(shape,p[Math.max(0,Math.min(p.length-1,i))],col);
+  const at=(i:number,col:number):Sample=>{
+    const xy=p[Math.max(0,Math.min(p.length-1,i))];
+    return point(shape,series==='1000'?straightCab1000(xy):xy,col);
+  };
   const eps=1e-4;
   for(let i=0;i<p.length;i++) for(let j=0;j<slots;j++){
     const u=all[j], q=at(i,u), sideEnd=Math.abs(u)===2, apex=sideEnd&&i===p.length-1;
@@ -252,7 +272,7 @@ export function continuousCommuterShell(series:Series,L:number,hw:number,head:bo
 /** Follow the SAME shoulder spline as the bodywork, drawing the black band
  * just inside its outer contour. The visible silver lip has constant width. */
 export function fascia1000Outline(clearance:number,inner:number,bottom:number):V2[] {
-  const p=profile(outlines['1000']);
+  const p=profile(outlines['1000']).map(straightCab1000);
   const curve=p.map(([x,y],i):V2=>{
     const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)];
     const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1;

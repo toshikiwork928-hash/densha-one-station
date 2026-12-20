@@ -1,23 +1,33 @@
-// Shape reference: KuHa 1505, low and slightly oblique at track level.
-// The black band is an original offset curve; no photo-derived texture.
+// モハ1006のほぼ正面・斜め実写を参照。厚い黒帯はガラス下端のみ。
+// https://www.nankai.co.jp/traffic/museum/muse/ji0003.html
 import { fascia1000Outline } from './modern-continuous-shell';
 import * as T from 'three';
 import { M,P,basePart,type GeoBatch } from '../batch';
 import type { Sheet, V2 } from './common';
 
+const bottomMask = 1.88; // 青帯の上辺
+const clearBottom = 2.025;
+const outline = (side: number, margin: number, inner: number, y: number) =>
+  fascia1000Outline(margin, inner, y).map(([x,v]):V2=>[side*x,v]);
+
+/** 左右の曲面風防の透明域。描画内容とクリップを分離し、下端マスクには車内を描かない。 */
+export function clip1000Pane(s: Sheet, side: number, ctx: CanvasRenderingContext2D) {
+  ctx.beginPath();
+  outline(side,.117,.478,clearBottom).forEach(([x,y],i)=>
+    i ? ctx.lineTo(s.X(x),s.Y(y)) : ctx.moveTo(s.X(x),s.Y(y)));
+  ctx.closePath();
+  ctx.clip();
+}
 export function paint1000Fascia(s:Sheet) {
   for(const side of [-1,1]){
-    const q=(margin:number,inner:number,y:number)=>fascia1000Outline(margin,inner,y).map(([x,v]):V2=>[side*x,v]);
-    s.poly(q(.048,.443,1.945),'#606c71',.34,.29);
-    s.poly(q(.063,.462,1.965),'#141c22',.40,.12);
-    const pane=q(.080,.479,1.986);
-    for(const ctx of [s.c,s.r,s.e]){
-      ctx.save();ctx.beginPath();pane.forEach(([x,y],i)=>i?ctx.lineTo(s.X(x),s.Y(y)):ctx.moveTo(s.X(x),s.Y(y)));ctx.closePath();ctx.clip();
-    }
-    s.cabGlass(side*.473,side*1.39,1.986,3.84,'',0,['#182830','#17232b']);
-    s.rect(side*.47,side*1.40,3.288,3.84,'rgba(5,11,16,.65)',.35,.049);
-    s.rect(side*.47,side*1.40,3.240,3.255,'rgba(90,110,119,.24)',.32,.25);
-    for(const ctx of [s.c,s.r,s.e])ctx.restore();
+    // 薄いシールだけ縁に残し、内側のガラスを外肩まで通す。
+    s.poly(outline(side,.099,.454,bottomMask),'#606c71',.34,.29);
+    s.poly(outline(side,.110,.466,bottomMask),'#131b20',.49,.06);
+    for(const ctx of [s.c,s.r,s.e]) { ctx.save(); clip1000Pane(s,side,ctx); }
+    s.cabGlass(side*.45,side*1.43,clearBottom,3.84,'',0,['#344a52','#263c43']);
+    s.rect(side*.45,side*1.43,3.288,3.84,'rgba(5,11,16,.65)',.35,.049);
+    s.rect(side*.45,side*1.43,3.240,3.255,'rgba(90,110,119,.24)',.32,.25);
+    for(const ctx of [s.c,s.r,s.e]) ctx.restore();
   }
 }
 export function paint1000LampWells(s:Sheet, center:number){

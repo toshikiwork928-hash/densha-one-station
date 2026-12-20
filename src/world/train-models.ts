@@ -160,6 +160,14 @@ function sheetMat(m: SheetMaps, env: THREE.Texture, physical: boolean, envI: num
   return mat;
 }
 
+/** 同じ塗装の車種で屋外反射とクリアコートを揃える。 */
+function classicExteriorSheet(m: SheetMaps, finish: ReturnType<typeof classicFinish>) {
+  const mat = sheetMat(m, classicExteriorEnv(), true, finish.strength) as THREE.MeshPhysicalMaterial;
+  mat.clearcoat = finish.clearcoat;
+  mat.clearcoatRoughness = finish.coatRoughness;
+  return mat;
+}
+
 function kindKit(kind: TrainKind, renderer: THREE.WebGLRenderer): KindKit {
   let k = kindKits.get(kind);
   if (k) return k;
@@ -231,15 +239,17 @@ function kindKit(kind: TrainKind, renderer: THREE.WebGLRenderer): KindKit {
       openMats: [], open: h => openMat(k!, h, () => sheetMat(paint9000Side(LB, h, true), env, false, .9)),
     };
   } else if (kind === 'commuter-1000' || kind === 'commuter-2000') {
-    const m = kind === 'commuter-1000' ? '1000' : '2000', envI = m === '2000' ? .9 : .7;
+    const m = kind === 'commuter-1000' ? '1000' : '2000', finish = classicFinish('enamel');
+    const envI = m === '1000' ? finish.strength : .9;
+    const exteriorSheet = (maps: SheetMaps) => m === '1000' ? classicExteriorSheet(maps, finish) : sheetMat(maps, env, false, envI);
     const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .35, envMap: env, envMapIntensity: .6 });
     k = {
       geo: cached((c, panZ) => buildNewLiveryCar(m, c, LB, panZ)),
-      side: { head: sheetMat(paintNewLiverySide(m, LB, true), env, false, envI), mid: sheetMat(paintNewLiverySide(m, LB, false), env, false, envI) },
-      face: sheetMat(paintNewLiveryFace(m), env, false, envI),
-      faceRear: m === '2000' ? sheetMat(paintNewLiveryFace(m, '2189'), env, false, envI) : undefined,
+      side: { head: exteriorSheet(paintNewLiverySide(m, LB, true)), mid: exteriorSheet(paintNewLiverySide(m, LB, false)) },
+      face: exteriorSheet(paintNewLiveryFace(m)),
+      faceRear: m === '2000' ? exteriorSheet(paintNewLiveryFace(m, '2189')) : undefined,
       paint, glass, base: { env: envI, paintEnv: .6 },
-      openMats: [], open: h => openMat(k!, h, () => sheetMat(paintNewLiverySide(m, LB, h, true), env, false, envI)),
+      openMats: [], open: h => openMat(k!, h, () => exteriorSheet(paintNewLiverySide(m, LB, h, true))),
     };
   } else if (kind === 'limited-30000') {
     const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .25, envMap: env, envMapIntensity: .6 });
@@ -254,14 +264,7 @@ function kindKit(kind: TrainKind, renderer: THREE.WebGLRenderer): KindKit {
     const v: ClassicVariant = kind === 'commuter-7100-restored' ? '7169F' : kind === 'commuter-6300' ? '6300' : '7100';
     const finish=classicFinish(v==='6300'?'steel':v==='7169F'?'restore':'enamel'), envI=finish.strength;
     const outdoors=classicExteriorEnv();
-    const skin=(m:SheetMaps)=>{
-      const mat=sheetMat(m,outdoors,true,envI) as THREE.MeshPhysicalMaterial;
-      mat.clearcoat=finish.clearcoat;
-      mat.clearcoatRoughness=finish.coatRoughness;
-      // Per-pixel paint/metal masks decide the main reflection. Keep a modest
-      // highlight over the glazing so it does not wipe out the recessed detail.
-      return mat;
-    };
+    const skin = (m: SheetMaps) => classicExteriorSheet(m, finish);
     const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .47, metalness: finish.trimMetal, envMap: outdoors, envMapIntensity: .58 });
     k = {
       geo: cached((c, panZ) => buildClassicBody(v, c, LB, panZ)),

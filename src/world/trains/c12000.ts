@@ -11,6 +11,8 @@ const SILVER = '#d9dde0', SILVER_DARK = '#aeb5bb', BLUE = '#187aca', GOLD = '#e4
 // 12000系は8000系ベースの丸い肩を持つため、直線的な10000系より端部の丸みを大きく取る。
 export const HW_S = 1.45, YTOP_S = 3.84, R_S = .22;
 const HALF: V2[] = [[HW_S - .14, Y0], [HW_S, 1.88], [HW_S, 3.4], [HW_S - .04, 3.56], [HW_S - .24, 3.71], [HW_S - .7, 3.81], [0, YTOP_S]];
+// Keep full width through the marker band, then taper into the sill.
+const HEAD_HALF: V2[] = [HALF[0], [HW_S, 1.80], ...HALF.slice(2)];
 const WIN: [number, number] = [2.04, 2.98];
 const CORNER_SHEET=1.95, SIDE_JOIN=.44, BLUE_JOIN:V2=[1.54,1.80];
 const U_AT_SIDE=HW_S+R_S*(Math.PI/2-1)+SIDE_JOIN-R_S;
@@ -20,9 +22,10 @@ function silverSurface(s: ReturnType<typeof sideSheet>) {
   s.base(g,.37,.61);
 }
 
-function frontZ(zf: number, x: number): number {
+function frontZ(zf: number, x: number, y: number): number {
   const t = Math.max(0, Math.abs(x) - .39) / (HW_S - R_S - .39);
-  return zf + .32 * t * t;
+  const retreat = THREE.MathUtils.lerp(.295, .32, THREE.MathUtils.smoothstep(y, 1.55, 2.28));
+  return zf + retreat * t * t;
 }
 
 export function paint12000Side(Lb: number, head: boolean, open = false): SheetMaps {
@@ -127,8 +130,8 @@ export function paint12000Face(): SheetMaps {
 
 export function build12000Car(kind: CarKind, Lb: number, panZ: readonly number[]): CarParts {
   const head = kind === 'head', hz = Lb / 2, zf = -hz;
-  const zAt = (x: number) => frontZ(zf, x);
-  const cab = head ? southernCab(HALF,YTOP_S,HW_S,R_S,Lb,zAt,.53,CORNER_SHEET,SIDE_JOIN) : undefined;
+  const zAt = (x: number, y = 1.05) => frontZ(zf, x, y);
+  const cab = head ? southernCab(HEAD_HALF,YTOP_S,HW_S,R_S,Lb,zAt,.53,CORNER_SHEET,SIDE_JOIN) : undefined;
   const shell = cab?.shell ?? shellGeo(HALF, [{ z: -hz, inset: 0 }, { z: hz, inset: 0 }], YTOP_S, Lb);
   const b = new GeoBatch(), add = adder(b), lit = new GeoBatch();
   const glows: THREE.Vector3[] = [], marksL = new GeoBatch(), marksR = new GeoBatch();
@@ -139,14 +142,14 @@ export function build12000Car(kind: CarKind, Lb: number, panZ: readonly number[]
     led = cabPanel([.61, 1.11], [.61, 1.11], 3.30, 3.49, zAt, .006);
     // 実車は右側窓上が車号表示のため、行先LEDは左側だけに置く。
     led2 = undefined;
-    add(0, 3.46, frontZ(zf, 0) - .03, .65, .24, .04, 0x252a2e);
+    add(0, 3.46, zAt(0, 3.46) - .03, .65, .24, .04, 0x252a2e);
     add7100Gangway(b, zf);
     add(0, 1.225, zf - .12, .80, .045, .28, 0xb7b9b9);
     for (const sx of [-1, 1]) {
       wiper(b,sx,[.57,2.18],[.76,2.37],[.96,2.63],zAt);
     }
     for (const sx of [-1, 1]) {
-      const zLight = zAt(sx * .20);
+      const zLight = zAt(sx * .20, 3.46);
       // The rectangular brow holds two distinct round pupils, not two luminous boxes.
       add(sx*.20,3.46,zLight-.055,.19,.145,.030,0x4e595d);
       b.add('paint',P.cyl,M(sx*.20,3.46,zLight-.077,0,.133,.025,.133,Math.PI/2),0xa5b1b0);
@@ -158,7 +161,7 @@ export function build12000Car(kind: CarKind, Lb: number, panZ: readonly number[]
       (sx > 0 ? marksL : marksR).add('l', basePart(lens), M(0, 0, 0), 0xf2a52e); lens.dispose();
 
     }
-    apron(b,{width:HALF[0][0],r:R_S,inner:.87,lowerInner:.59,toe:1.13,depth:1.04,bottom:.38,setback:.16,color:0x166fb7, recessedBeam:true,
+    apron(b,{width:HALF[0][0],r:R_S,inner:.87,lowerInner:.59,toe:1.11,depth:1.04,bottom:.38,setback:.075,color:0x166fb7, recessedBeam:true,
       skin:(x,d)=>zf+d+(zAt(x)-zf)*(1-THREE.MathUtils.smoothstep(d,R_S,1.4))});
   }
   // 中間車は前後の妻面を持つ。片端だけを生成すると車端から背景が透ける。

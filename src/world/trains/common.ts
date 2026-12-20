@@ -130,20 +130,20 @@ export function sideSheet(Lb: number, ytop: number, W = 2048, H = 256): Sheet {
   return new Sheet(W, H, z => (z + Lb / 2) / Lb * W, y => (ytop - y) / (ytop - Y0) * H);
 }
 /** 客用扉（閉 / 開）を側面シートに描く。開 = 暗い車内（夜は点灯）と引き込まれた扉の縁 */
-export function paintDoor(s: ReturnType<typeof sideSheet>, zc: number, w: number, y1: number, win: V2, col: string, open: boolean, dbl: boolean, metal = .7) {
+export function paintDoor(s: ReturnType<typeof sideSheet>, zc: number, w: number, y1: number, win: V2, col: string | CanvasGradient, open: boolean, dbl: boolean, metal = .7, rough = .4) {
   s.rect(zc - w / 2 - .03, zc + w / 2 + .03, 1.13, y1 + .03, '#868c93', .5, .3);
   if (open && dbl) {
     s.passengerDoor(zc, 1.16);
     s.glass(zc - w / 2, zc + w / 2, 1.16, y1, '', 0, ['#4a463e', '#23262b']);
     s.rect(zc - w / 2, zc + w / 2, 1.16, 1.3, '#5b5f66', .6, .1);
     s.rect(zc - w / 2, zc + w / 2, y1 - .07, y1, '#d9d6c8', .5, 0);
-    for (const sg of [-1, 1]) s.rect(zc + sg * (w / 2 - .06) - .06, zc + sg * (w / 2 - .06) + .06, 1.16, y1, col, .4, metal);
+    for (const sg of [-1, 1]) s.rect(zc + sg * (w / 2 - .06) - .06, zc + sg * (w / 2 - .06) + .06, 1.16, y1, col, rough, metal);
     s.emit(zc - w / 2, zc + w / 2, 1.16, y1, s.emitGrad(1.3, y1, '#ffffff', '#6a5e48'));
     s.emit(zc - w / 2, zc + w / 2, 1.16, 1.3, '#000');
     for (const sg of [-1, 1]) s.emit(zc + sg * (w / 2 - .06) - .06, zc + sg * (w / 2 - .06) + .06, 1.16, y1, '#000');
     return;
   }
-  s.rect(zc - w / 2, zc + w / 2, 1.16, y1, col, .4, metal);
+  s.rect(zc - w / 2, zc + w / 2, 1.16, y1, col, rough, metal);
   if (dbl) {
     s.rect(zc - .012, zc + .012, 1.16, y1, '#5e646b');
     for (const sg of [-1, 1]) s.glass(zc + sg * w / 4 - .2, zc + sg * w / 4 + .2, win[0], win[1], '#5a6067', .06);

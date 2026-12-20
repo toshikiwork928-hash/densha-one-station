@@ -5,7 +5,7 @@ import { continuousCommuterShell, commuterMetalSetback } from './modern-continuo
 import { windowSill } from './cab-glazing';
 import { C1000_SIGN, C1000_UPPER_BANDS } from './c1000-side-display';
 import { FRONT_2039_BLUE, FRONT_2039_ORANGE, paint2039Side } from './c2000-side';
-import { add1000TrailerCabCooler } from './c1000-roof-detail';
+import { add1000Cooler } from './c1000-roof-detail';
 import { NANKAI_PAINTED_GREY } from './c7100-side';
 // 1000系（モブ。本線の対向列車・留置車両）・2000系（モブ。高野線の 8両と支線の 2両）と、前面の上半分が後ろへ傾いた車両の共通部品（30000系も使う）
 //  1000系: 20m 級4扉・6両固定。8300系と同じ拡幅・すそ絞りの車体で、塗装は 7100系と同じ（銀灰色に青・橙の帯。先頭で斜めに立ち上がる）。
@@ -98,7 +98,7 @@ const SPEC: Record<NewLiveryModel, Spec> = {
     // 左右端の後退は小さくして、中央の貫通扉より側窓がわずかに湾曲する形を保つ。
     hw: 1.45, ytop: 3.84, half: [[1.39, Y0], [1.45, 1.5], [1.45, (Y0 + 3.84) / 2], ...ROOF(1.45, 3.84)], slant: { depth: .22, bow: .10, hw: 1.45, ytop: 3.84 }, r: .2,
     doors: [-7.2, -2.4, 2.4, 7.2], doorW: 1.3, win: [2.08, 2.90], roofY: 3.7,
-    base: [NANKAI_PAINTED_GREY.shoulder, NANKAI_PAINTED_GREY.lower], rough: .39, metal: .16, top: C1000_UPPER_BANDS,
+    base: [NANKAI_PAINTED_GREY.shoulder, NANKAI_PAINTED_GREY.lower], rough: .43, metal: .14, top: C1000_UPPER_BANDS,
     crewOff: .86, crewW: .60, fwin: [1.94, 3.58], face: [NANKAI_PAINTED_GREY.shoulder, NANKAI_PAINTED_GREY.lower], num: '1510',
   },
   '2000': {
@@ -114,15 +114,16 @@ const SPEC: Record<NewLiveryModel, Spec> = {
 export function paintNewLiverySide(m: NewLiveryModel, Lb: number, head: boolean, open = false): SheetMaps {
   if (m === '2000') return paint2039Side(Lb, head, open);
   const S = SPEC[m], s = sideSheet(Lb, S.ytop), hz = Lb / 2, [w0, w1] = S.win;
-  const grd = s.c.createLinearGradient(0, 0, 0, s.H);
+  const grd = s.c.createLinearGradient(0, s.Y(3.65), 0, s.Y(Y0));
   grd.addColorStop(0, S.base[0]); grd.addColorStop(.46, NANKAI_PAINTED_GREY.waist); grd.addColorStop(1, S.base[1]);
-  s.base(grd, S.rough, S.metal); skin(s,m);
+  s.base(grd, S.rough, S.metal);
   s.rect(-hz - 1, hz + 1, S.roofY, S.ytop + .1, '#a3a8ae', .6, .45);
   const D = S.doors;
-  const doorColor = NANKAI_PAINTED_GREY.door, crew = -hz + S.crewOff;
+  // 1000系の扉と周囲の外板は同じ塗装。面の明暗は実際の照明に任せる。
+  const doorColor = grd, crew = -hz + S.crewOff;
   const band = (b: V2, color: string, start = -hz - 1) => s.rect(start, hz + 1, ...b, color, .35, .1);
   if (head) {
-    paintDoor(s, crew, S.crewW, 3.05, S.win, doorColor, false, false, S.metal);
+    paintDoor(s, crew, S.crewW, 3.05, S.win, doorColor, false, false, S.metal, S.rough);
     // 1002号の真横写真では、帯が乗務員扉の下半分を通って幕板へ上がる。
     const turn = -hz + .70;
     const [orangeBottom, orangeTop] = L7100.frontLine;
@@ -138,7 +139,7 @@ export function paintNewLiverySide(m: NewLiveryModel, Lb: number, head: boolean,
   const waistBlue: V2 = [1.51, 1.57], waistOrange: V2 = [1.44, 1.505];
   band(waistBlue, L7100.blue, start); band(waistOrange, L7100.orange, start);
   for (const d of D) {
-    paintDoor(s, d, S.doorW, 3.05, S.win, doorColor, open, true, S.metal);
+    paintDoor(s, d, S.doorW, 3.05, S.win, doorColor, open, true, S.metal, S.rough);
     if (!open) for (const side of [-1,1]) {
       const x=d+side*S.doorW/4;
       finishLeafGlazing(s,x-.2,x+.2,w0,w1,'1000',side);
@@ -183,7 +184,7 @@ export function paintNewLiveryFace(m: NewLiveryModel, carNumber = SPEC[m].num): 
     enamel.addColorStop(0,S.face[0]); enamel.addColorStop(1,S.face[1]);
     s.base(enamel,S.rough,S.metal);
   }
-  skin(s,m,true);
+  if (m !== '1000') skin(s,m,true);
   // 実効幅は端部の丸み（r）を除いた ±xo。窓は貫通扉の両側を大きく取る
   const frontBand = m === '2000' ? FRONT_2039_BLUE : L.frontBand;
   const frontLine = m === '2000' ? FRONT_2039_ORANGE : L.frontLine;
@@ -199,13 +200,14 @@ export function paintNewLiveryFace(m: NewLiveryModel, carNumber = SPEC[m].num): 
   s.rect(-hw, hw, ...frontLine, L.orange, .35, .1);
   // 貫通扉（銀色の枠・扉。窓は縦長、帯は扉にも通す）
   // 2039F: a visible silver header separates the middle door from the roof; its top is below the side signs.
-  const doorTop = m === '1000' ? 3.34 : 3.30;
+  const doorTop = m === '1000' ? 3.275 : 3.30;
   s.rect(-.45, .45, 1.22, doorTop, '#a9aeb4', .45, .3, .04);
   s.rect(-.38, .38, 1.27, doorTop - .065, '#d0d4d9', .4, .2, .03);
   s.rect(-.31, .31, 1.31, doorTop - .11, m === '1000' ? '#c3c6c7' : '#afb6ba', .12, .25, .04);
   s.rect(-.38, .38, ...frontBand, L.blue, .35, .1);
   s.rect(-.38, .38, ...frontLine, L.orange, .35, .1);
-  s.cabGlass(-.25, .25, m === '1000' ? 1.78 : 1.93, m === '1000' ? 3.15 : 3.067,
+  const gangGlass = m === '1000' ? .237 : .25;
+  s.cabGlass(-gangGlass, gangGlass, m === '1000' ? 1.835 : 1.93, m === '1000' ? 3.005 : 3.067,
     '#3d434a', .03, ['#24303a', '#0f1418']);
   cabInterior(s,m);
   // 灯具の黒いケース（青帯の中、左右）
@@ -275,21 +277,8 @@ export function buildNewLiveryCar(m: NewLiveryModel, kind: CarKind, Lb: number, 
   } else addEndWall(b, -hz, sculpted.endSection, S.ytop, S.hw, 0xb9bec4);
   truckFinish(b,Lb,m);
   addUnderfloor(b, Lb, kind, { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
-  if (m === '1000' && head && panZ.length === 0) add1000TrailerCabCooler(b,Lb,roofTop);
-  else if (m === '1000') {
-    // 低く長い冷房カバーを屋根中央に3基。前後端は斜めに下がる。
-    for (const z of [-3.8, 0, 3.8]) {
-      if (panZ.some(p => Math.abs(z - p) < 2.0)) continue;
-      add(0, roofTop + .035, z, 1.7, .05, 3.7, 0xb5bac0);
-      add(0, roofTop + .125, z, 1.7, .18, 3.1, 0xb5bac0);
-      add(0, roofTop + .225, z, 1.7, .02, 3.1, 0xc4c8cc);
-      for (const end of [-1, 1]) add(0, roofTop + .145, z + end * 1.69, 1.7, .035, .36, 0xc4c8cc, end * .5);
-      for (const side of [-1, 1]) for (const dz of [-.8, .8]) {
-        add(side * .855, roofTop + .13, z + dz, .018, .1, .72, 0x565d64);
-        for (const dy of [-.025, 0, .025]) add(side * .866, roofTop + .13 + dy, z + dz, .01, .008, .72, 0x9fa5ab);
-      }
-    }
-  } else {
+  if (m === '1000') add1000Cooler(b, Lb, roofTop);
+  else {
     // 2039号の冷房カバーは車体長の約半分を占め、両端の斜面が屋根へ下がる。
     const span = Lb * .50, center = Lb * .002, height = .43;
     add(0, roofTop + height / 2, center, 1.62, height, span - .42, 0xc8c7bf);

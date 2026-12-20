@@ -19,7 +19,7 @@ const col=(i:number,y:number)=>{
     const f=1-Math.min(1,Math.max(0,d/.086));
     const r=(tiny?.019:.048)*(1-Math.sqrt(1-f*f));
     const v=MathUtils.clamp((y-w.low)/(w.high-w.low),0,1);
-    ends.push(w.near+r+(tiny?.024*(1-v)**2:0),w.far-r-(tiny?.010*(1-v)**2:.021*v*v));
+    ends.push(w.near+r+(tiny?.024*(1-v)**2:0),w.far-r-(tiny?.010*(1-v)**2:.011*v*v));
   }
   const j=cuts.findIndex(k=>k>i);
   if(j<0)return 1;
@@ -27,7 +27,7 @@ const col=(i:number,y:number)=>{
 };
 function panelPoint(side:number,i:number,y:number) {
   const u=col(i,y);
-  const arc=(.016-(y-2.52)*.040)*u*u*smoothstep(y,2.24,2.51)*(1-smoothstep(y,3.37,3.60))*(1-smoothstep(u,.96,1));
+  const arc=(.016-(y-2.52)*.006)*u*u*smoothstep(y,2.24,2.51)*(1-smoothstep(y,3.37,3.60))*(1-smoothstep(u,.96,1));
   return rapitPoint(side,u,y+arc);
 }
 export function rapitFront(p:RapitParts,side:number) {
@@ -59,16 +59,16 @@ export function exteriorCab(p:RapitParts) {
   block(new V(0,2.805,2.72),2.12,1.32,.096,0x192532);
   block(new V(0,2.956,2.625),.586,1.134,.055,0x303e4a);
   block(new V(0,3.018,2.587),.471,.620,.018,0x101b28);
-  block(new V(0,3.402,2.325),1.72,.055,.740,0x1a2331);
-  block(new V(0,2.386,1.997),1.68,.177,1.20,0x182331);
+  block(new V(0,3.402,2.420),1.72,.055,.660,0x1a2331);
+  block(new V(0,2.386,2.122),1.68,.177,1.08,0x182331);
   for(const s of [-1,1]) {
-    block(new V(s*.784,2.91,2.57),.61,.996,.15,0x222f3e);
-    block(new V(s*1.083,2.923,2.358),.057,.882,.337,0x1d2939);
+    block(new V(s*.774,2.91,2.644),.588,.996,.15,0x222f3e);
+    block(new V(s*1.083,2.923,2.655),.057,.882,.180,0x1d2939);
     block(new V(s*.367,2.90,2.51),.047,.924,.075,0x566572);
     wire(new V(s*.409,2.486,2.37),new V(s*.409,3.326,2.37),.024,0x879298);
-    block(new V(s*.610,2.492,1.59),.735,.245,.350,0x1c2935,0,-.115);
-    block(new V(s*.622,2.614,1.592),.744,.044,.359,0x44505b);
-    block(new V(s*.580,3.281,1.931),.700,.117,.047,0x1d2a37);
+    block(new V(s*.610,2.492,2.052),.735,.245,.350,0x1c2935,0,-.115);
+    block(new V(s*.622,2.614,2.054),.744,.044,.359,0x44505b);
+    block(new V(s*.580,3.281,2.172),.700,.117,.047,0x1d2a37);
   }
   block(new V(-.661,2.632,2.155),.474,.575,.147,0x182532,0,.10);
   block(new V(-.661,2.974,2.183),.327,.191,.118,0x263645);
