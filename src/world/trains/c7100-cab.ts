@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { basePart, GeoBatch, M, P } from '../batch';
 import { CLASSIC_WINDSCREENS } from './classic-windows';
 import { faceSheet, Y0, type V2 } from './common';
-import { BLUE_7100, FRONT_BLUE_7100, FRONT_ORANGE_7100, ORANGE_7100, RESTORED_LOWER, RESTORED_UPPER, RESTORED_SPLIT } from './c7100-side';
+import { BLUE_7100, FRONT_BLUE_7100, FRONT_ORANGE_7100, ORANGE_7100, RESTORED_LOWER, RESTORED_UPPER, RESTORED_SPLIT, NANKAI_PAINTED_GREY } from './c7100-side';
 
 /** 側板から肩へ小さな曲率で立ち上がり、屋根の中央でなだらかにつなぐ。 */
 export const SECTION_7100: V2[] = [
@@ -41,8 +41,8 @@ export function curve7100Shell(g: THREE.BufferGeometry, zf: number): THREE.Buffe
 export function paint7100Cab(hw: number, top: number, restored = false, number = '7157', stainless = false) {
   const s = faceSheet(hw, top);
   const enamel = s.c.createLinearGradient(0, 0, 0, s.H);
-  enamel.addColorStop(0, '#d1d4d8');
-  enamel.addColorStop(1, '#b7bcc2');
+  enamel.addColorStop(0, NANKAI_PAINTED_GREY.shoulder);
+  enamel.addColorStop(1, NANKAI_PAINTED_GREY.lower);
   if (restored) {
     s.base(RESTORED_UPPER, .45, .12);
     s.rect(-hw, hw, Y0, RESTORED_SPLIT, RESTORED_LOWER, .45, .12);

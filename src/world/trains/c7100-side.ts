@@ -1,6 +1,11 @@
 import { Y0, sideSheet, sweepBand, type V2 } from './common';
 import { classicDoorStations, classicSideWindows, paintClassicSideWindows } from './classic-windows';
 
+// Painted light gray for the in-game standard Nankai livery. It is not
+// a paint manufacturer's color code; individual materials keep their finish.
+export const NANKAI_PAINTED_GREY = {
+  shoulder: '#d1d4d8', waist: '#c4c7ce', lower: '#b7bcc2', door: '#c2c5ca',
+} as const;
 export const BLUE_7100 = '#303f99', ORANGE_7100 = '#ee791e';
 export const RESTORED_UPPER = '#839a80', RESTORED_LOWER = '#174833', RESTORED_SPLIT = 1.96;
 export const FRONT_BLUE_7100: V2 = [1.53, 1.96], FRONT_ORANGE_7100: V2 = [1.38, 1.47];
@@ -9,9 +14,9 @@ export const FRONT_BLUE_7100: V2 = [1.53, 1.96], FRONT_ORANGE_7100: V2 = [1.38, 
 export function paint7100Side(length: number, top: number, head: boolean, open: boolean, restored = false) {
   const s = sideSheet(length, top), end = length / 2;
   const silver = s.c.createLinearGradient(0, s.Y(3.65), 0, s.Y(Y0));
-  silver.addColorStop(0, '#d1d4d8');
-  silver.addColorStop(.46, '#c4c7ce');
-  silver.addColorStop(1, '#b7bcc2');
+  silver.addColorStop(0, NANKAI_PAINTED_GREY.shoulder);
+  silver.addColorStop(.46, NANKAI_PAINTED_GREY.waist);
+  silver.addColorStop(1, NANKAI_PAINTED_GREY.lower);
   if (restored) {
     s.base(RESTORED_UPPER, .45, .12);
   } else s.base(silver, .43, .14);
@@ -22,7 +27,7 @@ export function paint7100Side(length: number, top: number, head: boolean, open: 
   const crew = -end + .046 * length;
   function doorPanel(z: number, width: number) {
     s.rect(z - width / 2, z + width / 2, 1.16, 3.08, restored ? '#486549' : '#898d94', .48, .15, .055);
-    s.rect(z - width / 2 + .018, z + width / 2 - .018, 1.19, 3.05, restored ? RESTORED_UPPER : '#c2c5ca', .42, .16, .045);
+    s.rect(z - width / 2 + .018, z + width / 2 - .018, 1.19, 3.05, restored ? RESTORED_UPPER : NANKAI_PAINTED_GREY.door, .42, .16, .045);
     s.line(z - width / 2, 1.17, z + width / 2, 1.17, '#e5e4e2', 1.5);
   }
   for (const z of doors) doorPanel(z, 1.3);

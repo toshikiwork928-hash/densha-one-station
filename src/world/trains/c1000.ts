@@ -6,6 +6,7 @@ import { windowSill } from './cab-glazing';
 import { C1000_SIGN, C1000_UPPER_BANDS } from './c1000-side-display';
 import { FRONT_2039_BLUE, FRONT_2039_ORANGE, paint2039Side } from './c2000-side';
 import { add1000TrailerCabCooler } from './c1000-roof-detail';
+import { NANKAI_PAINTED_GREY } from './c7100-side';
 // 1000系（モブ。本線の対向列車・留置車両）・2000系（モブ。高野線の 8両と支線の 2両）と、前面の上半分が後ろへ傾いた車両の共通部品（30000系も使う）
 //  1000系: 20m 級4扉・6両固定。8300系と同じ拡幅・すそ絞りの車体で、塗装は 7100系と同じ（銀灰色に青・橙の帯。先頭で斜めに立ち上がる）。
 //          前面は大きな窓が少し後ろへ傾き、中央に銀色の貫通扉。前照灯と標識灯はガラスの下の青帯に一体化。
@@ -88,7 +89,7 @@ interface Spec {
   top: [V2, V2];
   crewOff: number; crewW: number;
   /** 前面: 窓の上下、前面の地色、車番 */
-  fwin: V2; face: string; num: string;
+  fwin: V2; face: string | readonly [string,string]; num: string;
 }
 const ROOF = (hw: number, ytop: number): V2[] => [[hw, ytop - .42], [hw - .05, ytop - .26], [hw - .3, ytop - .13], [hw - .75, ytop - .04], [0, ytop]];
 const SPEC: Record<NewLiveryModel, Spec> = {
@@ -97,8 +98,8 @@ const SPEC: Record<NewLiveryModel, Spec> = {
     // 左右端の後退は小さくして、中央の貫通扉より側窓がわずかに湾曲する形を保つ。
     hw: 1.45, ytop: 3.84, half: [[1.39, Y0], [1.45, 1.5], [1.45, (Y0 + 3.84) / 2], ...ROOF(1.45, 3.84)], slant: { depth: .22, bow: .10, hw: 1.45, ytop: 3.84 }, r: .2,
     doors: [-7.2, -2.4, 2.4, 7.2], doorW: 1.3, win: [2.08, 2.90], roofY: 3.7,
-    base: ['#eef0ef', '#d3d5d6'], rough: .39, metal: .16, top: C1000_UPPER_BANDS,
-    crewOff: .86, crewW: .60, fwin: [1.94, 3.58], face: '#e9ebec', num: '1510',
+    base: [NANKAI_PAINTED_GREY.shoulder, NANKAI_PAINTED_GREY.lower], rough: .39, metal: .16, top: C1000_UPPER_BANDS,
+    crewOff: .86, crewW: .60, fwin: [1.94, 3.58], face: [NANKAI_PAINTED_GREY.shoulder, NANKAI_PAINTED_GREY.lower], num: '1510',
   },
   '2000': {
     hw: 1.4, ytop: 3.8, half: [[1.34, Y0], [1.4, 1.48], [1.4, (Y0 + 3.8) / 2], ...ROOF(1.4, 3.8)], slant: { depth: .055, bow: .14, hw: 1.4, ytop: 3.8 }, r: .18,
@@ -113,11 +114,12 @@ const SPEC: Record<NewLiveryModel, Spec> = {
 export function paintNewLiverySide(m: NewLiveryModel, Lb: number, head: boolean, open = false): SheetMaps {
   if (m === '2000') return paint2039Side(Lb, head, open);
   const S = SPEC[m], s = sideSheet(Lb, S.ytop), hz = Lb / 2, [w0, w1] = S.win;
-  const grd = s.c.createLinearGradient(0, 0, 0, s.H); grd.addColorStop(0, S.base[0]); grd.addColorStop(1, S.base[1]);
+  const grd = s.c.createLinearGradient(0, 0, 0, s.H);
+  grd.addColorStop(0, S.base[0]); grd.addColorStop(.46, NANKAI_PAINTED_GREY.waist); grd.addColorStop(1, S.base[1]);
   s.base(grd, S.rough, S.metal); skin(s,m);
   s.rect(-hz - 1, hz + 1, S.roofY, S.ytop + .1, '#a3a8ae', .6, .45);
   const D = S.doors;
-  const doorColor = '#e3e5e4', crew = -hz + S.crewOff;
+  const doorColor = NANKAI_PAINTED_GREY.door, crew = -hz + S.crewOff;
   const band = (b: V2, color: string, start = -hz - 1) => s.rect(start, hz + 1, ...b, color, .35, .1);
   if (head) {
     paintDoor(s, crew, S.crewW, 3.05, S.win, doorColor, false, false, S.metal);
@@ -175,7 +177,13 @@ export function paintNewLiverySide(m: NewLiveryModel, Lb: number, head: boolean,
  *  窓の下の青帯に灯具（外側 = 標識灯、内側 = 前照灯）、その下に橙の細帯 */
 export function paintNewLiveryFace(m: NewLiveryModel, carNumber = SPEC[m].num): SheetMaps {
   const S = SPEC[m], s = faceSheet(S.hw, S.ytop), hw = S.hw, L = L7100, [f0, f1] = S.fwin, xo = hw - S.r - .01;
-  s.base(S.face, S.rough, S.metal); skin(s,m,true);
+  if (typeof S.face === 'string') s.base(S.face, S.rough, S.metal);
+  else {
+    const enamel=s.c.createLinearGradient(0,0,0,s.H);
+    enamel.addColorStop(0,S.face[0]); enamel.addColorStop(1,S.face[1]);
+    s.base(enamel,S.rough,S.metal);
+  }
+  skin(s,m,true);
   // 実効幅は端部の丸み（r）を除いた ±xo。窓は貫通扉の両側を大きく取る
   const frontBand = m === '2000' ? FRONT_2039_BLUE : L.frontBand;
   const frontLine = m === '2000' ? FRONT_2039_ORANGE : L.frontLine;
