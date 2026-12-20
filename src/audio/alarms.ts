@@ -1,5 +1,28 @@
 // 警報・合図: ATS ベル/ブザー・速度超過ブザー・警笛（空気笛 2音）・踏切警報・マスコン操作音
-import { bell, type AudioCore } from './engine';
+import type { AudioCore } from './engine';
+
+export const CROSSING_INTERVAL_S = .5;
+const CROSSING_DECAY_S = .8;
+const CROSSING_GAIN = .30;
+
+/** 踏切警報の標準音。2音を同時に鳴らし、距離減衰は呼び出し側で適用する。 */
+export function crossingPulse(ac: BaseAudioContext, dest: AudioNode, t: number, attenuation: number, doppler: number): void {
+  const bp = ac.createBiquadFilter();
+  bp.type = 'bandpass'; bp.frequency.value = 1200; bp.Q.value = 1.2;
+  const env = ac.createGain();
+  const peak = CROSSING_GAIN * attenuation / 2; // 2波形分を正規化
+  const end = t + CROSSING_DECAY_S;
+  env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(peak, t + .004);
+  env.gain.exponentialRampToValueAtTime(peak * .001, end - .006);
+  env.gain.linearRampToValueAtTime(0, end);
+  bp.connect(env).connect(dest);
+  for (const f of [700, 750]) {
+    const osc = ac.createOscillator();
+    osc.type = 'sawtooth'; osc.frequency.value = f * doppler;
+    osc.connect(bp); osc.start(t); osc.stop(end);
+  }
+}
 
 export interface Alarms {
   click(notch: number): void;
@@ -38,7 +61,7 @@ export function createAlarms(core: AudioCore): Alarms {
   let buzz: { o: OscillatorNode; g: GainNode } | null = null;
 
   // 踏切: id ごとの状態
-  const xings = new Map<string, { active: boolean; distance: number; v: number; next: number; seen: number; alt: number }>();
+  const xings = new Map<string, { active: boolean; distance: number; v: number; next: number; seen: number }>();
   let clock = 0;
 
   function hornStart(opt: { far?: number; pitch?: number } = {}): () => void {
@@ -111,7 +134,7 @@ export function createAlarms(core: AudioCore): Alarms {
     crossing(id, active, distance, v) {
       const x = xings.get(id);
       if (x) { x.active = active; x.distance = distance; x.v = v; x.seen = clock; }
-      else xings.set(id, { active, distance, v, next: 0, seen: clock, alt: 0 });
+      else xings.set(id, { active, distance, v, next: 0, seen: clock });
     },
     update(dt) {
       clock += dt;
@@ -120,15 +143,13 @@ export function createAlarms(core: AudioCore): Alarms {
         if (!x.active) continue;
         x.next -= dt;
         if (x.next > 0) continue;
-        x.next += .42; if (x.next < 0) x.next = .42;
+        x.next += CROSSING_INTERVAL_S; if (x.next < 0) x.next = CROSSING_INTERVAL_S;
         // 距離減衰（後方はさらに小さく）＋ドップラー（接近で高く、通過後低く）
         const d = Math.abs(x.distance);
-        const vol = .16 / (1 + Math.pow(d / 45, 1.6)) * (x.distance < 0 ? .7 : 1);
-        if (vol < .002) continue;
+        const attenuation = (x.distance < 0 ? .7 : 1) / (1 + Math.pow(d / 45, 1.6));
+        if (.16 * attenuation < .002) continue; // 既存の可聴範囲は変えない
         const dop = 343 / (343 - Math.sign(x.distance) * Math.min(x.v, 40));
-        // 左右 2 基の警報機を交互に（約 700 / 900Hz）
-        const f = (x.alt++ % 2 ? 900 : 700) * dop;
-        bell(core, dest, f, ac.currentTime, vol, .5, [[1, 1, 1], [2.02, .4, .5], [3.1, .2, .35]]);
+        crossingPulse(ac, dest, ac.currentTime, attenuation, dop);
       }
     },
     silence() { stopBell(); stopBuzz(); xings.clear(); },

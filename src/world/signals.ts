@@ -20,6 +20,17 @@ const LAMPS: { color: number; on: SignalAspect[] }[] = [
 ];
 const OFF = 0x1d2024;
 
+/** 灯数を変えず、従来の背板と筐体の外接寸法内で縦長の角を丸める。 */
+function roundedHousing(w: number, h: number, r: number, z: number, depth: number) {
+  const shape = new THREE.Shape(), x = w / 2, y = h / 2;
+  shape.moveTo(-x+r,-y); shape.lineTo(x-r,-y);
+  shape.quadraticCurveTo(x,-y,x,-y+r); shape.lineTo(x,y-r);
+  shape.quadraticCurveTo(x,y,x-r,y); shape.lineTo(-x+r,y);
+  shape.quadraticCurveTo(-x,y,-x,y-r); shape.lineTo(-x,-y+r);
+  shape.quadraticCurveTo(-x,-y,-x+r,-y); shape.closePath();
+  return basePart(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 4, steps: 1 }).translate(0, 0, z));
+}
+
 export function buildSignals(ctx: GameContext): void {
   const sigs = ctx.route.signals ?? [];
   if (!sigs.length) return;
@@ -28,6 +39,11 @@ export function buildSignals(ctx: GameContext): void {
   const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true });
   const lampPart = basePart(new THREE.CircleGeometry(.15, 16));
+  const coastalDetail = ctx.route.theme !== 'mountain' && ctx.route.lineId !== 'mountain';
+  const backplate = coastalDetail ? roundedHousing(.9, 2.2, .40, -.155, .014) : undefined;
+  const cabinet = coastalDetail ? roundedHousing(.54, 1.84, .225, -.138, .271) : undefined;
+  const bezel = basePart(new THREE.RingGeometry(.151, .185, 16));
+  const hood = basePart(new THREE.CylinderGeometry(.203, .203, .22, 10, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2));
   const glowMats = LAMPS.map(L => new THREE.SpriteMaterial({ map: glowTex, color: L.color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 
   const zones = loopZones(ctx.route);
@@ -84,12 +100,32 @@ export function buildSignals(ctx: GameContext): void {
     grp.position.copy(track.at(sg.s, hd.lat, 0)); grp.rotation.y = -t.phi;
     // 柱・灯箱・背板・ひさしは1メッシュ、灯は頂点色の1メッシュ（現示変化時に色を書き換え）
     const b = new GeoBatch();
-    b.add('body', P.cyl, M(0, 2.6, 0, 0, .2, 5.2, .2), 0x8c9196);
-    b.add('body', P.box, M(0, 5.6, 0, 0, .5, 1.75, .28), 0x15171a);
-    b.add('body', P.box, M(0, 5.6, -.15, 0, .9, 2.2, .01), 0x15171a);
+    b.add('body', P.cyl, M(0, 2.6, 0, 0, .2, 5.2, .2), coastalDetail ? 0xc3c5bd : 0x8c9196);
+    if (backplate && cabinet) {
+      b.add('body', backplate, M(0, 5.6, 0), 0x232525);
+      b.add('body', cabinet, M(0, 5.6, 0), 0x161818);
+      const steel = 0x272b2c;
+      // 黒い点検足場と梯子はポスト背面側。元の背板の横幅を越えない。
+      b.add('body', P.box, M(0, 3.47, -.03, 0, .83, .07, .42), steel);
+      for (const x of [-.31,-.09]) {
+        b.add('body', P.box, M(x, 1.75, -.185, 0, .033, 3.4, .043), steel);
+        b.add('body', P.box, new THREE.Matrix4().compose(new THREE.Vector3(x + .17, 3.18, -.15), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), -.31), new THREE.Vector3(.026,.48,.042)), steel);
+      }
+      for (let r = .28; r < 3.45; r += .35)
+        b.add('body', P.box, M(-.20, r, -.185, 0, .22, .03, .037), steel);
+      for (const y of [.25, 2.3, 4.72])
+        b.add('body', P.box, M(0, y, -.091, 0, .29, .064, .12), steel);
+    } else {
+      b.add('body', P.box, M(0, 5.6, 0, 0, .5, 1.75, .28), 0x15171a);
+      b.add('body', P.box, M(0, 5.6, -.15, 0, .9, 2.2, .01), 0x15171a);
+    }
     LAMPS.forEach((_, k) => {
       const y = 6.25 - k * .43;
-      b.add('body', P.box, M(0, y + .17, .25, 0, .46, .04, .22), 0x15171a);
+      if (coastalDetail) {
+        // 灯の現示を決める頂点色には触れず、黒い灯具の中にレンズ縁だけを立てる。
+        b.add('body', bezel, M(0, y, .149), 0x393b3c);
+        b.add('body', hood, M(0, y, .254), 0x17191c);
+      } else b.add('body', P.box, M(0, y + .17, .25, 0, .46, .04, .22), 0x15171a);
       b.add('lamp', lampPart, M(0, y, .145), OFF);
     });
     const [body, lamp] = b.build({ body: bodyMat, lamp: lampMat }, grp);

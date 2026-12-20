@@ -1,5 +1,6 @@
 // 線路（バラスト・レール・枕木）
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GameContext } from '../core/context';
 import type { Track } from '../route/track';
 import { islandOffset, islandZones, loopShape, loopZones, profileTransitions, trackLines, type LoopZone, type TrackLine } from '../route/service';
@@ -80,7 +81,7 @@ export function loopTracks(ctx: GameContext): LoopTrack[] {
 }
 
 /** 砕石の明暗を繰り返し模様に焼き込み、遠くではミップマップでちらつきを抑える。 */
-function ballastTexture() {
+function ballastTexture(detail: boolean) {
   const size = 256, pixels = new Uint8Array(size * size * 4);
   let seed = 4221;
   const random = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
@@ -92,7 +93,43 @@ function ballastTexture() {
       if (Math.abs(a + b * skew) + Math.abs(b) * .85 > r) continue;
       const v = Math.min(255, tone + (a - b) * 9);
       const off = (((y + b + size) % size) * size + (x + a + size) % size) * 4;
-      pixels[off] = v; pixels[off + 1] = v; pixels[off + 2] = v;
+      if (detail) {
+        // Stone facets, dark seams and scattered warm mineral tones. Wrapped on both axes.
+        const edge = Math.abs(a + b * skew) + Math.abs(b) * .85;
+        const face = Math.max(0, Math.min(255, v - (edge > r - .5 && a - b < 0 ? 27 : 0)));
+        const warm = (stone % 7) - 3;
+        pixels[off] = face + Math.max(0, Math.min(warm, 255 - face));
+        pixels[off + 1] = face;
+        pixels[off + 2] = Math.max(0, Math.min(255, face - warm * 2));
+      } else {
+        pixels[off] = v; pixels[off + 1] = v; pixels[off + 2] = v;
+      }
+    }
+  }
+  if (detail) {
+    // Jittered, periodic Voronoi stones. Keep a visible dark joint instead of piling noise on noise.
+    const cells = 45, cell = size / cells;
+    const hash = (x: number, y: number, k: number) => {
+      const ix = (x + cells) % cells, iy = (y + cells) % cells;
+      let h = Math.imul(ix + 121, 0x45d9f3b) ^ Math.imul(iy + 377, 0x27d4eb2d) ^ Math.imul(k + 59, 0x165667b1);
+      h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const bx = Math.floor(x / cell), by = Math.floor(y / cell);
+      let first = Infinity, second = Infinity, dx = 0, dy = 0, sx = 0, sy = 0;
+      for (let j = by - 1; j <= by + 1; j++) for (let i = bx - 1; i <= bx + 1; i++) {
+        const rx = x - (i + .13 + .74 * hash(i, j, 1)) * cell;
+        const ry = y - (j + .13 + .74 * hash(i, j, 2)) * cell;
+        const d = rx * rx + ry * ry;
+        if (d < first) { second = first; first = d; dx = rx; dy = ry; sx = i; sy = j; }
+        else if (d < second) second = d;
+      }
+      const gap = Math.sqrt(second) - Math.sqrt(first);
+      const grain = hash(x, y, 5) - .5;
+      const light = Math.min(255, Math.max(0, 120 + 94 * hash(sx, sy, 3) + (dx - dy) * 4 +
+        25 * grain - Math.max(0, 1 - gap / .7) * 47));
+      const warm = (hash(sx, sy, 4) - .5) * 13;
+      pixels.set([light + warm, light, light - warm * 1.4, 255], (y * size + x) * 4);
     }
   }
   const map = new THREE.DataTexture(pixels, size, size);
@@ -105,13 +142,110 @@ function ballastTexture() {
   return map;
 }
 
+/** 枕木上端の微小面取り。支持の位置、上面の高さ、最大外形は既存の箱と同じ。 */
+function sleeperBevel(): THREE.BufferGeometry {
+  const positions: number[] = [], uv: number[] = [], indices: number[] = [];
+  const ring = (x: number, y: number, z: number) => [[-x,y,-z],[-x,y,z],[x,y,z],[x,y,-z]];
+  const lower = ring(1,-.07,.11), edge = ring(1,.058,.11), upper = ring(.988,.07,.098);
+  const quad = (a: number[], b: number[], c: number[], d: number[]) => {
+    const i = positions.length / 3;
+    positions.push(...a,...b,...c,...d); uv.push(0,0,0,1,1,1,1,0);
+    indices.push(i,i+1,i+2,i,i+2,i+3);
+  };
+  quad(upper[0],upper[1],upper[2],upper[3]);
+  quad(lower[3],lower[2],lower[1],lower[0]);
+  for (let i = 0; i < 4; i++) {
+    const j = (i+1) % 4;
+    quad(lower[i],lower[j],edge[j],edge[i]);
+    quad(edge[i],edge[j],upper[j],upper[i]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(indices); g.computeVertexNormals();
+  return g;
+}
+
+/** 近景の締結金具。既存枕木と同じ距離・自線座標を使い、飾りだけを1 drawへ集約。 */
+function attachNearFasteners(ctx: GameContext, loops: LoopTrack[]): void {
+  const { route, track, state, scene, events } = ctx;
+  const box = (x: number, y: number, w: number, h: number, d: number) =>
+    new THREE.BoxGeometry(w, h, d).translate(x, y, 0);
+  const g = mergeGeometries([
+    box(0, .343, .238, .019, .176), // レール下の締結板
+    box(-.091, .362, .058, .026, .064), box(.091, .362, .058, .026, .064),
+  ])!;
+  const mat = new THREE.MeshLambertMaterial({ color: 0x504339 });
+  const max = (Math.ceil(64 / .65) + 4) * route.tracks.length * 4;
+  const mesh = new THREE.InstancedMesh(g, mat, max);
+  mesh.count = 0; mesh.frustumCulled = false; mesh.name = 'near-rail-fasteners';
+  mesh.userData.noShadow = true; scene.add(mesh);
+  const q = new THREE.Quaternion(), e = new THREE.Euler(), matrix = new THREE.Matrix4(), unit = new THREE.Vector3(1, 1, 1);
+  let last = NaN;
+  events.on('frame', () => {
+    const center = Math.round(state.train.s / 8) * 8;
+    if (last === center) return;
+    last = center;
+    const origin = route.extent.from;
+    let count = 0;
+    const show = (s: number, lat: number) => {
+      for (const rail of [-GAUGE, GAUGE]) {
+        if (count >= max) break;
+        matrix.compose(track.at(s, lat + rail, 0), q, unit);
+        mesh.setMatrixAt(count++, matrix);
+      }
+    };
+    for (let k = Math.max(0, Math.ceil((center - 32 - origin) / .65)); origin + k * .65 < Math.min(route.extent.to, center + 32); k++) {
+      const s = origin + k * .65;
+      q.setFromEuler(e.set(0, -track.trackAt(s).phi, 0));
+      for (const lane of route.tracks) {
+        if (route.hiddenTracks?.some(h => h.track === lane && s >= h.from && s <= h.to)) continue;
+        const main = lane + islandOffset(route, lane, s);
+        const loop = loops.find(o => o.base === lane && s > o.z.inFrom && s < o.z.outTo);
+        show(s, loop && Math.abs(loop.lat(s) - lane) < LONG_SLEEPER_MAX_GAP ? lane : main);
+        if (loop && Math.abs(loop.lat(s) - lane) > .25) show(s, loop.lat(s));
+      }
+    }
+    mesh.count = count; mesh.instanceMatrix.needsUpdate = true;
+  });
+}
+
 export function buildTrackMesh(ctx: GameContext): void {
   const { scene, track, route } = ctx, { trackAt, at } = track;
   const TS0 = route.extent.from, TS1 = route.extent.to;
-  const matBallast = new THREE.MeshLambertMaterial({ color: 0x98938b, map: ballastTexture(), vertexColors: true, side: THREE.DoubleSide });
+  const detail = route.theme !== 'mountain' && route.lineId !== 'mountain';
+  const matBallast = new THREE.MeshLambertMaterial({ color: 0x98938b, map: ballastTexture(detail), vertexColors: true, side: THREE.DoubleSide });
   const matRail = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, vertexColors: true, metalness: .8, roughness: .35, side: THREE.DoubleSide });
+  if (detail) {
+    // Differentiate polished railhead from the weathered web on the existing strip.
+    // World-up projections are computed in model space without extra geometry or draws.
+    matRail.onBeforeCompile = shader => {
+      shader.vertexShader = 'varying float vRailHead;\n' + shader.vertexShader.replace(
+        '#include <beginnormal_vertex>',
+        '#include <beginnormal_vertex>\n vRailHead = clamp(abs(normal.y), 0.0, 1.0);',
+      );
+      shader.fragmentShader = 'varying float vRailHead;\n' + shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\n diffuseColor.rgb *= mix(vec3(0.79, 0.64, 0.54), vec3(1.44, 1.42, 1.39), smoothstep(0.16, 0.59, vRailHead));',
+      );
+    };
+  }
   matRail.name = 'running-rails';
   const matSleeper = new THREE.MeshLambertMaterial({ color: 0x6b6259 });
+  if (detail) {
+    const size = 64, rgba = new Uint8Array(size * size * 4);
+    for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
+      const v = 224 + Math.round(9 * Math.sin(z * 1.8 + Math.sin(x * .16 + z)) +
+        7 * Math.sin(z * 4.4 - x * .24) + 4 * Math.cos(z * 2.9 + x * 2.1));
+      rgba.set([v, v, v, 255], (z * size + x) * 4);
+    }
+    const map = new THREE.DataTexture(rgba, size, size);
+    map.generateMipmaps = true;
+    map.minFilter = THREE.LinearMipmapLinearFilter;
+    map.magFilter = THREE.LinearFilter;
+    map.needsUpdate = true;
+    matSleeper.map = map;
+    matSleeper.color.setHex(0x786d62); // 粒の平均値を補償し、枕木が不自然に暗くならないようにする。
+  }
   // 島式1面2線駅の区間は線路が左右へ開く（S字）ので断面を s ごとに求める。それ以外は直線の押し出し
   const isl = islandZones(route);
   for (const c of route.tracks) {
@@ -165,9 +299,18 @@ export function buildTrackMesh(ctx: GameContext): void {
   }
   // 枕木（200m ごとの InstancedMesh。遠方は距離カリング）
   {
-    const geo = new THREE.BoxGeometry(2.0, 0.14, 0.22), sp = 0.65, CH = 200;
+    const geo = detail ? sleeperBevel() : new THREE.BoxGeometry(2.0, 0.14, 0.22), sp = 0.65, CH = 200;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
     const loops = loopTracks(ctx), wide = new THREE.Vector3();
+    if (detail) attachNearFasteners(ctx, loops);
+    // 堺市の2021年9月の現地写真で読める石津川8号の仮上り線前後に限定。
+    // https://www.city.sakai.lg.jp/shisei/toshi/rittaisuishin/honsen/shincyoku/dai2.images/2_202109.jpg
+    // 他区間は運転方向・施工時期別の材質確認が済むまで推測で置き換えない。
+    const pcSample = detail ? route.crossings?.find(x => /^(?:[abu])*suwanomori$/.test(x.id)) : undefined;
+    const pcLane = pcSample && /u[ab]*suwanomori$/.test(pcSample.id) ? Math.min(...route.tracks) : Math.max(...route.tracks);
+    const pcMat = pcSample ? new THREE.MeshLambertMaterial({ color: 0xb3b0a6 }) : undefined;
+    const pc = pcMat ? new THREE.InstancedMesh(geo, pcMat, Math.ceil(24 / sp) + 1) : undefined;
+    let pcCount = 0;
     for (let s0 = TS0; s0 < TS1; s0 += CH) {
       const s1 = Math.min(TS1, s0 + CH), cnt = Math.ceil((s1 - s0) / sp) * route.tracks.length * 2;
       const inst = new THREE.InstancedMesh(geo, matSleeper, cnt);
@@ -183,11 +326,21 @@ export function buildTrackMesh(ctx: GameContext): void {
           const si = i++; inst.setMatrixAt(si, m4.compose(at(s, c + d / 2, .27), q, wide.set((Math.abs(d) + 2) / 2, 1, 1))); inst.setColorAt(si, sleeperTone(s, sleeperColor));
           continue;
         }
-        const si = i++; inst.setMatrixAt(si, m4.compose(at(s, co, .27), q, one)); inst.setColorAt(si, sleeperTone(s, sleeperColor));
+        if (pc && pcSample && c === pcLane && Math.abs(s - pcSample.s) <= 12 && pcCount < pc.instanceMatrix.count) {
+          const mix = .86 + .10 * Math.sin(s * 9.41) ** 2;
+          pc.setMatrixAt(pcCount, m4.compose(at(s, co, .27), q, one));
+          pc.setColorAt(pcCount++, sleeperColor.setRGB(mix,mix,mix * .99));
+        } else {
+          const si = i++; inst.setMatrixAt(si, m4.compose(at(s, co, .27), q, one)); inst.setColorAt(si, sleeperTone(s, sleeperColor));
+        }
         if (lp) { const li = i++; inst.setMatrixAt(li, m4.compose(at(s, c + d, .27), q, one)); inst.setColorAt(li, sleeperTone(s + .17, sleeperColor)); }
       }
       inst.count = i; inst.computeBoundingSphere(); scene.add(inst);
       cullByDistance(ctx, inst, 700);
+    }
+    if (pc && pcCount) {
+      pc.count = pcCount; pc.name = 'photographed-pc-sleepers'; pc.computeBoundingSphere();
+      scene.add(pc); cullByDistance(ctx, pc, 700);
     }
   }
   buildLoopTracks(ctx, matBallast, matRail);

@@ -132,12 +132,15 @@ function vendingMachine(box: FixtureBox, x: number, z: number, facing: number) {
 
 /** 駅名標のテクスチャ。左に「← prevName」、右に「nextName →」（板を表から見て）。userData に左右の駅名（点検用） */
 export function nameTex(sta: Station, prevName: string, nextName: string, ctx?: GameContext): THREE.CanvasTexture {
+  // 南海の白地・黒文字、隣駅欄の灰色と線区色の下帯。
+  const lineColor = ['りんくうタウン', '関西空港'].includes(sta.name) ? '#45368b' : '#25599b';
   const original = (g: CanvasRenderingContext2D, w: number, h: number) => {
     g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#e0588c'; g.fillRect(0, 196, w, 22);
+    g.fillStyle = '#737679'; g.fillRect(0, 196, w, h - 196);
+    g.fillStyle = lineColor; g.fillRect(0, 282, w, h - 282);
     g.fillStyle = '#111'; g.textAlign = 'center'; g.font = `800 112px ${FONT}`; g.fillText(sta.name, w / 2, 130);
     if (sta.kana) { g.font = `600 34px ${FONT}`; g.fillText(sta.kana, w / 2, 178); }
-    g.font = `600 40px ${FONT}`; g.textAlign = 'left'; g.fillText('← ' + prevName, 30, 268);
+    g.fillStyle = '#fff'; g.font = `600 40px ${FONT}`; g.textAlign = 'left'; g.fillText('← ' + prevName, 30, 268);
     g.textAlign = 'right'; g.fillText(nextName + ' →', w - 30, 268);
   };
   const tex = canvasTex(1024, 300, original);
@@ -148,13 +151,13 @@ export function nameTex(sta: Station, prevName: string, nextName: string, ctx?: 
     else {
       // 隣駅の左右は元の標識と同一。時刻や乗り場番号など推測が必要な表示は入れない。
       const panel = g.createLinearGradient(0, 0, 0, 196);
-      panel.addColorStop(0, '#dddeda'); panel.addColorStop(.12, '#fffef6'); panel.addColorStop(1, '#f6f7f0');
+      panel.addColorStop(0, '#e3e5e5'); panel.addColorStop(.12, '#fff'); panel.addColorStop(1, '#f6f7f8');
       g.fillStyle = panel; g.fillRect(0, 0, 1024, 300);
-      g.fillStyle = '#14273a'; g.textAlign = 'center'; g.font = `800 110px ${FONT}`;
+      g.fillStyle = '#171819'; g.textAlign = 'center'; g.font = `800 110px ${FONT}`;
       g.fillText(sta.name, 512, sta.kana ? 123 : 140, 946);
       if (sta.kana) { g.font = `600 39px ${FONT}`; g.fillText(sta.kana, 512, 176, 942); }
-      g.fillStyle = '#d54478'; g.fillRect(0, 191, 1024, 12);
-      g.fillStyle = '#18334b'; g.fillRect(0, 203, 1024, 97);
+      g.fillStyle = '#737679'; g.fillRect(0, 203, 1024, 97);
+      g.fillStyle = lineColor; g.fillRect(0, 282, 1024, 18);
       g.fillStyle = '#fffef7'; g.font = `700 49px ${FONT}`;
       for (const [left, name] of [[true, prevName], [false, nextName]] as const) {
         if (!name) continue;

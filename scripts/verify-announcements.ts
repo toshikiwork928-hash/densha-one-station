@@ -197,6 +197,7 @@ function advance(ms: number) {
 }
 let active: Utterance | undefined, autoEnd = true;
 const spokenLines: Utterance[] = [], cancelled: string[] = [];
+const spokenAt = new WeakMap<Utterance, number>();
 function complete(error?: string) {
   const line = active!;
   active = undefined;
@@ -210,6 +211,7 @@ const synth = {
     assert(!active, '読み上げ中に次の文を投入しない');
     active = u;
     spokenLines.push(u);
+    spokenAt.set(u, now);
     if (autoEnd) later(() => { if (active === u) complete(); }, u.text === japaneseReading(doorWarning) ? 2300 : u.lang === 'ja-JP' ? 4000 : 5500);
   },
   cancel() {
@@ -224,7 +226,7 @@ Object.assign(globalThis, {
 const voice = createAnnouncer();
 voice.saySequence(example);
 advance(0); assert.equal(spokenLines.length, 1);
-advance(20000); assert.deepEqual(spokenLines.map(u=>u.lang), ['ja-JP','en-US','ja-JP','en-US']);
+advance(22000); assert.deepEqual(spokenLines.map(u=>u.lang), ['ja-JP','en-US','ja-JP','en-US']);
 voice.sayPlatform('駅放送'); advance(5000); assert.equal(spokenLines.length,5); assert.equal(spokenLines[4].lang,'ja-JP');
 assert(!voice.busy);
 
@@ -236,7 +238,10 @@ assert(!voice.busy);
   const old = active!;
   voice.pause(); voice.resume(); old.onerror({ error: 'interrupted' });
   assert.equal(active?.text, '日本語');
-  complete(); const failed = active!;
+  const japaneseEnded = now;
+  complete(); advance(999); assert(!active && voice.busy);
+  advance(1); const failed = active!;
+  assert.equal(spokenAt.get(failed)! - japaneseEnded, 1000);
   complete('voice-unavailable');
   assert.notEqual(active, failed);
   assert.equal(active?.text, 'English');
@@ -245,7 +250,8 @@ assert(!voice.busy);
   complete();
   voice.sayBilingual('日本語', 'English');
   advance(0); active = undefined; // 読み上げ終了、end 通知なし
-  advance(5100); assert.equal(active?.text, 'English');
+  advance(5999); assert(!active && voice.busy);
+  advance(1); assert.equal(active?.text, 'English');
   const oldEn = active!;
   voice.setVolume(0, 1); oldEn.onerror({ error: 'canceled' });
   assert(!voice.busy && !active);
@@ -258,6 +264,44 @@ assert(!voice.busy);
   platform.onerror({ error: 'interrupted' });
   advance(2000);
   assert(!voice.busy && !active, 'ホーム音声や前駅の再生待ちを発車後に持ち越さない');
+  autoEnd = true;
+}
+// A language gap belongs to the matching pair only. Cancellation and failed playback
+// do not delay another announcement. Advancing just 999 ms must never start English.
+{
+  autoEnd = false;
+  voice.sayBilingual('日本語', 'Expired English');
+  advance(0); complete(); advance(400);
+  voice.cancel('departure');
+  voice.sayDoorWarning(doorWarning);
+  advance(0); assert.equal(active?.text, japaneseReading(doorWarning));
+  complete(); advance(2000);
+  assert(!active && !voice.busy);
+
+  voice.saySequence([{ text: '日本語', lang: 'ja-JP' }], 0, 'terminus');
+  voice.saySequence([{ text: 'Independent English', lang: 'en-US' }], 0, 'approach');
+  advance(0); complete();
+  assert.equal(active?.text, 'Independent English');
+  complete();
+
+  voice.sayBilingual('日本語', 'English when Japanese unavailable');
+  advance(0); complete('not-allowed');
+  assert.equal(active?.text, 'English when Japanese unavailable');
+  complete();
+
+  voice.saySequence([{ text: '日本語', lang: 'ja-JP' }, { text: 'English after a longer gap', lang: 'en-US', pauseBefore: 1.25 }], 0, 'approach');
+  advance(0); complete(); advance(200); voice.leaveStation();
+  advance(1049); assert(!active && voice.busy);
+  advance(1); assert.equal(active?.text, 'English after a longer gap');
+  complete();
+
+  voice.sayBilingual('日本語', 'English after resume');
+  advance(0); complete(); advance(300); voice.pause();
+  advance(2000); assert(!active && voice.busy);
+  voice.resume(); advance(999); assert(!active && voice.busy);
+  advance(1); assert.equal(active?.text, 'English after resume');
+  complete();
+  assert(!voice.busy);
   autoEnd = true;
 }
 // 発車・接近イベントから音声 API までの順序。普通の途中駅でも英語を省略しない。
@@ -474,9 +518,9 @@ for (const [id, time, service] of [
   state.doors = 'closed'; events.emit('doorsClosed', stationEvent);
   state.state = 'run'; events.emit('depart', stationEvent); frame(); advance(3300);
   assert.deepEqual(cancelled, []); assert.equal(spokenLines.length, 1);
-  complete(); assert.equal(active?.text, 'Takaishi, station number N K seventeen.');
+  complete(); advance(1000); assert.equal(active?.text, 'Takaishi, station number N K seventeen.');
   complete(); assert.match(active!.text, /ふつうしゃ、なんばゆきです。/);
-  complete(); assert.match(active!.text, /Local bound for Namba/);
+  complete(); advance(1000); assert.match(active!.text, /Local bound for Namba/);
   complete(); assert(!active); autoEnd = true;
   assert(!spokenLines.some(l => l.text === japaneseReading(call.text) || l.text === japaneseReading(doorWarning)));
 }
@@ -502,15 +546,17 @@ for (const [id, time, service] of [
   assert.equal(playing[1].text, example[0].text);
   playing[0].finish(true);
   assert.equal(spokenLines.length, 0);
-  playing[1].finish(true);
-  assert.equal(active?.text, spokenEnglish(example[1].text));
+  const recordedEnded = now;
+  playing[1].finish(true); advance(999); assert(!active && recorded.busy);
+  advance(1); assert.equal(active?.text, spokenEnglish(example[1].text));
+  assert.equal(spokenAt.get(active!)! - recordedEnded, 1000);
   complete();
   assert.equal(playing[2].text, example[2].text);
   playing[2].finish(false);
   assert.match(active!.text, /からだの ふじゆうな かた/);
   assert.doesNotMatch(active!.text, /体|方/);
-  complete();
-  assert.equal(active?.text, spokenEnglish(example[3].text));
+  complete(); advance(999); assert(!active && recorded.busy);
+  advance(1); assert.equal(active?.text, spokenEnglish(example[3].text));
   complete();
   assert(!recorded.busy);
   recorded.sayDoorWarning(doorWarning); advance(0);

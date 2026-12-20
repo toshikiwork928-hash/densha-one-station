@@ -79,7 +79,7 @@ function insulator(b: GeoBatch, x: number, y: number, z: number, dx: number, dy:
 }
 
 /** 架線柱。x = 横位置、y0 = 根元、y1 = 頂部 */
-function pole(b: GeoBatch, style: PoleStyle, x: number, y0: number, y1: number, deck: boolean): void {
+function pole(b: GeoBatch, style: PoleStyle, x: number, y0: number, y1: number, deck: boolean, detail = false): void {
   switch (style) {
     case 'concrete':
       rod(b, TAPER, x, y0, 0, x, y1, 0, .42, COL.concrete);
@@ -113,6 +113,10 @@ function pole(b: GeoBatch, style: PoleStyle, x: number, y0: number, y1: number, 
   // 根元: 高架・橋梁はベースプレート、地上は基礎
   if (deck) box(b, x, y0 + .03, 0, .62, .06, .62, COL.found);
   else box(b, x, y0 + .12, 0, .7, .5, .7, COL.found);
+  if (detail && deck && (style === 'h' || style === 'pipe')) {
+    for (const dx of [-.23, .23]) for (const dz of [-.23, .23])
+      rod(b, CYL8, x + dx, y0 + .060, dz, x + dx, y0 + .102, dz, .075, COL.dark);
+  }
 }
 
 /** 門形ビーム（xL..xR、下面 y0、高さ dep） */
@@ -204,6 +208,7 @@ const ceilingY = (lat: number) => TUNNEL_WALL_H + Math.sqrt(Math.max(0, TUNNEL_H
 
 export function buildCatenary(ctx: GameContext): void {
   const { route, track, scene } = ctx, T = getTerrain(ctx);
+  const detail = route.theme !== 'mountain' && route.lineId !== 'mountain';
   const L0 = Math.min(...route.tracks), L1 = Math.max(...route.tracks), MID = (L0 + L1) / 2;
   const S0 = route.extent.from, S1 = route.extent.to;
   const poles: PolePosition[] = [];
@@ -506,7 +511,7 @@ export function buildCatenary(ctx: GameContext): void {
       const dep = bs === 'truss' ? .8 : bs === 'h' ? .36 : bs === 'lattice' ? .6 : .55;
       const y0 = maxMy + .75;
       topL = topR = y0 + dep + .1;
-      pole(b, style, sp.pl, yl, topL, deck); pole(b, style, sp.pr, yr, topR, deck);
+      pole(b, style, sp.pl, yl, topL, deck, detail); pole(b, style, sp.pr, yr, topR, deck, detail);
       beam(b, bs, sp.pl, sp.pr, y0, dep);
       // 柱とビームの接合部
       for (const x of [sp.pl, sp.pr]) box(b, x, y0 + dep / 2, 0, .45, dep + .1, .45, style === 'lattice' ? COL.lattice : COL.h);
@@ -514,7 +519,7 @@ export function buildCatenary(ctx: GameContext): void {
     } else {
       // 片側の柱ごとに可動ブラケット（左柱 = 左側の線路群、右柱 = 右側）
       topL = topR = maxMy + .95;
-      pole(b, style, sp.pl, yl, topL, deck); pole(b, style, sp.pr, yr, topR, deck);
+      pole(b, style, sp.pl, yl, topL, deck, detail); pole(b, style, sp.pr, yr, topR, deck, detail);
       const bcol = style === 'wood' ? COL.dark : COL.fit;
       for (const g of groups) bracket(b, g[0].c < MID ? sp.pl : sp.pr, g, bcol);
       if (style === 'wood') for (const x of [sp.pl, sp.pr]) box(b, x, topL - .35, 0, .14, .14, 1.3, COL.wood); // 腕木
@@ -592,7 +597,7 @@ export function buildCatenary(ctx: GameContext): void {
     const b = chunks.at(s), F = frame(s); b.parent = F;
     const style = styleOf(kind === 'loop' || kind === 'station' ? 'hbeam' : kind), y0 = baseY(s, x, deck), top = sp.mw + .7;
     poles.push({ s, lat: x });
-    pole(b, style, x, y0, top, deck);
+    pole(b, style, x, y0, top, deck, detail);
     // 滑車と重錘（柱の外側）
     const xw = x - d * .38;
     for (const yy of [sp.mw, CW + .1]) {
@@ -624,7 +629,7 @@ export function buildCatenary(ctx: GameContext): void {
       const under = T.structureAt(s, 0), deck = under?.kind === 'viaduct' || under?.kind === 'bridge';
       const y0 = deck ? 0 : T.groundY(s) - T.trackY(s), top = CW + SYS + .9;
       poles.push({ s, lat: x });
-      pole(b, 'pipe', x, y0, top, deck);
+      pole(b, 'pipe', x, y0, top, deck, detail);
       const g: WirePt[] = [{ lat, cy: CW, my: CW + SYS, c: lat }];
       bracket(b, x, g, COL.fit);
       const c = track.at(s, lat, CW), m = track.at(s, lat, CW + SYS);

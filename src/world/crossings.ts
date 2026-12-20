@@ -20,11 +20,35 @@ interface CrossingRt {
   id: string; s: number; w: number;
   active: boolean; t: number; arm: number; emitT: number;
   arms: THREE.Object3D[]; lensA: THREE.MeshBasicMaterial; lensB: THREE.MeshBasicMaterial;
-  glowA: THREE.Sprite[]; glowB: THREE.Sprite[]; glowMat: THREE.SpriteMaterial; car: THREE.Object3D;
+  glowA: THREE.Sprite[]; glowB: THREE.Sprite[]; glowMat: THREE.SpriteMaterial; car: THREE.Object3D; reaction?: THREE.MeshBasicMaterial;
 }
 
 const YEL = 0xf2c200, BLK = 0x1a1a1a;
 const LENS = basePart(new THREE.CircleGeometry(.15, 16));
+
+/** X形の旧型反応灯を外観試作。仮置き地点が実設備の設置場所という意味ではない。 */
+function buildReactionPreview() {
+  const grp = new THREE.Group(); grp.name = 'crossing-reaction-preview';
+  const b = new GeoBatch();
+  const head = basePart(new THREE.CylinderGeometry(.453, .453, .13, 28).rotateX(Math.PI / 2));
+  const bezel = basePart(new THREE.RingGeometry(.081, .106, 16));
+  const lens = basePart(new THREE.CircleGeometry(.08, 16));
+  const frame = 0x242726, y = 3.67;
+  b.add('body', P.cyl, M(0, 1.88, 0, 0, .128, 3.76, .128), 0x383c3a);
+  b.add('body', P.box, M(0, .10, 0, 0, .46, .20, .46), 0x807a6d);
+  b.add('body', head, M(0, y, .04), 0x171a19);
+  for (const [x, dy] of [[-.204,-.204],[-.204,.204],[0,0],[.204,-.204],[.204,.204]]) {
+    b.add('body', bezel, M(x, y + dy, .109), frame);
+    const diagonal = x * dy < 0; // 実写の左上・右下は通常時も点灯。
+    b.add(diagonal ? 'steady' : 'lens', lens, M(x, y + dy, .106), 0xffffff);
+  }
+  for (const x of [-.21, -.065]) b.add('body', P.box, M(x, 1.7, -.10, 0, .025, 3.18, .025), frame);
+  for (let r=.24; r<3.3; r+=.31) b.add('body', P.box, M(-.1375, r, -.10, 0, .15, .021, .021), frame);
+  const lamp = new THREE.MeshBasicMaterial({ color: 0x313639, name: 'crossing-reaction-confirm' });
+  const steady = new THREE.MeshBasicMaterial({ color: 0xf4a447, name: 'crossing-reaction-steady' });
+  b.build({ body: new THREE.MeshLambertMaterial({ vertexColors: true }), lens: lamp, steady }, grp);
+  return {grp, lamp};
+}
 
 /** 自列車が前方の踏切を作動させる接近判定。停車しても判定を維持する。 */
 export function crossingApproachActive(state: GameStateName, distance: number): boolean {
@@ -86,6 +110,7 @@ export function buildCrossings(ctx: GameContext, oncoming: OncomingSystem, appro
   const roadMat = new THREE.MeshLambertMaterial({ name: 'crossing-road', color: STREET });
   const lineMat = new THREE.MeshLambertMaterial({ color: 0xdddcd3 });
   const rts: CrossingRt[] = [];
+  const reactionPreview = route.theme !== 'mountain' && (route.lineId === 'shiokaze' || route.lineId === 'airport');
 
   for (const { c, lo: L0, hi: L1 } of crossingSpans(ctx)) {
     const w = c.roadWidth ?? 6, g = T.groundY(c.s);
@@ -168,8 +193,18 @@ export function buildCrossings(ctx: GameContext, oncoming: OncomingSystem, appro
     car.rotation.z = -side * Math.atan2(approachY(stopS+1,stopL)-approachY(stopS-1,stopL),2);
     car.visible = false;
     if (!c.foot) cg.add(car); // 歩行者専用の踏切には車を出さない
+    let reaction: THREE.MeshBasicMaterial | undefined;
+    if (reactionPreview && /^(?:[abu])*suwanomori$/.test(c.id)) {
+      // 道路端より6m外の軌道外側。既存機械や車道・遮断かんに重ねない展示位置。
+      const ds = c.s + w / 2 + 6, lat = L1 + 2.9;
+      const preview = buildReactionPreview();
+      preview.grp.position.copy(track.at(ds, lat, 0));
+      preview.grp.position.y = T.groundY(ds);
+      preview.grp.rotation.y = -track.trackAt(ds).phi;
+      cg.add(preview.grp); reaction = preview.lamp;
+    }
     cullByDistance(ctx, cg, 1000);
-    rts.push({ id: c.id, s: c.s, w, active: false, t: 0, arm: 0, emitT: 0, arms, lensA, lensB, glowA, glowB, glowMat, car });
+    rts.push({ id: c.id, s: c.s, w, active: false, t: 0, arm: 0, emitT: 0, arms, lensA, lensB, glowA, glowB, glowMat, car, reaction });
   }
 
   const ON = new THREE.Color(0xff2a1a), OFF = new THREE.Color(0x3a0c08);
@@ -205,6 +240,8 @@ export function buildCrossings(ctx: GameContext, oncoming: OncomingSystem, appro
       for (const sp of r.glowA) sp.visible = ph === 0;
       for (const sp of r.glowB) sp.visible = ph === 1;
       r.glowMat.opacity = .35 + night * .65;
+      // 遮断かん位置の既存状態を可視化するだけ。警報・信号・進行判断へ書き込まない。
+      if (r.reaction) r.reaction.color.setHex(r.active && r.arm >= .999 ? 0xf4a447 : 0x313639);
     }
   });
 }

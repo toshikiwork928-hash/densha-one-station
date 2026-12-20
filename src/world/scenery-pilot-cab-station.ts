@@ -152,13 +152,16 @@ export function registerPlatformFloor(ctx: GameContext, mesh: THREE.Mesh<THREE.B
   });
 }
 
+const regularTrim = new WeakMap<GameContext, THREE.MeshLambertMaterial>();
+
 /** 片面・島式とも、既存の黄色帯と白線の真上だけに重ねる。階段口や線路には張り出さない。 */
 export function registerPlatformTrim(ctx: GameContext, group: THREE.Group, length: number,
   edges: { tactile: number; white: number; whiteHalfWidth?: number }[]) {
   const f = forRoute(ctx);
-  if (!f) return;
+  const permanent = ctx.route.theme !== 'mountain' && (ctx.route.lineId === 'shiokaze' || ctx.route.lineId === 'airport');
+  if (!f && !permanent) return;
   let mesh: THREE.Mesh | undefined;
-  f.stations.push(enabled => {
+  const repaint = (enabled: boolean) => {
     if (enabled && !mesh) {
       const p: number[] = [], uv: number[] = [], indices: number[] = [];
       const half = length / 2, repeats = length / 1.2;
@@ -176,14 +179,21 @@ export function registerPlatformTrim(ctx: GameContext, group: THREE.Group, lengt
       geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       geo.setIndex(indices); geo.computeVertexNormals();
-      mesh = new THREE.Mesh(geo, f.trim ??= platformTrim());
+      let material = f?.trim ?? regularTrim.get(ctx);
+      if (!material) {
+        material = platformTrim(); regularTrim.set(ctx, material);
+        if (f) f.trim = material;
+      }
+      mesh = new THREE.Mesh(geo, material);
       mesh.name = 'pilot-platform-trim'; mesh.userData.noShadow = true;
       const near = new THREE.Group(); near.add(mesh); group.add(near);
       near.updateWorldMatrix(true, false);
       cullByDistance(ctx, near, 95);
     }
     if (mesh) mesh.visible = enabled;
-  });
+  };
+  if (permanent) repaint(true);
+  else f?.stations.push(repaint);
 }
 
 export function attachPilotCabStation(ctx: GameContext): SceneryPilotLayer {

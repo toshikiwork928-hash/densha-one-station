@@ -30,7 +30,8 @@ export function spokenEnglish(text: string): string {
 }
 type SpeechLanguage = 'ja-JP' | 'en-US';
 export interface SpeechLine { text: string; lang: SpeechLanguage; pauseBefore?: number }
-interface SpeechItem extends SpeechLine { cue: Cue; retry?: boolean; noRecording?: boolean }
+interface SpeechItem extends SpeechLine { cue: Cue; sequence: object; retry?: boolean; noRecording?: boolean }
+const CAB_LANGUAGE_GAP_SEC = 1;
 type RecordedCab = (text: string, complete: (played: boolean) => void) => (() => void) | undefined;
 interface Pending { id: number; at: number; items: SpeechItem[]; left: number }
 
@@ -62,13 +63,21 @@ export function createAnnouncer(recordedCab?: RecordedCab): Announcer {
     const item = queue[0];
     const job = { stop: () => {} };
     current = job;
-    const done = (retry = false) => {
+    const done = (result: 'complete' | 'retry' | 'skip' = 'skip') => {
       // cancel / pause の後で古い end や error が届いても、次の文に触れない。
       if (current !== job) return;
       window.clearTimeout(watchdog);
       current = undefined;
-      if (retry && !item.retry) item.retry = true; // 指定音声を外し、同じ言語で一度だけ再試行
-      else queue.shift();
+      if (result === 'retry' && !item.retry) item.retry = true; // 指定音声を外し、同じ言語で一度だけ再試行
+      else {
+        const next = queue[1];
+        // 同じ車内案内の日本語が終わった時点から英語まで。別の案内には持ち越さない。
+        if (result === 'complete' && item.cue !== 'platform' && item.lang === 'ja-JP'
+          && next?.sequence === item.sequence && next.lang === 'en-US') {
+          next.pauseBefore = Math.max(next.pauseBefore ?? 0, CAB_LANGUAGE_GAP_SEC);
+        }
+        queue.shift();
+      }
       pump();
     };
     if (item.pauseBefore) {
@@ -85,7 +94,7 @@ export function createAnnouncer(recordedCab?: RecordedCab): Announcer {
     if (item.lang === 'ja-JP' && item.cue !== 'platform' && !item.noRecording && recordedCab) {
       const stop = recordedCab(item.text, played => {
         if (current !== job) return;
-        if (played) { done(); return; }
+        if (played) { done('complete'); return; }
         current = undefined;
         item.noRecording = true;
         pump();
@@ -101,12 +110,12 @@ export function createAnnouncer(recordedCab?: RecordedCab): Announcer {
       const voice = !item.retry && pickVoice(item.lang);
       if (voice) u.voice = voice;
       u.volume = Math.max(0, Math.min(1, gain(item)));
-      u.onend = () => done();
-      u.onerror = e => done(e.error !== 'not-allowed');
+      u.onend = () => done('complete');
+      u.onerror = e => done(e.error === 'not-allowed' ? 'skip' : 'retry');
       // 一部端末で終了通知が消えても、読み上げが止まったら次の言語へ進む。
       const check = () => {
         if (current !== job) return;
-        if (!synth.speaking && !synth.pending) done();
+        if (!synth.speaking && !synth.pending) done('complete');
         else watchdog = window.setTimeout(check, 1000);
       };
       watchdog = window.setTimeout(check, 5000);
@@ -117,7 +126,8 @@ export function createAnnouncer(recordedCab?: RecordedCab): Announcer {
   }
 
   function schedule(lines: SpeechLine[], delaySec: number, cue: Cue) {
-    const items = lines.map(line => ({ ...line, cue }));
+    const sequence = {};
+    const items = lines.map(line => ({ ...line, cue, sequence }));
     if ((!synth && !recordedCab) || !items.length || gain(items[0]) <= 0) return;
     const p: Pending = { id: 0, at: performance.now() + delaySec * 1000, items, left: delaySec * 1000 };
     timers.push(p);
