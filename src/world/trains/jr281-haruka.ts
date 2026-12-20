@@ -1,3 +1,4 @@
+import { animatePassengerDoors } from './door-motion';
 // Only the AI 281-series (6 + 3). The airport path, motion and timetable are
 // still selected by airport-jr-plan; the 225 remains on jr-airport's own path.
 import * as THREE from 'three';
@@ -51,15 +52,7 @@ export function createHaruka281(toKix:boolean,renderer:THREE.WebGLRenderer) {
     add281Lettering(body,no);
     object.add(body);group.add(object);
     registerSceneryCar(object);
-    let last='';
-    cars.push({object,length:JR_CAR_LENGTH,setDoors(open,platform){
-      const state=open?(platform??'both'):'closed';
-      if(state===last)return;
-      last=state;
-      const active=open?side(true):closed;
-      const l=open&&platform!=='R'?active:closed,r=open&&platform!=='L'?active:closed;
-      shell.material=flip?[l,r]:[r,l];
-    }});
+    cars.push({object,length:JR_CAR_LENGTH,setDoors:animatePassengerDoors(shell,closed,()=>side(true),flip)});
   }
   return {cars,group,lights(k:number){
     night=k;

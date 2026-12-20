@@ -33,8 +33,8 @@ export interface EventMap {
   stop: { s: number; notch: number };
   /** 停車駅で停止確定（判定付き） */
   arrive: { index: number; station: Station; judgement: StopJudgement; final: boolean };
-  /** 対向列車の警笛タイミング */
-  oncomingHorn: { distance: number };
+  /** 同方向の追い抜き列車の警笛タイミング */
+  overtakingHorn: { distance: number };
   /** 対向列車との近さ 0..1（すれ違い風切り音用。毎 tick） */
   oncomingPass: { proximity: number };
   /** 結果確定 */

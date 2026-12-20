@@ -1,3 +1,4 @@
+import { dwellingDoors, aiClosingDoors } from '../core/door-motion';
 // 南海本線 堺〜難波（route.id = 'namba'）専用: 高野線の電車（走行・停車）と汐見橋線の停車中の 2000系（2両）、萩ノ茶屋・今宮戎のホーム（描画のみ）
 // どちらも ctx.rng を消費しない（buildIsland の人の配置だけ独自の乱数を使う）。buildKoyaTraffic は車両生成で DOM を使うので world/index.ts からだけ呼ぶ
 // 走行する電車: 高野線上り（難波行き = s 増加）は右の遠方から合流して難波の 4番線へ、下り（s 減少）は難波の 2番線から出て右へ去る
@@ -77,7 +78,7 @@ interface Stop { s: number; dwell: number; doors: 'L' | 'R' | 'both'; done: bool
 interface Running {
   slot: Slot; cars: TrainCar[]; group: THREE.Group; key: string; len: number;
   /** 先頭の s */
-  pos: number; v: number; stops: Stop[]; wait: number; end: boolean;
+  pos: number; v: number; stops: Stop[]; wait: number; end: boolean; activeStop?: Stop;
   lat: (s: number) => number;
 }
 
@@ -200,6 +201,9 @@ export function buildKoyaTraffic(ctx: GameContext): void {
     const dir = t.slot.dir;
     if (t.wait > 0) {
       t.wait -= dt;
+      const stop = t.activeStop;
+      const openness = stop ? dwellingDoors(stop.dwell - t.wait,t.wait) : aiClosingDoors(t.wait);
+      for (const c of t.cars) c.setDoors(openness > 0, stop?.doors === 'both' ? undefined : stop?.doors, openness);
       if (t.wait <= 0) {
         for (const c of t.cars) c.setDoors(false);
         if (t.stops.length === 0 || (dir === 1 && t.stops.every(x => x.done))) t.end = true;
@@ -219,8 +223,8 @@ export function buildKoyaTraffic(ctx: GameContext): void {
     if (t.v < 0) t.v = 0;
     t.pos += dir * t.v * dt;
     if (next && (next.s - t.pos) * dir <= Math.max(.25, t.v * dt)) {
-      t.pos = next.s; t.v = 0; next.done = true; t.wait = next.dwell;
-      for (const c of t.cars) next.doors === 'both' ? c.setDoors(true) : c.setDoors(true, next.doors);
+      t.pos = next.s; t.v = 0; next.done = true; t.wait = next.dwell; t.activeStop = next;
+      for (const c of t.cars) c.setDoors(false);
     }
     // 下りは 5850 を抜けたら消す（上りは終点で待った後に消す）
     if (dir === -1 && t.pos + t.len < ENTRY_S - 20) t.end = true;

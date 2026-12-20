@@ -1,3 +1,5 @@
+import { routeArchitecture, massTile, photoTile } from '../render/suwa-materials';
+import { representativeBalcony, residentialCandidate, railFacingWall } from './scenery-balcony';
 // OpenStreetMap から作った沿線データ（src/data/osm/*.json、scripts/osm-scenery.ts）で、線路の両側 約300m の街並みを描く。
 // 建物は外接長方形（向き・階数・種類）から、線路に近いものは town-jp.ts の住宅・アパート・マンション・商店の部品で、
 // 遠いものは箱と屋根だけで作る。道路・公園・緑地・川・墓地は地面に貼り、森・公園・社寺の敷地には木を植える。
@@ -403,7 +405,7 @@ export interface OsmKit {
   chunks: ChunkedBatch;
   shadowChunks: ChunkedBatch;
   /** 局所座標で部品を積む道具（town-jp の Kit） */
-  kit(b: GeoBatch, rnd: () => number): unknown;
+  kit(b: GeoBatch, rnd: () => number, s?: number, form?: string, offset?: number, reliefFace?: number): unknown;
   house(k: unknown, w: number, d: number): void;
   apartment(k: unknown, w: number, d: number): void;
   mansion(k: unknown, w: number, d: number, floors: number): void;
@@ -432,6 +434,7 @@ export interface OsmTownResult {
 /** 沿線の街並みを積む（data は osmFor で走るコースの座標へ写したもの） */
 export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: TreeSpot[]): OsmTownResult {
   const { track, route } = ctx, T = getTerrain(ctx);
+  const materialFacades = routeArchitecture(ctx);
   const district = tadaokaEnabled(route) ? makeTadaokaPlan(route) : undefined;
   if (district) data = district.exterior(data);
   const toReal = (s: number, lat: number): [number, number] => [s, lat];
@@ -843,6 +846,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   if (import.meta.env?.DEV) (globalThis as any).__parcels = parcels;
   let nB = 0;
   if (district && pilotStreets) nB += makeTadaokaBlocks(ctx, district, pilotStreets, K, trees, viaducts);
+  const reliefBudget=new Map<number,number>();
   for (const row of buildings) {
     const [s, lat, len, wid, angDeg, lv0, tc] = row;
     const a = angDeg * Math.PI / 180;
@@ -859,15 +863,25 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const parent = new THREE.Matrix4().compose(new THREE.Vector3(p.x, y, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(1, 1, 1));
     const w = Math.max(3, len), d = Math.max(3, wid);
     const near = g < NEAR, detailed = near && !(type === 'i' || type === 'p' || type === 'r' || type === 'g' || w >= 60);
+    // 住宅の姿に無理がない a の中層建築だけ。実物件の仕様と主張しない。
+    // 線路に面する一面は、固定カメラではなく各建物の位置・向きから決める。
+    let reliefFace = -1;
+    const budgetKey=Math.floor(s/300), used=reliefBudget.get(budgetKey)??0;
+    if(materialFacades && used<9 && residentialCandidate(type,w,d,lv,g)){
+      const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
+      reliefFace=railFacingWall(rail.x-p.x,rail.z-p.z,ry);
+      reliefBudget.set(budgetKey,used+1);
+    }
+
     const b = (detailed ? K.detail : K.chunks).at(s);
     // 接地影（近景のみ）
     if (near) { const sb = K.shadowChunks.at(s); sb.parent = parent; sb.add('shadow', P.plane, M(0, .025, 0, 0, w + 4, d + 4, 1, -Math.PI / 2)); }
     b.parent = parent;
     const h = hash(Math.round(s * 7), Math.round(lat * 3));
-    if (near && type === 'h' && w < 16 && d < 16) { K.house(K.kit(b, rnd), Math.min(w, 13), Math.min(d, 12)); continue; }
-    if (near && (type === 'a' || type === 'h') && lv <= 3 && w < 40) { K.apartment(K.kit(b, rnd), w, d); continue; }
-    if (near && type === 'c' && lv <= 3 && w < 24) { K.shop(K.kit(b, rnd), w, d); continue; }
-    if (near && (type === 'a' || type === 'c') && lv >= 4 && w < 60 && d < 30) { K.mansion(K.kit(b, rnd), w, d, lv); continue; }
+    if (near && type === 'h' && w < 16 && d < 16) { K.house(K.kit(b, rnd, s, type, g, reliefFace), Math.min(w, 13), Math.min(d, 12)); continue; }
+    if (near && (type === 'a' || type === 'h') && lv <= 3 && w < 40) { K.apartment(K.kit(b, rnd, s, type, g, reliefFace), w, d); continue; }
+    if (near && type === 'c' && lv <= 3 && w < 24) { K.shop(K.kit(b, rnd, s, type, g, reliefFace), w, d); continue; }
+    if (near && (type === 'a' || type === 'c') && lv >= 4 && w < 60 && d < 30) { K.mansion(K.kit(b, rnd, s, type, g, reliefFace), w, d, lv); continue; }
     // 箱と屋根だけ（遠景・大きな建物・工場・社寺・学校）
     const H = type === 'h' ? .35 + lv * 2.8 : type === 'i' ? 6 + lv * 1.5 : .4 + lv * 3.1;
     let wall = type === 'h' ? WALL[Math.floor(h * WALL.length)] : BLOCK[Math.floor(h * BLOCK.length)];
@@ -875,7 +889,24 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     if (type === 'p') wall = 0xe3dfd2;
     if (type === 'r') wall = 0xd9cdb8;
     const finish = pilot && g < 100;
-    b.add('body', P.boxB, M(0, 0, 0, 0, w, H, d), wall, undefined, finish ? 'wall' : undefined);
+    // 近中景だけ、既存の箱/屋根をそのまま材質替え。記録の無い開口を追加しない。
+    const lod1 = materialFacades && g<105 && H<45 && Math.max(w,d)<82;
+    const finishType = type==='i'?'factory':type==='c'?'commercial':type==='a'||type==='h'?'house':'other';
+    if (reliefFace>=0) {
+      for(let f=0;f<4;f++){
+        if(f===reliefFace) { representativeBalcony(b,f,w,d,H,lv,wall,Math.floor(h*37)); continue; }
+        const side=f%2===1, sg=f<2?-1:1;
+        b.add('buildingMass',P.plane,M(side?sg*w/2:0,H/2,side?0:sg*d/2,
+          side?sg*Math.PI/2:sg<0?Math.PI:0,side?d:w,H,1),
+          new THREE.Color(wall).multiplyScalar(1.62).getHex(),massTile(2));
+      }
+      // 箱で描いていた屋上面と外形を保存。追加の構造物は敷地外へ出さない。
+      b.add('body',P.plane,M(0,H,0,0,w,d,1,-Math.PI/2),0x94928b);
+    } else if (lod1 && finishType!=='other') {
+      const tint=new THREE.Color(wall).multiplyScalar(finishType==='house'?1.38:1.52).getHex();
+      b.add(finishType==='house'?'photoFacade':'buildingMass',P.boxB,M(0,0,0,0,w,H,d),tint,
+        finishType==='house'?photoTile(h>.5?8:10):massTile(finishType==='factory'?1:2));
+    } else b.add('body', P.boxB, M(0,0,0,0,w,H,d), wall, undefined, finish?'wall':undefined);
     if (type === 'h' || type === 'r' || type === 'g') {
       // 切妻（社寺は濃い色の大きな屋根）
       const rh = Math.min(5.8, Math.min(w, d) * (type === 'r' ? .45 : .32)), along = w >= d;
@@ -893,8 +924,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
         const n = Math.min(lv, 14), wins = Math.max(1, Math.floor(w / 4));
         for (let f = 1; f < n; f++) {
           const yy = .4 + f * 3.1 + 1.4;
-          b.add(rnd() < .4 ? 'lit' : 'body', P.plane, M(0, yy, -d / 2 - .03, Math.PI, w * .86, 1.2, 1), 0x2b343d);
-          if (wins > 1 && f === 1) for (let i = 1; i < wins; i++) b.add('body', P.box, M(-w / 2 + i * w / wins, .4 + n * 1.55, -d / 2 - .06, 0, .18, n * 3.1, .08), wall);
+          const litStrip = rnd() < .4; // 地形・後続建物の乱数列を保持。
+          if (reliefFace!==0) b.add(litStrip ? 'lit' : 'body', P.plane, M(0, yy, -d / 2 - .03, Math.PI, w * .86, 1.2, 1), 0x2b343d);
+          if (reliefFace!==0 && wins > 1 && f === 1) for (let i = 1; i < wins; i++) b.add('body', P.box, M(-w / 2 + i * w / wins, .4 + n * 1.55, -d / 2 - .06, 0, .18, n * 3.1, .08), wall);
         }
       }
     }

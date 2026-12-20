@@ -46,7 +46,7 @@ export function paint9000Side(Lb: number, head: boolean, open = false): SheetMap
   for (const z of doors) {
     s.rect(z - .68, z + .68, 1.12, 3.08, '#aeb4ba', .45, .55);
     if (open) {
-      s.passengerDoor(z, 1.16);
+      s.passengerDoor(z, 1.16,1.24,3.04);
       s.glass(z - .62, z + .62, 1.16, 3.04, '', 0, ['#4a463e', '#23262b']);
     }
     else {

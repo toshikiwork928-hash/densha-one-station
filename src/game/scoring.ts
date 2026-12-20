@@ -51,6 +51,9 @@ export interface GameResult {
   max: { stop: number; time: number; safe: number };
 }
 
+/** 停止位置点が満点の誤差 [m]。停車判定そのものとは別。 */
+export const STOP_FULL_CREDIT_M = .3;
+
 const JOLT_NOTCH = -5; // B5 以上で停車したら衝動
 
 /** モード別の配点と定時判定の厳しさ */
@@ -69,7 +72,7 @@ export function judgeStop(route: Route, st: GameState, index: number, kind: 'sto
   const jolt = st.notchAtStop <= JOLT_NOTCH;
   let stopPts = 0, timePts = 0;
   if (kind === 'stop') {
-    stopPts = R.stop * Math.max(0, 1 - Math.max(0, Math.abs(err) - .3) * 8 / 50);
+    stopPts = R.stop * Math.max(0, 1 - Math.max(0, Math.abs(err) - STOP_FULL_CREDIT_M) * 8 / 50);
     const off = delay > 0 ? Math.max(0, delay - R.tol) * R.lateSlope
       : Math.max(0, -delay - (st.sel.mode === 'recovery' ? 5 : R.tol)) * R.earlySlope;
     timePts = Math.max(0, R.time - off);

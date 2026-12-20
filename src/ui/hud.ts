@@ -1,4 +1,7 @@
 import './cab-8300-layout.css';
+import './stop-guide.css';
+import { STOP_FULL_CREDIT_M } from '../game/scoring';
+import { stopGuideNear, stopGuideView } from './stop-guide';
 // HUD（時計・制限速度・距離・ノッチ表示・バナー・信号/ATS・戸閉・時刻表）
 import { NOTCH_EB, NOTCH_MAX, NOTCH_MIN, OVERSPEED_MARGIN, notchName } from '../core/config';
 import type { GameContext } from '../core/context';
@@ -23,7 +26,10 @@ export function attachHud(ctx: GameContext): void {
   const brakeGuide = {
     root: $('brakeGuide'), speed: $('brakeGuideSpeed'), distance: $('brakeGuideDistance'),
   };
-  const distLbl = $('distPanel').querySelector<HTMLElement>('.lbl');
+  const stop = {
+    label: $('stopLabel'), tolerance: $('stopTolerance'), scale: $('stopScale'), cursor: $('stopCursor'),
+    range: $('stopWindow'), far: $('stopTickFar'), mid: $('stopTickMid'), zero: $('stopTickZero'), over: $('stopTickOver'),
+  };
   // 「定刻 … 着」の「着」を停車中は「発」に切り替える
   const schedTail = el.sched.nextSibling;
   /** 停車中（始発・途中駅）は発車時刻が基準 */
@@ -43,7 +49,7 @@ export function attachHud(ctx: GameContext): void {
     <div class="panel sp-pass" id="passInfo" hidden></div>
     <div class="panel sp-tt"><div class="lbl">時刻表</div><table id="ttTable"></table></div>
     <div id="replayTag">REPLAY</div>`;
-  $('hud').appendChild(side);
+  $('hudInfo').append(side, el.banner);
   // PC 幅（styles.css と同じ条件）では制限速度パネルを左の信号パネルの直下へ移す。それ以外は右上のまま
   const limitBox = el.limitPanel, topRight = $('topRight'), sigBox = side.querySelector('.sp-sig')!;
   const pcMq = window.matchMedia('(min-width: 900px) and (min-height: 600px) and (any-pointer: fine)');
@@ -90,8 +96,7 @@ export function attachHud(ctx: GameContext): void {
     el.sched.textContent = fmtClock(route.startClock + (dep ? departureTime(route, targetIndex()) : sta.scheduledArrival));
     if (schedTail && schedTail.nodeType === Node.TEXT_NODE) schedTail.textContent = dep ? ' 発 ' : ' 着 ';
     const p = nextPass();
-    const v = route.services ? serviceOf(route, st.sel.service) : undefined;
-    el.nextSta.textContent = (v ? `${v.name} ` : '') + (st.state === 'dwell' ? `${sta.name} 停車中` : `次は ${sta.name}` + (p >= 0 ? `（${route.stations[p].name} 通過）` : ''));
+    el.nextSta.textContent = sta.name;
     renderService();
     renderPassInfo(p);
     renderTimetable();
@@ -190,16 +195,34 @@ export function attachHud(ctx: GameContext): void {
     if (pace != null) nxt = (nxt === '&nbsp;' ? '' : nxt + '<br>') + `停車駅の目安 ${Math.round(pace)} km/h`;
     el.nextLimit.innerHTML = nxt;
     renderBrakeGuide(vk, s, sta.stopS - s, lim);
-    // 通過駅が手前にあればそこまでの距離を補助表示
-    const p = nextPass();
-    const d = sta.stopS - s;
-    el.dist.textContent = d > 100 ? `${Math.round(d)} m` : d >= 0 ? `${d.toFixed(2)} m` : `+${(-d).toFixed(2)} m`;
-    el.dist.classList.toggle('near', d <= 100);
-    el.distPanel.classList.toggle('near', d <= 100 && d >= 0);
-    el.distPanel.classList.toggle('over', d < 0);
-    if (distLbl) distLbl.textContent = p >= 0 ? `停止位置まで（${route.stations[p].name}通過まで ${Math.max(0, Math.round(route.stations[p].platform.to + route.trainLength - s))}m）` : '停止位置まで';
+    // st.target は停車駅だけを指す。通過駅と停車目標の残距離は混ぜない。
+    renderStopGuide(sta.stopS - s, v);
     drawMeter(mctx, vk, lim, route.lineLimit > 100 ? 140 : 120, route.lineLimit);
     updateSide();
+  }
+
+  function renderStopGuide(distance: number, speed: number) {
+    const visible = st.target >= 0 && (st.state === 'run' || st.state === 'dwell') && ctx.cameraMode !== 'replay';
+    el.distPanel.hidden = !visible;
+    if (!visible) return;
+    const view = stopGuideView(distance, st.state, speed, st.stopTimer, st.sel.mode);
+    el.distPanel.dataset.near = String(view.near);
+    el.distPanel.dataset.over = String(view.over);
+    el.distPanel.dataset.inRange = String(view.inRange);
+    stop.label.textContent = view.label;
+    el.dist.textContent = view.value;
+    stop.scale.hidden = !view.near;
+    stop.range.hidden = !view.scored;
+    stop.tolerance.textContent = view.near && view.scored ? `満点範囲 ±${STOP_FULL_CREDIT_M.toFixed(1)} m` : '';
+    if (!view.near) return;
+    const left = (node: HTMLElement, d: number) => { node.style.left = `${view.position(d)}%`; };
+    left(stop.cursor, distance);
+    left(stop.range, STOP_FULL_CREDIT_M);
+    stop.range.style.width = `${view.position(-STOP_FULL_CREDIT_M) - view.position(STOP_FULL_CREDIT_M)}%`;
+    left(stop.far, view.from); stop.far.textContent = `${view.from} m`;
+    left(stop.mid, view.from / 2); stop.mid.textContent = `${view.from / 2} m`;
+    left(stop.zero, 0);
+    left(stop.over, -view.past); stop.over.textContent = `+${view.past} m`;
   }
 
   /** 減速判断が必要な場合だけ、視線の近くに速度と残距離を表示する。 */
@@ -243,7 +266,7 @@ export function attachHud(ctx: GameContext): void {
           target = change.kmh;
           action = '速度制限';
           distance = change.s - s;
-        } else if (stopDistance > 25 && needsBrake(0, stopDistance)) {
+        } else if (stopDistance > 25 && !stopGuideNear(stopDistance, st.state) && needsBrake(0, stopDistance)) {
           target = 0;
           action = '停車';
           distance = stopDistance;

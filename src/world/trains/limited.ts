@@ -50,7 +50,7 @@ export function paintLimitedSide(Lb: number, head: boolean, open = false): Sheet
   const door = (zc: number, passenger = true) => {
     s.rect(zc - .42, zc + .42, 1.2, 3.1, '#151a46', .3, .5, .08);
     if (open && passenger) {
-      s.passengerDoor(zc, 1.23);
+      s.passengerDoor(zc, 1.23,.78,3.07,4);
       s.glass(zc - .39, zc + .39, 1.23, 3.07, '', .02, ['#4a463e', '#23262b']);
       // 夜の発光: 上が明るく床へ向かって暗い車内。床と左右の縁は光らない
       s.emit(zc - .39, zc + .39, 1.23, 3.07, s.emitGrad(1.35, 3.07, '#ffffff', '#6a5e48'));

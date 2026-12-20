@@ -197,7 +197,7 @@ export function paint8300Side(L:number, top:number, head:boolean, open:boolean):
     s.rect(a-.032,b+.032,1.116,3.096,'#c6c9c9',.38,.39,.037);
     s.rect(a-.019,b+.019,1.132,3.082,'#272726',.51,.13,.024);
     if(open && dbl) {
-      s.passengerDoor(z,1.16);
+      s.passengerDoor(z,1.16,2*w,3.05);
       s.rect(a,b,1.16,3.05,gradient(s,1.16,3.05,[[0,'#b2ad90'],[.11,'#2c2a28'],[.82,'#151b20'],[1,'#53545a']]),.72,0);
       s.rect(a+.15,b-.15,1.83,2.72,'#424846',.62,.05,.033);
       s.rect(a+.17,b-.17,1.85,2.7,'#202b2a',.39,.11,.018);

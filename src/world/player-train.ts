@@ -1,3 +1,5 @@
+import { DOOR_CLOSE_TIME } from '../core/config';
+import { openingDoors, playerClosingDoors } from '../core/door-motion';
 // 自列車の外観（運転台視点以外で表示）。運行種別ごとに車種・両数を組み替え、2面4線駅では待避線の経路に沿う
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -56,6 +58,9 @@ export function createPlayerTrain(ctx: GameContext): PlayerTrain {
     demos.set(model, set);
     return set;
   }
+  let openedAt = -Infinity;
+  ctx.events.on('doorOpen', () => { openedAt = ctx.state.t; });
+  ctx.events.on('reset', () => { openedAt = -Infinity; });
   ctx.events.on('frame', ({ titleHead, titleModel }) => {
     const shown = titleModel ? demoCars(titleModel) : cars;
     if (shown !== visible) {
@@ -66,13 +71,15 @@ export function createPlayerTrain(ctx: GameContext): PlayerTrain {
     const s = titleHead ?? ctx.state.train.s;
     group.visible = titleHead != null || ctx.cameraMode !== 'cab';
     // 運転台でも、停車時は窓から見える乗客が実際の開扉位置へ歩く。
-    if (!group.visible && ctx.state.doors !== 'open') return;
+    if (!group.visible && ctx.state.doors === 'closed') return;
     let sc = s;
     const open = ctx.state.doors === 'open';
+    const amount = titleHead != null ? 0 : open ? openingDoors(ctx.state.t - openedAt)
+      : ctx.state.doors === 'closing' ? playerClosingDoors(DOOR_CLOSE_TIME - ctx.state.doorCloseT) : 0;
     // ホーム側（進行方向に対して）だけ開ける。待避線に入ると右側
     const side = route.stations[ctx.state.target]?.platform.side;
     for (const c of shown) {
-      c.setDoors(open, side);
+      c.setDoors(open, side, amount);
       sc -= c.length / 2;
       const bogie = bogieOffset(c.length), a = sc + bogie, b = sc - bogie;
       p1.copy(track.pathAt(a, 0, .38)); p2.copy(track.pathAt(b, 0, .38));

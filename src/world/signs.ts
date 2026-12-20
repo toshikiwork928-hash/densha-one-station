@@ -114,7 +114,7 @@ export function buildSigns(ctx: GameContext): void {
   const stopGroup = new THREE.Group(); stopGroup.name = 'stopSigns'; ctx.scene.add(stopGroup);
   const group = new THREE.Group(); group.name = 'limitSigns'; ctx.scene.add(group);
   if (!route.services) {
-    place(ctx, route.signs.map(sg => define(sg, 0, ctx.scene)), () => 0);
+    place(ctx, route.signs.filter(sg => sg.kind !== 'stopMarker').map(sg => define(sg, 0, ctx.scene)), () => 0);
     return;
   }
   // 停止位置と制限の標識は同じ並びで重なりを判定するため、まとめて作り直す
@@ -127,12 +127,11 @@ export function buildSigns(ctx: GameContext): void {
     const defs: Def[] = [];
     // 距離標・停止位置目標: 自列車の走行線の左（2面4線駅は種別により待避線または本線）。待避線・島式1面2線駅ではホームが右なので、
     // 線路がホーム側へ寄り始めたら（走行線が -1m より左）右に立てる
-    const combinedStops = new Set(route.signs.filter(sg => sg.kind === 'stopMarker' && sg.cars === 6).map(sg => sg.s));
     for (const sg of route.signs) {
-      if (sg.kind === 'stopMarker' && sg.cars === 8 && combinedStops.has(sg.s)) continue;
+      // ゲーム用の青い停止位置案内板はHUDに移した。線路設備や停車データは変えない。
+      if (sg.kind === 'stopMarker') continue;
       const lat = track.pathLat(sg.s), rightSta = route.stations.find(x => (x.enterLoop || x.island || (x.layout === 'custom' && x.platform.side === 'R')) && Math.abs(x.stopS - sg.s) < 520);
-      const sixOnly = route.activeServiceId === 'semiExpress' && rightSta?.name === '春木';
-      defs.push(define(rightSta && (lat < -1 || rightSta.layout === 'custom') ? { ...sg, lat: 2.0 } : sg, lat, stopGroup, sixOnly));
+      defs.push(define(rightSta && (lat < -1 || rightSta.layout === 'custom') ? { ...sg, lat: 2.0 } : sg, lat, stopGroup));
     }
     // 速度制限・解除: 自列車の走行線の左。解除標は、より厳しい制限の中・終着駅より先なら立てない
     const last = route.stations[route.stations.length - 1].stopS;

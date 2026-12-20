@@ -31,12 +31,12 @@ export function airportJrView(ctx: GameContext) {
       active.group.visible = true;
     }
     const station = pose.head < path.low.platform.to ? path.low : path.high;
-    const side = pose.open ? customPlatformSide(station, path.lat((pose.head + pose.tail) / 2)) : null;
+    const side = pose.doors > 0 ? customPlatformSide(station, path.lat((pose.head + pose.tail) / 2)) : null;
     const rail = (s: number) => ctx.track.at(s, path.lat(s), .38);
     let front = pose.head;
     for (const car of active.cars) {
       placeCar(car.object, rail(front + 2.85), rail(front + car.length - 2.85));
-      car.setDoors(side !== null, side === 'L' ? 'R' : 'L');
+      car.setDoors(side !== null, side === 'L' ? 'R' : 'L', side ? pose.doors : 0);
       front += car.length;
     }
     active.lights(ctx.light.night);

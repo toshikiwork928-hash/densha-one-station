@@ -1,3 +1,4 @@
+import { aiClosingDoors, dwellingDoors, openingDoors } from '../core/door-motion';
 // りんくうタウン〜関西空港の離合専用。プレイヤーや南海対向列車の運行は変更しない。
 import { profileLat } from '../route/service';
 import type { Route, Station } from '../route/types';
@@ -53,22 +54,22 @@ export function jrMotion(path: JrPath, type: JrType, anchor: number) {
   const peak = (origin - goal - integral(0)) / (integral(1) - integral(0)), segments = knots(peak);
   const at = (clock: number) => {
     const t = clock - departure;
-    if (t < 0) return path.toKix && pass ? undefined : { head: origin, v: 0, open: t < -4 };
+    if (t < 0) return path.toKix && pass ? undefined : { head: origin, v: 0, open: t < -4, doors: aiClosingDoors(-4 - t) };
     let head = origin;
     for (let i = 1; i < segments.length; i++) {
       const [a, u] = segments[i - 1], [b, v] = segments[i];
       if (t <= b) {
         const speed = u + (v - u) * (t - a) / (b - a);
-        return { head: head - .5 * (u + speed) * (t - a), v: speed, open: false };
+        return { head: head - .5 * (u + speed) * (t - a), v: speed, open: false, doors: 0 };
       }
       head -= .5 * (u + v) * (b - a);
     }
-    if (path.toKix) return { head: goal, v: 0, open: t > duration + 1 };
+    if (path.toKix) return { head: goal, v: 0, open: t > duration + 1, doors: openingDoors(t - duration - 1) };
     // 日根野方面へは快速だけが停車。連絡橋から見えなくなるまで JR 線を進む。
     const elapsed = t - duration, run = Math.max(0, elapsed - 25);
     const distance = pass ? elapsed * peak : .36 * run * run;
     if (goal - distance < path.from) return;
-    return { head: goal - distance, v: pass ? peak : .72 * run, open: !pass && elapsed > 1 && elapsed < 21 };
+    return { head: goal - distance, v: pass ? peak : .72 * run, open: !pass && elapsed > 1 && elapsed < 21, doors: pass ? 0 : dwellingDoors(elapsed - 1, 21 - elapsed) };
   };
   return { type, anchor, length, departure, duration, at };
 }

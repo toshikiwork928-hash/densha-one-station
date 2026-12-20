@@ -18,14 +18,9 @@
        (max-aspect-ratio: 3/4) and (any-pointer: coarse) {
   body:not(.cam-outside) #hud.cab8300 #dash {
     --cab8300-meter:230px;
-    --cab8300-legacy-notch:286px;
     display:grid; grid-template-columns:var(--cab8300-meter) minmax(0,1fr);
-    grid-template-areas:"distance ." "meter notches";
+    grid-template-areas:"meter notches";
     gap:6px; padding-right:0;
-  }
-  body:not(.cam-outside) #hud.cab8300 #distPanel {
-    grid-area:distance; min-width:0;
-    margin-bottom:max(0px,calc(var(--cab8300-legacy-notch) - var(--cab8300-meter)));
   }
   body:not(.cam-outside) #hud.cab8300 #meter { grid-area:meter; }
   body:not(.cam-outside) #hud.cab8300 #dash > .panel:last-child {
@@ -41,12 +36,11 @@
 @media (max-aspect-ratio: 3/4) and (max-width: 640px) {
   body:not(.cam-outside) #hud.cab8300 #dash {
     --cab8300-meter:160px;
-    --cab8300-legacy-notch:226px;
   }
 }
 @media (max-aspect-ratio: 3/4) and (max-width: 364px) and (min-height: 501px) {
   body:not(.cam-outside) #hud.cab8300 #dash { --cab8300-meter:140px; }
 }
 @media (max-aspect-ratio: 3/4) and (max-width: 640px) and (min-height:501px) and (max-height:705px) {
-  body:not(.cam-outside) #hud.cab8300 #dash { --cab8300-legacy-notch:160px; }
+  body:not(.cam-outside) #hud.cab8300 #dash { }
 }

@@ -1,3 +1,4 @@
+import { stationFinish } from './station-finish';
 // 関西空港駅の掘割、道路の下を通るボックス、人工地盤下のホームを下り基準の座標で描く。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -56,7 +57,7 @@ export function buildKixStation(ctx: GameContext): void {
     slab('column', ds, ds + 1.5, 6.42, 7.58, -.25, 6.84, 0xc4c5bd);
     slab('body', ds - .08, ds + 1.58, 6.34, 7.66, -.25, .32, 0x888982);
   }
-  const soffit = new THREE.MeshLambertMaterial({color:0xb8b8b6, emissive:0x6c6968, side:THREE.DoubleSide});
+  const soffit = stationFinish(new THREE.MeshLambertMaterial({color:0xb8b8b6, emissive:0x6c6968, side:THREE.DoubleSide}), 'shell');
   for (const lat of [-.6, 14.6]) {
     for (const [a,b] of [[-109,-16],[-4,109]]) {
       const section: [number, number][] = Array.from({length:13}, (_, i) => {
@@ -92,8 +93,8 @@ export function buildKixStation(ctx: GameContext): void {
   })]));
   batch.build({
     ...signMats, glass,
-    body: new THREE.MeshLambertMaterial({vertexColors:true, emissive:0x596160}),
-    column: new THREE.MeshLambertMaterial({vertexColors:true, emissive:0x757775}),
+    body: stationFinish(new THREE.MeshLambertMaterial({vertexColors:true, emissive:0x596160}), 'shell'),
+    column: stationFinish(new THREE.MeshLambertMaterial({vertexColors:true, emissive:0x757775}), 'shell'),
     light: new THREE.MeshBasicMaterial({vertexColors:true}),
   }, group);
   ctx.scene.add(group);

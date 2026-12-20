@@ -19,7 +19,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e13; col
   background: rgba(10,14,20,.76); border: 1px solid rgba(255,224,102,.7); border-radius: 10px; box-shadow: 0 0 18px rgba(255,180,60,.22);
   opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease; }
 body:has(#overlay:not(.hidden), #pauseOverlay:not([hidden])) #brakeGuide { display: none; }
-body:has(#brakeGuide.show) #distPanel { visibility: hidden; }
 #brakeGuide.show { opacity: 1; transform: translate(-50%, 0); }
 #brakeGuideSpeed { font: 800 clamp(28px, 4vw, 44px)/1 ui-monospace, "Consolas", monospace; color: #fff3b0; text-shadow: 0 2px 6px #000; }
 #brakeGuideDistance { margin-top: 4px; font-size: clamp(15px, 2vw, 20px); font-weight: 700; color: #fff; }
@@ -29,9 +28,6 @@ body:has(#brakeGuide.show) #distPanel { visibility: hidden; }
 #limitPanel.over .limitSign { animation: blink .4s steps(2) infinite; }
 @keyframes blink { 50% { background: #ff4646; color: #fff; } }
 #dash { display: flex; justify-content: center; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
-#distPanel { min-width: 170px; }
-#dist { font: 700 30px/1.1 ui-monospace, "Consolas", monospace; }
-#dist.near { color: #ffe066; }
 #meter { width: 230px; height: 230px; }
 #notches { display: flex; flex-direction: column; gap: 2px; font: 700 12px/1 ui-monospace, "Consolas", monospace; }
 #notches div { padding: 2px 10px; border-radius: 4px; color: #56606e; text-align: center; }
@@ -47,7 +43,7 @@ body:has(#brakeGuide.show) #distPanel { visibility: hidden; }
 @media (any-pointer: coarse), (max-width: 640px), (max-width: 1024px) and (max-height: 500px) { #touch { display: flex; } #dash { justify-content: flex-start; } }
 @media (max-width: 640px) {
   #meter { width: 160px; height: 160px; }
-  #dist { font-size: 22px; } #clock { font-size: 20px; } #distPanel { min-width: 130px; }
+  #clock { font-size: 20px; }
   #notches div { padding: 1px 6px; font-size: 10px; }
   #dash { gap: 6px; padding-right: 88px; }
 }
@@ -222,11 +218,10 @@ table.keys td:first-child { white-space: nowrap; width: 1%; padding-right: 12px;
 }
 
 /* ---- 計器の配置: 3D 運転台の計器（画面下中央やや左）と重ならないよう HTML 計器は右下へ寄せる ---- */
-#dash { display: grid; grid-template-columns: auto auto; grid-template-areas: "dist dist" "meter notch"; justify-content: end; align-items: end; gap: 6px 8px; }
-#distPanel { grid-area: dist; justify-self: end; }
+#dash { display: grid; grid-template-columns: auto auto; grid-template-areas: "meter notch"; justify-content: end; align-items: end; gap: 6px 8px; }
 #meter { grid-area: meter; width: 190px; height: 190px; }
 #dash > .panel:last-child { grid-area: notch; }
-@media (any-pointer: coarse), (max-width: 640px) { #dash { justify-content: start; } #distPanel { justify-self: start; } }
+@media (any-pointer: coarse), (max-width: 640px) { #dash { justify-content: start; } }
 @media (max-width: 640px) {
   #meter { width: 160px; height: 160px; }
   #dash { padding-right: 0; }
@@ -235,7 +230,7 @@ table.keys td:first-child { white-space: nowrap; width: 1%; padding-right: 12px;
 @media (max-width: 640px), (max-height: 500px) {
   /* スマホの左列。時計・種別・信号・戸閉・残距離の枠と見出しの左端を共有する。 */
   #hud { --hud-inset: 8px; }
-  #topbar > .panel, #distPanel, #sidePanel .panel { padding-inline: var(--hud-inset); }
+  #topbar > .panel, #sidePanel .panel { padding-inline: var(--hud-inset); }
   #sidePanel .sp-svc .sub { white-space: nowrap; }
   #sidePanel .svcBadge { padding-inline: 6px; }
   #passInfo:not([hidden]) { display: block; }
@@ -255,9 +250,7 @@ table.keys td:first-child { white-space: nowrap; width: 1%; padding-right: 12px;
   #sidePanel { top: 74px; width: 180px; gap: 4px; font-size: 11px; }
   #sidePanel .panel { padding: 4px var(--hud-inset); }
   #sidePanel .sp-tt { display: none; }
-  #dash { justify-content: end; grid-template-areas: "dist dist" "meter notch"; }
-  #distPanel { justify-self: end; min-width: 0; }
-  #dist { font-size: 20px; }
+  #dash { justify-content: end; grid-template-areas: "meter notch"; }
   #meter { width: 140px; height: 140px; }
   #notches { gap: 0; }
   #notches div { padding: 0 6px; font-size: 9px; line-height: 1.15; }
@@ -387,22 +380,6 @@ body.paused #touch { opacity: .35; pointer-events: none; }
 #nextLimit, #sigTxt, #sigDist, #dist, #nextSta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 #sidePanel .sub, #atsLine { overflow-wrap: anywhere; }
 
-/* ---- PC 幅: 残距離パネルを画面中央（運転台の計器の上・線路の見える位置）へ。スマホは従来位置 ---- */
-@media (min-width: 900px) and (min-height: 600px) and (any-pointer: fine) {
-  #distPanel { position: fixed; left: 50%; bottom: 25%; transform: translateX(-50%); z-index: 5; min-width: 230px; max-width: 360px;
-    text-align: center; padding: 6px 18px 8px; background: rgba(14,18,26,.5); border-color: rgba(255,255,255,.18); transition: background .2s, border-color .2s; }
-  #distPanel .lbl { font-size: 13px; color: #c9d2de; }
-  #dist { font-size: 54px; line-height: 1.05; font-weight: 800; text-shadow: 0 2px 6px rgba(0,0,0,.7); }
-  #distPanel .sub { font-size: 14px; color: #dbe3ee; text-shadow: 0 1px 4px #000; }
-  #distPanel.near { background: rgba(70,52,0,.55); border-color: #ffe066; box-shadow: 0 0 14px rgba(255,224,102,.45); }
-  #distPanel.near #dist { color: #ffe066; }
-  #distPanel.over { background: rgba(80,20,16,.55); border-color: #ff7a6a; }
-  #distPanel.over #dist { color: #ff9a8a; }
-}
-@media (min-width: 900px) and (min-height: 600px) and (max-height: 760px) and (any-pointer: fine) {
-  #distPanel { bottom: 24%; min-width: 200px; } #dist { font-size: 44px; }
-}
-
 /* 描画設定は走行中のHUDに重ねず、一時停止画面に置く。 */
 .pause-display { margin-top: 12px; padding: 9px 0 0; border-top: 1px solid var(--line); text-align: left; }
 #pauseViewOptions { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 5px; }
@@ -424,7 +401,6 @@ body.paused #touch { opacity: .35; pointer-events: none; }
   #topRight { max-width: calc(100% - 156px); }
   #delay { display: inline-block; }
   #nextLimit { white-space: normal; }
-  #distPanel { max-width: calc(100vw - 2 * var(--hud-gutter) - 88px); }
 }
 @media (max-width: 364px) and (min-height: 501px) {
   #limitPanel { padding-inline: 5px; }
@@ -438,7 +414,7 @@ body.paused #touch { opacity: .35; pointer-events: none; }
   #topbar > .panel { padding-block: 4px; }
   #topbar > .panel .sub { font-size: 11px; line-height: 1.35; }
   #sidePanel { top: 92px; gap: 4px; }
-  #distPanel, #dash > .panel:last-child { padding-block: 4px; }
+  #dash > .panel:last-child { padding-block: 4px; }
   #notches { gap: 0; }
   #notches div { padding-block: 0; }
 }
@@ -461,7 +437,7 @@ body.paused #touch { opacity: .35; pointer-events: none; }
   #limitPanel .lbl { grid-column: 2; }
   .limitSign { grid-area: 1 / 1 / 3 / 2; margin: 0; }
   #nextLimit { font-size: 11px; margin-top: 0; }
-  #distPanel, #dash > .panel:last-child { padding-block: 4px; }
+  #dash > .panel:last-child { padding-block: 4px; }
   #notches div { line-height: 1; }
 }
 @media (max-height: 340px) {

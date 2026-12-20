@@ -1,3 +1,4 @@
+import { dwellingDoors } from '../core/door-motion';
 import { front7169ForRoute } from '../route/vehicle-direction';
 // 対向列車は列車番号と実際の発車時刻を持つ。到着時刻・閉そくはゲーム用の推定。
 // 描画距離と運行を分離し、プレイヤーの位置・種別に発車や本数を依存させない。
@@ -390,9 +391,8 @@ export function createTimetableOncoming(ctx: GameContext, trafficLivery: Traffic
   interface View { group: THREE.Group; cars: TrainCar[]; key: string; train?: CounterTrain }
   const pool: View[] = [];
   const jr = airportJrView(ctx);
-  const horned = new Set<string>();
   let traffic: ReturnType<typeof createCounterTraffic> | undefined;
-  const reset = () => { traffic = undefined; jr?.reset(); horned.clear(); for (const v of pool) { v.group.visible = false; v.train = undefined; for (const c of v.cars) c.setDoors(false); } };
+  const reset = () => { traffic = undefined; jr?.reset(); for (const v of pool) { v.group.visible = false; v.train = undefined; for (const c of v.cars) c.setDoors(false); } };
   const pa = new THREE.Vector3(), pb = new THREE.Vector3();
   const update = () => {
     if (!counterTimetable(ctx.route.id, ctx.envState.timeOfDay) || ctx.route.singleTrack) return false;
@@ -424,16 +424,16 @@ export function createTimetableOncoming(ctx: GameContext, trafficLivery: Traffic
       const lat = traffic.laneAt(o, o.head + o.length / 2);
       const custom = sta?.layout === 'custom' ? customPlatformSide(sta, lat) : undefined;
       const side = custom ? (custom === 'L' ? 'R' : 'L') : o.paths.some(p => p.station === o.station && p.zone) ? 'R' : sta?.island ? 'R' : 'L';
+      const clock = ctx.route.startClock + ctx.state.t;
+      const point = o.stopped ? o.plan.points.find(p => p.stop && Math.abs(p.s - o.head) < .1) : undefined;
+      const openness = point ? dwellingDoors(clock - (o.arrivedClock ?? clock), point.depart + o.delay - clock) : 0;
       for (const car of view.cars) {
         const s = s0 + car.length / 2, bogie = car.length / 2 - 2.85;
         pa.copy(ctx.track.at(s - bogie, traffic.laneAt(o, s - bogie), .38));
         pb.copy(ctx.track.at(s + bogie, traffic.laneAt(o, s + bogie), .38));
-        placeCar(car.object, pa, pb); car.setDoors(o.stopped, side); s0 += car.length;
+        placeCar(car.object, pa, pb); car.setDoors(o.stopped, side, openness); s0 += car.length;
       }
       const tail = o.head + o.length, distance = o.head > ps ? o.head - ps : tail > ps ? 0 : ps - tail;
-      if (!horned.has(o.id) && o.v > 1 && o.head > ps && o.head - ps < 260) {
-        horned.add(o.id); ctx.events.emit('oncomingHorn', { distance: o.head - ps });
-      }
       proximity = Math.max(proximity, Math.max(0, 1 - distance / 60) * Math.min(1, (ctx.state.train.v + o.v) / 8));
     }
     ctx.events.emit('oncomingPass', { proximity });

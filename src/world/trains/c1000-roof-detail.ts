@@ -24,6 +24,15 @@ export function add1000Cooler(b: GeoBatch, length: number, roof: number) {
     const n = (i+1)%4;
     quad(shape[j-1][i], shape[j-1][n], shape[j][n], shape[j][i], colors[j-1]);
   }
+  // 屋根は側面へ向けて下がる。外装下端を車体へ重ね、斜め下や
+  // 隣の運転台の高さから見ても、カバー下を光が通らないようにする。
+  const lower: P[] = shape[0].map(([x, , z]) => [x, roof - .108, z]);
+  for (let i = 0; i < 4; i++) {
+    const n = (i + 1) % 4;
+    quad(lower[i], lower[n], shape[0][n], shape[0][i], 0x757b7a);
+  }
+  quad(lower[3], lower[2], lower[1], lower[0], 0x757b7a);
+
   const top = shape[4];
   quad(top[0], top[1], top[2], top[3], 0xd3d4cd);
 

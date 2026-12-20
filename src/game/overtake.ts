@@ -11,7 +11,8 @@ import type { Route, ServiceSpec } from '../route/types';
 /** 通過列車の速度 [km/h] */
 const PASS_KMH = 80;
 /** 停車する優等列車の減速度・加速度 [m/s²]・停車時間 [s] */
-const DECEL = .8, ACCEL = .75, PASSER_DWELL = 20;
+const DECEL = .8, ACCEL = .75;
+export const PASSER_DWELL = 20;
 /** 出現位置（停止位置の何 m 後方か） */
 const SPAWN_BACK = 1000;
 /** 普通が止まってから優等列車の先頭がホームに入るまでの最短時間 [s] */

@@ -1,3 +1,5 @@
+import { cullByDistance } from './cull';
+import { stationFinish, stationFootMesh, type StationFoot } from './station-finish';
 // りんくうタウン駅の3階ホーム。左右の上屋を白い梁で結び、中央2線の上は空ける。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -17,7 +19,7 @@ export function buildRinkuCanopy(ctx: GameContext): void {
   function box(x:number,y:number,z:number,w:number,h:number,d:number,color:number, key='body', roll=0) {
     b.add(key,P.box,M(x,y,z,0,w,h,d,0,roll),color);
   }
-  const steel = 0xd2d6d3;
+  const steel = 0xd2d6d3, feet: StationFoot[] = [];
   for (const x of [-4.6,8.6]) {
     box(x,6.84,0,6,.24,165,0xa8adae);
     box(x,6.67,0,5.9,.12,165,0x747774);
@@ -29,6 +31,7 @@ export function buildRinkuCanopy(ctx: GameContext): void {
       if(Math.abs(z-5)>6){
         box(x,3.9,z,.46,5.6,.54,steel);
         box(x,1.65,z,.48,1.1,.56,0x626b6c);
+        feet.push({x,z,w:.48,d:.56});
       }
     }
     for(let z=-81;z<=81;z+=1.5) box(x,6.57,z,5.75,.1,.085,0x585e5d);
@@ -55,7 +58,7 @@ export function buildRinkuCanopy(ctx: GameContext): void {
     for(let z=-82;z<=82;z+=4) box(x,4,z,.18,6.5,.15,steel);
   }
   const materials: Record<string,THREE.Material> = {
-    body:new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x414540}),
+    body:stationFinish(new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x414540}), 'shell'),
     glass:new THREE.MeshLambertMaterial({color:0xc4d6df,transparent:true,opacity:.22,depthWrite:false}),
     lamp:new THREE.MeshBasicMaterial({vertexColors:true}),
   };
@@ -75,4 +78,6 @@ export function buildRinkuCanopy(ctx: GameContext): void {
   }
   b.build(materials,group);
   ctx.scene.add(group);
+  const contact=stationFootMesh(feet, [-4.6,8.6].map(x=>({x,z:0,w:6,d:162})));
+  if(contact){group.add(contact);contact.updateWorldMatrix(true,false);cullByDistance(ctx,contact,85);}
 }

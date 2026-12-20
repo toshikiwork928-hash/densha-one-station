@@ -1,12 +1,13 @@
+import { aiFinishingDoors, openingDoors } from '../core/door-motion';
 import { fleet7100Slot, usesFleet7100 } from '../route/fleet7100';
 import { front7169ForRoute } from '../route/vehicle-direction';
 // 対向列車。南海本線は oncoming-timetable の時刻付き共通運行を使う。
-// 以下の路線設定による処理は、実ダイヤ未収録のコース・単線交換用。警笛・すれ違いをイベントで通知。
+// 以下の路線設定による処理は、実ダイヤ未収録のコース・単線交換用。すれ違いをイベントで通知。
 // 走り抜けるものと、駅（spec.stop）に停車してドアを開け、自列車が同じ駅で停車して少し経つと発車するものがある
 // 2面4線駅（汐見町・海浜公園）の対向側には待避線（対向線の +lat 側へ鏡像）があり、対向の普通（spec.stop.loop）はそこへ分岐器（制限 45km/h）で入って停車し、
 // 島式ホーム側のドアだけ開ける。同じ駅の対向の優等列車（spec.follow）は本線に停車 / 通過し、普通はその優等列車が分岐器を抜けてから発車する
 // 同時に走る対向列車は、走路が重ならないものだけ（出現位置が他の編成の走路と重なるうちは出さない）。同じ線の前後の編成は間隔を保つ。車両セットは種別・両数ごとに使い回す
-// 単線（route.singleTrack）: 交換駅で行き違う対向列車（route.meets）は game/meet.ts が動かし（st.meet）、ここでは描画・ドア・警笛のみ。右の線（+spread）を走る
+// 単線（route.singleTrack）: 交換駅で行き違う対向列車（route.meets）は game/meet.ts が動かし（st.meet）、ここでは描画・ドア・通過音のみ。右の線（+spread）を走る
 // ラッシュ時（朝・夜）は、対向の停車シーンが無い途中駅にも停車する対向列車を足す（複線のみ。route/oncoming-stops.ts の rushStopScenes）
 // spec.kind 未指定なら 普通(新型4両) → 急行(旧型6両) → 特急(6両) の順に割り当てる
 import * as THREE from 'three';
@@ -53,7 +54,6 @@ interface OncomingTrain {
   tStop: number;
   tClose: number;
   tPlayer: number;
-  horn: boolean;
   /** ラッシュ時（朝・夜）だけ出す編成 */
   rush: boolean;
   /** 途中の停車駅（停車しないすれ違いの編成が、自分の種別の停車駅で停まる。自列車は待たない）。s の大きい順 */
@@ -144,7 +144,7 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
     const mix = MIX[i % MIX.length];
     const spec: OncomingSpec = spec0.kind ? spec0 : { ...spec0, kind: mix.kind, cars: mix.cars, kmh: Math.round(spec0.kmh * mix.kmhScale) };
     const zone = spec.stop?.loop ? spec.stop.zone ?? loopZone(route.stations[spec.stop.station]) : null;
-    return { spec, spec0: spec, mode: 'stop', kind: spec.kind!, idx: i, zone, view: null, active: false, done: false, started: false, head: 0, v: 0, phase: 'cruise', left: false, tStop: 0, tClose: 0, tPlayer: 0, horn: false, rush: i >= route.oncoming.length, halts: [], cur: null } as OncomingTrain;
+    return { spec, spec0: spec, mode: 'stop', kind: spec.kind!, idx: i, zone, view: null, active: false, done: false, started: false, head: 0, v: 0, phase: 'cruise', left: false, tStop: 0, tClose: 0, tPlayer: 0, rush: i >= route.oncoming.length, halts: [], cur: null } as OncomingTrain;
   });
   const RUSH_TIMES = new Set(['morning', 'night']);
   /** 路線データから作った編成の一覧（実際のダイヤのすれ違いリストが無いときに使う） */
@@ -265,8 +265,6 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
         if (o.tClose >= CLOSE_T) {
           o.phase = 'accel';
           if (o.cur?.scene) o.left = true; else if (o.cur) o.cur.done = true;
-          const d = o.head - ps;
-          if (Math.abs(d) < 500) { o.horn = true; events.emit('oncomingHorn', { distance: Math.max(0, d) }); }
         }
         break;
       case 'accel':
@@ -278,11 +276,11 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
     // 停車中は戸を開ける（ホーム側のみ）、動き出したら閉める
     if (o.cur) {
       const open = o.phase === 'stopped', side = doorSide(route.stations[o.cur.station], !!o.zone, laneLat(o, o.cur.headS + len / 2));
-      for (const c of view.cars) c.setDoors(open, side);
+      const openness = open ? openingDoors(o.tStop) : o.phase === 'closing' ? aiFinishingDoors(o.tClose) : 0;
+      for (const c of view.cars) c.setDoors(open, side, openness);
     }
     place(o);
     const tail = o.head + len, d = o.head - ps;
-    if (!o.horn && !O.stop && d > 0 && d < 260) { o.horn = true; events.emit('oncomingHorn', { distance: d }); }
     if (tail < ps - VANISH - route.trainLength) { finish(o); return 0; }
     // すれ違い中（先頭〜最後尾が自車横）は風切り音。相対速度が小さいとき（停車中どうし）は鳴らさない。待避線の編成は線が遠い分だけ弱める
     const dist = d > 0 ? d : tail > ps ? 0 : ps - tail;
@@ -313,27 +311,22 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
   const meetSpecs: OncomingTrain[] = (route.meets ?? []).map((m, i) => ({
     mode: 'stop' as const, spec0: undefined as unknown as OncomingSpec,
     spec: { spawnAt: Infinity, startS: 0, cars: m.cars, carLen: 18, gap: .8, kmh: m.kmh, lat: 0, kind: m.kind, ...(m.label ? { label: m.label } : {}), ...(m.dest ? { dest: m.dest } : {}) },
-    kind: m.kind, idx: -1 - i, zone: null, view: null, active: false, done: false, started: false, head: 0, v: 0, phase: 'cruise', left: false, tStop: 0, tClose: 0, tPlayer: 0, horn: false, rush: false, halts: [], cur: null,
+    kind: m.kind, idx: -1 - i, zone: null, view: null, active: false, done: false, started: false, head: 0, v: 0, phase: 'cruise', left: false, tStop: 0, tClose: 0, tPlayer: 0, rush: false, halts: [], cur: null,
   }));
   for (const o of meetSpecs) if (!sets.has(keyOf(o))) build(o);
-  let meetHornStage = '';
   /** 戻り値 = すれ違いの近さ 0..1（非表示なら -1） */
   function updateMeet(ps: number, pv: number): number {
     const m = st.meet;
     for (const [i, o] of meetSpecs.entries()) {
       const show = !!m && m.spec === i && m.stage !== 'gone';
       if (!show) { if (o.active) { o.active = false; release(o); } continue; }
-      if (!o.active) { o.active = true; o.view = acquire(o); meetHornStage = ''; }
+      if (!o.active) { o.active = true; o.view = acquire(o); }
       o.head = m!.head; o.v = m!.v;
       const open = m!.stage === 'stopped';
-      for (const c of o.view!.cars) c.setDoors(open, 'R');
+      const openness = open ? openingDoors(m!.tStage) : m!.stage === 'closing' ? aiFinishingDoors(m!.tStage) : 0;
+      for (const c of o.view!.cars) c.setDoors(open, 'R', openness);
       place(o);
-      // 警笛: 交換駅へ進入するとき・発車するとき（自列車の近く）
       const d = o.head - ps;
-      if ((m!.stage === 'brake' && meetHornStage === '' && Math.abs(d) < 400) || (m!.stage === 'accel' && meetHornStage !== 'accel' && Math.abs(d) < 500)) {
-        meetHornStage = m!.stage;
-        events.emit('oncomingHorn', { distance: Math.max(0, d) });
-      }
       const tail = o.head + o.view!.length, dist = d > 0 ? d : tail > ps ? 0 : ps - tail;
       return Math.max(0, 1 - dist / 60) * Math.min(1, (pv + o.v) / 8) * .8;
     }
@@ -408,7 +401,7 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
       const zone = spec.stop?.loop ? spec.stop.zone ?? loopZone(route.stations[spec.stop.station]) : null;
       const o: OncomingTrain = {
         spec, spec0: spec, mode: 'stop', kind: spec.kind!, idx: out.length, zone, view: null, active: false, done: false, started: false,
-        head: 0, v: 0, phase: 'cruise', left: false, tStop: 0, tClose: 0, tPlayer: 0, horn: false, rush: false, halts: [], cur: null, real: true,
+        head: 0, v: 0, phase: 'cruise', left: false, tStop: 0, tClose: 0, tPlayer: 0, rush: false, halts: [], cur: null, real: true,
       };
       // 停車シーンの相手は、その駅を発車した後の自分の停車駅に停まる
       const stopHead = spec.stop?.headS;
@@ -502,7 +495,7 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
         const ok = canSpawn(o, ps);
         if (ok === 'skip') { o.done = true; continue; }
         if (ok) {
-          Object.assign(o, { active: true, started: true, head: o.spec.startS, v: o.spec.kmh / 3.6, phase: 'cruise', left: false, tStop: 0, tClose: 0, tPlayer: 0, horn: false, cur: null });
+          Object.assign(o, { active: true, started: true, head: o.spec.startS, v: o.spec.kmh / 3.6, phase: 'cruise', left: false, tStop: 0, tClose: 0, tPlayer: 0, cur: null });
           for (const h of o.halts) h.done = false;
           o.view = acquire(o);
         }
@@ -514,7 +507,7 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
   events.on('reset', () => {
     timed.reset();
     planned = false;
-    for (const o of trains) { Object.assign(o, { active: false, done: false, started: false, horn: false }); release(o); }
+    for (const o of trains) { Object.assign(o, { active: false, done: false, started: false }); release(o); }
     for (const o of meetSpecs) { o.active = false; release(o); }
   });
 

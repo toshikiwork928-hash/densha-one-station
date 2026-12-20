@@ -289,7 +289,7 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
       events.emit('stationApproach', { index: st.target, station: sta, remain, stage: 'announce' });
     }
     if (!f['near' + st.target] && remain < NEAR_DIST) {
-      f['near' + st.target] = true; banner('停止位置まで 100m', 2);
+      f['near' + st.target] = true; // 距離表示はHUDに集約。接近イベントは放送などに使う。
       events.emit('stationApproach', { index: st.target, station: sta, remain, stage: 'near' });
     }
 

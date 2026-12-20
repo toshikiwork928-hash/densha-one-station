@@ -1,3 +1,5 @@
+import { cullByDistance } from './cull';
+import { recordStationFoot, stationFinish, stationFootMesh, type StationFoot } from './station-finish';
 // 駅（ホーム・上屋・駅名標・ベンチ・柵・駅舎・駅前広場・人）。route.stations から生成
 // ホーム照明の光源・発光体は環境担当（env/night-lights.ts）
 import * as THREE from 'three';
@@ -22,7 +24,7 @@ import { sakaiAccessOpenings, sakaiConcourseLevel, sakaiSouthSign } from './saka
 import { registerWaitingPassenger, type BoardingSlab } from './scenery-pilot-boarding';
 
 const platMat = new THREE.MeshLambertMaterial({ name: 'platform-slab', color: 0xc9c5bc });
-const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const bodyMat = stationFinish(new THREE.MeshLambertMaterial({ vertexColors: true }));
 const SHIRTS = [0x2d3a5a, 0xf0f0f0, 0x6a2a2a, 0x3a5a3a, 0xc8b89a, 0x222222, 0x8a9ab0, 0xd06a3a, 0x5a4a7a, 0xe8d0d8];
 const PANTS = [0x22262e, 0x3a3f4a, 0x4a3a2e, 0x6a6a70, 0x1a2a4a];
 
@@ -191,7 +193,8 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   registerPlatformFloor(ctx, plat);
   const b = GeoBatch.station();
   const arch = architectureOf(sta.name);
-  const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => b.add('body', P.box, M(X(x), y, z, 0, w, h, d), col);
+  const feet: StationFoot[] = [];
+  const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => { recordStationFoot(feet,X(x),y,z,w,h,d); b.add('body', P.box, M(X(x),y,z,0,w,h,d),col); };
   // 点字ブロック・白線・ホーム端
   registerPlatformTrim(ctx, grp, len, [{ tactile: X(-2.3), white: X(-1.72) }]);
   registerDepartureBoard(ctx, grp, sta.name, sc, (opt.lat ?? 0) + X(-1.6), sx, X(-3.55), -len * .23);
@@ -304,6 +307,8 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
     for (let z = -len / 2 + 5; z < len / 2; z += 15) box(-5.4, gy / 2 - .2, z, .7, -gy, .7, 0xb9b5ac);
   }
   b.build({ body: bodyMat }, grp);
+  const contact = stationFootMesh(feet, [{x:X(-4.1),z:0,w:5,d:len}]);
+  if (contact) { grp.add(contact); contact.updateWorldMatrix(true,false); cullByDistance(ctx,contact,85); }
 
   // 駅名標（ホーム）・駅舎の看板
   // 板の表の右は、左側ホーム（sx = 1）では進行方向（次の駅）、右側ホームでは後ろ（前の駅）を向く
@@ -380,7 +385,8 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   else slab(0,PW,-len/2,len/2);
   const b = GeoBatch.station();
   const arch = architectureOf(sta.name);
-  const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => b.add('body', P.box, M(x, y, z, 0, w, h, d), col);
+  const feet: StationFoot[] = [];
+  const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => { recordStationFoot(feet,x,y,z,w,h,d); b.add('body', P.box, M(x,y,z,0,w,h,d),col); };
   if (above) {
     // 目地は3mピッチの横目地と、ホーム中央・端の縦目地を薄い段差で表す。
     for (let z = -len / 2 + 3; z < len / 2; z += 3) box(0, 1.105, z, PW - 1.8, .008, .045, 0x878a87);
@@ -479,6 +485,12 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   }
   const furnishing = above ? new THREE.MeshBasicMaterial({vertexColors:true,color:0xd4d4d0}) : bodyMat;
   b.build({ body: furnishing }, grp);
+  const contact = stationFootMesh(feet, floors.map(f => {
+    const {width,depth}=f.geometry.parameters;
+    return {x:f.position.x,z:f.position.z,w:width,d:depth};
+  }));
+  if (contact) { grp.add(contact); contact.updateWorldMatrix(true,false); cullByDistance(ctx,contact,85); }
+
   // 左（-X）を向く面は表の右が後ろ（前の駅）、右（+X）を向く面は表の右が進行方向（次の駅）
   const tex = nameTex(sta, nextName, prevName, ctx), tex2 = nameTex(sta, prevName, nextName, ctx);
   const signMats = [tex, tex2].map(tx => new THREE.MeshLambertMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: .05 }));

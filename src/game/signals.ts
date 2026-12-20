@@ -36,6 +36,7 @@ export function createSignalSystem(ctx: GameContext, forceEB: () => void, meet?:
   let holds: { zone: LoopZone; depT: number; passT: number }[] = [];
   /** 先行が待避線上にいる駅（先行が停車する待避線駅すべて） */
   let precZones: LoopZone[] = [];
+  let precDoorStops: { zone: LoopZone; station: number }[] = [];
   let precDelay = 0;
   let lastEmit = '';
   let passed = -1; // 直前に通過した信号
@@ -72,7 +73,19 @@ export function createSignalSystem(ctx: GameContext, forceEB: () => void, meet?:
       if (tail >= h.zone.outTo) following = true;
       else if (st.t - precDelay > h.depT) precDelay = st.t - h.depT;
     }
-    let head = precedingHead(plan.keys, st.t - precDelay);
+    const precedingTime = st.t - precDelay;
+    let head = precedingHead(plan.keys, precedingTime);
+    const doorStop = precDoorStops.find(({zone,station}) =>
+      precedingTime >= (plan.arrT[station] ?? -Infinity) && precedingTime <= (plan.depT[station] ?? -Infinity)
+      && head >= zone.inFrom && head <= zone.outFrom);
+    if (doorStop) {
+      const {station,zone} = doorStop;
+      const hold = holds.find(h => h.zone === zone && tail < h.zone.outTo);
+      // 抑止中は自列車の最後尾が分岐を離れる見込み。閉そく計算や発車は変更しない。
+      const release = hold ? (hold.zone.outTo-tail)/Math.max(.25,st.train.v) : 0;
+      st.precedingDoors = { station, elapsed: precedingTime - (plan.arrT[station] ?? -Infinity),
+        remaining: Math.max(release,plan.depT[station] - precedingTime) };
+    } else st.precedingDoors = undefined;
     // 待避を終えた普通は後続列車になる。自列車の最後尾がいる閉そくへ入る手前で待つ。
     if (following) {
       let block = st.nextSignal < 0 ? sigS.length - 1 : st.nextSignal - 1;
@@ -186,7 +199,7 @@ export function createSignalSystem(ctx: GameContext, forceEB: () => void, meet?:
       // 種別ごとに先行列車の計画・場内信号の上限・待避抑止を作り直す
       plan = buildPrecedingKeys(route, st.sel.service);
       precDelay = 0;
-      caps = sigS.map(() => undefined); holds = []; precZones = [];
+      caps = sigS.map(() => undefined); holds = []; precZones = []; precDoorStops = []; st.precedingDoors = undefined;
       const local = route.services?.find(x => x.id === 'local');
       // 単線の交換駅・頭端駅（分岐器で左の線へ入る）: 場内信号は注意（Y）まで
       if (single) route.stations.forEach((sta, k) => {
@@ -205,7 +218,7 @@ export function createSignalSystem(ctx: GameContext, forceEB: () => void, meet?:
           if (home >= 0) caps[home] = 'Y';
         }
         const precStops = local ? local.stops.includes(k) : true;
-        if (precStops && plan.usesLocalLoops) precZones.push(z);
+        if (precStops && plan.usesLocalLoops) { precZones.push(z); precDoorStops.push({zone:z,station:k}); }
         // 自列車が本線を通る（通過・本線ホームに停車）駅では、先行の普通を待避線に止めて先に行かせない
         const scheduledWait = local?.waits?.some(w => w.station === k && sameClass(w.passedBy, st.sel.service) && k > 0 && k < route.stations.length - 1);
         if (!sta.enterLoop && precStops && scheduledWait && plan.depT[k] != null) {

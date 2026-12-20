@@ -378,7 +378,7 @@ export function attachOverlay(ctx: GameContext) {
       <div class="selLbl">編成${forms.length < 2 ? '（固定）' : ''}${formationHint}</div><div class="sel" id="selCars">${cb}</div>
       ${svc.id === 'semiExpress' ? '<p class="sub">春木駅3番線から発車するため、6両まで選べます。</p>' : opt.platformLimit ? '<p class="sub">停車駅近くの踏切を塞がないよう、この区間では6両まで選べます。</p>' : ''}
       ${order ? `<p class="sub">進行方向の先頭から　${order}</p>` : ''}
-      <p class="sub">駅では「${svc.cars >= 8 ? '6・8' : svc.cars}両」の停止位置目標に先頭を合わせます。</p>
+      <p class="sub">駅では停止位置ガイドの 0 m に先頭を合わせます。</p>
       </div><div class="vehicle-preview"></div></div>`;
   }
 

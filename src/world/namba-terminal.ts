@@ -1,3 +1,4 @@
+import { stationFinish } from './station-finish';
 // 南海本線 堺〜難波（route.id = 'namba'）専用の景観: 頭端式の難波駅（9面8線のホーム・大屋根・コンコース・高架下の店舗）と周囲の大型ビル
 // 位置はすべて線路沿い座標（s, lat, y）。ctx.rng は使わない（局所の疑似乱数）
 import * as THREE from 'three';
@@ -247,7 +248,7 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   }
 
   // ================= 仕上げ =================
-  const body = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const body = stationFinish(new THREE.MeshLambertMaterial({ vertexColors: true }), 'shell');
   const lamp = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   const skyU = new THREE.MeshBasicMaterial({ vertexColors: true });
   const skyT = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -269,6 +270,8 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   };
 
   const detG = new THREE.Group(), bigG = new THREE.Group(), parkG = new THREE.Group();
+  detG.name = "station-board-canopy-なんば";
+  bigG.name = "station-board-canopy-なんば";
   det.build(mats, detG); detG.add(boardGrp);
   big.build(mats, bigG); park.build(mats, parkG);
   ctx.scene.add(detG, bigG, parkG);

@@ -55,7 +55,7 @@ export function paint7100Side(length: number, top: number, head: boolean, open: 
   }
   for (const z of doors) {
     if (open) {
-      s.passengerDoor(z, 1.19);
+      s.passengerDoor(z, 1.19,1.24,3.04);
       s.glass(z - .62, z + .62, 1.19, 3.04, '', .03, ['#4e524c', '#252b30']);
       s.rect(z - .61, z + .61, 1.19, 1.30, '#626664');
       s.rect(z - .61, z + .61, 2.96, 3.02, '#bbb9a8');

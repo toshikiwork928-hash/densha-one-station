@@ -1,3 +1,4 @@
+import { stationFinish } from './station-finish';
 // 屋内式の駅（Station.indoor）: ホーム全体（待避線を含む全線の幅）を屋根と側壁で覆った高架の大屋根。ホームに入ると外は見えず、開口は駅の前後端だけ。
 // 構造: 内張り（壁・天井）と外皮（壁・屋根）の二重の押し出し、前後端の縁（開口の額縁）、室内の柱・梁・蛍光灯・壁の駅名板、外壁の帯窓。
 // 室内ではトンネルと同じに扱う: カメラが大屋根の中にある間は 'tunnel' イベントを出す（env が環境光を落とし、audio/running.ts が反響を掛ける）。
@@ -65,11 +66,11 @@ function buildHall(ctx: GameContext, sta: Station, box: HallBox): void {
 
   // ---- 材質 ----
   const mk = (color: number, emissiveK: number) => {
-    const m = new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }), base = new THREE.Color(color);
+    const m = stationFinish(new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }), 'shell'), base = new THREE.Color(color);
     return { m, set: (tunnel: number) => { m.emissive.copy(base).multiplyScalar(tunnel * emissiveK); } };
   };
   const lining = [mk(0xd8d4c8, .55), mk(0xeeece5, .62)], skin = [mk(0xc3c7c5, 0), mk(0x737b82, 0)];
-  const detail = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const detail = stationFinish(new THREE.MeshLambertMaterial({ vertexColors: true }), 'shell');
   const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   const glassMat = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x39464f });
   // 駅名板は +x を向く面（板の右 = 進行方向）と -x を向く面（板の右 = 後方）で左右の駅名を入れ替える

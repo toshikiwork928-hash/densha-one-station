@@ -71,7 +71,7 @@ export function paintCommuterSide(v: CommuterVariant, Lb: number, head: boolean,
   const door = (zc: number, w: number, dbl: boolean) => {
     s.rect(zc - w / 2 - .03, zc + w / 2 + .03, 1.13, 3.08, '#a9adb3', .5, .3);
     if (open && dbl) {
-      s.passengerDoor(zc, 1.16);
+      s.passengerDoor(zc, 1.16,w,3.05);
       // 開口: 戸袋へ引き込まれた扉の縁だけを残し、車内（床・つり革・天井の灯り）を暗く描く
       s.glass(zc - w / 2, zc + w / 2, 1.16, 3.05, '', .0, ['#4a463e', '#23262b']);
       s.rect(zc - w / 2, zc + w / 2, 1.16, 1.3, '#5b5f66', .6, .1);

@@ -1,12 +1,15 @@
+import { routeArchitecture, massTile, photoTile } from '../render/suwa-materials';
 // 日本の街並み（手続き生成）: 住宅・アパート・マンション・商店・コンビニ・自販機・ブロック塀・電柱と電線・
 // 線路沿いの道路・田畑・竹林・農家。チャンク単位でジオメトリを結合して描画コールを抑える
 import * as THREE from 'three';
 import { FONT } from '../core/config';
+import { mobileDisplay } from '../env/settings';
 import { onPavement, reserveRoad } from './road-verge';
 import type { GameContext } from '../core/context';
 import { createRng, type Rng } from '../core/rng';
 import { ChunkedBatch, GeoBatch, M, P, basePart, onLight, type BasePart } from './batch';
 import { cullByDistance } from './cull';
+import { balconyProfile, gallerySupports, representativeBalcony } from './scenery-balcony';
 import { loopZone, seaSideOf, trackSpan } from '../route/service';
 import { coastalThirdTracks } from './coastal-stations';
 import { towerZones } from './coastal-tower';
@@ -119,7 +122,7 @@ function buildAtlas(): Atlas {
 
 // ---- 部品ヘルパ（ローカル座標: 正面 = -Z、幅 = X、底面 = y0） ----
 export class Kit {
-  constructor(public b: GeoBatch, public rnd: Rng, public atlas: Atlas) {}
+  constructor(public b: GeoBatch, public rnd: Rng, public atlas: Atlas, readonly sillDetail = false, readonly photoDetail = false, readonly residentialBalcony = false, readonly reliefFace = -1) {}
   pick<T>(a: readonly T[]): T { return a[Math.floor(this.rnd() * a.length)]; }
   box(x: number, y: number, z: number, w: number, h: number, d: number, col: number, ry = 0) { this.b.add('body', P.box, M(x, y, z, ry, w, h, d), col); }
   /** 近景だけ、外壁・屋根とその他の部品を区別する。結合先・面数・元の色は不変。 */
@@ -135,8 +138,17 @@ export class Kit {
     const lit = this.rnd() < litP;
     const col = lit ? this.pick([0xffd696, 0xfff0d0, 0xffc890, 0xe8f0ff]) : GLASS;
     const pane = M(x, y, z, ry, w, h, 1);
-    this.b.add(lit ? 'lit' : 'body', P.plane, pane, col);
-    this.atlas.pane?.(this.b.parent, pane, lit ? col : 0, balcony);
+    if (this.photoDetail && !lit) {
+      this.b.add('photoFacade',P.plane,pane,0xf7f7f8,photoTile(11,face==='l'||face==='r'));
+    } else {
+      this.b.add(lit ? 'lit' : 'body', P.plane, pane, col);
+      this.atlas.pane?.(this.b.parent, pane, lit ? col : 0, balcony);
+    }
+    // 軒・サッシが映像の遠景で平板にならないよう、窓下の薄い水切りだけを実形状化する。
+    if (this.sillDetail && !balcony) {
+      const nx = Math.sin(ry), nz = Math.cos(ry);
+      this.box(x + .024*nx, y - h/2 - .056, z + .024*nz, w + .13, .044, .092, 0xb4b2a6, ry);
+    }
   }
   sign(rect: Rect, x: number, y: number, z: number, w: number, h: number, ry = Math.PI) {
     this.b.add('sign', P.plane, M(x, y, z, ry, w, h, 1), 0xffffff, rect);
@@ -160,25 +172,33 @@ function house(k: Kit, w: number, d: number): void {
   const { rnd } = k, fh = 2.75, floors = rnd() < .85 ? 2 : 1, base = .35, H = base + floors * fh;
   const wall = k.pick(WALLS), roof = k.pick(ROOFS);
   k.box(0, base / 2, 0, w + .1, base, d + .1, 0x9d998f);
-  k.shell('wall', P.box, M(0, base + (H - base) / 2, 0, 0, w, H - base, d), wall);
+  if (!k.photoDetail) k.shell('wall', P.box, M(0, base+(H-base)/2,0,0,w,H-base,d), wall);
   facadeShade(k, 0, H - .16, -d / 2 - .006, w - .18, .10, 0x8f8b83);
   // 屋根
   const o = .45, rt = rnd(), ridgeX = w >= d || rnd() < .7;
   const span = (ridgeX ? d : w) + o * 2, len = (ridgeX ? w : d) + o * 2, rh = span / 2 * (.38 + rnd() * .12);
+  const rRoof = (roof >> 16) & 255, bRoof = roof & 255;
+  const roofTile = rRoof-bRoof>9 ? 9 : bRoof-rRoof>9 ? 7 : 6;
+  // 中性化した屋根テクスチャを旧版の塗装色に掛ける。
+  const roofTone = new THREE.Color(roof).multiplyScalar(1.43).getHex();
+  const roofPart = (part: BasePart, transform: THREE.Matrix4) => k.photoDetail
+    ? k.b.add('photoRoof',part,transform,roofTone,photoTile(roofTile))
+    : k.shell('roof',part,transform,roof);
   if (rt < .5) {
     // 切妻: 屋根板2枚＋妻壁
     const a = Math.atan2(rh, span / 2), sl = Math.hypot(rh, span / 2) + .1;
     for (const sg of [-1, 1]) {
-      if (ridgeX) k.shell('roof', P.box, M(0, H + rh / 2, sg * span / 4, 0, len, .16, sl, sg * a), roof);
-      else k.shell('roof', P.box, M(sg * span / 4, H + rh / 2, 0, 0, sl, .16, len, 0, -sg * a), roof);
+      if (ridgeX) roofPart(P.box, M(0, H + rh / 2, sg * span / 4, 0, len, .16, sl, sg * a));
+      else roofPart(P.box, M(sg * span / 4, H + rh / 2, 0, 0, sl, .16, len, 0, -sg * a));
     }
     k.shell('wall', P.gable, M(0, H - .02, 0, ridgeX ? Math.PI / 2 : 0, span - o * 2, rh * .93, len - o * 2 - .05), wall); // 妻壁
   } else {
-    k.shell('roof', P.cone4, M(0, H + rh / 2, 0, 0, w + o * 2, rh, d + o * 2), roof);
+    roofPart(P.cone4, M(0,H+rh/2,0,0,w+o*2,rh,d+o*2));
   }
   // 窓・ドア（正面）
   const zf = -d / 2 - .02, n = Math.max(1, Math.floor(w / 2.7));
   const doorI = Math.floor(rnd() * n);
+  let occupiedSides = 0;
   for (let f = 0; f < floors; f++) {
     const y0 = base + f * fh;
     for (let i = 0; i < n; i++) {
@@ -193,8 +213,54 @@ function house(k: Kit, w: number, d: number): void {
       if (rnd() < .25) k.box(x, y0 + (tall ? 2.05 : 2.2), zf - .08, 1.8, .12, .16, 0x777777);
     }
     // 側面窓
-    for (const sx of [-1, 1]) if (rnd() < .7) k.win(sx * (w / 2 + .02), y0 + 1.6, (rnd() - .5) * d * .5, .9, .9, sx < 0 ? 'l' : 'r', .35);
+    for (const sx of [-1, 1]) if (rnd() < .7) {
+      occupiedSides |= sx < 0 ? 1 : 2;
+      k.win(sx * (w / 2 + .02), y0 + 1.6, (rnd() - .5) * d * .5, .9, .9, sx < 0 ? 'l' : 'r', .35);
+    }
   }
+  if (k.photoDetail) {
+    // 前は玄関・建具の既存メッシュを残す。側面も建具がある面には建具なしの壁材。
+    // 面そのものを置き換えるため、元の箱と重ねずに収める。
+    const neutral = (doorI+Math.floor(d*1.9))%3 ? 10 : 8, h=H-base, center=base+h/2;
+    const tint = new THREE.Color(wall).multiplyScalar(neutral===8?1.25:1.42).getHex();
+    // 従来の開口を位置まで保存。無地面にも窓の描き込みを貼らない。
+    for (const face of [0,1,2,3]) {
+      const side=face%2===1, sg=face<2?-1:1;
+      k.b.add('photoFacade',P.plane,
+        M(side?sg*w/2:0,center,side?0:sg*d/2,side?sg*Math.PI/2:sg<0?Math.PI:0,side?d:w,h,1),
+        tint,photoTile(neutral,face%2===1));
+    }
+    // 実際の屋根裏位置に沿う樋。元の雨樋は後で重複を避ける。
+    if (ridgeX || rt >= .5) {
+      k.box(0,H-.067,d/2+.32,w+.47,.11,.12,0x363b3a);
+      k.box(0,H-.067,-d/2-.32,w+.47,.11,.12,0x363b3a);
+    }
+    k.box(w*.45,H*.51,d/2+.061,.066,H*.90,.079,0x71766f);
+  } else if (k.sillDetail) {
+    // 開口が一つでもある側は既存形状を一切上書きしない。
+    for (const sx of [-1, 1]) {
+      if (occupiedSides & (sx < 0 ? 1 : 2)) continue;
+      const x = sx * (w / 2 + .017), z = -d * .12, ry = sx * Math.PI / 2;
+      const y = base + (floors-1) * fh + 1.54;
+      k.b.add('body', P.plane, M(x, y, z, ry, 1.19, 1.01, 1), 0x3b4248);
+      k.b.add('body', P.plane, M(x + sx*.003, y+.012, z, ry, .99, .80, 1), 0x697f89);
+      k.b.add('body', P.plane, M(x + sx*.005, y+.52, z, ry, 1.35, .055, 1), 0x908d7f);
+    }
+    // 裏は無地面なので、軒から基礎までのまとまった外壁材を選ぶ。
+    const tile = floors > 1 ? 1 : ((doorI + Math.floor(w*2)) % 3 === 1 ? 3 : 0);
+    const tx = (tile % 2) * .5, ty = tile < 2 ? .5 : 0, pad = .004;
+    k.b.add('facade', P.plane, M(0,base+(H-base)*.5,d/2+.012,0,w-.08,H-base-.03,1),
+      (doorI+Math.floor(d))%2 ? 0xf3f0e5 : 0xe5e7e8, [tx+pad,ty+pad,tx+.5-pad,ty+.5-pad]);
+    // 後壁から出ない軒裏・破風と樋。地面や道路に部品を追加しない。
+    if (ridgeX || rt >= .5) k.box(0,H-.066,d/2+.30,w+.36,.094,.10,0x424740);
+    else for (const sx of [-1,1]) {
+      const a = Math.atan2(rh,span/2), run = Math.hypot(rh,span/2);
+      k.b.add('body',P.box,M(sx*span/4,H+rh/2,d/2+.30,0,run,.095,.105,0,-sx*a),0x565246);
+    }
+    k.box(w*.44,H*.52,d/2+.052,.059,H*.91,.067,0x74766e);
+
+  }
+
   // 2階バルコニー＋室外機・物干し
   if (floors === 2 && rnd() < .65) {
     const bw = Math.min(w - .4, 3 + rnd() * 3), bx = (rnd() - .5) * (w - bw), y = base + fh;
@@ -204,7 +270,7 @@ function house(k: Kit, w: number, d: number): void {
     if (rnd() < .5) k.box(bx, y + 1.55, zf - .75, bw * .9, .03, .03, 0xc0c0c0);
   }
   if (rnd() < .6) k.box((rnd() < .5 ? -1 : 1) * (w / 2 + .2), .3 + .28, d * .2, .3, .56, .78, 0xe4e2da); // 地上の室外機
-  if (rnd() < .3) k.box(0, H * .55, d / 2 + .02, .12, H * .9, .12, 0x9a9a9a); // 雨どい
+  if (rnd() < .3 && !k.sillDetail) k.box(0, H * .55, d / 2 + .02, .12, H * .9, .12, 0x9a9a9a); // 雨どい
 }
 
 /** 2階建てアパート（外廊下・外階段） */
@@ -221,6 +287,7 @@ function apartment(k: Kit, w: number, d: number): void {
     if (f > 0) { // 外廊下
       k.box(0, y0 - .05, zf - .7, w, .18, 1.4, 0xb0aca4);
       k.box(0, y0 + .5, zf - 1.37, w, .95, .07, rail);
+      if(k.residentialBalcony) gallerySupports(k.b,zf,y0,w,units,rail);
     }
     for (let u = 0; u < units; u++) {
       const x = (u + .5) * w / units - w / 2;
@@ -243,7 +310,17 @@ function apartment(k: Kit, w: number, d: number): void {
 /** マンション（中高層、バルコニー付き） */
 function mansion(k: Kit, w: number, d: number, floors: number): void {
   const { rnd } = k, fh = 2.95, H = .4 + floors * fh, wall = k.pick(MANSION);
-  k.shell('wall', P.box, M(0, H / 2, 0, 0, w, H, d), wall);
+
+  if (k.reliefFace>0) {
+    for(let f=0;f<4;f++){
+      if(f===k.reliefFace){ representativeBalcony(k.b,f,w,d,H,floors,wall,Math.floor(w*31+d*17)); continue; }
+      const side=f%2===1, sg=f<2?-1:1;
+      k.b.add('buildingMass',P.plane,M(side?sg*w/2:0,H/2,side?0:sg*d/2,
+        side?sg*Math.PI/2:sg<0?Math.PI:0,side?d:w,H,1),new THREE.Color(wall).multiplyScalar(1.62).getHex(),massTile(2));
+    }
+  } else if (k.photoDetail)
+    k.b.add('buildingMass',P.box,M(0,H/2,0,0,w,H,d),new THREE.Color(wall).multiplyScalar(1.58).getHex(),massTile(2));
+  else k.shell('wall',P.box,M(0,H/2,0,0,w,H,d),wall);
   k.shell('wall', P.box, M(0, H + .5, 0, 0, w + .1, 1.0, d + .1), wall); // パラペット
   facadeShade(k, 0, H - .16, -d / 2 - .006, w - .15, .10, 0x8f8a82);
   k.box(w * .25, H + 1.6, d * .1, 3, 2.4, 3, 0xc8c8c4); // 塔屋
@@ -256,8 +333,12 @@ function mansion(k: Kit, w: number, d: number, floors: number): void {
       k.win(0, 1.3, zf - .02, Math.min(4, w * .3), 2.2, 'f', .9); // エントランス
       continue;
     }
-    k.box(0, y0 + .05, zf - .65, w, .16, 1.3, 0xd8d8d4);
-    k.box(0, y0 + .58, zf - 1.28, w, 1.0, .08, panel);
+    if (k.residentialBalcony && floors<=12) {
+      balconyProfile(k.b,zf,y0,w,units,panel,wall);
+    } else {
+      k.box(0, y0 + .05, zf - .65, w, .16, 1.3, 0xd8d8d4);
+      k.box(0, y0 + .58, zf - 1.28, w, 1.0, .08, panel);
+    }
     for (let u = 0; u < units; u++) {
       const x = (u + .5) * w / units - w / 2;
       k.win(x, y0 + 1.15, zf - .02, w / units * .62, 1.9, 'f', .42, true);
@@ -265,7 +346,11 @@ function mansion(k: Kit, w: number, d: number, floors: number): void {
       if (rnd() < .5) k.box(x + w / units * .33, y0 + .45, zf - .45, .75, .55, .28, 0xe4e2da);
     }
     // 側面窓
-    for (const sx of [-1, 1]) k.win(sx * (w / 2 + .02), y0 + 1.5, (rnd() - .5) * d * .4, 1.0, 1.1, sx < 0 ? 'l' : 'r', .35);
+    for(const sx of [-1,1]){
+      const z=(rnd()-.5)*d*.4;
+      if(k.reliefFace===(sx<0?1:3)){if(rnd()<.35)rnd();} // 元の乱数列と夜灯の選択を維持。
+      else k.win(sx*(w/2+.02),y0+1.5,z,1,1.1,sx<0?'l':'r',.35);
+    }
   }
 }
 
@@ -374,7 +459,7 @@ export function buildTown(ctx: GameContext): TownResult {
   const rnd = createRng(20240917);
   const atlas = buildAtlas();
   atlas.pane = collectPanes(ctx);
-  const chunks = new ChunkedBatch(300, new Set(['sign', 'wireMesh']));
+  const chunks = new ChunkedBatch(300, new Set(['sign','wireMesh','photoFacade','photoRoof','buildingMass','grass-look']));
   const shadowChunks = new ChunkedBatch(300, new Set(['shadow']));
   // 建物の接地影。地面に貼るだけなので低画質でも足元の浮きを抑えられる。
   const shadowCanvas = document.createElement('canvas'); shadowCanvas.width = shadowCanvas.height = 64;
@@ -382,7 +467,7 @@ export function buildTown(ctx: GameContext): TownResult {
   const fade = sg.createRadialGradient(32, 32, 8, 32, 32, 32);
   fade.addColorStop(0, '#ffffff'); fade.addColorStop(.55, '#aaaaaa'); fade.addColorStop(1, '#000000');
   sg.fillStyle = fade; sg.fillRect(0, 0, 64, 64);
-  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x18283b, alphaMap: new THREE.CanvasTexture(shadowCanvas),
+  const shadowMat = new THREE.MeshBasicMaterial({ name: 'town-contact-shadow', color: 0x18283b, alphaMap: new THREE.CanvasTexture(shadowCanvas),
     transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   shadowMat.userData.illustrationShadow = true;
   const trees: TreeSpot[] = [];
@@ -430,12 +515,38 @@ export function buildTown(ctx: GameContext): TownResult {
     wireMesh: new THREE.MeshLambertMaterial({ map: meshMap, vertexColors: true, transparent: true, opacity: .48, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }),
     fence: new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .38, depthWrite: false, side: THREE.DoubleSide }),
   };
-
   const platSide = (_sd: number, s: number, m: number) => route.stations.some(st => s > st.platform.from - m && s < st.platform.to + m); // ホームは両側（相対式・島式）
   /** 2面4線駅の待避線区間（両側。対向側ホーム・分岐器・門型架線柱の分） */
   const loopNear = (s: number, m: number) => route.stations.some(st => { const z = loopZone(st); return !!z && s > z.inFrom - m && s < z.outTo + m; });
   const thirds = route.stations.flatMap(st => coastalThirdTracks(route, st));
   const thirdNear = (sd: number, s: number, m: number) => thirds.some(t => Math.sign(t.outer - t.main) === sd && s > t.from - m && s < t.to + m);
+  if (routeArchitecture(ctx)) {
+    const map = new THREE.TextureLoader().load(new URL('./suwa-look-assets/architecture-photo-v5.webp', import.meta.url).href);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    mats['grass-look'] = new THREE.MeshLambertMaterial({name:'town-grass',vertexColors:true});
+    mats.photoFacade = new THREE.MeshLambertMaterial({ name:'town-architectural-facade', map, vertexColors:true });
+    const mobileMaterials = mobileDisplay();
+    if (mobileMaterials) mats.photoRoof = new THREE.MeshLambertMaterial({name:'town-photo-roof',map,vertexColors:true});
+    else {
+      const n = new THREE.TextureLoader().load(new URL('./suwa-look-assets/architecture-normal-v8.webp', import.meta.url).href);
+      n.colorSpace = THREE.NoColorSpace; n.anisotropy = 4;
+      mats.photoRoof = new THREE.MeshStandardMaterial({name:'town-photo-roof',map,normalMap:n,
+        normalScale:new THREE.Vector2(.48,.48),roughness:.79,metalness:.015,vertexColors:true});
+    }
+
+    const mass = new THREE.TextureLoader().load(new URL('./suwa-look-assets/building-mass-original.webp', import.meta.url).href);
+    mass.colorSpace=THREE.SRGBColorSpace;mass.anisotropy=4;
+    if (mobileMaterials) mats.buildingMass = new THREE.MeshLambertMaterial({name:'town-mass-wall',map:mass,vertexColors:true});
+    else {
+      const n = new THREE.TextureLoader().load(new URL('./suwa-look-assets/building-mass-normal-v8.webp', import.meta.url).href);
+      n.colorSpace=THREE.NoColorSpace; n.anisotropy=4;
+      mats.buildingMass = new THREE.MeshStandardMaterial({name:'town-mass-wall',map:mass,normalMap:n,
+        normalScale:new THREE.Vector2(.38,.38),roughness:.87,metalness:0,vertexColors:true});
+    }
+
+  }
+
   // 柵の6mパネル全体が副線の外側になる位置を選ぶ。
   const fenceLat = (sd: number, s: number, margin: number) => {
     const [lo, hi] = trackSpan(route, s, 30);
@@ -514,12 +625,18 @@ export function buildTown(ctx: GameContext): TownResult {
   };
 
   // OpenStreetMap の沿線データがあるコースは、建物・道路・緑地をデータから作る（osm-town.ts）
-  const osmDetail = new ChunkedBatch(300, new Set(['sign']));
+  const architecture = routeArchitecture(ctx);
+  const osmDetail = new ChunkedBatch(300, new Set(['sign','photoFacade','photoRoof','buildingMass']));
   const osm = osmSceneryFor(route);
   let approaches: RoadApproaches = new Map();
   if (osm) {
     approaches = buildOsmTown(ctx, osm, {
-      detail: osmDetail, chunks, shadowChunks, kit: (b, r) => new Kit(b, r, atlas),
+      detail: osmDetail, chunks, shadowChunks, kit: (b,r,_s,form,offset,reliefFace) => {
+        const rich = architecture && (offset ?? Infinity)<=43;
+        // 商業/工場には既存形状を維持し、本試作の住宅用ベランダ部品を流用しない。
+        const residential = rich && form==='a';
+        return new Kit(b,r,atlas,false,rich,residential,reliefFace);
+      },
       house: (k, w, d) => house(k as Kit, w, d), apartment: (k, w, d) => apartment(k as Kit, w, d),
       mansion: (k, w, d, f) => mansion(k as Kit, w, d, f), shop: (k, w, d) => shop(k as Kit, w, d),
     }, trees).approaches;

@@ -1,3 +1,4 @@
+import { animatePassengerDoors } from './door-motion';
 // JR西日本225系5000番台・HF409相当の外観。5100番台の額・LED一体器を流用しない。
 // 走行長・出現条件は空港線側の既存定義を使用。写真は制作時の参照のみ。
 import * as THREE from 'three';
@@ -47,7 +48,7 @@ function linear(s: ReturnType<typeof sideSheet>, y0: number, y1: number, stops: 
   for(const [pos,c] of stops) gr.addColorStop(pos,c);
   return gr;
 }
-function paintSide(cab: boolean, toilet: boolean, open: boolean): SheetMaps {
+export function paint225Side(cab: boolean, toilet: boolean, open: boolean): SheetMaps {
   const s=sideSheet(LB,H,1936,256);
   s.base(linear(s,Y0,H,[[0,'#b2b7b8'],[.11,'#dbe0df'],[.23,'#b5bdbf'],[.62,'#cdd1d1'],[.88,'#aab1b1'],[1,'#828b8b']]),.44,.52);
   // 窓周囲は薄い青灰色、飾り帯は白～青の細点。幅の広い横縞や前面青帯ではない。
@@ -340,6 +341,25 @@ function roof(b:GeoBatch,pan:boolean,cab:boolean,panAt:number) {
       }
     }
     b.addTris('apron',quads,0xc1c9c4);
+    // 5018・5017の側面写真では側板下端に取付縁があり、空は透けない。
+    // https://mawasya-tetudo.main.jp/keishiki-ec1-n-w225kei.html
+    // 上側のWAU708形状には触れず、取付縁だけ車体のアーチに重ねる。
+    const foot:number[]=[];
+    const quad=(a:number[],b:number[],c:number[],d:number[])=>foot.push(...a,...b,...c,...a,...c,...d);
+    for(let i=1;i<sections.length;i++){
+      const [p,w,k]=sections[i-1],[q,v,l]=sections[i];
+      for(const side of [-1,1]){
+        const a=points(side*w,-.14,p),b=points(side*v,-.14,q);
+        const c=points(side*v,l,q),d=points(side*w,k,p);
+        if(side<0)quad(a,b,c,d);else quad(d,c,b,a);
+      }
+    }
+    for(const end of [-1,1]){
+      const [p,w,k]=sections[end<0?0:sections.length-1];
+      const a=points(-w,-.14,p),b=points(w,-.14,p),c=points(w,k,p),d=points(-w,k,p);
+      if(end>0)quad(a,b,c,d);else quad(d,c,b,a);
+    }
+    b.addTris('apron',foot,0xa1aaa6);
     for(const side of [-1,1]) {
       for(const end of [-.83,.83]){
         shell(side*.813,H+.115,z+end,.025,.069,.494,0x5e6962);
@@ -422,7 +442,7 @@ export function createJr225(toKix: boolean,destination: string,renderer: THREE.W
     const object=new THREE.Group(), body=new THREE.Group();
     object.name='jr225-'+no;
     if(flip)body.rotation.y=Math.PI;
-    const createSide=(open:boolean)=>sheet(`side-${cab}-${toilet}-${open}`,()=>paintSide(cab,toilet,open));
+    const createSide=(open:boolean)=>sheet(`side-${cab}-${toilet}-${open}`,()=>paint225Side(cab,toilet,open));
     const closed=createSide(false);
     const shell=new THREE.Mesh(cab?geo.side:geo.mid,[closed,closed]);
     shell.name='train-shell';body.add(shell);
@@ -439,15 +459,7 @@ export function createJr225(toKix: boolean,destination: string,renderer: THREE.W
     const labelMat=labels(no-1,cab,b);
     b.build({...hardware,labels:labelMat},body);
     object.add(body);group.add(object);
-    let previous='';
-    cars.push({object,length:JR_CAR_LENGTH,setDoors(open,side){
-      const current=open?side??'both':'closed';
-      if(current===previous)return;
-      previous=current;
-      const opened=open?createSide(true):closed;
-      const l=open&&side!=='R'?opened:closed,r=open&&side!=='L'?opened:closed;
-      shell.material=flip?[l,r]:[r,l];
-    }});
+    cars.push({object,length:JR_CAR_LENGTH,setDoors:animatePassengerDoors(shell,closed,()=>createSide(true),flip)});
     registerSceneryCar(object);
   }
   return {cars,group,lights(night:number){

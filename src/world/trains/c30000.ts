@@ -59,7 +59,7 @@ export function paint30000Side(Lb: number, head: boolean, open = false): SheetMa
     s.glass(-hz + 1.38, -hz + 1.85, WIN[0] + .1, 3.22, '#69716d', .04); // 運転台の側窓
     row(dz + DOOR_W / 2 + .1, hz - .25);
   } else row(-hz + .25, dz - DOOR_W / 2 - .1);
-  paintDoor(s, dz, DOOR_W, 3.0, WIN, '#efeae0', open, true);
+  paintDoor(s, dz, DOOR_W, 3.0, WIN, '#efeae0', open, true,.7,.4,3);
   if (!open) {
     // 扉も車体と同じ塗り分け（窓の下は赤・白の細線）
     s.rect(dz - DOOR_W / 2, dz + DOOR_W / 2, 1.16, RED_TOP, RED, .3, .12);

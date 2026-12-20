@@ -279,12 +279,21 @@ export function buildNewLiveryCar(m: NewLiveryModel, kind: CarKind, Lb: number, 
   addUnderfloor(b, Lb, kind, { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
   if (m === '1000') add1000Cooler(b, Lb, roofTop);
   else {
-    // 2039号の冷房カバーは車体長の約半分を占め、両端の斜面が屋根へ下がる。
+    // 2039号：斜めの両端は屋根に接する連続カバーの端面で、独立板ではない。
+    // https://note.com/coupy1xb/n/n1e389722dd74 (2039屋根の両方向)
     const span = Lb * .50, center = Lb * .002, height = .43;
-    add(0, roofTop + height / 2, center, 1.62, height, span - .42, 0xc8c7bf);
-    for (const end of [-1, 1]) {
-      add(0, roofTop + height / 2, center + end * (span / 2 - .13), 1.62, .065, .51, 0xc8c7bf, end * .99);
+    type P3 = [number,number,number];
+    const ring=(y:number,d:number):P3[] => [
+      [.81,y,center+d],[.81,y,center-d],[-.81,y,center-d],[-.81,y,center+d]
+    ];
+    const base=ring(roofTop-.105,span*.5), top=ring(roofTop+height,span*.5-.21);
+    const quad=(p:P3,q:P3,r:P3,t:P3) => b.addTris('paint',[...p,...q,...r,...p,...r,...t],0xc8c7bf);
+    for(let j=0;j<4;j++){
+      const k=(j+1)%4;
+      quad(base[j],base[k],top[k],top[j]);
     }
+    quad(top[0],top[1],top[2],top[3]);
+    quad(base[3],base[2],base[1],base[0]);
     for (const side of [-1, 1]) for (const f of [-.43, -.27, -.214, -.135, .024, .082, .209, .264, .431]) {
       const z = center + f * span;
       add(side * .815, roofTop + .19, z, .018, .16, .36, 0x43474b);

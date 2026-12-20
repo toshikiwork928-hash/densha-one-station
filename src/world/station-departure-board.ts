@@ -64,20 +64,57 @@ export function facesSelectedTrack(ctx: GameContext, name: string, s: number, ed
   return gap >= 1.25 && gap <= 2.35;
 }
 
+const BOARD_Y = 3.68, BOARD_TOP = BOARD_Y + .44, BOARD_BOTTOM = BOARD_Y - .44;
+const HANGER_X = .70, FASTENER_OVERLAP = .018;
+type BoardMount = { kind: 'roof' | 'post'; x: number; from: number; to: number }[];
+
+/** Actual station meshes define the upper and lower attachment points. */
+export function departureBoardMounts(scene: THREE.Scene, group: THREE.Group, name: string,
+  x: number, z: number, face: number): BoardMount {
+  const stationGroups = scene.children.filter(obj =>
+    obj.name === 'station-board-canopy-' + (name === '難波' ? 'なんば' : name)
+    || obj.name === 'indoor-hall-shell-' + name || obj.name === 'indoor-hall-inner-' + name
+    || (name === '堺' && obj.name === '堺駅・改札階と番線案内')
+    || (name === '関西空港' && obj.name === 'airport-kix-cut-and-cover-station')
+    || (name === 'りんくうタウン' && obj.name === 'airport-rinku-central-canopy'));
+  const surfaces = [group, ...stationGroups.filter(obj => obj !== group)];
+  for (const obj of surfaces) obj.updateWorldMatrix(true, true);
+  const ray = new THREE.Raycaster(), up = new THREE.Vector3(0, 1, 0);
+  const intersect = (offset: number, y: number, rise: boolean) => {
+    const origin = group.localToWorld(new THREE.Vector3(x + offset, y, z));
+    ray.set(origin, rise ? up : up.clone().negate());
+    ray.near = .006; ray.far = rise ? 7 : 2.25;
+    return ray.intersectObjects(surfaces, true).map(hit => group.worldToLocal(hit.point.clone()).y);
+  };
+  const roof = [-HANGER_X, HANGER_X].map(offset => ({ offset, y: intersect(offset, BOARD_TOP, true)[0] }));
+  if (roof.every(hit => hit.y != null))
+    return roof.map(hit => ({ kind: 'roof', x: hit.offset, from: BOARD_TOP - FASTENER_OVERLAP, to: hit.y + FASTENER_OVERLAP }));
+  // Without an actual roof over both anchors, use a mount on the inner platform
+  // side only if the ray hits a solid surface at platform level.
+  const offset = -face * HANGER_X;
+  const floor = intersect(offset, BOARD_BOTTOM, false).find(y => Math.abs(y - 1.10) < .045);
+  return floor == null ? [] : [{ kind: 'post', x: offset, from: floor - FASTENER_OVERLAP, to: BOARD_TOP - .035 }];
+}
+
 export function registerDepartureBoard(ctx: GameContext, group: THREE.Group,
   name: string, s: number, edge: number, face: number, x: number, z: number) {
   if (!isDepartureBoardStation(name)) return;
   let enabled = false, groupNode: THREE.Group | undefined, screen: THREE.CanvasTexture | undefined, prior = '';
   function build() {
+    const mounts = departureBoardMounts(ctx.scene, group, name, x, z, face);
+    if (!mounts.length) return; // No safe attachment: never show a floating housing.
     const node = new THREE.Group(); node.name = 'pilot-departure-board';
+    node.userData.departureMounts = mounts;
+    node.userData.stationName = name;
     // ホームを歩く両方向から読めるよう、板面を線路に直交させる。
-    node.position.set(x, 3.68, z);
+    node.position.set(x, BOARD_Y, z);
     const housing = new THREE.Mesh(new THREE.BoxGeometry(1.82, .88, .25),
       new THREE.MeshLambertMaterial({ color: 0x32363d }));
-    const hangers = new THREE.BoxGeometry(.045, .29, .045);
-    for (const dx of [-.70, .70]) {
-      const hanger = new THREE.Mesh(hangers, housing.material);
-      hanger.position.set(dx, .57, 0); node.add(hanger);
+    for (const mount of mounts) {
+      const size = mount.kind === 'roof' ? .045 : .095;
+      const support = new THREE.Mesh(new THREE.BoxGeometry(size, mount.to - mount.from, size), housing.material);
+      support.position.set(mount.x, (mount.from + mount.to) / 2 - BOARD_Y, 0);
+      node.add(support);
     }
     screen = canvasTex(900, 430, () => {});
     const front = new THREE.Mesh(new THREE.PlaneGeometry(1.76,.84),
@@ -95,8 +132,9 @@ export function registerDepartureBoard(ctx: GameContext, group: THREE.Group,
     const data = enabled && facesSelectedTrack(ctx, name, s, edge, face) ? departureBoardInfo(ctx, name) : undefined;
     if (!data) { if (groupNode) groupNode.visible = false; return; }
     if (!groupNode) build();
+    if (!groupNode) return;
     const key = JSON.stringify(data);
-    groupNode!.visible = true;
+    groupNode.visible = true;
     if (prior === key) return;
     prior = key;
     const t = screen!, g = (t.image as HTMLCanvasElement).getContext('2d')!;

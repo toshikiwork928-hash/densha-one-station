@@ -78,7 +78,7 @@ export function paint281Side(no: number, open: boolean) {
     const z=V(u), width=.89;
     paintDoor(s,z,width,3.16,[2.12,2.98],WHITE281,false,false,.25);
     if(open){
-      s.passengerDoor(z,1.21);
+      s.passengerDoor(z,1.21,.81,3.13,2);
       s.glass(z-.405,z+.405,1.21,3.13,'',.028,['#817a70','#343d44']);
       s.rect(z-.436,z+.436,1.15,1.26,'#879294',.55,.42);
       s.emit(z-.398,z+.390,1.27,3.105,s.emitGrad(1.30,3.10,'#c3a88e','#79705c'));

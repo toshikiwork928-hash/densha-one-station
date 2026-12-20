@@ -211,7 +211,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     else if (e.kind === 'brake') { p.alarms.atsBell(false); p.alarms.atsBuzzer(true); }
     else { p.alarms.atsBell(false); p.alarms.atsBuzzer(false); }
   });
-  events.on('oncomingHorn', e => p?.alarms.horn(1.3, { far: Math.max(0, Math.min(1, e.distance / 700)), pitch: 1.03 }));
+  events.on('overtakingHorn', e => p?.alarms.horn(1.3, { far: Math.max(0, Math.min(1, e.distance / 700)), pitch: 1.03 }));
   events.on('oncomingPass', e => p?.ambience.pass(e.proximity));
   events.on('envChange', e => p?.ambience.setEnv(e));
   events.on('crossing', e => p?.alarms.crossing(e.id, e.active, e.distance, ctx.state.train.v));

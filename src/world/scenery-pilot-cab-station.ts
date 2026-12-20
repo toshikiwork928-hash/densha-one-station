@@ -80,17 +80,32 @@ function platformTrim() {
 
 function floorMaterial(f: Finishes): THREE.MeshLambertMaterial {
   if (!f.floor) {
-      const map = canvasTex(128, 128, (g) => {
-        g.fillStyle = '#929188'; g.fillRect(0,0,128,128);
+      const map = canvasTex(256, 256, g => {
+        const cell = 256 / 3;
+        g.fillStyle = '#9a978e'; g.fillRect(0, 0, 256, 256);
         for (let y=0;y<3;y++) for(let x=0;x<3;x++) {
-          const a = x*128/3, b = y*128/3, v = 193 + ((3*x+5*y)%7);
-          g.fillStyle = `rgb(${v},${v-1},${v-7})`; g.fillRect(a+1,b+1,128/3-2,128/3-2);
-          g.fillStyle = 'rgba(255,255,246,.20)'; g.fillRect(a+1,b+1,128/3-2,1);
+          const a=x*cell, b=y*cell, v=201 + ((3*x+5*y)%7) - 3;
+          const patina=g.createLinearGradient(a,b,a+cell,b+cell);
+          patina.addColorStop(0,`rgb(${v-7},${v-8},${v-13})`);
+          patina.addColorStop(.23,`rgb(${v},${v-1},${v-6})`);
+          patina.addColorStop(.84,`rgb(${v-3},${v-4},${v-8})`);
+          patina.addColorStop(1,`rgb(${v-10},${v-11},${v-15})`);
+          g.fillStyle=patina;g.fillRect(a+1,b+1,cell-2,cell-2);
+          g.fillStyle='rgba(245,241,229,.35)'; g.fillRect(a+2,b+2,cell-4,1);
+          g.fillStyle='rgba(75,70,57,.13)'; g.fillRect(a+2,b+cell-3,cell-4,1);
         }
-        for(let i=0;i<270;i++) {
-          const x=(i*73+i*i*3)%128, y=(i*49+i*i)%128;
-          g.fillStyle = i%4===0 ? 'rgba(245,243,238,.24)' : 'rgba(114,106,91,.09)';
-          g.fillRect(x,y,i%5===0 ? 2 : 1,1);
+        // 微細な骨材。陰は地面に描き込み、モデルや描画呼び出しを増やさない。
+        for(let i=0;i<1700;i++) {
+          const x=(i*73+i*i*3)%257, y=(i*49+i*i*7)%251;
+          g.fillStyle = i%5===0 ? 'rgba(245,243,238,.24)' : 'rgba(92,84,68,.12)';
+          g.fillRect(x,y,i%7===0?2:1,1);
+        }
+        for(let i=0;i<19;i++) {
+          const x=(i*77+13)%256,y=(i*39+7)%256, r=4+i%6;
+          const stain=g.createRadialGradient(x,y,0,x,y,r);
+          stain.addColorStop(0,'rgba(111,98,76,.18)');
+          stain.addColorStop(1,'rgba(111,98,76,0)');
+          g.fillStyle=stain;g.fillRect(x-r,y-r,r*2,r*2);
         }
       });
       map.wrapS = map.wrapT = THREE.RepeatWrapping;

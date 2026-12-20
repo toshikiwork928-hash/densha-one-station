@@ -58,7 +58,7 @@ export function paint2300Side(Lb: number, head: boolean, open = false): SheetMap
   const door = (zc: number, w: number, dbl: boolean) => {
     s.rect(zc - w / 2 - .03, zc + w / 2 + .03, 1.13, 3.06, '#868c93', .5, .3);
     if (open && dbl) {
-      s.passengerDoor(zc, 1.16);
+      s.passengerDoor(zc, 1.16,w,3.03);
       s.glass(zc - w / 2, zc + w / 2, 1.16, 3.03, '', 0, ['#4a463e', '#23262b']);
       s.rect(zc - w / 2, zc + w / 2, 1.16, 1.3, '#5b5f66', .6, .1);
       s.rect(zc - w / 2, zc + w / 2, 2.96, 3.03, '#d9d6c8', .5, 0);

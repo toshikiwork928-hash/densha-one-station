@@ -14,6 +14,7 @@ import { createState } from './game/state';
 import { loadSelection, saveSelection, selectionForLine } from './game/selection';
 import { createGame } from './game/loop';
 import { createRenderCore } from './render/renderer';
+import { attachSuwaMaterials } from './render/suwa-materials';
 import { installRenderRecovery } from './render/recovery';
 import { attachLookSwitch, preloadLook } from './render/look-switch';
 import { createCabCamera } from './render/camera';
@@ -86,6 +87,7 @@ const envSystem = attachEnvSystem(ctx); // [B] 空・時間帯・天候・影・
 if (supportsSceneryPilot(route.id)) {
   enableImprovedScenery(route.id, [{ setEnabled: envSystem.setPilotLighting }, attachPilotStatic(ctx), attachPilotMotion(ctx), attachPilotCabStation(ctx)]);
 }
+attachSuwaMaterials(ctx);
 releaseOsmData(); // 生成済みの景観は残る。読込済みの元データだけ手放す
 attachLookSwitch(ctx); // 標準 / イラストの切替。イラスト専用の処理は選んだ時だけ有効にする
 attachSfx(ctx.events, ctx);

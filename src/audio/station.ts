@@ -1,3 +1,4 @@
+import { DOOR_SOUND_AIR_OPEN, DOOR_SOUND_AIR_CLOSE, DOOR_SOUND_SLIDE, DOOR_SOUND_CONTACT } from '../core/door-motion';
 // 駅の音: ドアチャイム・ドア開閉・発車ブザー・ホームのざわめき
 import { harmonicWave, type AudioCore } from './engine';
 import type { Brakes } from './brakes';
@@ -55,18 +56,18 @@ export function createStation(core: AudioCore, brakes: Brakes): StationSfx {
   return {
     doorChime,
     door(open) {
-      const t = ac.currentTime + (open ? .1 : 1.9);
+      const t = ac.currentTime + (open ? DOOR_SOUND_AIR_OPEN : DOOR_SOUND_AIR_CLOSE);
       if (!open) doorChime();
       // エア（プシュー）→ 戸袋への摺動（ゴロゴロ）→ 当たり（ドン）
       brakes.hiss(t, open ? .9 : .7, .07, 2600);
-      const slide = core.noiseSrc('brown', t + .1, 1.4);
+      const slide = core.noiseSrc('brown', t + DOOR_SOUND_SLIDE, 1.4);
       const slp = ac.createBiquadFilter(); slp.type = 'bandpass'; slp.frequency.value = 260; slp.Q.value = 1.2;
       const sg = ac.createGain();
-      sg.gain.setValueAtTime(0, t + .1); sg.gain.linearRampToValueAtTime(.22, t + .3);
+      sg.gain.setValueAtTime(0, t + DOOR_SOUND_SLIDE); sg.gain.linearRampToValueAtTime(.22, t + .3);
       sg.gain.linearRampToValueAtTime(.18, t + 1.1); sg.gain.exponentialRampToValueAtTime(.0001, t + 1.35);
       slide.connect(slp).connect(sg).connect(core.sfx);
-      core.burst(core.sfx, { when: t + 1.2, dur: .2, vol: open ? .14 : .26, f: 110, q: .8, kind: 'brown' });
-      core.burst(core.sfx, { when: t + 1.2, dur: .05, vol: .05, f: 1800, q: 2 });
+      core.burst(core.sfx, { when: t + DOOR_SOUND_CONTACT, dur: .2, vol: open ? .14 : .26, f: 110, q: .8, kind: 'brown' });
+      core.burst(core.sfx, { when: t + DOOR_SOUND_CONTACT, dur: .05, vol: .05, f: 1800, q: 2 });
     },
     departureBuzzer(seconds) {
       stopBuzzer();

@@ -1,3 +1,4 @@
+import { animatePassengerDoors } from './trains/door-motion';
 import { exteriorReflection8300 } from './trains/c8300-reflections';
 import { classicExteriorEnv, classicFinish, classicTrackShadow, isClassicTrain } from './trains/classic-exterior-finish';
 import { undercarShadow8300 } from './trains/c8300';
@@ -35,7 +36,7 @@ export interface TrainCar {
   object: THREE.Object3D;
   length: number;
   /** 客用ドアの開閉（停車中の見た目。何度呼んでもよい）。side = 開ける側（進行方向に対して。ホーム側）。省略は両側 */
-  setDoors(open: boolean, side?: 'L' | 'R'): void;
+  setDoors(open: boolean, side?: 'L' | 'R', openness?: number): void;
 }
 
 /** 行先表示などの任意指定 */
@@ -447,17 +448,11 @@ function makeCar(kit: KindKit, kind: CarKind, panZ: readonly number[], role: Rol
   for (const o of body.children) { o.matrixAutoUpdate = false; o.updateMatrix(); }
   car.add(body);
   const flip = body.rotation.y !== 0;
-  let key = '';
   return {
     car,
-    setDoors(open, side) {
-      const l = open && side !== 'R', r = open && side !== 'L'; // 左側 / 右側を開ける
-      const k = `${l ? 1 : 0}${r ? 1 : 0}`;
-      if (k === key) return;
-      key = k;
-      const o = nambaRapit ? (l || r ? kit.openNamba?.() ?? kit.open(true) : closed) : kit.open(kind === 'head');
-      shell.material = flip ? [l ? o : closed, r ? o : closed] : [r ? o : closed, l ? o : closed];
-    },
+    setDoors: animatePassengerDoors(shell, closed,
+      () => nambaRapit ? kit.openNamba?.() ?? kit.open(true) : kit.open(kind === 'head'),
+      flip, material => { for (const l of lookListeners) l.material(material); }),
   };
 }
 

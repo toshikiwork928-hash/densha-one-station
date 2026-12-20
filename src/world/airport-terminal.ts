@@ -13,6 +13,7 @@ import { airportLinkRoadLat, bridgeApproaches } from './airport-link-roads';
 import { buildRinkuCanopy } from './rinku-canopy';
 import { GeoBatch } from './batch';
 import { deckSections, sweepDeck } from './viaduct-profile';
+import { attachAirportMaterialTrial } from '../render/airport-material-trial';
 
 function airportInboundFrame(ctx: GameContext): GameContext | null {
   if (!ctx.route.airportBridge?.islandAtStart) return ctx;
@@ -162,4 +163,5 @@ export function buildAirportTerminal(ctx: GameContext): void {
   pavement.build({ body: new THREE.MeshLambertMaterial({ vertexColors: true }) }, approach);
   scene.add(approach);
   supports.draw(scene,'airport-road-piers');
+  attachAirportMaterialTrial(ctx);
 }

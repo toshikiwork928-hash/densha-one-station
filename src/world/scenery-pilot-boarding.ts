@@ -226,6 +226,12 @@ export function pilotBoarding(ctx: GameContext, clear = platformClearance(ctx)) 
       }
     }
     for (const call of calls) if (!planned.has(call.train)) {
+      // 描画が開き切るまで、空のスロットで乗降計画を確定しない。
+      if (!call.train.children.some(car => {
+        const shell = car.getObjectByName('train-shell');
+        return shell instanceof THREE.Mesh && Array.isArray(shell.material)
+          && shell.material.some(mat => mat.userData.doorsOpen);
+      })) continue;
       plan(call, s.t); planned.add(call.train);
     }
 

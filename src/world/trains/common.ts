@@ -1,3 +1,4 @@
+import { putHeadSignArt } from './headsign-art';
 // 車両モデルの共通部品: 車体断面の押し出し（端部の丸み付き）、塗装キャンバス、行先LED、台車・床下・パンタグラフ
 // 座標: 原点 = 車両中心のレール面、前 = -Z、右 = +X
 import * as THREE from 'three';
@@ -30,7 +31,7 @@ export function canvasTexture(c: HTMLCanvasElement, srgb: boolean): THREE.Canvas
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-export interface PassengerDoor { u: number; v: number }
+export interface PassengerDoor { u: number; v: number; motion?: { bounds: [number,number,number,number]; style: number } }
 export interface SheetMaps { map: THREE.Texture; emissive: THREE.Texture; rm: THREE.Texture; passengerDoors?: readonly PassengerDoor[] }
 
 /** 塗装シート: 色・発光マスク・粗さ金属度（G=粗さ, B=金属度）を同時に塗る。座標は (u[m], y[m]) */
@@ -121,7 +122,12 @@ export class Sheet {
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, this.X(u), this.Y(y));
   }
   /** 実際に描いた開口の中心。乗務員扉や閉扉には付けない。 */
-  passengerDoor(z: number, sill: number) { this.boarding.push({ u: this.X(z) / this.W, v: 1 - this.Y(sill) / this.H }); }
+  passengerDoor(z: number, sill: number, width?: number, top?: number, style = 0, leafCenter = z) {
+    const v = 1 - this.Y(sill) / this.H;
+    this.boarding.push({ u: this.X(z) / this.W, v,
+      ...(width != null && top != null ? { motion: { bounds: [this.X(leafCenter-width/2)/this.W,
+        this.X(leafCenter+width/2)/this.W,v,1-this.Y(top)/this.H], style } } : {}) });
+  }
   textures(): SheetMaps { return { map: canvasTexture(this.cc, true), emissive: canvasTexture(this.ec, true), rm: canvasTexture(this.rc, false), passengerDoors: this.boarding.length ? this.boarding : undefined }; }
 }
 
@@ -130,10 +136,10 @@ export function sideSheet(Lb: number, ytop: number, W = 2048, H = 256): Sheet {
   return new Sheet(W, H, z => (z + Lb / 2) / Lb * W, y => (ytop - y) / (ytop - Y0) * H);
 }
 /** 客用扉（閉 / 開）を側面シートに描く。開 = 暗い車内（夜は点灯）と引き込まれた扉の縁 */
-export function paintDoor(s: ReturnType<typeof sideSheet>, zc: number, w: number, y1: number, win: V2, col: string | CanvasGradient, open: boolean, dbl: boolean, metal = .7, rough = .4) {
+export function paintDoor(s: ReturnType<typeof sideSheet>, zc: number, w: number, y1: number, win: V2, col: string | CanvasGradient, open: boolean, dbl: boolean, metal = .7, rough = .4, motionStyle = 0) {
   s.rect(zc - w / 2 - .03, zc + w / 2 + .03, 1.13, y1 + .03, '#868c93', .5, .3);
   if (open && dbl) {
-    s.passengerDoor(zc, 1.16);
+    s.passengerDoor(zc, 1.16, w, y1, motionStyle);
     s.glass(zc - w / 2, zc + w / 2, 1.16, y1, '', 0, ['#4a463e', '#23262b']);
     s.rect(zc - w / 2, zc + w / 2, 1.16, 1.3, '#5b5f66', .6, .1);
     s.rect(zc - w / 2, zc + w / 2, y1 - .07, y1, '#d9d6c8', .5, 0);
@@ -303,7 +309,12 @@ export function ledTexture(label: string, dest: string, typeFraction = .47, roll
 /** 種別だけを表示する表示器（8300系の前面左） */
 export function ledTypeTexture(label: string): THREE.CanvasTexture {
   const [k, g] = cv(256, 64);
-  paintService(g, label, 256, 64);
+  if (label === '空港急行') {
+    // 8300系前面は和文と英字を併記する。空港は左上に小さく、
+    // 下段の橙帯は線だけでなく Airport Exp. を入れる。
+    g.fillStyle = '#0b0b0b'; g.fillRect(0, 0, 256, 64);
+    putHeadSignArt(g, '1000-airport', 29, 4, 198, 56);
+  } else paintService(g, label, 256, 64);
   g.fillStyle = 'rgba(0,0,0,.45)';
   for (let x = 0; x < 256; x += 4) g.fillRect(x, 0, 1, 64);
   for (let y = 0; y < 64; y += 4) g.fillRect(0, y, 256, 1);

@@ -1,8 +1,9 @@
 // 地籍ではなく、描画した建物と生活道路から推定した敷地。走行中は再計算しない。
 // 近い隣棟との隙間を二分し、舗装の縁でも切る。塀や進入路は接道した辺にだけ作る。
-import { Color } from 'three';
+import { Color, IcosahedronGeometry } from 'three';
+import { routeArchitecture } from '../render/suwa-materials';
 import type { GameContext } from '../core/context';
-import { type ChunkedBatch, M, P } from './batch';
+import { type ChunkedBatch, basePart, M, P } from './batch';
 
 type Point = { s: number; l: number; };
 interface Box extends Point {
@@ -15,6 +16,7 @@ type Lane = { pc: number[]; w: number; cls: number; first: number; last: number;
 type Front = { a: Point; b: Point; length: number; foot: boolean; };
 type Clear = (s: number, l: number, hs: number, hl: number) => boolean;
 type Bounds = { s0: number; s1: number; l0: number; l1: number; };
+const HEDGE = basePart(new IcosahedronGeometry(.5,0));
 const lawn = [0x7b876e, 0x889475, 0x788769, 0x91967e, 0x788569];
 const gravel = [0x988f80, 0x8f8e84, 0xa69e91, 0x999d90];
 const paving = [0x818380, 0x797c7e, 0x8e8f8d];
@@ -99,6 +101,7 @@ export function buildParcels(
   roadBlocksWall?: (x: number, z: number, len: number, wid: number, angle: number) => boolean,
 ) {
   const stats = { lots: 0, paths: 0, walls: 0, triangles: 0 };
+  const quality=routeArchitecture(ctx), hedgeBudget=new Map<number,number>();
   const tone = new Color();
   const grid = new Map<number, Box[]>(), houses: Box[] = [];
   const index = (p: Box, add: boolean) => {
@@ -180,7 +183,7 @@ export function buildParcels(
           normals.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
           colors.push(tone.r * .40, tone.g * .42, tone.b * .45, tone.r, tone.g, tone.b, tone.r, tone.g, tone.b);
         }
-        if (tris.length) b.addColored('body', tris, normals, colors);
+        if (tris.length) b.addColored(garden && quality && distance<=82?'grass-look':'body', tris, normals, colors);
         stats.triangles += tris.length / 9;
         return;
       }
@@ -233,9 +236,24 @@ export function buildParcels(
     };
     if (overlapsWall(h) || neighbors.some(overlapsWall) ||
       roadBlocksWall?.(x, z, len + .15, thickness + .15, Math.atan2(uz, ux))) continue;
-    b.add('body', P.boxB, M(x, Math.min(y0, y1) - .04, z, Math.atan2(-uz, ux),
-      len, garden ? 1.08 : .88, thickness), garden ? 0x52673e : 0x8a8981);
-    stats.walls++; stats.triangles += 12;
+    const angle=Math.atan2(-uz,ux), base=Math.min(y0,y1)-.04;
+    const bin=Math.floor(h.s/300), used=hedgeBudget.get(bin)??0;
+    if (garden && quality && distance<=44 && used<12) {
+      hedgeBudget.set(bin,used+1);
+      // 元の塀の幅・高さに収まる、丸みのある生垣。バッチ先は従来どおり。
+      const n=Math.min(7,Math.max(3,Math.ceil(len/.78))), part=len/n;
+      b.add('body',P.boxB,M(x,base,z,angle,len,.60,.62),0x526747);
+      for(let i=0;i<n;i++){
+        const offset=(i+.5-n/2)*part, interior=i>0 && i<n-1;
+        const height=.74+((h.id+i*3)%5)*.045;
+        b.add('body',HEDGE,M(x+ux*offset,base+.59,z+uz*offset,angle,
+          part*(interior?1.75:1),height,.74),[0x60794a,0x556f43,0x687b51][(h.id+i)%3]);
+      }
+      stats.walls++; stats.triangles+=12+n*20;
+    } else {
+      b.add('body', P.boxB, M(x, base, z, angle, len, garden ? 1.08 : .88, thickness), garden ? 0x52673e : 0x8a8981);
+      stats.walls++; stats.triangles += 12;
+    }
   }
   return stats;
 }

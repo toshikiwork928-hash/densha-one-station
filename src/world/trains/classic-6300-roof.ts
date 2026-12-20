@@ -30,6 +30,14 @@ export function add6300NoseCooler(b:GeoBatch,add:ReturnType<typeof adder>,z:numb
     }
     b.addTris('paint',pos,[0,0x92999e,0xb5bbbe,0xc5c9ca,0xd2d4d3][row]);
   }
+  // 実車の取付フランジは屋根に接している。曲面より上で終わると、
+  // 横から見たときに先頭クーラー下へ光が抜けるので下端だけ延長。
+  const bottom=panels(1.40,1.38,.09,-.090), flange=rings[0], plinth:number[]=[];
+  for(let j=0;j<bottom.length;j++){
+    const k=(j+1)%bottom.length;
+    for(const p of [bottom[j],flange[j],flange[k],bottom[j],flange[k],bottom[k]])plinth.push(...p);
+  }
+  b.addTris('paint',plinth,0x878d90);
   const cap=rings.at(-1)!,top:number[]=[];
   for(let i=0;i<cap.length;i++)top.push(0,roof+.309,z,...cap[(i+1)%cap.length],...cap[i]);
   b.addTris('paint',top,0xd2d4d3);

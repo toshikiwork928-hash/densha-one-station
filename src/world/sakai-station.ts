@@ -1,3 +1,4 @@
+import { stationFinish, stationFootMesh, type StationFoot } from './station-finish';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import { FONT } from '../core/config';
@@ -27,7 +28,7 @@ export const sakaiConcourseLevel = (ground: number) => (ground - 1.1) / 2;
 
 /** 線路の上は山形の鉄骨だけを渡す。屋根板は2本の島の上で途切れる。 */
 function buildSakaiShelter(b: GeoBatch, halfSpan: number, length: number, south: number,
-  openings: ReturnType<typeof sakaiAccessOpenings>): void {
+  openings: ReturnType<typeof sakaiAccessOpenings>, feet: StationFoot[]): void {
   const roofLength = length * .85, steel = 0xa6aba9, white = 0xe3e2da;
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, color: number) =>
     b.add('body', P.box, M(x, y, z, 0, w, h, d), color);
@@ -44,6 +45,8 @@ function buildSakaiShelter(b: GeoBatch, halfSpan: number, length: number, south:
     box(island, 4.54, 0, .28, .3, roofLength, steel);
     for (let z = -roofLength / 2 + 4; z < roofLength / 2; z += 10) {
       // 階段をまたぐ部分は前後の柱から長手の桁で支える。
+      if (!openings.some(o => Math.abs(z - o.z) < o.depth / 2 + .60))
+        feet.push({x:island,z,w:.42,d:.44});
       if (!openings.some(o => Math.abs(z - o.z) < o.depth / 2 + .45))
         box(island, 2.87, z, .42, 3.54, .44, steel);
       for (const edge of [-1, 1])
@@ -90,7 +93,8 @@ export function buildSakaiConcourse(ctx: GameContext, sta: Station, ground: numb
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, color: number) =>
     b.add('body', P.box, M(x, y, z, 0, w, h, d), color);
   const width = islands[1] - islands[0] + 18;
-  buildSakaiShelter(b, (islands[1] - islands[0]) / 2, to - from, south, sakaiAccessOpenings(ctx.route, to - from));
+  const feet: StationFoot[]=[];
+  buildSakaiShelter(b, (islands[1] - islands[0]) / 2, to - from, south, sakaiAccessOpenings(ctx.route, to - from), feet);
   const floor = sakaiConcourseLevel(ground);
   const southGate = south * (to - from) * .32;
   for (const [z, depth] of [[0, 48], [southGate, 23]]) {
@@ -139,6 +143,8 @@ export function buildSakaiConcourse(ctx: GameContext, sta: Station, ground: numb
       for (const dx of [-1, 1]) box(x + dx, 4.2, zz, .05, 1.34, .05, 0x6b6e6b);
     }
   }
-  b.build({ body: new THREE.MeshLambertMaterial({ vertexColors: true }) }, group);
+  b.build({ body: stationFinish(new THREE.MeshLambertMaterial({ vertexColors: true }), 'shell') }, group);
+  const contact=stationFootMesh(feet,islands.map(x=>({x:x-mid,z:0,w:6,d:to-from})));
+  if(contact){group.add(contact);contact.updateWorldMatrix(true,false);cullByDistance(ctx,contact,85);}
   cullByDistance(ctx, group, 1200);
 }

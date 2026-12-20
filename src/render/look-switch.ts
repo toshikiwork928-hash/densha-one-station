@@ -2,6 +2,7 @@
 // イラスト専用の処理（render/illustrated.ts）は、イラストを選んだ時だけ読み込んで有効にする。標準で始めた場合は最後まで読み込まない。
 import type { GameContext } from '../core/context';
 import type { IllustratedLook } from './illustrated';
+import { attachContactShadowTrial } from './contact-shadow-trial';
 
 type LookName = 'illustrated' | 'standard';
 type IllustratedModule = typeof import('./illustrated');
@@ -26,6 +27,7 @@ export function preloadLook(): void {
 }
 
 export function attachLookSwitch(ctx: GameContext): void {
+  const contactTrial = new URL(location.href).searchParams.get('contact-shadow-trial') === '1' ? attachContactShadowTrial(ctx) : undefined;
   let current: LookName = 'standard';
   let active: IllustratedLook | undefined;
   let busy = false, failed = false;
@@ -45,6 +47,7 @@ export function attachLookSwitch(ctx: GameContext): void {
     const mine = ++request;
     if (next === 'standard') {
       active?.dispose(); active = undefined;
+      contactTrial?.setEnabled(true);
       current = 'standard'; busy = failed = false; refresh();
       return true;
     }
@@ -58,6 +61,7 @@ export function attachLookSwitch(ctx: GameContext): void {
       if (mine !== request) return false;
       busy = false;
     }
+    contactTrial?.setEnabled(false);
     active ??= loaded!.enableIllustratedLook(ctx);
     current = 'illustrated'; failed = false; refresh();
     return true;

@@ -296,6 +296,9 @@ export function sideHeadSignInk(kind:TrainKind, mode:HeadSignMode, aspect:number
     case 'commuter-2300': return signInk({mode,tech:'roll',bilingual:true},aspect,label,dest,true);
     case 'southern-10000': return signInk({mode,tech:'roll',bilingual:true,family:'classic-roll'},aspect,label,dest,true);
     case 'southern-12000': return signInk({mode,tech:'led',family:'8000-side'},aspect,label,dest,true);
+    case 'commuter-new':
+      if (label !== '空港急行') return undefined;
+      return signInk({mode,tech:'led',family:'8000-side'},aspect,label,dest,true);
     case 'commuter-8000': return signInk({mode,tech:'led',family:'8000-side'},aspect,label,dest,true);
     case 'commuter-9000': return signInk({mode,tech:'led',bilingual:true,airportUnderline:true,family:'9000-led'},aspect,label,dest,true);
     default:return undefined;

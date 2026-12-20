@@ -116,6 +116,7 @@ export interface GameState {
   sigLimit: number;
   /** 先行列車の先頭位置 [m] */
   precedingS: number;
+  precedingDoors?: { station: number; elapsed: number; remaining: number };
   ats: AtsState;
   penalties: Penalties;
   /** 待避（普通のみ）。無ければ null */

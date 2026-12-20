@@ -1,3 +1,4 @@
+import { aiClosingDoors, openingDoors } from '../core/door-motion';
 import { front7169ForRoute } from '../route/vehicle-direction';
 // 複々線の走行中の追い越し（ServiceSpec.runPasses、時間帯のパターン）。描画のみで、信号・時刻には関わらない。
 //   自列車が普通: from 駅を出たあと（from = to なら to 駅に止まっている間に）、隣の急行線を後続の優等列車が追い抜いていく
@@ -10,7 +11,7 @@ import { placeCar } from './emu';
 import { bogieOffset, createTrainSet, type TrainCar } from './train-models';
 import type { TrafficLivery } from './traffic-livery';
 
-interface Actor { pass: RunPass; svc: ServiceSpec; group: THREE.Group; cars: TrainCar[]; len: number; head: number; v: number; mode: 'passer' | 'local'; stage: 'wait' | 'run' | 'stop' }
+interface Actor { pass: RunPass; svc: ServiceSpec; group: THREE.Group; cars: TrainCar[]; len: number; head: number; v: number; mode: 'passer' | 'local'; stage: 'wait' | 'run' | 'stop'; stoppedAt?: number }
 
 /** 優等列車の速度 [km/h]（追い抜く側）・普通の巡航速度 */
 const PASS_KMH = 95, LOCAL_KMH = 75, ACC = .8, DEC = .8;
@@ -72,7 +73,7 @@ export function createRunPasses(ctx: GameContext, trafficLivery: TrafficLivery):
           const rem = stationStopS(route, a.pass.to, a.svc) - a.head;
           a.v = rem <= a.v * a.v / (2 * DEC) ? Math.sqrt(2 * DEC * Math.max(0, rem)) : Math.min(LOCAL_KMH / 3.6, a.v + ACC * dt);
           a.head += a.v * dt;
-          if (rem < .3) { a.stage = 'stop'; a.v = 0; }
+          if (rem < .3) { a.stage = 'stop'; a.v = 0; a.stoppedAt = st.t; }
         }
       }
       const lat = laneOf(a.svc);
@@ -85,7 +86,12 @@ export function createRunPasses(ctx: GameContext, trafficLivery: TrafficLivery):
         sc -= c.length / 2;
         // 止まっている普通はホーム側（左右は駅の普通の側）のドアを開ける
         const si = a.stage === 'wait' ? a.pass.from : a.pass.to;
-        c.setDoors(a.mode === 'local' && a.stage !== 'run', local.platformSides?.[si] ?? route.stations[si].platform.side);
+        const open = a.mode === 'local' && a.stage !== 'run';
+        // 予告できる走行開始の直前だけ扉を閉める。列車の発車地点を変えない。
+        const distance = route.stations[a.pass.from].stopS - 380 - ps;
+        const openness = !open ? 0 : a.stage === 'stop' ? openingDoors(st.t-(a.stoppedAt ?? st.t))
+          : a.pass.from === a.pass.to || st.train.v < .2 ? 1 : aiClosingDoors(distance/st.train.v);
+        c.setDoors(open, local.platformSides?.[si] ?? route.stations[si].platform.side, openness);
       }
     }
     // 片付け（自列車から十分に離れたら）
