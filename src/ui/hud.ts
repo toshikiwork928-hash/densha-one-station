@@ -30,6 +30,9 @@ export function attachHud(ctx: GameContext): void {
     label: $('stopLabel'), tolerance: $('stopTolerance'), scale: $('stopScale'), cursor: $('stopCursor'),
     range: $('stopWindow'), far: $('stopTickFar'), mid: $('stopTickMid'), zero: $('stopTickZero'), over: $('stopTickOver'),
   };
+  const journey = {
+    panel: $('routePanel'), distance: $('routeDistance'), station: $('routeStation'), pass: $('passDistance'),
+  };
   // 「定刻 … 着」の「着」を停車中は「発」に切り替える
   const schedTail = el.sched.nextSibling;
   /** 停車中（始発・途中駅）は発車時刻が基準 */
@@ -90,15 +93,19 @@ export function attachHud(ctx: GameContext): void {
     sx.pass.innerHTML = `<span class="lbl">次の通過</span> <b>${pass.name}</b> <span class="sub">${fmtClock(route.startClock + pass.scheduledArrival)}</span>`;
   }
 
+  let passIndex = -1;
   function renderTarget() {
     const sta = route.stations[targetIndex()];
     const dep = dwelling();
     el.sched.textContent = fmtClock(route.startClock + (dep ? departureTime(route, targetIndex()) : sta.scheduledArrival));
     if (schedTail && schedTail.nodeType === Node.TEXT_NODE) schedTail.textContent = dep ? ' 発 ' : ' 着 ';
-    const p = nextPass();
+    passIndex = nextPass();
     el.nextSta.textContent = sta.name;
+    const service = route.services && serviceOf(route, st.sel.service);
+    journey.station.textContent = (service ? `${service.name} ` : '') + `次は ${sta.name}`;
+    journey.pass.textContent = '';
     renderService();
-    renderPassInfo(p);
+    renderPassInfo(passIndex);
     renderTimetable();
   }
 
@@ -195,16 +202,29 @@ export function attachHud(ctx: GameContext): void {
     if (pace != null) nxt = (nxt === '&nbsp;' ? '' : nxt + '<br>') + `停車駅の目安 ${Math.round(pace)} km/h`;
     el.nextLimit.innerHTML = nxt;
     renderBrakeGuide(vk, s, sta.stopS - s, lim);
-    // st.target は停車駅だけを指す。通過駅と停車目標の残距離は混ぜない。
-    renderStopGuide(sta.stopS - s, v);
+    renderDistance(sta.stopS - s, v);
     drawMeter(mctx, vk, lim, route.lineLimit > 100 ? 140 : 120, route.lineLimit);
     updateSide();
   }
 
-  function renderStopGuide(distance: number, speed: number) {
-    const visible = st.target >= 0 && (st.state === 'run' || st.state === 'dwell') && ctx.cameraMode !== 'replay';
-    el.distPanel.hidden = !visible;
-    if (!visible) return;
+  function renderDistance(distance: number, speed: number) {
+    // 始発の発車待ちを除き、停車目標への接近から停車判定後の発車までだけガイドを出す。
+    const active = st.target > st.fromIndex && ctx.cameraMode !== 'replay' && (st.state === 'run' || st.state === 'dwell');
+    const near = active && stopGuideNear(distance, st.state);
+    el.distPanel.hidden = !near;
+    journey.panel.hidden = !active || near;
+    if (!active) return;
+    if (!near) {
+      journey.distance.textContent = `${distance > 100 ? Math.round(distance) : distance.toFixed(2)} m`;
+      journey.panel.classList.toggle('near', distance <= 100);
+      if (passIndex >= 0) {
+        // 通過判定と同じく、最後尾がホームを抜けるまでの距離。
+        const pass = route.stations[passIndex];
+        const remaining = pass.platform.to + route.trainLength - st.train.s;
+        journey.pass.textContent = `（${pass.name}通過まで ${Math.max(0, Math.round(remaining))}m）`;
+      }
+      return;
+    }
     const view = stopGuideView(distance, st.state, speed, st.stopTimer, st.sel.mode);
     el.distPanel.dataset.near = String(view.near);
     el.distPanel.dataset.over = String(view.over);

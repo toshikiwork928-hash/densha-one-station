@@ -38,8 +38,37 @@
 body:has(#brakeGuide.show) #hud #distPanel { visibility: visible; }
 body:has(#overlay.landing, #overlay:not(.hidden) #backToLines) #hud #distPanel,
 body.cam-replay #hud #distPanel { visibility: hidden; }
-#dash, body:not(.cam-outside) #hud.cab8300 #dash { grid-template-areas: "meter notch"; }
+#dash, body:not(.cam-outside) #hud.cab8300 #dash { grid-template-areas: "route route" "meter notch"; }
 body:not(.cam-outside) #hud.cab8300 #dash > .panel:last-child { grid-area: notch; }
+#routePanel { grid-area: route; justify-self: end; min-width: 170px; }
+#routeDistance { font: 700 30px/1.1 ui-monospace, Consolas, monospace; }
+#routePanel.near #routeDistance { color: #ffe066; }
+#passDistance { white-space: nowrap; }
+@media (any-pointer: coarse), (max-width: 640px) {
+  #routePanel { justify-self: start; }
+}
+@media (max-width: 640px), (max-height: 500px) {
+  #routePanel { min-width: 130px; max-width: calc(100vw - 2 * var(--hud-gutter) - 88px); padding: 4px var(--hud-inset); }
+  #routeDistance { font-size: 22px; }
+  #routePanel .lbl { letter-spacing: 0; }
+}
+@media (max-height: 500px) {
+  #routePanel { justify-self: end; }
+  #routeDistance { font-size: 20px; }
+}
+/* PCでは従来の計器上に表示。減速案内が同じ位置に出る間は右下の計器に寄せる。 */
+@media (min-width: 900px) and (min-height: 600px) and (any-pointer: fine) {
+  body:not(:has(#brakeGuide.show)) #routePanel {
+    position: fixed; left: 50%; bottom: 25%; transform: translateX(-50%); min-width: 230px; max-width: 360px;
+    text-align: center; padding: 6px 18px 8px; background: rgba(14,18,26,.5); border-color: rgba(255,255,255,.18); }
+  #routePanel .lbl { font-size: 13px; color: #c9d2de; }
+  #routeDistance { font-size: 54px; line-height: 1.05; font-weight: 800; text-shadow: 0 2px 6px rgba(0,0,0,.7); }
+  #routePanel .sub { font-size: 14px; color: #dbe3ee; text-shadow: 0 1px 4px #000; }
+  #routePanel.near { border-color: #ffe066; }
+}
+@media (min-width: 900px) and (min-height: 600px) and (max-height: 760px) and (any-pointer: fine) {
+  #routeDistance { font-size: 44px; }
+}
 #hud { padding-left: max(var(--hud-gutter),env(safe-area-inset-left)); padding-right: max(var(--hud-gutter),env(safe-area-inset-right)); }
 
 @media (max-width: 899px) {
@@ -118,7 +147,7 @@ body:not(.cam-outside) #hud.cab8300 #dash > .panel:last-child { grid-area: notch
   #banner { position: fixed; top: calc(50% + 47px); left: 50%; right: auto; transform: translateX(-50%);
     width: min(360px,calc(100% - max(16px,env(safe-area-inset-left)) - max(16px,env(safe-area-inset-right))));
     background: rgba(10,14,20,.76); }
-  #hudInfo:has(#distPanel[data-near="false"]:not([hidden])) #banner { top: calc(50% + 26px); }
+  #hud:has(#routePanel:not([hidden])) #banner { top: calc(50% + 26px); }
   #brakeGuide { bottom: auto; top: calc(max(12px,env(safe-area-inset-top)) + 165px);
     left: auto; right: max(16px,env(safe-area-inset-right)); width: min(116px,calc(43vw - 38px)); min-width: 0;
     transform: none; padding: 5px 6px; }
