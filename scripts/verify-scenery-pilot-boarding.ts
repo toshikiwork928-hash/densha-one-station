@@ -72,8 +72,10 @@ for (const k of kinds) for (const head of [true,false]) {
   }
 }
 
-function create(id: string, serviceId = 'local') {
-  const route = structuredClone(ROUTES[id]), service = applyService(route, serviceId as 'local')!, track = buildTrack(route);
+function create(id: string, serviceId = 'local', mountainCars?: number) {
+  const route = structuredClone(ROUTES[id]);
+  if (mountainCars) { route.services![0].cars=mountainCars; route.services![0].units=mountainCars===2?[2]:[2,2]; }
+  const service = applyService(route, serviceId as 'local')!, track = buildTrack(route);
   const camera = new THREE.PerspectiveCamera(), scene = new THREE.Scene(), events = new EventBus();
   const state = { state: 'dwell', doors: 'open', t: 0, dwellT: 24, target: 0, train: { v: 0 } };
   const ctx = { route, track, service, camera, scene, events, state, light: { night: 0, tunnel: 0 }, rng: createRng(), cameraMode: 'cab' } as GameContext;
@@ -158,14 +160,16 @@ function driver(ctx: GameContext, state: {t:number}) {
   assert(draw(3).every(x=>x.swing===0),'after close');
 }
 
-for (const [id, serviceKind, target] of [
+for (const [id, serviceKind, target, cars] of [
   ['shiokaze','local'], ['shiokaze-up','local'], ['namba','local'], ['namba-up','local'],
   ['misaki-wakayamako','local','和歌山市'], ['misaki-wakayamako-up','local','和歌山市'],
   ['airport','local'], ['airport-up','local'],
   ['kishiwada-namba','semiExpress','泉大津'], ['mountain','local'],
+  ['mountain','local','極楽橋',2], ['mountain','local','極楽橋',4],
+  ['mountain-up','local','極楽橋',2], ['mountain-up','local','極楽橋',4],
 ] as const) {
   if (!ROUTES[id]) continue;
-  const {ctx,state,track,events,camera,route,service} = create(id,serviceKind);
+  const {ctx,state,track,events,camera,route,service} = create(id,serviceKind,cars);
   await loadOsmFor(route);
   buildStations(ctx); buildWakayamashi(ctx); buildCatenary(ctx);
   const nc = nambaFrame(ctx);
@@ -189,7 +193,7 @@ for (const [id, serviceKind, target] of [
     if (moved) served.push(station.name);
     else skipped.push(station.name);
   }
-  console.log(id,{served,skipped});
+  console.log(id,{cars,served,skipped});
   assert(served.length >= 1, id + ' must show a real wait-to-board movement');
 }
 console.log('painted door sill checks',painted);

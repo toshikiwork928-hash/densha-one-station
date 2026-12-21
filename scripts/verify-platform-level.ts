@@ -57,8 +57,9 @@ for(const source of Object.values(ROUTES)){
    const candidates=slabs.filter(f=>{const q=f.worldToLocal(edge.clone()),g=f.geometry.parameters;
      return Math.abs(q.x)<=g.width/2+.08&&Math.abs(q.z)<=g.depth/2+.08;});
    if(!candidates.length)continue;
-   const d=Math.min(...candidates.map(f=>{const y=f.localToWorld(new THREE.Vector3(0,f.geometry.parameters.height/2,0)).y;
-     return Math.abs(y-(edge.y+PLATFORM_TOP));}));
+   const d=Math.min(...candidates.map(f=>{const q=f.worldToLocal(edge.clone()), up=new THREE.Vector3(0,1,0).transformDirection(f.matrixWorld.clone().invert());
+     const height=(f.geometry.parameters.height/2-q.y)/up.y;
+     return Math.abs(height-PLATFORM_TOP);}));
    measurements++;maxGradeDifference=Math.max(maxGradeDifference,d);
    if(d>.10)highGrade.push(route.id+':'+st.name+':'+s.toFixed(1)+':'+d.toFixed(3));
   }

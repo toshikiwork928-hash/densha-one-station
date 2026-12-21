@@ -196,19 +196,38 @@ function haltStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: Stat
 function terminalStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: StationYard, prev: string, next: string): void {
   const { route } = ctx;
   const pw = islandWidth(sta), dir = y.endDir;
-  buildIsland(ctx, sta, prev, next, 0, pw, { stairs: false, roof: .85 });
+  buildIsland(ctx, sta, prev, next, 0, pw, { stairs: false, roof: .85, followGrade: true });
   const sEnd = dir > 0 ? route.extent.to : route.extent.from;
   const platEnd = dir > 0 ? sta.platform.to : sta.platform.from;
   const P3 = new Put(ctx), y0 = T.trackY(sEnd), side = y.side;
-  // 頭端の通路（ホーム端 → 駅舎）
-  const ca = platEnd, cb = sEnd + dir * 4, cm = (ca + cb) / 2;
-  // 車止めまでは島式ホーム幅。頭端通路を線路の上へ張り出させない。
-  P3.box(cm, 0, y0 + PLATFORM_TOP / 2, pw, PLATFORM_TOP, Math.abs(cb - ca) + .5, CONC);
+  // 島式床の勾配を入口まで延長する。車止めより手前は島式幅のみ。
+  const ca = platEnd, cb = sEnd + dir * 5, cm = (ca + cb) / 2;
+  const grade = (T.trackY(sta.platform.to) - T.trackY(sta.platform.from)) / (sta.platform.to - sta.platform.from);
+  const pitch = Math.atan(grade), datum = (s: number) => T.trackY(ca) + grade * (s - ca);
+  const approach = (a: number, b: number, width: number, kind: string) => {
+    const mid = (a + b) / 2;
+    // 同じ傾斜面上の継ぎ目を検証できるよう、通路も独立した床として保持。
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(width, PLATFORM_TOP, Math.abs(b - a) / Math.cos(pitch) + .02),
+      new THREE.MeshLambertMaterial({ color: CONC }));
+    slab.position.copy(ctx.track.at(mid, 0, 0));
+    slab.position.y = datum(mid) + PLATFORM_TOP;
+    slab.rotation.y = P3.yaw(mid);
+    slab.rotateX(pitch);
+    // 上面の中心を同一勾配面に置く（回転による前後の変位を補正）。
+    slab.position.sub(new THREE.Vector3(0, PLATFORM_TOP / 2, 0).applyQuaternion(slab.quaternion));
+    slab.receiveShadow = true;
+    slab.userData.terminalWalkway = kind;
+    ctx.scene.add(slab); cullByDistance(ctx, slab, 1800);
+  };
   const front = sEnd + dir * .5;
-  P3.box((front + cb) / 2, 0, y0 + PLATFORM_TOP / 2, 15, PLATFORM_TOP, Math.abs(cb - front), CONC);
-  // 両線路を覆う上屋は、跨線橋と同じく架線より上（下面8.2m）へ。
+  approach(ca, front, pw + 2 * (1.7 - PLATFORM_EDGE), 'island');
+  approach(front, cb, 15, 'entrance');
+  // 跨線部分は地面まで支持し、架線との高さは維持。
   P3.box(cm, 0, y0 + 8.3, 15, .2, Math.abs(cb - ca) + .5, 0x6b7680);
-  for (const l of [-7, 7]) P3.box(cm, l, y0 + 4.55 + PLATFORM_RISE / 2, .25, 6.9 - PLATFORM_RISE, .25, 0x8a9096);
+  for (const l of [-7, 7]) {
+    const bottom = Math.min(T.sample(cm, l), y0);
+    P3.box(cm, l, (bottom + y0 + 8.2) / 2, .25, y0 + 8.2 - bottom, .25, 0x8a9096);
+  }
   // 駅舎（線路の先、横長の 2 階建て。屋根は入母屋風、朱の柱）
   const bs = sEnd + dir * 13, BW = 34, BD = 16;
   P3.box(bs, 0, y0 + .3, BW + 1, .6, BD + 1, 0x9a968c);
@@ -216,11 +235,14 @@ function terminalStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: 
   P3.box(bs, 0, y0 + 6.9, BW + 2.4, .35, BD + 2.4, 0x3d4650); // 1 階の庇
   P3.box(bs, 0, y0 + 7.2 + 1.5, BW - 6, 3.0, BD - 4, WALL);
   P3.gable(bs, 0, y0 + 10.2, BW - 3, 3.6, BD - 1, 0x3d4650, false);
-  for (let l = -BW / 2; l <= BW / 2 + .01; l += BW / 6) for (const dz of [-BD / 2, BD / 2]) P3.box(bs + dz * dir, l, y0 + 3.6, .5, 6.6, .5, VERMILION);
-  P3.box(bs - dir * (BD / 2 + .05), 0, y0 + 2.2, 10, 3.0, .06, 0x2b343d); // ホーム側の入口
+  for (let l = -BW / 2; l <= BW / 2 + .01; l += BW / 6) for (const dz of [-BD / 2, BD / 2]) {
+    if (dz < 0 && Math.abs(l) < 5) continue; // 入口中央には柱を立てない。
+    P3.box(bs + dz * dir, l, y0 + 3.6, .5, 6.6, .5, VERMILION);
+  }
+  P3.box(bs - dir * (BD / 2 + .05), 0, datum(cb) + PLATFORM_TOP + 1.5, 10, 3.0, .06, 0x2b343d); // ホーム側の入口
   for (let l = -BW / 2 + 3; l < BW / 2 - 2; l += 3.5) if (Math.abs(l) > 6) P3.box(bs - dir * (BD / 2 + .05), l, y0 + 4.8, 2.2, 1.4, .06, 0x2b343d);
-  nameBoard(ctx, sta.name + '駅', bs - dir * (BD / 2 + .12), 0, y0 + 6.2, 9, dir > 0 ? Math.PI : 0);
-  nameBoard(ctx, sta.name + '駅', bs + dir * (BD / 2 + .12), 0, y0 + 6.2, 9, dir > 0 ? 0 : Math.PI);
+  nameBoard(ctx, sta.name + '駅', bs - dir * (BD / 2 + .12), 0, y0 + 6.2, 9, dir > 0 ? 0 : Math.PI);
+  nameBoard(ctx, sta.name + '駅', bs + dir * (BD / 2 + .12), 0, y0 + 6.2, 9, dir > 0 ? Math.PI : 0);
   // ケーブルカーのりば（山側）と、斜面を上る軌道
   const cl = side * (BW / 2 + 9), cs = bs;
   P3.box(cs, cl, y0 + 4, 14, 8, 12, 0xd8d0bc);
