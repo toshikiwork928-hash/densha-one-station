@@ -263,6 +263,50 @@ function signInk(spec:InkSpec,aspect:number,label:string,dest:string,lit:boolean
   return mat;
 }
 
+// The 7100 has a single printed roller behind a common rubber surround.
+// Keep the airport pictogram and underline from the existing special artwork.
+function roll7100(label: string, dest: string, lit: boolean) {
+  const sign = headSignLabel(label);
+  if (sign.key === '空港急行') {
+    return signInk({mode:'combined',tech:'roll',bilingual:true,airportUnderline:true,family:'classic-roll'},3.5,label,dest,lit);
+  }
+  const key = JSON.stringify(['7100-front', lit, lit && label, lit && dest]);
+  const cached = inks.get(key);
+  if (cached) return cached;
+  const [canvas, g] = cv(252, 72);
+  g.fillStyle = '#12141a';
+  g.fillRect(0, 0, 252, 72);
+  if (lit) {
+    const southern = sign.jp === 'サザン';
+    const local = sign.jp === '普通' || sign.jp === '各停';
+    const split = southern ? 116 : 108;
+    const english = destEnglish[dest];
+    const pale = '#fff6de';
+    g.fillStyle = local ? '#1b1c24' : sign.color;
+    g.fillRect(0, 0, split, 72);
+    const jp = sign.jp.length === 2 ? sign.jp.split('').join(' ') : sign.jp;
+    centered(g, jp, split / 2, 25, 38, split - 11, pale);
+    centered(g, southern ? 'Ltd. Exp. ' + sign.en : sign.en, split / 2, 57, 16, split - 10, pale, true);
+    const center = (split + 252) / 2;
+    centered(g, dest, center, english ? 25 : 35, 38, 240 - split, pale);
+    if (english) centered(g, english, center, 57, 16, 240 - split, pale, true);
+  }
+  const glass = g.createLinearGradient(0, 0, 6, 72);
+  glass.addColorStop(0, 'rgba(0,0,0,.48)');
+  glass.addColorStop(.25, 'rgba(184,204,232,.04)');
+  glass.addColorStop(.53, 'rgba(184,204,232,.13)');
+  glass.addColorStop(.57, 'rgba(184,204,232,.04)');
+  glass.addColorStop(1, 'rgba(0,0,0,.16)');
+  g.fillStyle = glass;
+  g.fillRect(0, 0, 252, 72);
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 4;
+  const mat = new T.MeshBasicMaterial({map, toneMapped:false});
+  inks.set(key, mat);
+  return mat;
+}
+
 /** On the classic cars keep the existing recessed roller box. No LEDs on
  * the 2000/2300 or historic commuter roller displays. */
 export function buildHeadSigns(kind:TrainKind,parts:CarParts,label:string,dest:string,lit:boolean):T.Mesh[] {
@@ -275,7 +319,7 @@ export function buildHeadSigns(kind:TrainKind,parts:CarParts,label:string,dest:s
     return mesh;
   });
   if(CLASSIC_ROLL.has(kind)&&parts.led){
-    const mesh=new T.Mesh(parts.led,signInk({mode:'combined',tech:'roll',bilingual:true,airportUnderline:true,family:'classic-roll'},3.8,label,dest,lit));
+    const mesh=new T.Mesh(parts.led,kind !== 'commuter-6300' ? roll7100(label, dest, lit) : signInk({mode:'combined',tech:'roll',bilingual:true,airportUnderline:true,family:'classic-roll'},3.8,label,dest,lit));
     mesh.name='cab-headsign-1';
     mesh.userData.headSign={mode:'combined',tech:'roll',lit};
     return [mesh];

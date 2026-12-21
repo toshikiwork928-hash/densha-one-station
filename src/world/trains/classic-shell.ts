@@ -2,7 +2,7 @@
 // plane down the steel bodyside and the real radius around the cab corner are
 // deliberately independent. Both sheet boundaries are sampled at the same seam.
 import * as T from 'three';
-import { classicGangwayInset, classicWaistSetback, curve7100Z, SECTION_7100 } from './c7100-cab';
+import { classicGangwayInset, classicWaistSetback, curve6300Z, fold7100Z, fold7100Corner, CORNER_7100_R, SECTION_7100 } from './c7100-cab';
 import { CLASSIC_WINDSCREENS, classicSideWindows, type ClassicWindow } from './classic-windows';
 import { Y0 } from './common';
 
@@ -73,17 +73,19 @@ function cornerProfile(y:number,steel:boolean){
 function crownSetback(x:number,y:number,steel:boolean){
   // Keep the apertures/lamp seats. The space above/beside them is the formed
   // part of the roof, and has real longitudinal depth (not a brightness stripe).
-  return curve7100Z(x,y,0)+classicWaistSetback(x,y,steel)
+  return curve6300Z(x,y,0)+classicWaistSetback(x,y,steel)
     + .080*S((y-3.12)/.52)*S((Math.abs(x)-.43)/.73)
     + .063*S((y-3.63)/.21);
 }
 function closeSample(y:number,t:number,zf:number,steel:boolean){
-  // The approved 7100 silhouette has the d779 tangent and sample grid, not
-  // the later 6300 waist/shoulder profile. Match coordinates, normals and UV.
+  // The rolled corner meets the folded plane at t=0 and the flat side at π/2.
   if(!steel){
-    const full=classicSectionWidth(y),inset=.20*S(full/.78),drop=.115*S((y-3.14)/.70);
-    const x=full-inset+inset*Math.sin(t),cy=y-drop*Math.cos(t),c=Math.cos(t);
-    const z=zf+.20*(1-c)+curve7100Z(x,cy,0)*c*c;
+    const full=classicSectionWidth(y), radius=CORNER_7100_R*S(full/.78),drop=.115*S((y-3.14)/.70);
+    const f=fold7100Corner(full,radius);
+    const theta=f.alpha+(Math.PI/2-f.alpha)*t/(Math.PI/2);
+    const x=f.centerX+radius*Math.sin(theta),cy=y-drop*Math.cos(t);
+    const crown=.20*S((y-3.35)/.49)*(1-S(full/.78));
+    const z=zf+f.endZ-radius*Math.cos(theta)+crown*(1-Math.cos(t));
     return {x,y:cy,z};
   }
   const {width,inset,depth,drop}=cornerProfile(y,steel);
@@ -106,7 +108,7 @@ export function classicShell(length:number,head:boolean,steel:boolean){
   const zf=-length/2,v=(y:number)=>(y-Y0)/(TOP-Y0), shell=grid();
   const sideWindows=classicSideWindows(length,head,true,steel).filter(w=>w.kind==='saloon'||w.kind==='crew');
   const ySide=rowsFor(sideWindows,steel), ys=head?distinct([...ySide,...rowsFor(CLASSIC_WINDSCREENS,steel)]):ySide;
-  const sideStart=head?zf+(steel?.341:.20):zf, ARC=steel?14:11;
+  const sideStart=head?zf+(steel?.341:fold7100Corner(HALF,CORNER_7100_R).endZ):zf, ARC=steel?14:11;
   const stations=distinct([sideStart,-zf,
     ...sideWindows.flatMap(w=>[-1,1].flatMap(s=>[w.centre+s*(w.half+.005),w.centre+s*(w.half-.046)])),
   ]).filter(z=>z>=sideStart-1e-4&&z<=-zf+1e-4);
@@ -122,7 +124,7 @@ export function classicShell(length:number,head:boolean,steel:boolean){
       lines.push(line);
     }
     for(let i=0;i<stations.length;i++)lines.push(ys.map(y=>{
-      const z=steel&&head&&i===0?closeSample(y,Math.PI/2,zf,steel).z:stations[i];
+      const z=head&&i===0?closeSample(y,Math.PI/2,zf,steel).z:stations[i];
       let dept=0;
       // Passenger leaves are switched by setDoors(); no fixed geometry in
       // their swept doorway. Only the non-moving panes are physically set in.
@@ -157,12 +159,23 @@ export function classicShell(length:number,head:boolean,steel:boolean){
     return widthColumns.map(px=>{
       const x=T.MathUtils.clamp(px,-edge.x,edge.x);
       const z=steel?zf+crownSetback(x,edge.y,true)+classicWindshieldDepth(x,edge.y)+classicGangwayInset(x,edge.y)
-        :zf+curve7100Z(x,edge.y,0)+classicWindshieldDepth(x,edge.y);
+        :fold7100Z(x,edge.y,zf)+classicWindshieldDepth(x,edge.y);
       return add(cap,x,edge.y,z,(HALF-x)/(2*HALF),v(edge.y));
     });
   });
+  // Split normals at the two folds without adding more triangle strips.
+  // Each wing keeps its own edge, the middle panel gets coincident vertices.
+  const middle = steel ? [] : capRows.map(row => {
+    const copy = row.slice();
+    for (const x of [-.46, .46]) {
+      const j = widthColumns.indexOf(x), i = row[j];
+      copy[j] = add(cap, cap.xyz[3*i], cap.xyz[3*i+1], cap.xyz[3*i+2], cap.uv[2*i], cap.uv[2*i+1]);
+    }
+    return copy;
+  });
   for(let r=1;r<ys.length;r++)for(let j=1;j<widthColumns.length;j++){
-    const a=capRows[r-1][j-1],b=capRows[r][j-1],c=capRows[r-1][j],d=capRows[r][j];
+    const rows = !steel && widthColumns[j-1] >= -.46 && widthColumns[j] <= .46 ? middle : capRows;
+    const a=rows[r-1][j-1],b=rows[r][j-1],c=rows[r-1][j],d=rows[r][j];
     if(cap.xyz[c*3]-cap.xyz[a*3]<1e-6 && cap.xyz[d*3]-cap.xyz[b*3]<1e-6)continue;
     quad(cap,a,b,c,d);
   }

@@ -10,8 +10,35 @@ export const SECTION_7100: V2[] = [
   [1.32, 3.62], [1.18, 3.70], [.94, 3.76], [.53, 3.82], [0, 3.84],
 ];
 
-/** 中央の貫通扉を平らに保ち、窓・腰板を左右の肩へ向かって後退させる。 */
-export function curve7100Z(x: number, _y: number, zf: number): number {
+// 7958 (YOHEI station photo) and 7189 (Wakayama City station close-up):
+// fit the three photographed glazing rectangles as independent planes. An
+// estimated 10–15° wing fold, rather than one flat face with rounded edges.
+// Central plane width .92 m; aperture outer edge recedes about .164 m.
+// These are image-fit modelling parameters, not manufacturer measurements.
+export const FOLD_7100 = .22;
+export const yaw7100 = (x: number) => -Math.sign(x) * Math.atan(FOLD_7100);
+export function fold7100Z(x: number, _y: number, zf: number) {
+  return zf + FOLD_7100 * Math.max(0, Math.abs(x) - .46);
+}
+
+export const CORNER_7100_R = .16;
+export function fold7100Corner(width:number, radius:number) {
+  // The crown narrows back to the centre plane; only the full-height wing
+  // reaches the constant fold angle. Keep the transition tangent on both ends.
+  const alpha = Math.min(Math.atan(FOLD_7100), Math.atan(FOLD_7100) * THREE.MathUtils.smoothstep(width,.46,.80));
+  const startX=width-radius+radius*Math.sin(alpha);
+  const startZ=fold7100Z(startX,0,0);
+  return {alpha,startX,startZ, endZ:startZ+radius*Math.cos(alpha), radius, centerX:width-radius};
+}
+export function fold7100SurfaceAt(x:number, y:number,zf:number,width=1.45, radius=CORNER_7100_R) {
+  const c=fold7100Corner(width,radius), u=Math.abs(x);
+  if (u<=c.startX || radius<1e-6) return {z:fold7100Z(x,y,zf),angle:u>.46?Math.atan(FOLD_7100):0};
+  const angle=Math.asin(THREE.MathUtils.clamp((u-c.centerX)/radius,0,1));
+  return {z:zf+c.endZ-radius*Math.cos(angle),angle};
+}
+
+/** 6300系の曲面。 */
+export function curve6300Z(x: number, _y: number, zf: number): number {
   const edge = Math.max(0, Math.abs(x) - .46);
   return zf + .15 * edge * edge;
 }
@@ -28,11 +55,11 @@ export function classicWaistSetback(x:number,y:number,steel:boolean):number{
 }
 
 /** シェル最前リングにも同じ曲率を与え、前面外周との白い隙間を防ぐ。 */
-export function curve7100Shell(g: THREE.BufferGeometry, zf: number): THREE.BufferGeometry {
+export function curve7100Shell(g: THREE.BufferGeometry, zf: number, ss: boolean): THREE.BufferGeometry {
   const p = g.getAttribute('position') as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) {
     const z = p.getZ(i), fade = Math.max(0, Math.min(1, 1 - (z - zf) / .24));
-    if (fade > 0) p.setZ(i, z + (curve7100Z(p.getX(i), p.getY(i), zf) - zf) * fade);
+    if (fade > 0) p.setZ(i, z + ((ss ? curve6300Z : fold7100Z)(p.getX(i), p.getY(i), zf) - zf) * fade);
   }
   p.needsUpdate = true; g.computeVertexNormals();
   return g;
@@ -48,10 +75,11 @@ export function paint7100Cab(hw: number, top: number, restored = false, number =
     s.rect(-hw, hw, Y0, RESTORED_SPLIT, RESTORED_LOWER, .45, .12);
   } else {
     s.base(enamel, stainless ? .32 : .43, stainless ? .65 : .14);
-    s.rect(-hw, hw, ...FRONT_BLUE_7100, BLUE_7100, .38, .12);
+    const frontBlue:V2=stainless?[1.53,1.96]:FRONT_BLUE_7100;
+    s.rect(-hw, hw, ...frontBlue, BLUE_7100, .38, .12);
     s.rect(-hw, hw, ...FRONT_ORANGE_7100, ORANGE_7100, .38, .12);
     if (stainless) {
-      for (let y = FRONT_BLUE_7100[0]; y < FRONT_BLUE_7100[1] - .03; y += .067) {
+      for (let y = frontBlue[0]; y < frontBlue[1] - .03; y += .067) {
         for (const [l, r] of [[-hw, -.47], [.47, hw]]) s.rect(l, r, y, y + .022, 'rgba(20,22,40,.25)');
       }
     }
@@ -70,8 +98,10 @@ export function paint7100Cab(hw: number, top: number, restored = false, number =
     s.cabGlass(l,r,bottom,high,'',radius);
   }
   s.text(number, 0, 1.83, .17, '#f4f5f4', 600);
-  s.rect(.50, 1.20, 3.025, 3.275, '#939899', .29, .46, .10);
-  s.rect(.52, 1.18, 3.045, 3.255, '#24282c', .34, .1, .08);
+  if (stainless) {
+    s.rect(.50, 1.20, 3.025, 3.275, '#939899', .29, .46, .10);
+    s.rect(.52, 1.18, 3.045, 3.255, '#24282c', .34, .1, .08);
+  }
   s.emit(-hw, hw, Y0, top, '#000');
   return s.textures();
 }
@@ -125,9 +155,10 @@ braceProfile.closePath();
 const stepBrace = basePart(new THREE.ExtrudeGeometry(braceProfile, { depth: .016, bevelEnabled: false })
   .translate(0, 0, -.008).rotateY(Math.PI / 2));
 
-export function add7100CornerSteps(b: GeoBatch, zf: number, restored: boolean) {
-  const yaw = .52, x = -1.33;
-  const z = curve7100Z(x, 2, zf) + .010;
+export function add7100CornerSteps(b: GeoBatch, zf: number, restored: boolean, ss: boolean) {
+  const x = -1.33, corner=fold7100SurfaceAt(x,2,zf);
+  const yaw = ss ? .52 : corner.angle;
+  const z = ss ? curve6300Z(x, 2, zf) + .010 : corner.z + .008;
   for (const y of [1.32, 1.81, 2.30, 2.79, 3.28]) {
     const color = restored ? (y < RESTORED_SPLIT ? RESTORED_LOWER : RESTORED_UPPER) : '#a1a6a5';
     b.add('paint', P.box, M(x, y - .066, z, yaw, .066, .14, .030), color);
@@ -138,12 +169,12 @@ export function add7100CornerSteps(b: GeoBatch, zf: number, restored: boolean) {
 }
 
 // Retain the historic shared frame for 8000 and the two Southern series.
-function gangwayFrame(width: number, height: number, radius: number, rim: number, depth: number) {
+function gangwayFrame(width: number, height: number, radius: number, rim: number, depth: number, curveSegments = 4) {
   const frame = new THREE.Shape(), opening = new THREE.Path();
   roundedLoop(frame, width, height, radius);
   roundedLoop(opening, width - 2 * rim, height - 2 * rim, radius - rim);
   frame.holes.push(opening);
-  return basePart(new THREE.ExtrudeGeometry(frame, {depth, bevelEnabled: false, curveSegments: 4}));
+  return basePart(new THREE.ExtrudeGeometry(frame, {depth, bevelEnabled: false, curveSegments}));
 }
 const rubber = gangwayFrame(.94, 2.14, .16, .048, .06);
 const metal = gangwayFrame(.89, 2.09, .14, .034, .035);
@@ -164,4 +195,34 @@ export function addClassicGangway(b:GeoBatch,z:number,frameColor=0xbabcb9,steel=
     }
     b.addTris('paint',xyz,colors[layer-1]);
   }
+}
+
+// All dimensions below are local to a wing. The lenses stay in the two
+// separately switched batches used for front, coupled and rear cars.
+const markerRim = gangwayFrame(.174, .134, .021, .012, .036, 2);
+const markerSeal = gangwayFrame(.153, .113, .012, .009, .025, 2);
+const signSeal = gangwayFrame(.674, .224, .050, .018, .028, 2);
+const signReturn = gangwayFrame(.640, .190, .033, .008, .016, 2);
+const lensShape = new THREE.Shape();
+roundedLoop(lensShape, .137, .097, .009);
+const lens = basePart(new THREE.ShapeGeometry(lensShape, 2).rotateY(Math.PI));
+
+export function add7100Marker(b: GeoBatch, switched: GeoBatch, side: number, zf: number, green: boolean) {
+  const x = side * 1.105, y = 1.292, z = fold7100Z(x, y, zf), yaw = yaw7100(x);
+  b.add('paint', markerRim, M(x, y, z - .034, yaw), 0xb0b2aa);
+  b.add('paint', markerSeal, M(x, y, z - .025, yaw), 0x383939);
+  switched.add('l', lens, M(x, y, z - .017, yaw), 0xffffff);
+  b.add('paint', P.box, M(x, 1.47, z - .041, yaw, .204, .017, .095), green ? 0x174833 : 0x959a95);
+}
+
+export function add7100RollFrame(b: GeoBatch, zf: number) {
+  const x = .85, y = 3.15, z = fold7100Z(x, y, zf), yaw = yaw7100(x);
+  b.add('paint', signSeal, M(x, y, z - .026, yaw), 0x151719);
+  b.add('paint', signReturn, M(x, y, z - .015, yaw), 0x282b30);
+  const roll = new THREE.Shape();
+  roundedLoop(roll, .63, .18, .028);
+  const panel = new THREE.ShapeGeometry(roll, 3);
+  const uv = panel.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, .5 + uv.getX(i) / .63, .5 + uv.getY(i) / .18);
+  return panel.rotateY(Math.PI + yaw).translate(x, y, z - .006);
 }

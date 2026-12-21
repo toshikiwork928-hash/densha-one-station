@@ -3,7 +3,7 @@
 // below are specific to the stainless car. All artwork is procedural.
 import * as T from 'three';
 import {basePart,GeoBatch,M,P} from '../batch';
-import {curve7100Z} from './c7100-cab';
+import {curve6300Z} from './c7100-cab';
 import type {CarParts} from './common';
 import {classicNoseSurfaceAt} from './classic-shell';
 
@@ -49,7 +49,7 @@ export function addClassicFrontContour(b:GeoBatch,p:CarParts,zf:number,ss:boolea
   const point=new T.Vector3(),normal=new T.Vector3();
   for(const side of [-1,1]){
     const old=M(side*.93,2.5,zf-.035,0,.5,.025,.025,0,side*.5).clone().invert();
-    const z=curve7100Z(side*.86,2.5,zf);
+    const z=curve6300Z(side*.86,2.5,zf);
     const next=M(side*.86,2.525,z-.059,-side*.114,.685,.020,.020,0,Math.PI/2+side*.30).clone();
     const m=next.multiply(old),nm=new T.Matrix3().getNormalMatrix(m);
     for(let i=0;i<pos.count;i++){
@@ -58,8 +58,8 @@ export function addClassicFrontContour(b:GeoBatch,p:CarParts,zf:number,ss:boolea
       point.applyMatrix4(m);pos.setXYZ(i,point.x,point.y,point.z);
       normal.fromBufferAttribute(norm,i).applyNormalMatrix(nm);norm.setXYZ(i,normal.x,normal.y,normal.z);
     }
-    const a=new T.Vector3(side*.80,2.104,curve7100Z(side*.80,2.104,zf)-.049);
-    const c=new T.Vector3(side*.847,2.54,curve7100Z(side*.847,2.54,zf)-.077);
+    const a=new T.Vector3(side*.80,2.104,curve6300Z(side*.80,2.104,zf)-.049);
+    const c=new T.Vector3(side*.847,2.54,curve6300Z(side*.847,2.54,zf)-.077);
     const d=c.clone().sub(a),center=c.clone().add(a).multiplyScalar(.5);
     b.add('paint',P.cyl6,new T.Matrix4().compose(center,new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize()),new T.Vector3(.016,d.length(),.016)),0x989c90);
     b.add('paint',P.cyl,M(a.x,a.y,a.z,0,.052,.036,.052,Math.PI/2),0x848b83);
