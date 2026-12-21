@@ -485,13 +485,31 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const inSea = (s: number, l: number, m = 0) =>
     !!bridge && s + m >= bridge.from && s - m <= bridge.to || !!sea && sea.inSea(s,l,m) || !!islandWater?.(s,l,m);
   const elevated = (s: number) => T.trackY(s) - T.dryY(s) > 3;
+  // 七道駅前交差道路は高架下を横断しており、駅一律の地上マスクで切ると歩道橋の真下にも路面が無くなる。
+  // OSMの交差点（上り基準s≈1721〜1725m、lat −31〜42）だけを上下・通し運転で同じ場所に写す。
+  const shichido = sectionFrame(namba, route);
+  const shichidoCrossing = shichido && shichido.inR(1722) ? {
+    roadS0: Math.min(shichido.mapS(1690),shichido.mapS(1740)),
+    roadS1: Math.max(shichido.mapS(1690),shichido.mapS(1740)),
+    s0: Math.min(shichido.mapS(1714),shichido.mapS(1733)),
+    s1: Math.max(shichido.mapS(1714),shichido.mapS(1733)),
+    l0: Math.min(shichido.mapL(-40),shichido.mapL(50)),
+    l1: Math.max(shichido.mapL(-40),shichido.mapL(50)),
+  } : null;
   const blocked = (s0: number, s1: number, l0: number, l1: number, g: number, road = false, stationPad = 12) => {
     const s = (s0 + s1) / 2, [a, b] = span(s), sd = (l0 + l1) / 2 < (a + b) / 2 ? -1 : 1;
     if (towers.some(t => t.side === sd && s0 < t.to && s1 > t.from)) return true;
     if (overpasses.some(o => s0 < o + 45 && s1 > o - 45)) return true;
-    if (tramBlocks(route, s0, s1, l0, l1, road)) return true;
+    const allowShichidoRoad = road && shichidoCrossing &&
+      s >= shichidoCrossing.roadS0 && s <= shichidoCrossing.roadS1 &&
+      (l0+l1)/2 >= shichidoCrossing.l0 && (l0+l1)/2 <= shichidoCrossing.l1;
+    // tramBlocksの共通敷地マスクも、七道の明示的にkeepRoadsの領域だけは舗装を許す。
+    if (tramBlocks(route, s0, s1, l0, l1, road, !!allowShichidoRoad)) return true;
     for (const st of route.stations) {
       if (s1 < st.platform.from - stationPad || s0 > st.platform.to + stationPad) continue;
+      if (road && st.name === '七道' && elevated(s) && shichidoCrossing &&
+          s >= shichidoCrossing.s0 && s <= shichidoCrossing.s1 &&
+          (l0+l1)/2 >= shichidoCrossing.l0 && (l0+l1)/2 <= shichidoCrossing.l1) continue;
       // 相対式の2駅では、中央の駅舎・広場とホームの裏柵の外を通る地図上の側道は残す。
       if (road && !st.structure && (st.name === '忠岡' || st.name === '春木') && g >= 8 &&
           (sd > 0 || Math.abs((st.platform.from + st.platform.to) / 2 - s) > 25)) continue;

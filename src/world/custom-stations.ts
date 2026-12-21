@@ -45,6 +45,8 @@ export function buildCustomStation(ctx: GameContext, sta: Station, prev: string,
   // 泉佐野の分割屋根の駅舎は東西の出入口と改札階を自前で持つので、下の簡易な箱は置かない（二重にしない）
   if (!sta.elevated || !main || list.every(p => p.external) || (arch?.kind === 'hall' && arch.style === 'split-roof')) return;
   if (ctx.route.airportBridge && sta.name === 'りんくうタウン') return; // 専用の改札階が駅舎を兼ねる。
+  // 七道は駅前の地上出入口をデッキと同じ物理座標で専用描画する。
+  if (sta.name === '七道') return;
   // 片面ホームが無い（島式だけの）高架駅: 高架下の改札・駅舎（線路の範囲の左外）
   const [lo] = trackSpan(ctx.route, sc), t = ctx.track.trackAt(sc), b = new GeoBatch();
   const grp = new THREE.Group(); grp.position.copy(ctx.track.at(sc, 0, 0)); grp.rotation.y = -t.phi; ctx.scene.add(grp);

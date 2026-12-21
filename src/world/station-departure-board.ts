@@ -1,3 +1,4 @@
+import { PLATFORM_TOP } from './platform-level';
 import * as THREE from 'three';
 import { FONT } from '../core/config';
 import type { GameContext } from '../core/context';
@@ -64,7 +65,10 @@ export function facesSelectedTrack(ctx: GameContext, name: string, s: number, ed
   return gap >= 1.25 && gap <= 2.35;
 }
 
-const BOARD_Y = 3.68, BOARD_TOP = BOARD_Y + .44, BOARD_BOTTOM = BOARD_Y - .44;
+// Keep the existing roof attachment height, but give the raised platform
+// 1.93 m of pedestrian headroom under the board housing.
+const BOARD_TOP = 4.12, BOARD_BOTTOM = PLATFORM_TOP + 1.93;
+const BOARD_Y = (BOARD_TOP + BOARD_BOTTOM) / 2, BOARD_HEIGHT = BOARD_TOP - BOARD_BOTTOM;
 const HANGER_X = .70, FASTENER_OVERLAP = .018;
 type BoardMount = { kind: 'roof' | 'post'; x: number; from: number; to: number }[];
 
@@ -92,7 +96,7 @@ export function departureBoardMounts(scene: THREE.Scene, group: THREE.Group, nam
   // Without an actual roof over both anchors, use a mount on the inner platform
   // side only if the ray hits a solid surface at platform level.
   const offset = -face * HANGER_X;
-  const floor = intersect(offset, BOARD_BOTTOM, false).find(y => Math.abs(y - 1.10) < .045);
+  const floor = intersect(offset, BOARD_BOTTOM, false).find(y => Math.abs(y - PLATFORM_TOP) < .045);
   return floor == null ? [] : [{ kind: 'post', x: offset, from: floor - FASTENER_OVERLAP, to: BOARD_TOP - .035 }];
 }
 
@@ -108,7 +112,7 @@ export function registerDepartureBoard(ctx: GameContext, group: THREE.Group,
     node.userData.stationName = name;
     // ホームを歩く両方向から読めるよう、板面を線路に直交させる。
     node.position.set(x, BOARD_Y, z);
-    const housing = new THREE.Mesh(new THREE.BoxGeometry(1.82, .88, .25),
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(1.82, BOARD_HEIGHT, .25),
       new THREE.MeshLambertMaterial({ color: 0x32363d }));
     for (const mount of mounts) {
       const size = mount.kind === 'roof' ? .045 : .095;
@@ -117,7 +121,7 @@ export function registerDepartureBoard(ctx: GameContext, group: THREE.Group,
       node.add(support);
     }
     screen = canvasTex(900, 430, () => {});
-    const front = new THREE.Mesh(new THREE.PlaneGeometry(1.76,.84),
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(1.76, BOARD_HEIGHT - .04),
       new THREE.MeshBasicMaterial({ map: screen, color: 0xd3d9dd, toneMapped: false }));
     front.position.z = .128;
     const back = new THREE.Mesh(front.geometry, front.material);

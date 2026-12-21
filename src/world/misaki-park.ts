@@ -1,3 +1,4 @@
+import { PLATFORM_TOP } from './platform-level';
 // みさき公園駅（南海本線・盛土上の島式2面5線）の駅舎・地下道の口・ホームの階段/エスカレーター/エレベーター。5番線に停まっている 7100系は misaki-park-train.ts。
 // 線路・ホームの形は route/routes/misaki-park.ts（泉佐野〜みさき公園と みさき公園〜和歌山港で共通）。このモジュールは描画だけで、走行・当たり判定には関わらない。
 // 資料は docs/south-scenery-research-1.md 4章: 改札は「みさき公園出口」側（西・遊園地跡側）と東出口の2か所、ホームと駅舎は地下道でつながり、エスカレーターと橋上のエレベーターがある。
@@ -42,10 +43,10 @@ export function buildMisakiParkStation(ctx: GameContext, sta: Station): void {
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => b.add('body', P.box, M(x, y, z, 0, w, h, d), col);
   const boxB = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => b.add('body', P.boxB, M(x, y, z, 0, w, h, d), col);
 
-  // --- ホームの地下道の口（階段2本とエスカレーター）とエレベーター。島式ホームごと（ホーム面は線路面 + 1.1m）
+  // --- ホームの地下道の口（階段2本とエスカレーター）とエレベーター。島式ホームごと（ホーム天端は共通高さ）
   const islands = (sta.customPlatforms ?? []).filter(p => p.kind === 'island').map(p => ({ lat: p.lat, w: p.width }));
   for (const isl of islands) {
-    const x = isl.lat, top = 1.1;
+    const x = isl.lat, top = PLATFORM_TOP;
     // 階段（幅 1.8m・長さ 6m）とエスカレーター（幅 1.4m・長さ 8m）の開口。黒い面と手すり
     for (const [dz, w, l, rail] of [[-34, 1.8, 6, 0x9aa0a6], [-24, 1.4, 8, 0x3a3f45], [26, 1.8, 6, 0x9aa0a6]] as const) {
       box(x, top + .012, dz, w, .02, l, 0x15181c);

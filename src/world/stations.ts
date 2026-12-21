@@ -1,3 +1,4 @@
+import { PLATFORM_TOP, PLATFORM_RISE } from './platform-level';
 import { cullByDistance } from './cull';
 import { recordStationFoot, stationFinish, stationFootMesh, type StationFoot } from './station-finish';
 // 駅（ホーム・上屋・駅名標・ベンチ・柵・駅舎・駅前広場・人）。route.stations から生成
@@ -189,7 +190,8 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const sx = (opt.side ?? sta.platform.side) === 'L' ? 1 : -1;
   const X = (x: number) => sx * x; // ホーム側を負とする横位置
   const grp = new THREE.Group(); grp.position.copy(track.at(sc, opt.lat ?? 0, 0)); grp.rotation.y = -t.phi; ctx.scene.add(grp);
-  const plat = new THREE.Mesh(new THREE.BoxGeometry(5, 1.1, len), platMat); plat.position.set(X(-(1.6 + 2.5)), .55, 0); grp.add(plat);
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(5, PLATFORM_TOP, len), platMat); plat.position.set(X(-(1.6 + 2.5)), PLATFORM_TOP / 2, 0); grp.add(plat);
+  plat.userData.platformStation = sta.name;
   registerPlatformFloor(ctx, plat);
   const b = GeoBatch.station();
   const arch = architectureOf(sta.name);
@@ -198,9 +200,9 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   // 点字ブロック・白線・ホーム端
   registerPlatformTrim(ctx, grp, len, [{ tactile: X(-2.3), white: X(-1.72) }]);
   registerDepartureBoard(ctx, grp, sta.name, sc, (opt.lat ?? 0) + X(-1.6), sx, X(-3.55), -len * .23);
-  box(-2.3, 1.11, 0, .3, .02, len, 0xf2c200);
-  box(-1.72, 1.115, 0, .25, .03, len, 0xf4f4f4);
-  box(-1.62, .9, 0, .06, .3, len, 0x9a968c);
+  box(-2.3, PLATFORM_TOP + .005, 0, .3, .01, len, 0xf2c200);
+  box(-1.72, PLATFORM_TOP + .004, 0, .25, .008, len, 0xf4f4f4);
+  box(-1.62, .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
   // 上屋（屋根・梁・柱）
   const rl = len * (arch && arch.kind !== 'hall' ? arch.roofRatio : .62);
   if (arch?.kind !== 'hall') {
@@ -213,7 +215,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
     if (arch) addCanopyBraces(b, X(-5), 4.2, rl, arch);
     box(-2.0, roofY - .2, 0, .1, .35, rl, arch ? arch.roofColor : 0x6b7680);
     for (let z = -rl / 2 + 4; z <= rl / 2 - 4; z += arch ? arch.supportSpacing : 10) {
-      box(-5.0, roofY - 1.7, z, .2, 3.1, .2, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
+      box(-5.0, roofY - 1.7 + PLATFORM_RISE / 2, z, .2, 3.1 - PLATFORM_RISE, .2, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
       box(-4.3, roofY - .25, z, 4.2, .16, .14, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
     }
   }
@@ -223,30 +225,31 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   // 柵（ホーム裏側）
   {
     const stairOpening: number | undefined = undefined;
-    for (let z = -len / 2; z <= len / 2; z += 2.5) if ((arch?.kind !== 'platform-wall' || Math.abs(z) > rl / 2) && (stairOpening === undefined || Math.abs(z - stairOpening) > 1.2)) box(-6.55, 1.75, z, .06, 1.3, .06, 0x8a9096);
+    for (let z = -len / 2; z <= len / 2; z += 2.5) if ((arch?.kind !== 'platform-wall' || Math.abs(z) > rl / 2) && (stairOpening === undefined || Math.abs(z - stairOpening) > 1.2)) box(-6.55, 1.75 + PLATFORM_RISE, z, .06, 1.3, .06, 0x8a9096);
     const segments = arch?.kind === 'platform-wall' ? [[-len / 2, -rl / 2], [rl / 2, len / 2]] : stairOpening === undefined ? [[-len / 2, len / 2]] : [[-len / 2, stairOpening - 1.2], [stairOpening + 1.2, len / 2]];
     for (const [from, to] of segments) {
-      box(-6.55, 2.35, (from + to) / 2, .05, .06, to - from, 0x8a9096);
-      box(-6.55, 1.8, (from + to) / 2, .02, .9, to - from, 0x9fb0a8);
+      box(-6.55, 2.35 + PLATFORM_RISE, (from + to) / 2, .05, .06, to - from, 0x8a9096);
+      box(-6.55, 1.8 + PLATFORM_RISE, (from + to) / 2, .02, .9, to - from, 0x9fb0a8);
     }
   }
   // ベンチ・自販機・ごみ箱・時計
+  const fixture: FixtureBox = (x,y,z,w,h,d,col) => box(x,y + PLATFORM_RISE,z,w,h,d,col);
   for (let z = -rl / 2 + 8; z <= rl / 2 - 8; z += 16) {
-    benchSeats(box, -5.4, z, 1, 0x2a6aa8);
+    benchSeats(fixture, -5.4, z, 1, 0x2a6aa8);
   }
-  for (const z of [-rl / 2 + 3, rl / 2 - 14]) vendingMachine(box, -6, z, 1);
+  for (const z of [-rl / 2 + 3, rl / 2 - 14]) vendingMachine(fixture, -6, z, 1);
   box(-4.3, 3.7, 0, .1, .5, .5, 0x222222);
   // 駅名標の柱
   const signs: number[] = [-len * .3, 0, len * .3];
-  for (const z of signs) for (const dz of [-1.5, 1.5]) box(-4.0, 1.9, z + dz, .08, 1.6, .08, 0x777d84);
+  for (const z of signs) for (const dz of [-1.5, 1.5]) box(-4.0, 1.9 + PLATFORM_RISE, z + dz, .08, 1.6, .08, 0x777d84);
   // 人（ホーム上、停車駅のみ多め）
   const n = opt.minimal ? 10 : sta.pass && !sta.loop && !sta.island ? 6 : 22;
   for (let k = 0; k < n; k++) {
     const z = (rnd() - .5) * len * .8, x = -(3.0 + rnd() * 2.8);
-    b.parent = new THREE.Matrix4().makeTranslation(0, 1.1, 0);
+    b.parent = new THREE.Matrix4().makeTranslation(0, PLATFORM_TOP, 0);
     const ry = rnd() < .7 ? (sx > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6;
     if (k % 2 === 0) waitingPerson(b, rnd, X(x), z, ry, ctx, sta.name, [plat], sx,
-      grp.localToWorld(new THREE.Vector3(X(x), 1.1, z)), grp.rotation.y + ry);
+      grp.localToWorld(new THREE.Vector3(X(x), PLATFORM_TOP, z)), grp.rotation.y + ry);
     else person(b, rnd, X(x), z, ry);
     b.parent = null;
   }
@@ -256,8 +259,8 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   if (gy) {
     b.parent = new THREE.Matrix4().makeTranslation(0, gy, 0);
     // 高架下からホームへの階段室
-    box(-5.2, -gy / 2 + .6, len * .2, 2.6, -gy + 1.2, 7, 0xd8d4ca);
-    box(-5.2, 1.1 + 2.6, len * .2, 2.8, .2, 7.4, 0x6b7680);
+    box(-5.2, -gy / 2 + .6 + PLATFORM_RISE / 2, len * .2, 2.6, -gy + 1.2 + PLATFORM_RISE, 7, 0xd8d4ca);
+    box(-5.2, PLATFORM_TOP + 2.6, len * .2, 2.8, .2, 7.4, 0x6b7680);
   }
   // 駅舎の位置: 局所 +z = s の減る向き（なんば寄り）。構成（structure）が無ければ中央。ends = 両端に小さな駅舎を1棟ずつ
   const stc = sta.structure, endPos = opt.end ?? stc?.end ?? 'center', wood = (opt.style ?? stc?.style) === 'wood-western';
@@ -297,8 +300,8 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   }
   if (!gy && drawStairs) {
     // 跨線橋・地下道の階段口（簡易）。跨線橋の階段室と橋は buildFootbridge
-    box(-4.6, 2.3, linkZ, 2.2, 2.4, 9, 0xd8d4ca);
-    box(-4.6, 3.6, linkZ, 2.6, .2, 9.6, 0x6b7680);
+    box(-4.6, 2.3 + PLATFORM_RISE, linkZ, 2.2, 2.4, 9, 0xd8d4ca);
+    box(-4.6, 3.6 + PLATFORM_RISE, linkZ, 2.6, .2, 9.6, 0x6b7680);
   }
   b.parent = null;
   if (gy) {
@@ -316,7 +319,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const signMat = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .05 });
   for (const z of signs) {
     const bb = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.0), signMat);
-    bb.position.set(X(-4.0), 3.0, z); bb.rotation.y = sx * Math.PI / 2; grp.add(bb);
+    bb.position.set(X(-4.0), 3.0 + PLATFORM_RISE, z); bb.rotation.y = sx * Math.PI / 2; grp.add(bb);
   }
   const bTex = canvasTex(1024, 192, (g, w, h) => {
     g.fillStyle = '#1d2a5a'; g.fillRect(0, 0, w, h);
@@ -353,8 +356,9 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   const access = (z: number) => (below || above) && Math.abs(z - accessZ) < 6;
   const floors: BoardingSlab[] = [];
   const slab = (x: number, width: number, from: number, to: number) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, 1.1, to-from), platformMat);
-    mesh.position.set(x,.55,(from+to)/2); grp.add(mesh); floors.push(mesh);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, PLATFORM_TOP, to-from), platformMat);
+    mesh.position.set(x,PLATFORM_TOP / 2,(from+to)/2); grp.add(mesh); floors.push(mesh);
+    mesh.userData.platformStation = sta.name;
     registerPlatformFloor(ctx, mesh);
   };
   for (const face of [-1, 1]) {
@@ -389,16 +393,16 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => { recordStationFoot(feet,x,y,z,w,h,d); b.add('body', P.box, M(x,y,z,0,w,h,d),col); };
   if (above) {
     // 目地は3mピッチの横目地と、ホーム中央・端の縦目地を薄い段差で表す。
-    for (let z = -len / 2 + 3; z < len / 2; z += 3) box(0, 1.105, z, PW - 1.8, .008, .045, 0x878a87);
-    for (const x of [-PW / 2 + .94, 0, PW / 2 - .94]) box(x, 1.106, 0, .045, .008, len - .08, 0x878a87);
+    for (let z = -len / 2 + 3; z < len / 2; z += 3) box(0, PLATFORM_TOP + .005, z, PW - 1.8, .008, .045, 0x878a87);
+    for (const x of [-PW / 2 + .94, 0, PW / 2 - .94]) box(x, PLATFORM_TOP + .006, 0, .045, .008, len - .08, 0x878a87);
   }
   registerPlatformTrim(ctx, grp, len, [-1, 1].map(sx =>
     ({ tactile: sx * (PW / 2 - .7), white: sx * (PW / 2 - .12) })));
   for (const sx of [-1, 1]) {
     const e = sx * PW / 2;
-    box(e - sx * .7, 1.11, 0, .3, .02, len, 0xf2c200); // 点字ブロック
-    box(e - sx * .12, 1.115, 0, .25, .03, len, 0xf4f4f4); // 白線
-    box(e - sx * .02, .9, 0, .06, .3, len, 0x9a968c);
+    box(e - sx * .7, PLATFORM_TOP + .005, 0, .3, .01, len, 0xf2c200); // 点字ブロック
+    box(e - sx * .12, PLATFORM_TOP + .004, 0, .25, .008, len, 0xf4f4f4); // 白線
+    box(e - sx * .02, .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
   }
   // 上屋（中央の柱1列）
   const rl = len * (sakai ? .85 : (arch && arch.kind !== 'hall' ? arch.roofRatio : (opt.roof ?? .7)));
@@ -416,32 +420,33 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     for (const sx of [-1, 1]) box(sx * (PW / 2 - .45), roofY - .2, 0, .1, .35, rl, arch ? arch.roofColor : 0x6b7680);
     for (let z = -rl / 2 + 4; z <= rl / 2 - 4; z += arch ? arch.supportSpacing : 10) {
       if (access(z) || (sakai && sakaiOpenings.some(o => Math.abs(z - o.z) < o.depth / 2 + 1))) continue;
-      box(0, roofY - 1.7, z, .22, 3.1, .22, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
+      box(0, roofY - 1.7 + PLATFORM_RISE / 2, z, .22, 3.1 - PLATFORM_RISE, .22, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
       box(0, roofY - .25, z, PW - 1.2, .16, .14, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
     }
   }
   // ベンチ（背中合わせ）・自販機・時計
+  const fixture: FixtureBox = (x,y,z,w,h,d,col) => box(x,y + PLATFORM_RISE,z,w,h,d,col);
   for (let z = -rl / 2 + 8; z <= rl / 2 - 8; z += 16) for (const sx of [-1, 1]) {
     if (access(z) || (sakai && sakaiOpenings.some(o => Math.abs(z - o.z) < o.depth / 2 + 1))) continue;
     if (below && Math.abs(z - (Math.round((z + 78) / 12) * 12 - 78)) < 1.5) continue;
     const bench = above ? 0xe78043 : below ? 0xc8beb0 : 0x2a6aa8;
-    benchSeats(box, sx * .55, z, sx, bench);
+    benchSeats(fixture, sx * .55, z, sx, bench);
   }
-  for (const z of [-rl / 2 + 3, rl / 2 - 14]) vendingMachine(box, 0, z, z < 0 ? -1 : 1);
+  for (const z of [-rl / 2 + 3, rl / 2 - 14]) vendingMachine(fixture, 0, z, z < 0 ? -1 : 1);
   box(0, 3.7, below || above ? 22 : 6, .5, .5, .1, 0x222222);
   const signOffset = len * (sakai ? .26 : .3);
   const signs: number[] = [-signOffset, signOffset];
-  for (const z of signs) for (const dz of [-1.5, 1.5]) box(0, 1.9, z + dz, .08, 1.6, .08, 0x777d84);
+  for (const z of signs) for (const dz of [-1.5, 1.5]) box(0, 1.9 + PLATFORM_RISE, z + dz, .08, 1.6, .08, 0x777d84);
   // 階段口（跨線橋へ。ホーム中央）
   if (sakai) {
     const terrain = getTerrain(ctx);
     const sakaiFloor = sakaiConcourseLevel(terrain.groundY(sc) - terrain.trackY(sc));
     for (const opening of sakaiOpenings.filter(o => o.kind === 'stairs')) {
-      const count = Math.ceil((1.1 - sakaiFloor) / .17);
-      const stepDepth = opening.depth / count, stepHeight = (1.1 - sakaiFloor) / count;
+      const count = Math.ceil((PLATFORM_TOP - sakaiFloor) / .17);
+      const stepDepth = opening.depth / count, stepHeight = (PLATFORM_TOP - sakaiFloor) / count;
       for (let i = 0; i < count; i++) {
         const z = opening.z + sakaiSouth * ((i + .5) * stepDepth - opening.depth / 2);
-        const top = 1.1 - stepHeight * (i + 1);
+        const top = PLATFORM_TOP - stepHeight * (i + 1);
         box(0, top - stepHeight / 2, z, opening.width, stepHeight, stepDepth, 0xaaa79f);
         // 中央改札側では階段とエスカレーターが並ぶ。
         if (opening.z === 0) {
@@ -454,32 +459,32 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
       }
       for (const side of [-1, 1]) {
         const x = side * (opening.width / 2 + .12);
-        box(x, .9, opening.z, .18, 1.3, opening.depth + .3, 0x8e918f);
-        box(x, 2.02, opening.z, .08, .08, opening.depth, 0x6b7072);
-        for (const z of [opening.z - opening.depth / 2, opening.z, opening.z + opening.depth / 2]) box(x, 1.7, z, .08, .7, .08, 0x6b7072);
+        box(x, .9 + PLATFORM_RISE, opening.z, .18, 1.3, opening.depth + .3, 0x8e918f);
+        box(x, 2.02 + PLATFORM_RISE, opening.z, .08, .08, opening.depth, 0x6b7072);
+        for (const z of [opening.z - opening.depth / 2, opening.z, opening.z + opening.depth / 2]) box(x, 1.7 + PLATFORM_RISE, z, .08, .7, .08, 0x6b7072);
       }
     }
     const ev = sakaiOpenings.find(o => o.kind === 'elevator')!;
     box(ev.x, (3.7 + sakaiFloor) / 2, ev.z, ev.width, 3.7 - sakaiFloor, ev.depth, 0x96a8a7);
-    for (const level of [1.1, sakaiFloor]) for (const side of [-1, 1]) {
+    for (const level of [PLATFORM_TOP, sakaiFloor]) for (const side of [-1, 1]) {
       box(ev.x + side * .32, level + 1.04, ev.z + sakaiSouth * (ev.depth / 2 + .015),
         .62, 2.08, .035, 0x69797c);
     }
   } else if (!below && !above && (opt.stairs ?? true)) {
-    box(0, 1.6, 0, 2.6, 1.0, 14, 0xd8d4ca);
-    for (const sx of [-1, 1]) box(sx * 1.32, 2.6, 0, .06, 1.0, 14, 0x9aa0a6);
+    box(0, 1.6 + PLATFORM_RISE, 0, 2.6, 1.0, 14, 0xd8d4ca);
+    for (const sx of [-1, 1]) box(sx * 1.32, 2.6 + PLATFORM_RISE, 0, .06, 1.0, 14, 0x9aa0a6);
   }
   // 人（両側の乗車位置付近）
   for (let k = 0; k < 26; k++) {
     const z = (rnd() - .5) * len * .8, sx = rnd() < .5 ? -1 : 1;
     if (sakai && sakaiOpenings.some(o => Math.abs(z - o.z) < o.depth / 2 + 1.5)) continue;
     if (Math.abs(z) < 8) continue;
-    b.parent = new THREE.Matrix4().makeTranslation(0, 1.1, 0);
+    b.parent = new THREE.Matrix4().makeTranslation(0, PLATFORM_TOP, 0);
     // 人の腕・かばんまで黄色線の内側。狭いホームも幅に追従する。
     const x = sx * Math.min(1.0 + rnd(), Math.max(0, PW / 2 - 1));
     const ry = rnd() < .7 ? (sx > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6;
     if (k % 2 === 0) waitingPerson(b, rnd, x, z, ry, ctx, sta.name, floors, sx,
-      grp.localToWorld(new THREE.Vector3(x, 1.1, z)), grp.rotation.y + ry);
+      grp.localToWorld(new THREE.Vector3(x, PLATFORM_TOP, z)), grp.rotation.y + ry);
     else person(b, rnd, x, z, ry);
     b.parent = null;
   }
@@ -497,7 +502,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   for (const z of signs) for (const [k, sx] of [[0, -1], [1, 1]] as const) {
     // 島式ホームでは、それぞれの線路に表示面を向ける。
     const bb = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.0), signMats[k]);
-    bb.position.set(sx * .05, 3.0, z); bb.rotation.y = sx < 0 ? -Math.PI / 2 : Math.PI / 2; grp.add(bb);
+    bb.position.set(sx * .05, 3.0 + PLATFORM_RISE, z); bb.rotation.y = sx < 0 ? -Math.PI / 2 : Math.PI / 2; grp.add(bb);
   }
   onLight(ctx, f => { for (const m of signMats) m.emissiveIntensity = .05 + f * .75; });
   if (above) onLight(ctx, (_night, tunnel) => { platformMat.emissiveIntensity = .4 + tunnel * .55; });
@@ -527,7 +532,7 @@ function buildIslandConcourse(ctx: GameContext, sta: Station, loopLat: number, c
   for (let x = x0 + 2; x < x1; x += 2.2) for (const sz of [-1, 1]) box(x, yb + 1.9, sz * (w / 2 + .01), 1.6, .9, .02, 0x2b343d); // 窓
   // 階段（島式ホームの階段口から上がる）と橋脚
   for (const c of centers) {
-    box(c, (1.1 + yb) / 2 + .6, 0, 2.6, yb - 1.1, 3, 0xd8d4ca);
+    box(c, (PLATFORM_TOP + yb) / 2 + .6, 0, 2.6, yb - PLATFORM_TOP, 3, 0xd8d4ca);
     for (const sz of [-1, 1]) box(c, yb / 2, sz * (w / 2 - .2), .4, yb, .4, 0x9aa0a6);
   }
   for (const x of [x1 - .3]) for (const sz of [-1, 1]) box(x, yb / 2, sz * (w / 2 - .2), .4, yb, .4, 0x9aa0a6);
@@ -561,9 +566,9 @@ export function buildFootbridge(ctx: GameContext, sta: Station, lats: number[]):
   box((lo + hi) / 2, yb + H, 0, hi - lo + .6, .3, 4.0, 0x6b7680); // 屋根
   for (let x = lo + 2; x < hi - 1; x += 3) b.add('body', P.box, M(x, yb + 1.6, 1.72, 0, 2.0, 1.0, .06), 0x2b343d); // 窓
   for (const l of lats) { // 階段室（ホーム上）
-    box(l, 1.1, 0, 3.4, yb - 1.1, 4.2, 0xd8d4ca);
+    box(l, PLATFORM_TOP, 0, 3.4, yb - PLATFORM_TOP, 4.2, 0xd8d4ca);
     box(l, yb + .0, 0, 3.8, .3, 4.6, 0x6b7680);
-    b.add('body', P.box, M(l, 2.6, 2.12, 0, 2.2, 1.8, .06), 0x2b343d);
+    b.add('body', P.box, M(l, 2.6 + PLATFORM_RISE, 2.12, 0, 2.2, 1.8, .06), 0x2b343d);
   }
   b.build({ body: bodyMat }, grp);
 }

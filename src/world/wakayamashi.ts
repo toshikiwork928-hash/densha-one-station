@@ -1,3 +1,4 @@
+import { PLATFORM_TOP } from './platform-level';
 // 南海本線 みさき公園〜和歌山港（route.id = 'misaki-wakayamako' / '-up'）専用: 和歌山市駅の構内（座標は下りのもの。上りは world/mw-frame.ts で写す）。
 //   島式ホーム2面（3番線|ホーム1|4番線（自列車・下り）|5番線|ホーム2|6/7番線）、駅舎、跨線橋、車庫（留置線・検修庫）、JR 和歌山市駅（簡易）、駅前の大型施設の箱。
 //   3・6・7番線と車庫の引上げ線は route.extraTracks（描画は track-mesh.ts）。車庫の留置線・JR の線路はここで描く（route.extraTracks に入れない）。
@@ -93,10 +94,10 @@ export function buildWakayamashi(ctx: GameContext): void {
   // --- JR のホーム・上屋（簡易）
   {
     const sc = (JR_PLAT.from + JR_PLAT.to) / 2, len = JR_PLAT.to - JR_PLAT.from;
-    boxAt(sc, JR_PLAT.lat, 0, JR_PLAT.width, 1.1, len, 0xc9c5bc);
-    boxAt(sc, JR_PLAT.lat + JR_PLAT.width / 2 - 1.1, 1.1, .3, .02, len, 0xf2c200);
+    boxAt(sc, JR_PLAT.lat, 0, JR_PLAT.width, PLATFORM_TOP, len, 0xc9c5bc);
+    boxAt(sc, JR_PLAT.lat + JR_PLAT.width / 2 - 1.1, PLATFORM_TOP, .3, .02, len, 0xf2c200);
     boxAt(sc, JR_PLAT.lat, 4.0, JR_PLAT.width - .6, .16, len * .7, 0x7d8a8f);
-    for (let s = sc - len * .35 + 3; s <= sc + len * .35; s += 10) boxAt(s, JR_PLAT.lat - JR_PLAT.width / 2 + .5, 1.1, .22, 2.9, .22, 0x8a9096);
+    for (let s = sc - len * .35 + 3; s <= sc + len * .35; s += 10) boxAt(s, JR_PLAT.lat - JR_PLAT.width / 2 + .5, PLATFORM_TOP, .22, 4.0 - .08 - PLATFORM_TOP, .22, 0x8a9096);
   }
   // JR の架線柱と架線（簡易。ホームのある範囲はホームの外側、それ以外は線路の左）
   {
@@ -105,7 +106,7 @@ export function buildWakayamashi(ctx: GameContext): void {
     for (let s = 11660; s <= YARD.jr.to - 8; s += 45, k++) {
       const jl = profileLat(YARD.jr.lat, s), onPlat = s >= JR_PLAT.from - 4 && s <= JR_PLAT.to;
       const pl = onPlat ? JR_PLAT.lat - JR_PLAT.width / 2 - .2 : jl - 2.9;
-      boxAt(s, pl, onPlat ? 1.1 : 0, .3, onPlat ? 5.4 : 6.4, .3, 0x7d8286);
+      boxAt(s, pl, onPlat ? PLATFORM_TOP : 0, .3, onPlat ? 6.5 - PLATFORM_TOP : 6.4, .3, 0x7d8286);
       boxAt(s, (pl + jl) / 2, onPlat ? 6.3 : 6.2, Math.abs(jl - pl), .16, .16, 0x7d8286);
       const p = track.at(s, jl + (k % 2 ? .2 : -.2), 5.5);
       if (prevP) pts.push(prevP.x, prevP.y, prevP.z, p.x, p.y, p.z);
@@ -212,8 +213,8 @@ export function buildWakayamashi(ctx: GameContext): void {
     boxAt(S, (a + b) / 2, yb + 3, b - a + .6, .25, 4.6, roofC);
     for (let l = a + 2; l < b - 1; l += 2.2) for (const dz of [-2.01, 2.01]) boxAt(S + dz, l, yb + 1.1, 1.6, .9, .02, 0x2b343d, 's');
     for (const l of [a, WK.latP1, WK.latP2]) {
-      boxAt(S, l, 1.1, 2.6, yb - 1.1, 3, 0xd8d4ca);
-      for (const dz of [-1.8, 1.8]) boxAt(S + dz, l, 1.1, .4, yb - 1.1, .4, 0x9aa0a6);
+      boxAt(S, l, PLATFORM_TOP, 2.6, yb - PLATFORM_TOP, 3, 0xd8d4ca);
+      for (const dz of [-1.8, 1.8]) boxAt(S + dz, l, PLATFORM_TOP, .4, yb - PLATFORM_TOP, .4, 0x9aa0a6);
     }
   }
 

@@ -1,3 +1,4 @@
+import { PLATFORM_RISE } from './platform-level';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import type { Route, Station } from '../route/types';
@@ -73,7 +74,7 @@ export function buildElevatedConcourse(ctx: GameContext, sta: Station, centers: 
     box(x, dy + 2.5, 0, .04, 3.5, 16, 0x405764);
     box(x, dy + 4.6, 0, 3, .18, 20, 0x64727a);
   }
-  for (const x of centers) box(x, dy / 2, len * .18, 2.6, -dy + 1, 10, 0xd5d8d2);
+  for (const x of centers) box(x, dy / 2 + PLATFORM_RISE / 2, len * .18, 2.6, -dy + 1 + PLATFORM_RISE, 10, 0xd5d8d2);
   // ホーム背面の高架駅スクリーン。屋根を覆い尽くさず列車の顔が見える高さ。
   const arch = architectureOf(sta.name);
   if (sta.layout === 'hagoromo' && arch?.kind === 'platform-wall') {

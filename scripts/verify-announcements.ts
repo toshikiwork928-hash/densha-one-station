@@ -392,6 +392,8 @@ for (const [id, time, service] of [
   const game = createGame(ctx);
   attachSfx(events, ctx);
   const stops: number[] = [], waiting: string[] = [];
+  let stoppedAt = Infinity;
+  events.on('stop', () => { if (state.target === state.endIndex) stoppedAt = now; });
   const byStation: Record<string, string[]> = {};
   const loudness: Record<string, number> = {};
   let warnings = 0;
@@ -462,7 +464,10 @@ for (const [id, time, service] of [
   assert.equal(lines.filter(t => t.includes('ありがとうございました。しゅうてん、')).length, Number(expectedTerminal), id);
   if (expectedTerminal) {
     const k = lines.indexOf(japaneseReading(terminusText(route, at)));
-    assert(k > lines.indexOf(spokenEnglish(approachMessages(route, at)[1].text)), id + '/終着の順序');
+    const english = lines.indexOf(spokenEnglish(approachMessages(route, at)[1].text));
+    assert(english >= 0 && k === english + 1, id + '/終着の順序');
+    assert(Number.isFinite(stoppedAt) && spokenAt.get(spokenLines[k])! + 11000 < stoppedAt,
+      id + '/約10秒の終着音声を停止前に流し切れること');
   }
   for (const index of stops) {
     const [ja, en] = approachMessages(route, index);
@@ -471,6 +476,26 @@ for (const [id, time, service] of [
     assert.equal(lines[k + 1], spokenEnglish(en.text));
   }
   console.log(id, time, service, { stops: stops.length, warnings, waiting: waiting.length, byStation, loudness });
+}
+
+// 運転終了駅を途中駅にした場合と、端末の英語が停止確定まで長引いた場合。
+for (const stageId of ['0-1', '1-2']) {
+  const route = structuredClone(ROUTES.airport);
+  const state = createState(route, { stageId, service: 'local', mode: 'normal', vehicles: {} });
+  const service = route.services!.find(s => s.id === 'local')!;
+  const events = new EventBus(), index = state.endIndex, station = route.stations[index];
+  assert.equal(index, stageId === '0-1' ? 1 : 2);
+  assert.equal(service.destination, '関西空港');
+  attachSfx(events, { route, service, state, events } as GameContext);
+  Object.assign(state, { state: 'run', target: index });
+  spokenLines.length = cancelled.length = 0;
+  events.emit('stationApproach', { index, station, remain: 799, stage: 'announce' });
+  advance(stageId === '0-1' ? 30000 : 8000);
+  events.emit('arrive', { index, station, final: true, judgement: { kind: 'stop' } } as any);
+  state.state = 'result';
+  advance(20000);
+  assert.deepEqual(spokenLines.map(u => u.lang), ['ja-JP', 'en-US'], stageId);
+  assert.deepEqual(cancelled, [], stageId);
 }
 
 // 運転区間の終了やオーバーランを、列車そのものの終着とは放送しない。

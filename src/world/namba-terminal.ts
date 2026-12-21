@@ -1,3 +1,4 @@
+import { PLATFORM_TOP, PLATFORM_RISE } from './platform-level';
 import { stationFinish } from './station-finish';
 // 南海本線 堺〜難波（route.id = 'namba'）専用の景観: 頭端式の難波駅（9面8線のホーム・大屋根・コンコース・高架下の店舗）と周囲の大型ビル
 // 位置はすべて線路沿い座標（s, lat, y）。ctx.rng は使わない（局所の疑似乱数）
@@ -104,41 +105,42 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
     return { tactile: edge - e * .7, white: edge - e * .12 };
   })));
   for (const p of PLATS) {
-    solid(det, 'body', PS0, PS1, p.cx - p.w / 2, p.cx + p.w / 2, top0, 1.1, 0xc9c5bc);
-    const floor = boardingReference(paving, p.w, 1.1 - top0, PS1 - PS0, p.cx, (1.1 + top0) / 2, 0);
+    solid(det, 'body', PS0, PS1, p.cx - p.w / 2, p.cx + p.w / 2, top0, PLATFORM_TOP, 0xc9c5bc);
+    const floor = boardingReference(paving, p.w, PLATFORM_TOP - top0, PS1 - PS0, p.cx, (PLATFORM_TOP + top0) / 2, 0);
+    floor.userData.platformStation = sta.name;
     for (const e of p.edges) {
       const ex = p.cx + e * p.w / 2;
-      solid(det, 'body', PS0, PS1, ex - e * .7 - .15, ex - e * .7 + .15, 1.1, 1.12, 0xf2c200);  // 点字ブロック
-      solid(det, 'body', PS0, PS1, ex - e * .12 - .125, ex - e * .12 + .125, 1.1, 1.13, 0xf4f4f4); // 白線
-      solid(det, 'body', PS0, PS1, ex - e * .05, ex + e * .01, .75, 1.05, 0x9a968c);
+      solid(det, 'body', PS0, PS1, ex - e * .7 - .15, ex - e * .7 + .15, PLATFORM_TOP, PLATFORM_TOP + .01, 0xf2c200);  // 点字ブロック
+      solid(det, 'body', PS0, PS1, ex - e * .12 - .125, ex - e * .12 + .125, PLATFORM_TOP, PLATFORM_TOP + .008, 0xf4f4f4); // 白線
+      solid(det, 'body', PS0, PS1, ex - e * .05, ex + e * .01, .75 + PLATFORM_RISE, 1.05 + PLATFORM_RISE, 0x9a968c);
     }
     // 片面ホームの外側: 柵
     if (p.edges.length === 1) {
       const out = p.cx - p.edges[0] * (p.w / 2 - .1);
-      solid(det, 'body', PS0, PS1, out - .03, out + .03, 1.1, 2.4, 0x9fb0a8);
-      solid(det, 'body', PS0, PS1, out - .04, out + .04, 2.35, 2.45, 0x8a9096);
+      solid(det, 'body', PS0, PS1, out - .03, out + .03, PLATFORM_TOP, 2.4 + PLATFORM_RISE, 0x9fb0a8);
+      solid(det, 'body', PS0, PS1, out - .04, out + .04, 2.35 + PLATFORM_RISE, 2.45 + PLATFORM_RISE, 0x8a9096);
     }
     // ベンチ
     for (let s = PS0 + 24; s < PS1 - 30; s += 30) {
       if (p.edges.length === 2) for (const sx of [-1, 1]) {
-        bx(det, 'body', s, p.cx + sx * .55, 1.55, .45, .06, 2.2, 0x2a6aa8); bx(det, 'body', s, p.cx + sx * .32, 1.85, .06, .45, 2.2, 0x2a6aa8);
+        bx(det, 'body', s, p.cx + sx * .55, 1.55 + PLATFORM_RISE, .45, .06, 2.2, 0x2a6aa8); bx(det, 'body', s, p.cx + sx * .32, 1.85 + PLATFORM_RISE, .06, .45, 2.2, 0x2a6aa8);
       } else {
         const o = p.cx - p.edges[0] * 2.2;
-        bx(det, 'body', s, o, 1.55, .45, .06, 2.2, 0x2a6aa8); bx(det, 'body', s, o - p.edges[0] * .22, 1.85, .06, .45, 2.2, 0x2a6aa8);
+        bx(det, 'body', s, o, 1.55 + PLATFORM_RISE, .45, .06, 2.2, 0x2a6aa8); bx(det, 'body', s, o - p.edges[0] * .22, 1.85 + PLATFORM_RISE, .06, .45, 2.2, 0x2a6aa8);
       }
     }
     // 自販機
-    for (const s of [PS0 + 14, PS1 - 22]) bx(det, 'body', s, p.edges.length === 2 ? p.cx + 1.4 : p.cx - p.edges[0] * 1.4, 2.0, .7, 1.8, .95, s < 9900 ? 0xc8282a : 0x2a5fb0);
+    for (const s of [PS0 + 14, PS1 - 22]) bx(det, 'body', s, p.edges.length === 2 ? p.cx + 1.4 : p.cx - p.edges[0] * 1.4, 2.0 + PLATFORM_RISE, .7, 1.8, .95, s < 9900 ? 0xc8282a : 0x2a5fb0);
     // 改札（ホーム端）
     const gl = p.edges.length === 2 ? [-3.4, -1.2, 1.2, 3.4] : [-1.6, 0, 1.6];
-    for (const g of gl) { bx(det, 'body', PS1 - 3.5, p.cx + g, 1.6, .5, 1.0, 1.6, 0x8a9096); bx(det, 'body', PS1 - 3.5, p.cx + g, 2.12, .52, .05, 1.62, 0x2a6aa8); }
+    for (const g of gl) { bx(det, 'body', PS1 - 3.5, p.cx + g, 1.6 + PLATFORM_RISE, .5, 1.0, 1.6, 0x8a9096); bx(det, 'body', PS1 - 3.5, p.cx + g, 2.12 + PLATFORM_RISE, .52, .05, 1.62, 0x2a6aa8); }
     // 人（まばら）
     const n = p.edges.length === 2 ? 7 : 4;
     for (let k = 0; k < n; k++) {
       const s = PS1 - 8 - rnd() * 180, sampled = Math.floor(rnd() * p.edges.length);
       // 各面に先着客を残す。乱数列は同じにして什器や景観の配置には触れない。
       const e = p.edges[k < p.edges.length ? k : sampled];
-      const lat = p.cx + e * (1.1 + rnd() * 1.1), v = track.at(s, lat, 1.1);
+      const lat = p.cx + e * (1.1 + rnd() * 1.1), v = track.at(s, lat, PLATFORM_TOP);
       det.parent = new THREE.Matrix4().makeRotationY(-phiAt(s)).setPosition(v);
       const ry = rnd() < .7 ? (e > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6;
       waitingPerson(det, rnd, 0, 0, ry, active, sta.name, [floor], e, v, ry - phiAt(s));
@@ -161,7 +163,7 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   const ROWS: number[] = []; for (let s = 9800; s <= 10020; s += 20) ROWS.push(s);
   const RW = LAT1 - LAT0, RC = (LAT0 + LAT1) / 2;
   for (const s of ROWS) {
-    for (const cx of COLS) bx(big, 'body', s, cx, 5.05, .5, 7.9, .5, 0x8a9096);          // 柱（ホーム上だけ）
+    for (const cx of COLS) bx(big, 'body', s, cx, 5.05 + PLATFORM_RISE / 2, .5, 7.9 - PLATFORM_RISE, .5, 0x8a9096);          // 柱（ホーム上だけ）
     bx(big, 'body', s, RC, 9.2, RW, .6, .5, 0x6b7680);                                    // 横梁
   }
   for (const cx of COLS) solid(big, 'body', SH0, SH1, cx - .25, cx + .25, 8.9, 9.2, 0x6b7680); // 縦の桁

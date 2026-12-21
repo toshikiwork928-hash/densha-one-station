@@ -87,10 +87,10 @@ function discs(route: Route): Disc[] | null {
 
 /** 長方形 [s0,s1] × [lat0,lat1] が阪堺線の跨線橋（地上・斜路・高架）に掛かるか。
  *  underSpan = true なら南海の真上の径間と高い高架の下は通す（道路・柵向け。電柱・建物・木は false） */
-export function tramBlocks(route: Route, s0: number, s1: number, lat0: number, lat1: number, underSpan: boolean | 'fence' = false): boolean {
+export function tramBlocks(route: Route, s0: number, s1: number, lat0: number, lat1: number, underSpan: boolean | 'fence' = false, keepReservedRoads = false): boolean {
   const a = Math.min(s0, s1), b = Math.max(s0, s1), c = Math.min(lat0, lat1), d = Math.max(lat0, lat1);
   // 景観を置かない敷地（車庫・大型施設）
-  for (const z of route.reserved ?? []) if (a < z.to && b > z.from && c < z.lat1 && d > z.lat0) return true;
+  for (const z of route.reserved ?? []) if (!(keepReservedRoads && z.keepRoads) && a < z.to && b > z.from && c < z.lat1 && d > z.lat0) return true;
   const ds = discs(route);
   if (!ds) return false;
   for (const q of ds) {

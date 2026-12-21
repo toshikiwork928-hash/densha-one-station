@@ -1,3 +1,4 @@
+import { PLATFORM_TOP } from './platform-level';
 // 駅と運転台の高精細仕上げ。同じ位置・時刻で比較できるよう、走行状態には触らない。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -126,7 +127,7 @@ export function registerPlatformPaving(ctx: GameContext, group: THREE.Group, len
       const h = length / 2;
       for (const { cx, w } of spans) {
         const i = p.length / 3, left = cx - w / 2, right = cx + w / 2;
-        p.push(left,1.103,-h, left,1.103,h, right,1.103,h, right,1.103,-h);
+        p.push(left,PLATFORM_TOP + .003,-h, left,PLATFORM_TOP + .003,h, right,PLATFORM_TOP + .003,h, right,PLATFORM_TOP + .003,-h);
         uv.push(0,0, 0,length/1.8, w/1.8,length/1.8, w/1.8,0);
         idx.push(i,i+1,i+2, i,i+2,i+3);
       }
@@ -187,8 +188,8 @@ export function registerPlatformTrim(ctx: GameContext, group: THREE.Group, lengt
         indices.push(i,i+1,i+2, i,i+2,i+3);
       };
       for (const edge of edges) {
-        strip(edge.tactile, 1.121, .15, 0);
-        strip(edge.white, 1.131, edge.whiteHalfWidth ?? .125, .5);
+        strip(edge.tactile, PLATFORM_TOP + .011, .15, 0);
+        strip(edge.white, PLATFORM_TOP + .009, edge.whiteHalfWidth ?? .125, .5);
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));

@@ -1,3 +1,4 @@
+import { PLATFORM_TOP } from './platform-level';
 // 水間鉄道の貝塚駅（見た目だけ。南海の線路にはつながない）: 頭端の2線・島式ホームと上屋・車止め・駅舎・架線柱、水間観音方面へ曲がって離れる線路。
 // 座標は岸和田〜泉佐野の下り（route/routes/mizuma.ts）。上りは world/down-frame.ts の写しで同じ物理位置に描く。ctx.rng は使わない
 import * as THREE from 'three';
@@ -50,10 +51,10 @@ export function buildMizuma(ctx: GameContext): void {
   }
   // 島式ホームと上屋（2両編成の長さの概形）
   const pf = MIZUMA_PLATFORM, sc = (pf.from + pf.to) / 2, len = pf.to - pf.from;
-  seg([pf.from, pf.lat], [pf.to, pf.lat], 0, 1.1, pf.width, 0xbdb8ad);
-  for (const sd of [-1, 1]) seg([pf.from, pf.lat + sd * (pf.width / 2 - .3)], [pf.to, pf.lat + sd * (pf.width / 2 - .3)], 1.1, .01, .25, 0xe4c43a); // 点字ブロック
+  seg([pf.from, pf.lat], [pf.to, pf.lat], 0, PLATFORM_TOP, pf.width, 0xbdb8ad);
+  for (const sd of [-1, 1]) seg([pf.from, pf.lat + sd * (pf.width / 2 - .3)], [pf.to, pf.lat + sd * (pf.width / 2 - .3)], PLATFORM_TOP, .01, .25, 0xe4c43a); // 点字ブロック
   seg([sc - len * .35, pf.lat], [sc + len * .35, pf.lat], 4.2, .15, pf.width - .6, 0x6b7680);
-  for (let s = sc - len * .3; s <= sc + len * .3 + .1; s += len * .2) { const p = track.at(s, pf.lat, 0); b.add('m', P.boxB, M(p.x, g(s) + 1.1, p.z, -track.trackAt(s).phi, .2, 3.1, .2), 0x8a9096); }
+  for (let s = sc - len * .3; s <= sc + len * .3 + .1; s += len * .2) { const p = track.at(s, pf.lat, 0); b.add('m', P.boxB, M(p.x, g(s) + PLATFORM_TOP, p.z, -track.trackAt(s).phi, .2, 4.2 - PLATFORM_TOP, .2), 0x8a9096); }
   // 駅舎（車止めの先）
   const bd = MIZUMA_BUILDING;
   seg([bd.s - bd.len / 2, bd.lat], [bd.s + bd.len / 2, bd.lat], 0, 3.6, bd.wid, 0xe7e2d6);

@@ -115,7 +115,7 @@ export function approachMessages(route: Route, index: number): SpeechLine[] {
   ];
 }
 
-/** 停止確定後の車内放送。区間ゴールや失格を列車の終点とは案内しない。 */
+/** 列車の本来の終着駅への接近中に流す車内放送。 */
 export function terminusText(route: Route, index: number): string {
   return `みなさま、本日も南海電鉄をご利用くださいましてありがとうございました。終点、${spoken(route.stations[index])}です。お忘れ物をなさいませんよう、ご注意ください。`;
 }

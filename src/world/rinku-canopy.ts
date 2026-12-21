@@ -1,3 +1,4 @@
+import { PLATFORM_RISE } from './platform-level';
 import { cullByDistance } from './cull';
 import { stationFinish, stationFootMesh, type StationFoot } from './station-finish';
 // りんくうタウン駅の3階ホーム。左右の上屋を白い梁で結び、中央2線の上は空ける。
@@ -29,15 +30,15 @@ export function buildRinkuCanopy(ctx: GameContext): void {
     }
     for(let z=-78;z<=78;z+=12){
       if(Math.abs(z-5)>6){
-        box(x,3.9,z,.46,5.6,.54,steel);
-        box(x,1.65,z,.48,1.1,.56,0x626b6c);
+        box(x,3.9 + PLATFORM_RISE / 2,z,.46,5.6 - PLATFORM_RISE,.54,steel);
+        box(x,1.65 + PLATFORM_RISE,z,.48,1.1,.56,0x626b6c);
         feet.push({x,z,w:.48,d:.56});
       }
     }
     for(let z=-81;z<=81;z+=1.5) box(x,6.57,z,5.75,.1,.085,0x585e5d);
     for(const side of [-1,1]){
-      box(x+side*1.08,1.96,5,.075,.095,8.9,0xa5abac);
-      for(const z of [.55,3.5,6.5,9.45]) box(x+side*1.08,1.52,z,.07,.85,.07,0x8e989b);
+      box(x+side*1.08,1.96 + PLATFORM_RISE,5,.075,.095,8.9,0xa5abac);
+      for(const z of [.55,3.5,6.5,9.45]) box(x+side*1.08,1.52 + PLATFORM_RISE,z,.07,.85,.07,0x8e989b);
     }
   }
   // アーチは中央2線の上で横梁と対になり、その間から空が見える。

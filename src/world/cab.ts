@@ -3,9 +3,10 @@ import type { GameContext } from '../core/context';
 import { placeCar } from './emu';
 import { buildCabShell, cabEyeLift, cabSeatOffset, leadingCabKind } from './cab-shell';
 import { createCabInstruments } from './cab-instruments';
+import { createWindshield } from '../env/windshield';
 import { registerWindscreenFinish } from './scenery-pilot-cab-station';
 
-function releaseCab(group: THREE.Group) {
+function releaseCab(group: THREE.Group, shared: THREE.Texture) {
   const materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>();
   const geometry = new Set<THREE.BufferGeometry>();
   group.traverse(part => {
@@ -14,7 +15,7 @@ function releaseCab(group: THREE.Group) {
     for (const mat of Array.isArray(part.material) ? part.material : [part.material]) materials.add(mat);
   });
   for (const mat of materials) {
-    for (const value of Object.values(mat)) if (value instanceof THREE.Texture) textures.add(value);
+    for (const value of Object.values(mat)) if (value instanceof THREE.Texture && value !== shared) textures.add(value);
     mat.dispose();
   }
   for (const tex of textures) tex.dispose();
@@ -26,6 +27,8 @@ export function createCab(ctx: GameContext): void {
   const root = new THREE.Group();
   root.name = 'cab3d';
   ctx.scene.add(root);
+  const shield = ctx.env.windshield = createWindshield();
+  ctx.env.cabRoot = root;
   let body: THREE.Group | undefined;
   let shell: ReturnType<typeof buildCabShell>;
   let instruments: ReturnType<typeof createCabInstruments>;
@@ -35,11 +38,11 @@ export function createCab(ctx: GameContext): void {
       instruments.redrawCard();
       return;
     }
-    if (body) releaseCab(body);
+    if (body) releaseCab(body, shield.texture);
     body = new THREE.Group();
     body.name = kind;
     body.position.y = cabEyeLift(kind);
-    shell = buildCabShell(body, kind);
+    shell = buildCabShell(body, kind, shield);
     registerWindscreenFinish(ctx, shell.setGlassEnabled);
     const controls = new THREE.Group();
     controls.position.x = cabSeatOffset(kind);

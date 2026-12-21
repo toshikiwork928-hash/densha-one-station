@@ -1,9 +1,12 @@
 // 環境（空・霧・光源）。天候・時間帯モジュールはこのハンドルを書き換える
 import * as THREE from 'three';
+import type { Windshield } from './windshield';
 
 export interface EnvironmentHandles {
   /** 雨天や手動操作中は、雨粒と連動するワイパーをガラス面に描く。 */
   overlayWiperVisible?: boolean;
+  windshield?: Windshield;
+  cabRoot?: THREE.Group;
   /** 空の色（scene.background と共有） */
   sky: THREE.Color;
   fog: THREE.Fog;

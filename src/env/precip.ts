@@ -6,7 +6,7 @@ import * as THREE from 'three';
 export interface Precip {
   /** kind 切替と粒数（画質）。amount 0..1 は不透明度・表示粒数に反映 */
   configure(rainCount: number, snowCount: number): void;
-  update(dt: number, cam: THREE.Vector3, trainVel: THREE.Vector3, rain: number, snow: number, light: number, pixelRatio: number): void;
+  update(dt: number, cam: THREE.Vector3, trainVel: THREE.Vector3, rain: number, snow: number, light: number, pixelRatio: number, cabFromWorld?: THREE.Matrix4): void;
 }
 
 const RAIN_BOX = new THREE.Vector3(70, 34, 70);
@@ -27,6 +27,15 @@ float underRoof(vec3 p) {
   return step(p.y, top - 0.2);
 }`;
 
+// 車体内側のパーティクルだけを除去する。カメラの画角には依存しない。
+const cabGlsl = /* glsl */`
+uniform mat4 uCabFromWorld;
+uniform float uCabEnabled;
+varying vec3 vCab;
+bool insideCab() {
+  return uCabEnabled > 0.5 && abs(vCab.x) < 1.58 && vCab.z > -1.38 && vCab.z < 1.65 &&
+    vCab.y > 0.25 && vCab.y < 4.35;
+}`;
 const rainVert = /* glsl */`
 attribute float aEnd;
 attribute float aRnd;
@@ -34,10 +43,12 @@ uniform vec3 uBox, uOffset, uCam, uVel, uRel;
 uniform float uLen;
 varying float vA;
 ${occGlsl}
+${cabGlsl}
 void main() {
   vec3 p = position * uBox + uOffset * (0.85 + aRnd * 0.3);
   p = mod(p - uCam + uBox * 0.5, uBox) + uCam - uBox * 0.5;
   p -= (uVel - uRel) * uLen * (0.7 + aRnd * 0.6) * aEnd; // 尾（列車の相対速度で傾く）
+  vCab = (uCabFromWorld * vec4(p, 1.0)).xyz;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   float dist = length(p - uCam);
   vA = (1.0 - aEnd * 0.85) * smoothstep(uBox.x * 0.5, uBox.x * 0.2, dist) * smoothstep(0.6, 2.0, dist) * (1.0 - underRoof(p));
@@ -46,7 +57,8 @@ void main() {
 const rainFrag = /* glsl */`
 uniform vec3 uColor; uniform float uOpacity;
 varying float vA;
-void main() { gl_FragColor = vec4(uColor, vA * uOpacity); }`;
+${cabGlsl}
+void main() { if (insideCab()) discard; gl_FragColor = vec4(uColor, vA * uOpacity); }`;
 
 const snowVert = /* glsl */`
 attribute float aRnd;
@@ -54,11 +66,13 @@ uniform vec3 uBox, uOffset, uCam;
 uniform float uTime, uSize;
 varying float vA;
 ${occGlsl}
+${cabGlsl}
 void main() {
   vec3 p = position * uBox + uOffset * (0.8 + aRnd * 0.4);
   p.x += sin(uTime * (0.6 + aRnd) + aRnd * 30.0) * 0.6;
   p.z += cos(uTime * (0.5 + aRnd * 0.8) + aRnd * 17.0) * 0.6;
   p = mod(p - uCam + uBox * 0.5, uBox) + uCam - uBox * 0.5;
+  vCab = (uCabFromWorld * vec4(p, 1.0)).xyz;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   float dist = length(p - uCam);
   vA = smoothstep(uBox.x * 0.5, uBox.x * 0.2, dist) * smoothstep(0.3, 1.2, dist) * (1.0 - underRoof(p));
@@ -68,7 +82,9 @@ void main() {
 const snowFrag = /* glsl */`
 uniform vec3 uColor; uniform float uOpacity;
 varying float vA;
+${cabGlsl}
 void main() {
+  if (insideCab()) discard;
   float r = length(gl_PointCoord - 0.5);
   float a = smoothstep(0.5, 0.15, r);
   gl_FragColor = vec4(uColor, a * vA * uOpacity);
@@ -107,12 +123,15 @@ export function createPrecip(scene: THREE.Scene, renderer: THREE.WebGLRenderer):
   occCam.up.set(0, 0, -1);
   const occMat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
   const occ = { uOccTex: { value: occRT.depthTexture as THREE.Texture }, uOcc: { value: new THREE.Vector4() }, uOccTop: { value: 0 } };
+  const cab = { uCabFromWorld: {value: new THREE.Matrix4()}, uCabEnabled: {value: 0} };
   let occFrame = 0;
   const renderOcclusion = (cam: THREE.Vector3) => {
     const texel = OCC_HALF * 2 / OCC_RES, cx = Math.round(cam.x / texel) * texel, cz = Math.round(cam.z / texel) * texel, top = cam.y + OCC_UP;
     occCam.position.set(cx, top, cz); occCam.lookAt(cx, top - 1, cz); occCam.updateMatrixWorld();
     const hidden: THREE.Object3D[] = [];
     for (const o of scene.children) if (o.visible && OCC_HIDE.has(o.name)) { o.visible = false; hidden.push(o); }
+    const weatherGlass = scene.getObjectByName('cab-windshield-weather');
+    if (weatherGlass?.visible) { weatherGlass.visible = false; hidden.push(weatherGlass); }
     const prevRT = renderer.getRenderTarget(), prevOverride = scene.overrideMaterial, sm = renderer.shadowMap, auto = sm.autoUpdate, need = sm.needsUpdate;
     sm.autoUpdate = false; sm.needsUpdate = false; // 影の再計算をしない
     scene.overrideMaterial = occMat;
@@ -123,13 +142,13 @@ export function createPrecip(scene: THREE.Scene, renderer: THREE.WebGLRenderer):
     occ.uOcc.value.set(cx, cz, OCC_HALF * 2, import.meta.env?.DEV && (globalThis as any).__precipNoRoof ? 0 : 1); occ.uOccTop.value = top; // 開発時の比較用: __precipNoRoof = true で判定を切る
   };
   const rainU = {
-    ...occ,
+    ...occ, ...cab,
     uBox: { value: RAIN_BOX }, uOffset: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() },
     uVel: { value: new THREE.Vector3(1.2, -11, .4) }, uRel: { value: new THREE.Vector3() }, uLen: { value: .045 },
     uColor: { value: new THREE.Color(0xb8c4d0) }, uOpacity: { value: 0 },
   };
   const snowU = {
-    ...occ,
+    ...occ, ...cab,
     uBox: { value: SNOW_BOX }, uOffset: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() },
     uTime: { value: 0 }, uSize: { value: 90 }, uColor: { value: new THREE.Color(0xffffff) }, uOpacity: { value: 0 },
   };
@@ -158,8 +177,10 @@ export function createPrecip(scene: THREE.Scene, renderer: THREE.WebGLRenderer):
 
   return {
     configure(rc, sc) { rainN = rc; snowN = sc; },
-    update(dt, cam, trainVel, rainAmt, snowAmt, light, pr) {
+    update(dt, cam, trainVel, rainAmt, snowAmt, light, pr, cabFromWorld) {
       time += dt;
+      cab.uCabEnabled.value = cabFromWorld ? 1 : 0;
+      if (cabFromWorld) cab.uCabFromWorld.value.copy(cabFromWorld);
       rain.visible = rainAmt > .01; snow.visible = snowAmt > .01;
       prepareRain(rainN, dt); prepareSnow(snowN, dt);
       if (!rain.visible && !snow.visible) {

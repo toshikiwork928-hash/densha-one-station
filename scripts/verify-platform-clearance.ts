@@ -53,7 +53,7 @@ function probe(id: string) {
   const contacts = scene.getObjectByName('pilot-contact') as THREE.InstancedMesh;
   // Derive pier footprints from actual independent geometry, not the production
   // clearance cache. The bridge base is an assembly of box-B parts.
-  const piers = inverse.map(inv => {
+  const piers = inverse.map((inv, k) => {
     const found: THREE.Box3[] = [];
     const group = scene.getObjectByName('wakayamashi')!;
     group.updateWorldMatrix(true,true);
@@ -65,7 +65,7 @@ function probe(id: string) {
         const box = new THREE.Box3();
         for (let i=first; i<first+P.boxB.count; i++) box.expandByPoint(pos.fromBufferAttribute(p,i).applyMatrix4(tr));
         const center = box.getCenter(pos);
-        if (Math.abs(center.x)<.01 && Math.abs(center.z+90)<2 && box.min.y<.56 && box.max.y>7) found.push(box);
+        if (Math.abs(center.x)<.01 && Math.abs(center.z+90)<2 && box.min.y<(slabs[k].geometry as THREE.BoxGeometry).parameters.height / 2 + .01 && box.max.y>7) found.push(box);
       }
     });
     assert.equal(found.length,3,'external stair shaft and its two piers');

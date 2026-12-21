@@ -1,3 +1,5 @@
+import { PLATFORM_RISE } from '../world/platform-level';
+import { mobileDisplay } from '../env/settings';
 // カメラ: 運転台視点（走行揺れ付き）/ 外部視点（俯瞰追従・前方斜め・編成全景・ホーム定点）/ リプレイ（沿線カメラの切替演出）
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -13,6 +15,14 @@ export interface CabCamera {
 }
 
 const CAB_FOV = 58;
+/** Widen just the mobile platform camera projection, not its position.
+ * Landscape and normal desktop composition retain 53 degrees. */
+export function platformCameraFov(aspect: number, mobile: boolean): number {
+  const normal = 53;
+  if (!mobile || !Number.isFinite(aspect) || aspect >= .9 || aspect <= 0) return normal;
+  const scale = THREE.MathUtils.clamp(.90 / aspect, 1, 1.38);
+  return THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(normal / 2)) * scale));
+}
 /** 運転台: 車体の向きから先の線路の方へ振る角の上限の目安 [rad]（tanh で頭打ち） */
 const LOOK_LEAD = THREE.MathUtils.degToRad(6);
 /** 沿線カメラの地表からの最低高さ [m] */
@@ -55,6 +65,34 @@ export function createCabCamera(ctx: GameContext): CabCamera {
     ctx.camera.fov = f; ctx.camera.updateProjectionMatrix();
   }
 
+  // Keep the existing fixed eye position. When a close terminal stop would
+  // otherwise crop one front corner, pan the projection minimally toward it.
+  // This is not a chase camera; once the train passes the eye, use the
+  // original composition looking along the side.
+  function fitPlatformNose(s: number, baseFov: number): number {
+    const aspect = ctx.camera.aspect;
+    if (!mobileDisplay() || aspect >= .9 || s > platformS - .5) return baseFov;
+    const dx = camLook.x - camPos.x, dz = camLook.z - camPos.z, d = Math.hypot(dx, dz);
+    const yaw = Math.atan2(dx, dz);
+    const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+    const angles = [-1.46, 1.46].map(x => {
+      const p = ctx.track.pathAt(s - .25, x, 2.65);
+      return wrap(Math.atan2(p.x - camPos.x, p.z - camPos.z) - yaw);
+    });
+    const lo = Math.min(...angles), hi = Math.max(...angles);
+    if (lo < -1.05 || hi > 1.05) return baseFov;
+    // 20% margin for the platform and a view along the car side. A very
+    // narrow display can use more than the generic 69° vertical field.
+    const needed = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan((hi - lo) / 2) / (.78 * aspect)));
+    const fov = THREE.MathUtils.clamp(needed, baseFov, 78);
+    const allowance = Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * aspect * .85);
+    const minPan = hi - allowance, maxPan = lo + allowance;
+    const correction = minPan <= maxPan ? THREE.MathUtils.clamp(0, minPan, maxPan) : (hi + lo) / 2;
+    camLook.x = camPos.x + Math.sin(yaw + correction) * d;
+    camLook.z = camPos.z + Math.cos(yaw + correction) * d;
+    return fov;
+  }
+
   function placePlatformCamera(sta: Station) {
     const side = sta.platform.side === 'R' ? 1 : -1;
     const lane = ctx.track.pathLat(sta.stopS);
@@ -71,7 +109,7 @@ export function createCabCamera(ctx: GameContext): CabCamera {
     platformS = THREE.MathUtils.clamp(sta.stopS + 8, center - halfRoof + 2, center + halfRoof - 2);
     // ホームの床と同じく、中央の線路に接する水平な直線上に置く。
     const t = ctx.track.trackAt(center);
-    platformEye.copy(ctx.track.at(center, lateral, 2.68));
+    platformEye.copy(ctx.track.at(center, lateral, 2.68 + PLATFORM_RISE));
     platformEye.x += (platformS - center) * t.rz;
     platformEye.z -= (platformS - center) * t.rx;
   }
@@ -99,7 +137,7 @@ export function createCabCamera(ctx: GameContext): CabCamera {
     if (sta && v > 1) {
       // 島式は線路間、待避線はその外側、棒線駅はホームの側（南海本線は左、山岳線は駅ごと）
       const plat = sta.island ? (Math.min(...route.tracks) + Math.max(...route.tracks)) / 2 + 1 : sta.enterLoop ? (loopZone(sta)?.lat ?? 0) + (sta.loop?.outside ? (sta.loop.lat < 0 ? -4.2 : 4.2) : 4.2) : (sta.platform.side === 'R' ? 1 : -1) * 4.2;
-      return { kind: 'platform', s: sta.stopS + 12, lat: plat, h: 2.4, t0: time, fov: 40 };
+      return { kind: 'platform', s: sta.stopS + 12, lat: plat, h: 2.4 + PLATFORM_RISE, t0: time, fov: 40 };
     }
     const kind = SHOT_ORDER[shotN++ % SHOT_ORDER.length];
     const ahead = Math.max(120, v * 7);
@@ -234,10 +272,10 @@ export function createCabCamera(ctx: GameContext): CabCamera {
             snap = true;
           }
           if (sta) {
-            setFov(53);
             camPos.copy(platformEye);
             // 屋根が短く先頭がカメラを通り過ぎる駅では、手前を通る車両の側面を映す。
             camLook.copy(at(Math.min(s - 1.5, platformS - 8), 0, 2.15));
+            setFov(fitPlatformNose(s, platformCameraFov(ctx.camera.aspect, mobileDisplay())));
           } else {
             // 駅間では列車を追い、次の停車駅に近づいたらホームへ切り替える。
             setFov(45);

@@ -159,11 +159,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
 
   events.on('arrive', e => {
     announcer.cancel('departure');
-    if (!e.final) return;
-    stopPlatform();
-    if (e.judgement.kind !== 'stop' || !isTerminus(ctx.route, e.index, ctx.service)) return;
-    // 既存の接近案内の日英の組を終えてから、日本語の終着案内。採点チャイムとは間を空ける。
-    announcer.saySequence([{ text: terminusText(ctx.route, e.index), lang: 'ja-JP' }], 1.3, 'terminus');
+    if (e.final) stopPlatform();
   });
   events.on('depart', e => {
     stopPlatform();
@@ -183,7 +179,15 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     if (e.stage !== 'announce') return;
     // 駅間が800 m未満でも、接近放送が発車放送を追い越さないようにする。
     const delay = Math.max(0, departureChimeAt + 1.5 - ctx.state.t);
-    announce('approach', approachMessages(ctx.route, e.index), delay);
+    const lines = approachMessages(ctx.route, e.index);
+    // 停止確定と同時に結果画面へ移るので、終着案内は接近時の駅名（日→英）に続ける。
+    if (e.index === ctx.state.endIndex && isTerminus(ctx.route, e.index, ctx.service)) {
+      lines.push({
+        lang: 'ja-JP', text: terminusText(ctx.route, e.index),
+        canStart: () => ctx.state.state === 'run' && ctx.state.target === e.index,
+      });
+    }
+    announce('approach', lines, delay);
   });
   events.on('platformAnnouncement', e => {
     if (waitingCallEligible(ctx, e)) waitingCalls.push(e);

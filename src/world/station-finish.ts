@@ -1,3 +1,4 @@
+import { PLATFORM_TOP, PLATFORM_RISE } from './platform-level';
 // 駅設備用。印刷看板・灯具・ガラスの材質には適用しない。
 import * as THREE from 'three';
 
@@ -29,7 +30,7 @@ export function stationFinish<T extends THREE.MeshLambertMaterial>(material: T, 
       float joint = stationJoint(wallU,1.35) * (1.0-horizontal);
       float overhead = horizontal * smoothstep(2.8,3.7,p.y);
       float roofJoint = stationJoint(p.z,1.5) * overhead;
-      float lower = (1.0-smoothstep(1.13,1.77,p.y)) * smoothstep(.90,1.12,p.y);
+      float lower = (1.0-smoothstep(${(1.13 + PLATFORM_RISE).toFixed(3)},${(1.77 + PLATFORM_RISE).toFixed(3)},p.y)) * smoothstep(${(.90 + PLATFORM_RISE).toFixed(3)},${(1.12 + PLATFORM_RISE).toFixed(3)},p.y);
       float softness = ${palette === 'shell' ? '0.75' : '1.0'};
       // 素材の明暗を弱く焼き込み、モバイルでも影や追加メッシュを増やさない。
       diffuseColor.rgb *= clamp(1.0 + softness*((broad-.5)*.055 + fine*.042*fineFade
@@ -52,7 +53,7 @@ export function stationFinish<T extends THREE.MeshLambertMaterial>(material: T, 
 export interface StationFoot { x: number; z: number; w: number; d: number }
 /** Existing fixtures in contact with the level platform, not new solids. */
 export function recordStationFoot(feet: StationFoot[], x: number, y: number, z: number, w: number, h: number, d: number) {
-  if (Math.abs(y - h / 2 - 1.1) < .045 && h >= .055 && w >= .065 && d >= .065 && w <= .78 && d <= 1.05)
+  if (Math.abs(y - h / 2 - PLATFORM_TOP) < .045 && h >= .055 && w >= .065 && d >= .065 && w <= .78 && d <= 1.05)
     feet.push({ x,z,w,d });
 }
 let shadowMaterial: THREE.MeshBasicMaterial | undefined;
@@ -76,7 +77,7 @@ export function stationFootMesh(feet: StationFoot[], floors: readonly StationFoo
     if(!floors.some(s=>x0 >= s.x-s.w/2+.78 && x1 <= s.x+s.w/2-.78
       && z0 >= s.z-s.d/2+.10 && z1 <= s.z+s.d/2-.10))continue;
     const j=p.length/3;
-    p.push(x0,1.107,z0,x0,1.107,z1,x1,1.107,z1,x1,1.107,z0);
+    p.push(x0,PLATFORM_TOP + .007,z0,x0,PLATFORM_TOP + .007,z1,x1,PLATFORM_TOP + .007,z1,x1,PLATFORM_TOP + .007,z0);
     uv.push(0,0,0,1,1,1,1,0); indices.push(j,j+1,j+2,j,j+2,j+3);
   }
   if(!indices.length)return undefined;

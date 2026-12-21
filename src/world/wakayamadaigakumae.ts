@@ -1,3 +1,4 @@
+import { PLATFORM_TOP } from './platform-level';
 // 南海本線 みさき公園〜和歌山港（route.id = 'misaki-wakayamako' / '-up'）専用: 和歌山大学前駅（ふじと台）の周辺。座標は下りのもの。上りは world/mw-frame.ts で写す。
 //   橋上駅舎（レンガ調・線路をまたぐ）、ホームへの階段室・エレベーター、駅ビル東館（エスタシオン）、東のペデストリアンデッキ、
 //   イオンモール和歌山（OSM の建物と同じ位置・大きさ。屋上駐車場・太陽光パネルの屋根）、立体駐車場、西口の駅舎棟・ロータリー、西側のマンション、山の斜面と樹林。
@@ -116,13 +117,13 @@ export function buildWakayamadaigakumae(ctx: GameContext): void {
     // ホームへの階段室とエレベーター（線路中心から 2.9m 以上離す。標準のホームの小さな箱（s 約 6170。待合室）とは別に、橋上駅舎の真下に建てる）
     for (const lat of [-4.6, 8.6]) {
       const faceL = lat < 0 ? lat + 1.7 : lat - 1.7, inward = lat < 0 ? .04 : -.04; // 線路側の面
-      box(DK.towerS, lat, 1.1, 3.4, CF - 1.1 + .1, DK.towerLen, C.brick);
+      box(DK.towerS, lat, PLATFORM_TOP, 3.4, CF - PLATFORM_TOP + .1, DK.towerLen, C.brick);
       box(DK.towerS, lat, CF - .5, 3.8, .4, DK.towerLen + .4, C.roof);
       box(DK.towerS, faceL + inward, 5.2, .1, 2.6, DK.towerLen - 2.4, C.glass, 'w');
-      box(DK.towerS, faceL + inward, 1.1, .1, 2.5, 3.2, 0x1c2227);
+      box(DK.towerS, faceL + inward, PLATFORM_TOP, .1, 2.5, 3.2, 0x1c2227);
       const es = DK.towerS + DK.towerLen / 2 + 2; // エレベーター（ガラスの昇降路）
-      box(es, lat, 1.1, 2.4, CF - 1.1 + .3, 2.6, C.glassPale);
-      for (const dl of [-1.2, 1.2]) for (const ds of [-1.3, 1.3]) box(es + ds, lat + dl, 1.1, .16, CF - 1.1 + .3, .16, C.white);
+      box(es, lat, PLATFORM_TOP, 2.4, CF - PLATFORM_TOP + .3, 2.6, C.glassPale);
+      for (const dl of [-1.2, 1.2]) for (const ds of [-1.3, 1.3]) box(es + ds, lat + dl, PLATFORM_TOP, .16, CF - PLATFORM_TOP + .3, .16, C.white);
       box(es, lat, CF + .2, 2.7, .25, 2.9, C.roof);
     }
     // 駅名看板（南北の端の面。北 = 難波側の面は下りの列車から、南の面は上りの列車から見える）

@@ -1,3 +1,4 @@
+import { PLATFORM_TOP, PLATFORM_RISE } from './platform-level';
 // 山岳線の駅: 起点の町の駅（島式＋副線の片面ホーム・駅舎・跨線橋）、交換駅（島式＋小さな木造駅舎・構内踏切）、
 // 棒線駅（片面ホーム・待合所）、終点の頭端駅（谷間の島式ホーム・頭端の駅舎・ケーブルカーのりば・朱色の橋）
 import * as THREE from 'three';
@@ -99,7 +100,7 @@ function townStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: Stat
   P3.box(sc, mid, yb + 2.95, span + .4, .25, W + .5, 0x6b7680);
   for (const dz of [-W / 2 - .01, W / 2 + .01]) for (let k = -span / 2 + 1.2; k < span / 2 - .8; k += 2.2) P3.box(sc + dz, mid + k, yb + 1.8, 1.6, .9, .04, 0x2b343d);
   for (const l of [0, a]) {
-    P3.box(sc, l, (y0 + 1.1 + yb) / 2 + .6, 2.6, yb - y0 - 1.1, 3, 0xd8d4ca); // 階段室
+    P3.box(sc, l, (y0 + PLATFORM_TOP + yb) / 2 + .6, 2.6, yb - y0 - PLATFORM_TOP, 3, 0xd8d4ca); // 階段室
     for (const dz of [-1.5, 1.5]) P3.box(sc + dz, l, (y0 + yb) / 2, .35, yb - y0, .35, 0x9aa0a6);
   }
   P3.build();
@@ -117,7 +118,7 @@ function passingStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: S
   const xs = sta.platform.from - 2.5, yx = T.trackY(xs);
   const pw = islandWidth(sta) / 2;
   P3.box(xs, side * (pw + sp + 3.4) / 2 + side * .2, yx + .36, sp * 2 - pw + 1.5, .08, 2.4, 0x7a6a56);
-  P3.box(sta.platform.from + 3, side * pw * .45, yx + .65, pw * .9, .1, 7.5, CONC, Math.atan2(.8, 7.5) * 1, 0); // スロープ
+  P3.box(sta.platform.from + 3, side * pw * .45, yx + (.4 + PLATFORM_TOP) / 2, pw * .9, .1, 7.5, CONC, Math.atan2(PLATFORM_TOP - .4, 7.5) * 1, 0); // スロープ
   // 踏切の警標
   const xp = P3.pos(xs - 1.6, side * (sp + 2.4));
   P3.b.add('body', P.cyl6, M(xp.x, yx + 1.1, xp.z, 0, .08, 2.2, .08), 0x222222);
@@ -140,21 +141,22 @@ function haltStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: Stat
   const floors: BoardingSlab[] = [];
   for (let s = s0; s < s1; s += 10) {
     const e = Math.min(s1, s + 10), m = (s + e) / 2, yy = T.trackY(m), l = e - s + .05;
-    P3.box(m, c, yy + .55, 3.2, 1.1, l, CONC);
-    P3.box(m, side * 2.3, yy + 1.11, .3, .02, l, 0xf2c200); // 点字ブロック
-    P3.box(m, side * 1.85, yy + 1.115, .2, .03, l, 0xf4f4f4);
-    P3.box(m, side * 4.85, yy + 1.7, .04, 1.1, l, 0x8a9096); // 柵
+    P3.box(m, c, yy + PLATFORM_TOP / 2, 3.2, PLATFORM_TOP, l, CONC);
+    P3.box(m, side * 2.3, yy + PLATFORM_TOP + .005, .3, .01, l, 0xf2c200); // 点字ブロック
+    P3.box(m, side * 1.85, yy + PLATFORM_TOP + .004, .2, .008, l, 0xf4f4f4);
+    P3.box(m, side * 4.85, yy + 1.7 + PLATFORM_RISE, .04, 1.1, l, 0x8a9096); // 柵
     // 既存の床が10mごとに線形に沿うので、点字ブロックと縁石も同じ区切りで重ねる。
     const segment = new THREE.Group();
     const pos = P3.pos(m, 0);
     segment.position.set(pos.x, yy, pos.z); segment.rotation.y = P3.yaw(m);
     ctx.scene.add(segment);
-    floors.push(boardingReference(segment, 3.2, 1.1, l, c, .55, 0));
+    const floor = boardingReference(segment, 3.2, PLATFORM_TOP, l, c, PLATFORM_TOP / 2, 0);
+    floor.userData.platformStation = sta.name; floors.push(floor);
     registerPlatformTrim(ctx, segment, e - s, [{ tactile: side * 2.3, white: side * 1.85, whiteHalfWidth: .1 }]);
   }
-  for (let s = s0; s <= s1; s += 2.5) P3.box(s, side * 4.85, T.trackY(s) + 1.6, .06, 1.0, .06, 0x6b7076);
+  for (let s = s0; s <= s1; s += 2.5) P3.box(s, side * 4.85, T.trackY(s) + 1.6 + PLATFORM_RISE, .06, 1.0, .06, 0x6b7076);
   // 待合所（三方が壁、片流れ屋根、ベンチ）
-  const wy = y0 + 1.1;
+  const wy = y0 + PLATFORM_TOP;
   P3.box(sc, side * 4.6, wy + 1.3, .12, 2.6, 6, 0xb8b2a4);
   for (const dz of [-3, 3]) P3.box(sc + dz, side * 4.0, wy + 1.3, 1.3, 2.6, .12, 0xb8b2a4);
   P3.box(sc, side * 3.95, wy + 2.75, 1.8, .14, 6.6, ROOF, 0, -side * .12);
@@ -165,9 +167,9 @@ function haltStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: Stat
   const mat = new THREE.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .05, side: THREE.DoubleSide });
   for (const z of [-len * .3, len * .3]) {
     const s = sc + z, p = P3.pos(s, side * 3.9), t = ctx.track.trackAt(s);
-    for (const dz of [-1.5, 1.5]) P3.box(s + dz, side * 3.9, T.trackY(s) + 1.9, .08, 1.6, .08, 0x777d84);
+    for (const dz of [-1.5, 1.5]) P3.box(s + dz, side * 3.9, T.trackY(s) + 1.9 + PLATFORM_RISE, .08, 1.6, .08, 0x777d84);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.0), mat);
-    m.position.set(p.x, T.trackY(s) + 3.0, p.z); m.rotation.y = -t.phi - side * Math.PI / 2; ctx.scene.add(m);
+    m.position.set(p.x, T.trackY(s) + 3.0 + PLATFORM_RISE, p.z); m.rotation.y = -t.phi - side * Math.PI / 2; ctx.scene.add(m);
   }
   onLight(ctx, f => { mat.emissiveIntensity = .05 + f * .75; });
   const board = new THREE.Group(), boardAt = Math.min(sc + len * .24, s1 - 4);
@@ -175,13 +177,13 @@ function haltStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: Stat
   board.position.set(bpos.x, T.trackY(boardAt), bpos.z); board.rotation.y = P3.yaw(boardAt);
   ctx.scene.add(board);
   registerDepartureBoard(ctx, board, sta.name, boardAt, side * 1.7, -side, side * 3.2, 0);
-  for (let s = s0 + 8; s < s1; s += 22) P3.box(s, side * 4.5, T.trackY(s) + 2.6, .12, 3.0, .12, 0x8a9096);
+  for (let s = s0 + 8; s < s1; s += 22) P3.box(s, side * 4.5, T.trackY(s) + 2.6 + PLATFORM_RISE, .12, 3.0, .12, 0x8a9096);
   // ホームへ下りる階段（端）
   const se = s0 - 3;
-  P3.box(se, c, T.trackY(se) + .3, 2.2, .6, 6, CONC, -Math.atan2(1.1, 6), 0);
+  P3.box(se, c, T.trackY(se) + PLATFORM_TOP / 2 - .05, 2.2, .10, 6, CONC, -Math.atan2(PLATFORM_TOP, 6), 0);
   const rnd = ctx.rng;
   for (let k = 0; k < 3; k++) {
-    const s = sc + (rnd() - .5) * len * .6, p = P3.pos(s, side * (3.0 + rnd())), y = T.trackY(s) + 1.1, ry = rnd() * 6;
+    const s = sc + (rnd() - .5) * len * .6, p = P3.pos(s, side * (3.0 + rnd())), y = T.trackY(s) + PLATFORM_TOP, ry = rnd() * 6;
     P3.b.parent = new THREE.Matrix4().makeTranslation(0, y, 0);
     waitingPerson(P3.b, rnd, p.x, p.z, ry, ctx, sta.name, floors, -side, new THREE.Vector3(p.x, y, p.z), ry);
     P3.b.parent = null;
@@ -200,12 +202,12 @@ function terminalStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: 
   // 頭端の通路（ホーム端 → 駅舎）
   const ca = platEnd, cb = sEnd + dir * 4, cm = (ca + cb) / 2;
   // 車止めまでは島式ホーム幅。頭端通路を線路の上へ張り出させない。
-  P3.box(cm, 0, y0 + .55, pw, 1.1, Math.abs(cb - ca) + .5, CONC);
+  P3.box(cm, 0, y0 + PLATFORM_TOP / 2, pw, PLATFORM_TOP, Math.abs(cb - ca) + .5, CONC);
   const front = sEnd + dir * .5;
-  P3.box((front + cb) / 2, 0, y0 + .55, 15, 1.1, Math.abs(cb - front), CONC);
+  P3.box((front + cb) / 2, 0, y0 + PLATFORM_TOP / 2, 15, PLATFORM_TOP, Math.abs(cb - front), CONC);
   // 両線路を覆う上屋は、跨線橋と同じく架線より上（下面8.2m）へ。
   P3.box(cm, 0, y0 + 8.3, 15, .2, Math.abs(cb - ca) + .5, 0x6b7680);
-  for (const l of [-7, 7]) P3.box(cm, l, y0 + 4.55, .25, 6.9, .25, 0x8a9096);
+  for (const l of [-7, 7]) P3.box(cm, l, y0 + 4.55 + PLATFORM_RISE / 2, .25, 6.9 - PLATFORM_RISE, .25, 0x8a9096);
   // 駅舎（線路の先、横長の 2 階建て。屋根は入母屋風、朱の柱）
   const bs = sEnd + dir * 13, BW = 34, BD = 16;
   P3.box(bs, 0, y0 + .3, BW + 1, .6, BD + 1, 0x9a968c);

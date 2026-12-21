@@ -1,3 +1,4 @@
+import { PLATFORM_TOP } from './platform-level';
 // 南海空港線の駅前建築。駅の platform 範囲を基準にするため、concatRoutes 後も位置がずれない。
 // 寸法は公式資料と現地の外形をもとにしたゲーム用の概形であり、広告・看板は置かない。
 import * as THREE from 'three';
@@ -87,12 +88,13 @@ function buildRinkuTower(ctx: GameContext, b: GeoBatch, st: Site): void {
 }
 
 /** 階段をホームの中央に収める。 */
-function stairs(ctx: GameContext, b: GeoBatch, s: number, lat: number, bottom: number, top: number): void {
+function stairs(ctx: GameContext, b: GeoBatch, s: number, lat: number, bottom: number, top: number, maxRun = Infinity): void {
   const steps = Math.ceil((top - bottom) / .19);
+  const tread = Math.min(.29, maxRun / steps);
   for (let i = 1; i <= steps; i++) {
     const y = bottom + (top - bottom) * i / steps;
-    const q = s + .29 * (i - steps / 2);
-    box(b, 'deck', world(ctx, q, lat, y - .18), -ctx.track.trackAt(q).phi, 1.9, .36, .31, C.concrete);
+    const q = s + tread * (i - steps / 2);
+    box(b, 'deck', world(ctx, q, lat, y - .18), -ctx.track.trackAt(q).phi, 1.9, .36, tread + .02, C.concrete);
   }
 }
 
@@ -102,7 +104,7 @@ function buildRinkuDeck(ctx: GameContext, b: GeoBatch, st: Site): void {
   box(b, 'deck', world(ctx, s, 6, floor - .3), st.yaw, 82, .6, 24, C.deck);
   for (const lat of [-29, -16, 20, 39]) for (const ds of [-10, 10])
     column(b, world(ctx, s + ds, lat, st.ground), st.yaw, 1, floor - st.ground, 1);
-  for (const lat of [-4.6, 8.6]) stairs(ctx, b, s - 5, lat, floor, rail + 1.1);
+  for (const lat of [-4.6, 8.6]) stairs(ctx, b, s - 5, lat, floor, rail + PLATFORM_TOP, 9.2);
   for (const lat of [-32, 32]) for (const ds of [-12, 12])
     box(b, 'glass', world(ctx, s + ds, lat, floor + 1.2), st.yaw, 14, 2.4, .2, C.glass);
   stairs(ctx, b, s - 17, -30, st.ground + .1, floor);
@@ -122,7 +124,7 @@ function buildKixTerminal(ctx: GameContext, b: GeoBatch, st: Site): void {
     column(b, world(ctx, s + ds, lat, st.ground), st.yaw, 1.2, floor - st.ground, 1.2);
   box(b, 'glass', world(ctx, s + 8, 10, floor + 1.4), st.yaw, 190, 2.8, .25, C.glass);
   box(b, 'roof', world(ctx, s, 10, floor + 3.3), st.yaw, 190, .45, 17, C.silver);
-  for (const lat of [-.6, 14.6]) stairs(ctx, b, s - 9, lat, rail + 1.1, floor);
+  for (const lat of [-.6, 14.6]) stairs(ctx, b, s - 9, lat, rail + PLATFORM_TOP, floor);
   // T1 は列車から見て左、Aeroplaza・ホテル側は右。前面のガラスと銀色の屋根を分節する。
   const roofStart = s - 245, roofEnd = s + 95, step = 24;
   for (let q = roofStart; q < roofEnd; q += step) {

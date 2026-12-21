@@ -1,3 +1,4 @@
+import { PLATFORM_TOP, PLATFORM_RISE } from './platform-level';
 import type { Station, Route } from '../route/types';
 import { customPlatformEdges, trackLines, trackSpan } from '../route/service';
 import { GeoBatch, M, P } from './batch';
@@ -74,8 +75,8 @@ export function addCanopyRoof(b: GeoBatch, x: number, width: number, len: number
 export function addCanopyBraces(b: GeoBatch, x: number, width: number, len: number, profile: CanopyProfile): void {
   if (!profile.braces) return;
   for (let z = -len / 2 + 4; z <= len / 2 - 4; z += profile.supportSpacing) for (const sign of [-1, 1]) {
-    const dx = sign * Math.min(width / 3, 1.35), dy = .8;
-    b.add('body', P.box, M(x + dx / 2, profile.Yroof - .85, z, 0, Math.hypot(dx, dy), .12, .12, 0, Math.atan2(dy, dx)), profile.supportColor ?? profile.roofColor);
+    const dx = sign * Math.min(width / 3, 1.35), dy = .8 - PLATFORM_RISE;
+    b.add('body', P.box, M(x + dx / 2, profile.Yroof - .85 + PLATFORM_RISE / 2, z, 0, Math.hypot(dx, dy), .12, .12, 0, Math.atan2(dy, dx)), profile.supportColor ?? profile.roofColor);
   }
 }
 
@@ -140,10 +141,10 @@ export function addHallArchitecture(b: GeoBatch, bounds: HallBounds, profile: Ha
 
 export function addPlatformWall(b: GeoBatch, x: number, len: number, profile: CanopyProfile): void {
   // 腰壁と屋根に接続する上部パネルの間は帯窓の開口。窓帯を箱で埋めない。
-  b.add('body', P.box, M(x, 1.65, 0, 0, .12, 1.1, len), profile.wallColor);
+  b.add('body', P.box, M(x, 1.65 + PLATFORM_RISE, 0, 0, .12, 1.1, len), profile.wallColor);
   b.add('body', P.box, M(x, (3.4 + profile.Yroof) / 2, 0, 0, .12, profile.Yroof - 3.4, len), profile.wallColor);
   for (let z = -len / 2 + 4; z <= len / 2 - 4; z += profile.supportSpacing) {
-    b.add('body', P.box, M(x, 2.75, z, 0, .2, 3.25, .2), profile.wallColor);
+    b.add('body', P.box, M(x, 2.75 + PLATFORM_RISE / 2, z, 0, .2, 3.25 - PLATFORM_RISE, .2), profile.wallColor);
   }
 }
 
@@ -157,7 +158,7 @@ const SPLIT = {
   /** 柱間隔 [m]（柱列に沿う方向） */
   frame: 12,
   /** ホーム面の高さと、島式ホームの柱列の中心からの距離（階段口の幅 ±1.3m の外側） */
-  platformY: 1.1, columnDx: 1.6,
+  platformY: PLATFORM_TOP, columnDx: 1.6,
   /** 屋根の間の隙間（空が見える）の幅と、縁の透光帯の幅 */
   slit: 2.0, edge: .9,
   /** 外周のパネル壁の高さ、帯窓の上端（その上は開く） */

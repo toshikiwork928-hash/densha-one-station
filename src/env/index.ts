@@ -38,7 +38,7 @@ export function attachEnvSystem(ctx: GameContext): EnvSystem {
   const coastalEast = bridge ? new THREE.Vector2(-Math.sin(heading), Math.cos(heading)) : ctx.route.coastalScenery !== false && ctx.route.coastalLandmarks?.length ? new THREE.Vector2(-branchSide, 0) : undefined;
   const sky = createSkyDome(scene, QUALITY_SPEC[settings.quality].cloudOctaves, ctx.route.theme, coastalEast); // 沿岸は東の低丘だけ、山岳線は従来の稜線
   const precip = createPrecip(scene, renderer);
-  const shield = createWindshield();
+  const shield = env.windshield ?? createWindshield();
   const lights = createNightLights(ctx);
   const shadows = createShadows(renderer, scene, env.sun);
 
@@ -169,7 +169,7 @@ export function attachEnvSystem(ctx: GameContext): EnvSystem {
   });
 
   // ---- 毎フレーム ----
-  const focus = new THREE.Vector3(), trainVel = new THREE.Vector3(), fogCol = new THREE.Color();
+  const focus = new THREE.Vector3(), trainVel = new THREE.Vector3(), fogCol = new THREE.Color(), cabFromWorld = new THREE.Matrix4();
   let tagTimer = 0, fbTimer = 0;
   const hasIndoor = ctx.route.stations.some(st => st.indoor);
   events.on('frame', ({ dt, time }) => {
@@ -203,8 +203,13 @@ export function attachEnvSystem(ctx: GameContext): EnvSystem {
     // 降水（トンネル内は止める）
     trainVel.set(tp.rz, 0, -tp.rx).multiplyScalar(tr.v);
     const light = THREE.MathUtils.clamp((cur.sunInt * .45 + cur.hemiInt * .6) / 1.4, .12, 1) * (1 - .7 * tb);
-    precip.update(dt, camera.position, trainVel, rainAmt * out, snowAmt * out, light, renderer.getPixelRatio());
-    ctx.env.overlayWiperVisible = shield.update(dt, rainAmt * out, snowAmt * out, tr.v, ctx.cameraMode === 'cab', light);
+    const inCab = ctx.cameraMode === 'cab' && !!env.cabRoot?.visible;
+    if (inCab) {
+      env.cabRoot!.updateMatrixWorld(true);
+      cabFromWorld.copy(env.cabRoot!.matrixWorld).invert();
+    }
+    precip.update(dt, camera.position, trainVel, rainAmt * out, snowAmt * out, light, renderer.getPixelRatio(), inCab ? cabFromWorld : undefined);
+    ctx.env.overlayWiperVisible = shield.update(dt, rainAmt * out, snowAmt * out, tr.v, inCab, light);
 
     // 積雪面
     snowPlane.visible = cur.snow > .02 && ctx.route.theme !== 'mountain'; // 山岳線は地形の上向きの面を白く（world/mountain-terrain.ts）

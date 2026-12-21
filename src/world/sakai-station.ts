@@ -1,3 +1,4 @@
+import { PLATFORM_RISE } from './platform-level';
 import { stationFinish, stationFootMesh, type StationFoot } from './station-finish';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -48,7 +49,7 @@ function buildSakaiShelter(b: GeoBatch, halfSpan: number, length: number, south:
       if (!openings.some(o => Math.abs(z - o.z) < o.depth / 2 + .60))
         feet.push({x:island,z,w:.42,d:.44});
       if (!openings.some(o => Math.abs(z - o.z) < o.depth / 2 + .45))
-        box(island, 2.87, z, .42, 3.54, .44, steel);
+        box(island, 2.87 + PLATFORM_RISE / 2, z, .42, 3.54 - PLATFORM_RISE, .44, steel);
       for (const edge of [-1, 1])
         beam(island, 4.48, island + edge * 3.32, 5.34, z, .22, .26, steel);
       beam(island - side * 3.32, 5.55, side * .9, 6.67, z, .36, .26, white);
@@ -133,14 +134,14 @@ export function buildSakaiConcourse(ctx: GameContext, sta: Station, ground: numb
       for (const z of [-.22, .22]) {
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(3, .75), mat);
         sign.rotation.y = face === 1 ? 0 : Math.PI;
-        sign.position.set(islands[i] - mid, 3.18, z * (to - from) + face * .08);
+        sign.position.set(islands[i] - mid, 3.82, z * (to - from) + face * .08);
         group.add(sign);
       }
     }
     for (const z of [-.22, .22]) {
       const x = islands[i] - mid, zz = z * (to - from);
-      box(x, 3.18, zz, 3.03, .78, .14, 0x36424b);
-      for (const dx of [-1, 1]) box(x + dx, 4.2, zz, .05, 1.34, .05, 0x6b6e6b);
+      box(x, 3.82, zz, 3.03, .78, .14, 0x36424b);
+      for (const dx of [-1, 1]) box(x + dx, 4.31, zz, .05, .24, .05, 0x6b6e6b);
     }
   }
   b.build({ body: stationFinish(new THREE.MeshLambertMaterial({ vertexColors: true }), 'shell') }, group);

@@ -3,6 +3,7 @@ import type { TrainKind } from '../route/types';
 import type { GameContext } from '../core/context';
 import { GeoBatch, M, P } from './batch';
 import { canvasTex } from './canvas-tex';
+import type { Windshield } from '../env/windshield';
 import { classic7100Sill } from './trains/classic-cab-surfaces';
 
 interface CabShell {
@@ -47,7 +48,7 @@ function rounded(path: THREE.Path, x: number, y: number, w: number, h: number, r
   return path;
 }
 
-export function buildCabShell(root: THREE.Group, kind: TrainKind) {
+export function buildCabShell(root: THREE.Group, kind: TrainKind, shield: Windshield) {
   const p = shells[kind];
   const front = new THREE.Group();
   front.position.set(0, p.sill, -1.34);
@@ -148,6 +149,22 @@ export function buildCabShell(root: THREE.Group, kind: TrainKind) {
     }
     fittings.build({ metal: new THREE.MeshStandardMaterial({vertexColors: true, roughness: .45}) }, front);
   }
+  // 元の窓穴と同じ丸い輪郭。車体座標系の外側に置き、計器・窓柱による深度遮蔽を受ける。
+  const x0 = -1.46, x1 = 1.40, y0 = -.26, y1 = h;
+  const weatherGeo = new THREE.ShapeGeometry(glass, 8);
+  const weatherPos = weatherGeo.attributes.position, weatherUv = weatherGeo.attributes.uv;
+  for (let i = 0; i < weatherPos.count; i++)
+    weatherUv.setXY(i, (weatherPos.getX(i) - x0) / (x1 - x0), (weatherPos.getY(i) - y0) / (y1 - y0));
+  weatherUv.needsUpdate = true;
+  const weatherMaterial = new THREE.MeshBasicMaterial({map: shield.texture, transparent: true,
+    depthTest: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false});
+  const weatherGlass = new THREE.Mesh(weatherGeo, weatherMaterial);
+  weatherGlass.name = 'cab-windshield-weather'; weatherGlass.position.z = -.085;
+  weatherGlass.renderOrder = 11; weatherGlass.userData.noShadow = true; front.add(weatherGlass);
+  const driver = windows[0];
+  shield.bind(weatherGlass, {width: x1 - x0, height: y1 - y0,
+    driverX: driver.x + .035 - x0, driverY: .025,
+    driverW: (kind === 'limited-30000' ? driver.w * .5 : driver.w) - .07, driverH: h - .05});
   const paint = material(p.wall, .74);
   // 塗装表面の細かな凹凸だけを繰り返す。光源の向きに応じて窓枠の陰影が変わる。
   const grain = new Uint8Array(64 * 64);
@@ -217,7 +234,7 @@ export function buildCabShell(root: THREE.Group, kind: TrainKind) {
     const arms = new GeoBatch();
     const alloy = classic ? 0x92816a : 0x393b3c;
     const link = (ax: number, ay: number, bx: number, by: number, d: number, color: number) =>
-      rod(new THREE.Vector3(ax, ay, .008), new THREE.Vector3(bx, by, .008), d, color, arms);
+      rod(new THREE.Vector3(ax, ay, -.085), new THREE.Vector3(bx, by, -.085), d, color, arms);
     link(-.89, .084, -.525, .78, .019, alloy);
     link(-.81, .085, -.475, .78, .015, alloy);
     link(-.535, .78, -.465, .78, .028, alloy);

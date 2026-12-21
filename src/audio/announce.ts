@@ -29,7 +29,7 @@ export function spokenEnglish(text: string): string {
   });
 }
 type SpeechLanguage = 'ja-JP' | 'en-US';
-export interface SpeechLine { text: string; lang: SpeechLanguage; pauseBefore?: number }
+export interface SpeechLine { text: string; lang: SpeechLanguage; pauseBefore?: number; canStart?: () => boolean }
 interface SpeechItem extends SpeechLine { cue: Cue; sequence: object; retry?: boolean; noRecording?: boolean }
 const CAB_LANGUAGE_GAP_SEC = 1;
 type RecordedCab = (text: string, complete: (played: boolean) => void) => (() => void) | undefined;
@@ -60,6 +60,9 @@ export function createAnnouncer(recordedCab?: RecordedCab): Announcer {
   synth?.getVoices();
   function pump() {
     if (paused || current || !queue.length) return;
+    // 先行する音声が長引いたら、期限を過ぎた未再生の文だけを外す。再生中の文は切らない。
+    while (queue[0]?.canStart && !queue[0].canStart()) queue.shift();
+    if (!queue.length) return;
     const item = queue[0];
     const job = { stop: () => {} };
     current = job;

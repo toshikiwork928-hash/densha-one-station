@@ -1,5 +1,12 @@
-// 前面ガラスの雨粒・雪片（2D キャンバスのオーバーレイ）とワイパー
+// 前面ガラスの雨粒・雪片とワイパー。実車の窓穴メッシュ上に貼る動的テクスチャ。
+import * as THREE from 'three';
 import './env.css';
+
+export interface WindshieldLayout {
+  width: number; height: number;
+  // 画面ではなく前面ガラス平面上の運転席窓。原点は左上、単位は m。
+  driverX: number; driverY: number; driverW: number; driverH: number;
+}
 
 export interface Windshield {
   /** wet: 雨 0..1, flakes: 雪 0..1, speed: 列車速度 [m/s], visible: 運転台視点か */
@@ -9,12 +16,14 @@ export interface Windshield {
   toggleWiper(): boolean;
   setWiper(on: boolean): void;
   readonly wiperOn: boolean;
+  readonly texture: THREE.CanvasTexture;
+  bind(mesh: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshBasicMaterial>, layout: WindshieldLayout): void;
 }
 
 interface Drop { x: number; y: number; r: number; life: number; snow: boolean; vy: number }
 
-// ワイパー（正規化座標。y は画面高さ基準）
-const PIVOT_X = .3, PIVOT_Y = 1.04, REST = -1.45, SWEEP = 1.05, PERIOD = 1.5;
+// ワイパーは運転席窓の下部で支持し、ガラス面内を往復する。
+const REST = -1.05, SWEEP = 1.05, PERIOD = 1.5;
 
 function dropSprite(snow: boolean): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -37,20 +46,29 @@ function dropSprite(snow: boolean): HTMLCanvasElement {
 
 export function createWindshield(): Windshield {
   const cv = document.createElement('canvas');
-  cv.id = 'env-windshield';
-  const main = document.getElementById('c');
-  if (main) main.insertAdjacentElement('afterend', cv); else document.body.prepend(cv);
   const g = cv.getContext('2d')!;
+  const texture = new THREE.CanvasTexture(cv);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  let mesh: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshBasicMaterial> | undefined;
+  let layout: WindshieldLayout = {width: 2.85, height: 1.7, driverX: .01, driverY: 0, driverW: 1.12, driverH: 1.45};
   const rainImg = dropSprite(false), snowImg = dropSprite(true);
   let drops: Drop[] = [], maxDrops = 140, scale = 1, W = 0, H = 0;
   let wiperOn = false, phase = 0, angle = REST, spawnAcc = 0, dirty = true;
 
   const resize = () => {
-    W = Math.max(1, Math.round(innerWidth * scale)); H = Math.max(1, Math.round(innerHeight * scale));
+    H = Math.max(1, Math.round(512 * scale)); W = Math.max(1, Math.round(H * layout.width / layout.height));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; drops = []; }
     dirty = true;
   };
-  addEventListener('resize', resize); resize();
+  const pivot = () => ({
+    x: (layout.driverX + .5 * layout.driverW) / layout.width,
+    y: (layout.driverY + .96 * layout.driverH) / layout.height,
+    len: Math.min(.88 * layout.driverH, .96 * layout.driverW) / layout.height,
+  });
+  resize();
 
   function draw(showWiper: boolean) {
     g.clearRect(0, 0, W, H);
@@ -61,28 +79,47 @@ export function createWindshield(): Windshield {
       g.drawImage(d.snow ? snowImg : rainImg, d.x * W - r, d.y * H - r, r * 2, r * 2 * (d.snow ? 1 : 1.08));
     }
     g.globalAlpha = 1;
-    if (!showWiper) return;
-    const px = PIVOT_X * W, py = PIVOT_Y * H, len = .95 * H;
-    const tx = px + Math.sin(angle) * len, ty = py - Math.cos(angle) * len;
-    g.lineCap = 'round';
-    g.strokeStyle = '#111317'; g.lineWidth = Math.max(3, H * .012);
-    g.beginPath(); g.moveTo(px, py); g.lineTo(px + (tx - px) * .55, py + (ty - py) * .55); g.stroke();
-    // ブレード
-    g.strokeStyle = '#08090b'; g.lineWidth = Math.max(5, H * .022);
-    g.beginPath(); g.moveTo(px + (tx - px) * .12, py + (ty - py) * .12); g.lineTo(tx, ty); g.stroke();
-    g.strokeStyle = 'rgba(120,130,140,.5)'; g.lineWidth = Math.max(1, H * .003);
-    g.beginPath(); g.moveTo(px + (tx - px) * .12, py + (ty - py) * .12); g.lineTo(tx, ty); g.stroke();
+    if (showWiper) {
+      const p = pivot(), px = p.x * W, py = p.y * H, len = p.len * H;
+      const tx = px + Math.sin(angle) * len, ty = py - Math.cos(angle) * len;
+      // 他の窓や戸にワイパーがはみ出さない。最終的な丸い窓枠も3D形状でクリップされる。
+      g.save();
+      g.beginPath();
+      g.rect(layout.driverX / layout.width * W, layout.driverY / layout.height * H,
+        layout.driverW / layout.width * W, layout.driverH / layout.height * H);
+      g.clip();
+      g.lineCap = 'round';
+      g.strokeStyle = '#282b2d'; g.lineWidth = Math.max(1.5, H * .007);
+      g.beginPath(); g.moveTo(px, py); g.lineTo(px + (tx - px) * .55, py + (ty - py) * .55); g.stroke();
+      g.strokeStyle = '#111317'; g.lineWidth = Math.max(2, H * .014);
+      g.beginPath(); g.moveTo(px + (tx - px) * .34, py + (ty - py) * .34); g.lineTo(tx, ty); g.stroke();
+      g.strokeStyle = 'rgba(120,130,140,.5)'; g.lineWidth = Math.max(1, H * .002);
+      g.beginPath(); g.moveTo(px + (tx - px) * .34, py + (ty - py) * .34); g.lineTo(tx, ty); g.stroke();
+      g.restore();
+    }
+    texture.needsUpdate = true;
   }
 
   return {
     get wiperOn() { return wiperOn; },
+    texture,
+    bind(next, nextLayout) {
+      mesh = next;
+      mesh.visible = false;
+      layout = nextLayout;
+      drops = [];
+      dirty = true;
+      resize();
+    },
     setMaxDrops(n) { maxDrops = n; if (drops.length > n) drops.length = n; },
     setScale(s) { if (s !== scale) { scale = s; resize(); } },
     toggleWiper() { wiperOn = !wiperOn; return wiperOn; },
     setWiper(on) { wiperOn = on; },
     update(dt, wet, flakes, speed, visible, light = 1) {
-      cv.style.display = visible ? '' : 'none';
-      cv.style.opacity = String(.4 + .6 * light);
+      if (mesh) {
+        mesh.visible = visible && (drops.length > 0 || wiperOn || angle > REST + .01 || Math.max(wet, flakes) > .01);
+        mesh.material.opacity = .4 + .6 * light;
+      }
       if (!visible) return false;
       // ワイパー角度（往復）。停止指示後は休止位置まで戻る
       const prev = angle;
@@ -99,7 +136,7 @@ export function createWindshield(): Windshield {
         spawnAcc -= 1;
         if (drops.length >= maxDrops) drops.shift();
         const snow = flakes > wet ? true : Math.random() < flakes / Math.max(.01, wet + flakes);
-        drops.push({ x: Math.random(), y: Math.random() * .85, r: (snow ? .006 : .004) + Math.random() * (snow ? .01 : .011), life: 1, snow, vy: 0 });
+        drops.push({ x: Math.random(), y: Math.random(), r: (snow ? .003 : .002) + Math.random() * (snow ? .004 : .004), life: 1, snow, vy: 0 });
       }
       // 走行風で上・外側へ流れる。雪は徐々に融ける
       const wind = Math.max(0, speed - 8) * .012;
@@ -113,15 +150,20 @@ export function createWindshield(): Windshield {
       const lo = Math.min(prev, angle), hi = Math.max(prev, angle);
       const asp = W / H;
       if (hi - lo > 1e-4) {
+        const p = pivot();
         drops = drops.filter(d => {
-          const dx = (d.x - PIVOT_X) * asp, dy = PIVOT_Y - d.y;
+          const x = d.x * layout.width, y = d.y * layout.height;
+          if (x < layout.driverX || x > layout.driverX + layout.driverW ||
+              y < layout.driverY || y > layout.driverY + layout.driverH) return true;
+          const dx = (d.x - p.x) * asp, dy = p.y - d.y;
           const a = Math.atan2(dx, dy), dist = Math.hypot(dx, dy);
-          return !(dist < .95 && dist > .1 && a >= lo - .02 && a <= hi + .02);
+          return !(dist < p.len && dist > p.len * .34 && a >= lo - .02 && a <= hi + .02);
         });
       }
       drops = drops.filter(d => d.life > 0 && d.y > -.05 && d.x > -.05 && d.x < 1.05 && d.y < 1.05);
       const showWiper = wiperOn || angle > REST + .01 || amt > .01;
       if (drops.length || showWiper || dirty) { draw(showWiper); dirty = drops.length > 0 || showWiper; }
+      if (mesh) mesh.visible = drops.length > 0 || showWiper;
       return showWiper;
     },
   };

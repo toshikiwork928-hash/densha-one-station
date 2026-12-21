@@ -1,3 +1,4 @@
+import { PLATFORM_TOP } from './platform-level';
 import { stationFinish } from './station-finish';
 // 屋内式の駅（Station.indoor）: ホーム全体（待避線を含む全線の幅）を屋根と側壁で覆った高架の大屋根。ホームに入ると外は見えず、開口は駅の前後端だけ。
 // 構造: 内張り（壁・天井）と外皮（壁・屋根）の二重の押し出し、前後端の縁（開口の額縁）、室内の柱・梁・蛍光灯・壁の駅名板、外壁の帯窓。
@@ -126,7 +127,7 @@ function buildHall(ctx: GameContext, sta: Station, box: HallBox): void {
     // 島式ホーム中央の柱（階段室の前後は避ける）
     if (Math.abs(s - sc) > 9) for (const c of centers) {
       const top = ceilingY(box, c) - .55;
-      put(body, 'body', s, c, (1.1 + top) / 2, 0, .9, top - 1.1, .9, COL.column);
+      put(body, 'body', s, c, (PLATFORM_TOP + top) / 2, 0, .9, top - PLATFORM_TOP, .9, COL.column);
       put(body, 'body', s, c, top - .3, 0, 1.5, .5, 1.5, COL.rib);
     }
   }
@@ -134,7 +135,7 @@ function buildHall(ctx: GameContext, sta: Station, box: HallBox): void {
   for (let s = from; s < to; s += 20) {
     const z = Math.min(20, to - s), mid = s + z / 2;
     for (const x of [left + .03, right - .03]) {
-      put(body, 'body', mid, x, .55, 0, .08, 1.1, z + .05, COL.skirt);
+      put(body, 'body', mid, x, PLATFORM_TOP / 2, 0, .08, PLATFORM_TOP, z + .05, COL.skirt);
       put(body, 'body', mid, x, 2.6, 0, .08, .5, z + .05, COL.stripe);
     }
   }

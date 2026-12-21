@@ -1,5 +1,5 @@
 // 南海本線 堺〜難波（route.id = 'namba'）専用の景観（描画専用・静的）。実在の名称・ロゴは持たない概形。
-//   1. 七道駅西側の大型商業施設（s 1420〜1880, 左 lat -46〜-180）と連絡デッキ（s≈1700）
+//   1. 七道駅の北西にある大型商業施設と、駅前広場から道路を跨いで2階へ至る歩行者デッキ
 //   2. 新今宮の下をくぐる JR 高架（4線・s≈8530 で約78°に交差）と JR の島式でない相対ホーム2面
 // ctx.rng は使わない（局所の PRNG）。列車は作らない。
 import * as THREE from 'three';
@@ -65,10 +65,17 @@ function localTools(ctx: GameContext) {
 }
 
 // ================= 1. 七道の大型商業施設 =================
-const MALL_S = { a0: 1470, a1: 1850 };
+// OSMの駅前交差道路（lat=-18付近でs≈1721m）より北にモールを配置。
+const MALL_S = { a0: 1740, a1: 2020 };
+/** 公式の駅前広場→立体横断施設→モール2Fを参考にしたゲーム内寸法。実測値ではない。 */
+export const SHICHIDO_DECK = {
+  mallFace: -46, floor: 5.5, slab: .42,
+  south: 1714, north: 1748, lat0: -20.5, lat1: -16.5,
+  turnFrom: 1744, stairFoot: 1702, elevatorLat: -23.5, elevatorS: 1710.5,
+} as const;
 
 function buildMall(ctx: GameContext): void {
-  const { T, yaw, pos, box, faceX, faceZ } = localTools(ctx);
+  const { yaw, pos, box, faceX, faceZ } = localTools(ctx);
   const far = new GeoBatch(UVK), near = new GeoBatch(UVK), lit = new GeoBatch();
   const rnd = seeded(5150);
 
@@ -135,15 +142,15 @@ function buildMall(ctx: GameContext): void {
   box(near, 'body', a0, a1, aL0, aL0 + 2.4, 5.0, 5.35, C.steel);
   box(near, 'body', a0, a1, aL0, aL0 + .5, 11.0, 11.3, C.white);                         // 3階床の帯
   // ---- 別館（3層 16.5m）・映画館（窓なし 25m）
-  box(far, 'body', a0, 1605, -150, aL1, 0, 16.5, C.wall);
-  faceX(far, 'mall', a0, 1605, aL1, 0, 16.5, 1, LT, LH);
+  box(far, 'body', a0, 1840, -150, aL1, 0, 16.5, C.wall);
+  faceX(far, 'mall', a0, 1840, aL1, 0, 16.5, 1, LT, LH);
   faceZ(far, 'mall', a0, -150, aL1, 0, 16.5, 1, LT, LH);
-  box(far, 'body', a0 - .3, 1605 + .3, -150 - .3, aL1 + .3, 16.5, 17.5, C.white);
-  box(far, 'body', 1625, 1715, -148, aL1, 0, 25, 0x8e98a6);
-  box(far, 'body', 1624.5, 1715.5, -148.5, aL1 + .5, 25, 25.8, C.slab);
-  box(near, 'body', 1625.2, 1714.8, aL1 - 12.2, aL1, 17, 21, 0x6a7482);                  // 映画館の大壁面（帯）
+  box(far, 'body', a0 - .3, 1840 + .3, -150 - .3, aL1 + .3, 16.5, 17.5, C.white);
+  box(far, 'body', 1860, 1935, -148, aL1, 0, 25, 0x8e98a6);
+  box(far, 'body', 1859.5, 1935.5, -148.5, aL1 + .5, 25, 25.8, C.slab);
+  box(near, 'body', 1860.2, 1934.8, aL1 - 12.2, aL1, 17, 21, 0x6a7482);                  // 映画館の大壁面（帯）
   // ---- 立体駐車場（5層・開放型）
-  const pk = { s0: 1790, s1: 1880, l0: -180, l1: -104 };
+  const pk = { s0: 1935, s1: 2020, l0: -180, l1: -104 };
   box(far, 'body', pk.s0, pk.s1, pk.l0, pk.l1, 0, 16.4, C.slab);
   faceX(far, 'park', pk.s0, pk.s1, pk.l1, 0, 16, 1, 8, 3.2);
   faceZ(far, 'park', pk.s0, pk.l0, pk.l1, 0, 16, 1, 8, 3.2);
@@ -151,8 +158,8 @@ function buildMall(ctx: GameContext): void {
   box(far, 'body', pk.s0 - .2, pk.s1 + .2, pk.l0 - .2, pk.l1 + .2, 16, 17.2, C.white);
   box(near, 'body', pk.s0 + 30, pk.s0 + 42, pk.l1 - 14, pk.l1, 17.2, 23, C.steel);        // 斜路の塔屋
   // サービスヤード棟（低い倉庫）
-  box(far, 'body', 1480, 1610, -182, -154, 0, 8, 0xb9bcc0);
-  box(far, 'body', 1478.5, 1611.5, -183, -153, 8, 8.4, C.slab);
+  box(far, 'body', 1742, 1836, -182, -154, 0, 8, 0xb9bcc0);
+  box(far, 'body', 1740.5, 1837.5, -183, -153, 8, 8.4, C.slab);
 
   // ---- 屋上の設備・看板
   for (let i = 0; i < 16; i++) {
@@ -169,18 +176,18 @@ function buildMall(ctx: GameContext): void {
       far.add('sign', P.plane, M(p.x, p.y, p.z, yaw(sc), len, y1 - y0, 1), 0xffffff);
     }
   };
-  sign(1565, 17, 21.2, 30, true);
-  sign(1800, 17, 21.2, 30, true);
+  sign(1775, 17, 21.2, 30, true);
+  sign(1950, 17, 21.2, 30, true);
   sign(0, 14.5, 19, 32, false);
   // 屋上の航空障害灯（映画館棟・本館の端）
-  for (const [s0, l0] of [[1630, -142], [1710, -104], [a1 - 3, aL1 + 3]] as const) box(lit, 'lit', s0 - .3, s0 + .3, l0 - .3, l0 + .3, 26, 26.6, RED);
+  for (const [s0, l0] of [[1865, -142], [1930, -104], [a1 - 3, aL1 + 3]] as const) box(lit, 'lit', s0 - .3, s0 + .3, l0 - .3, l0 + .3, 26, 26.6, RED);
   // 道路沿いの袖看板（ポール）
   const pylon = (s: number, l: number) => {
     box(near, 'body', s - .4, s + .4, l - .4, l + .4, 0, 11, C.steel);
     const p = pos(s - .5, l, 10);
     far.add('sign', P.plane, M(p.x, p.y, p.z, yaw(s), 8, 2.2, 1), 0xffffff);
   };
-  pylon(1452, -40); pylon(1890, -40);
+  pylon(1770, -40); pylon(2015, -40);
 
   // ---- 駐車場・前面道路・街灯
   const lotPlane = (s0: number, s1: number, l0: number, l1: number) => {
@@ -190,50 +197,103 @@ function buildMall(ctx: GameContext): void {
       far.add('lot', P.plane, M(p.x, p.y, p.z, yaw(sc), Math.abs(l1 - l0), ds + .05, 1, -Math.PI / 2), 0xffffff, [0, 0, Math.abs(l1 - l0) / 10, ds / 10]);
     }
   };
-  lotPlane(1380, 1470, -188, -46);
-  lotPlane(1470, 1790, -188, -154);
-  lotPlane(1880, 1905, -188, -46);
-  box(far, 'body', 1380, 1905, -46, -14, .0, .08, C.asphalt);                          // 前面道路・バス乗り場
-  box(near, 'body', 1380, 1905, -34.4, -34.0, .08, .1, 0xe6e2c2);                       // 中央線
-  box(near, 'body', 1380, 1905, -14.6, -14.2, .08, .1, 0xe6e2c2);
-  for (let s = 1400; s < 1900; s += 32) {
+  // 駅前道路の南側には駐車場を延ばさない。
+  lotPlane(1740, 1935, -188, -154);
+  lotPlane(2020, 2038, -188, -46);
+  box(far, 'body', 1760, 2038, -46, -14, .0, .08, C.asphalt);                          // 前面道路・バス乗り場
+  box(near, 'body', 1760, 2038, -34.4, -34.0, .08, .1, 0xe6e2c2);                       // 中央線
+  box(near, 'body', 1760, 2038, -14.6, -14.2, .08, .1, 0xe6e2c2);
+  for (let s = 1770; s < 2025; s += 32) {
     box(near, 'body', s - .1, s + .1, -22, -18, 0, 5.6, C.steel);
     box(near, 'body', s - 3, s + 3, -22.4, -17.6, 5.6, 5.9, C.white);                   // バス停風の屋根
   }
   const poleLots: [number, number][] = [];
-  for (let s = 1400; s < 1800; s += 38) for (const l of [-70, -120, -170]) if (!(s > 1470 && l > -150 && s < 1790 && l < -46)) poleLots.push([s, l]);
-  for (let s = 1395; s < 1905; s += 30) poleLots.push([s, -43]);
+  for (let s = 1760; s < 1935; s += 38) for (const l of [-70, -120, -170]) if (!(s > 1740 && l > -150 && s < 1935 && l < -46)) poleLots.push([s, l]);
+  for (let s = 1770; s < 2035; s += 30) poleLots.push([s, -43]);
   for (const [s, l] of poleLots) {
     box(near, 'body', s - .13, s + .13, l - .13, l + .13, 0, 8.5, C.steel);
     box(lit, 'lit', s - .6, s + .6, l - .4, l + .4, 8.5, 8.7, WARM);
   }
   // 街路樹（前面道路の外側）
-  for (let s = 1410; s < 1900; s += 22) {
+  for (let s = 1770; s < 2030; s += 22) {
     const p = pos(s, -31, 0);
     near.add('body', P.boxB, M(p.x, p.y, p.z, 0, .3, 3.4, .3), 0x6d5640);
     near.add('body', P.sphere, M(p.x, p.y + 4.6, p.z, 0, 3.8 + (s % 3), 3.6, 3.8 + (s % 3)), 0x5a8a4c);
   }
 
-  // ---- 連絡デッキ（駅の左側ホーム → 商業施設 2階以上のフロア）
-  const S = 1700, FY = T.trackY(S) + 1.1 - T.groundY(S), CH = 3.3;
-  const dl0 = -9, dl1 = aL0;
-  box(near, 'body', S - 2.7, S + 2.7, dl1, dl0, FY - .5, FY, C.slab);
-  box(near, 'body', S - 2.9, S + 2.9, dl1, dl0 - .4, FY + CH, FY + CH + .4, C.white);
-  for (const sd of [-1, 1]) {
-    const s0 = S + sd * 2.55;
-    box(near, 'body', s0 - .15, s0 + .15, dl1, dl0, FY, FY + .9, C.white);
-    box(lit, 'lit', s0 + sd * .02 - .02, s0 + sd * .02 + .02, dl1 + .2, dl0 - .2, FY + .9, FY + CH - .1, COOL);
-    for (let l = dl0; l >= dl1 - .01; l -= 4.1) box(near, 'body', s0 - .17, s0 + .17, l - .09, l + .09, FY, FY + CH, C.white);
+  // ---- 駅前広場の立体横断施設（南→北に道路を跨ぎ、モール東側の2F入口へ）
+  // 堺市都市計画提案（H25, 交通施設の変更理由）・イオンモール開業資料 p.4:
+  // 高架ホームと店舗は直結しない。駅の地上改札から広場へ出て、階段・EVでデッキへ上がる。
+  // https://www.city.sakai.lg.jp/shisei/toshi/keikakunitsuite/teian/teian_teppouchou.files/h25_teppouchou_shiryou_0-01.pdf
+  // https://www.aeonmall.com/files/management_news/731/pdf.pdf
+  const d = SHICHIDO_DECK, FY = d.floor;
+  const S0 = d.south, S1 = d.north, L0 = d.lat0, L1 = d.lat1;
+  const body = (s0: number, s1: number, l0: number, l1: number, y0: number, y1: number, color: number) =>
+    box(near, 'body', s0, s1, l0, l1, y0, y1, color);
+  const pane = (s0: number, s1: number, l0: number, l1: number, y0: number, y1: number) =>
+    box(near, 'deck-glass', s0, s1, l0, l1, y0, y1, 0x91bbca);
+  // 2本の床板は角で突き合わせ、同じ高さで入口枠まで達する。高架線路の高さは使わない。
+  body(S0, S1, L0, L1, FY - d.slab, FY, C.slab);
+  body(d.turnFrom, S1, d.mallFace - .14, L0, FY - d.slab, FY, C.slab);
+  // 腰壁・ガラス手すり。歩行面を塞がず、右折部分と入口に開口を残す。
+  const sideL = (s0: number, s1: number, l: number) => {
+    body(s0,s1,l-.07,l+.07,FY,FY+.18,C.white);
+    pane(s0,s1,l-.025,l+.025,FY+.18,FY+1.16);
+    body(s0,s1,l-.09,l+.09,FY+1.16,FY+1.25,C.steel);
+    for(let s=s0+.8;s<s1;s+=2.3) body(s-.045,s+.045,l-.07,l+.07,FY+.18,FY+1.22,C.steel);
+  };
+  const sideS = (s: number, l0: number, l1: number) => {
+    body(s-.07,s+.07,l0,l1,FY,FY+.18,C.white);
+    pane(s-.025,s+.025,l0,l1,FY+.18,FY+1.16);
+    body(s-.09,s+.09,l0,l1,FY+1.16,FY+1.25,C.steel);
+    for(let l=l0+.8;l<l1;l+=2.3) body(s-.07,s+.07,l-.045,l+.045,FY+.18,FY+1.22,C.steel);
+  };
+  sideL(S0+4,d.turnFrom,L0); sideL(S0,S1,L1);
+  sideS(d.turnFrom,d.mallFace,L0); sideS(S1,d.mallFace,L1);
+  // 駅側の昇降設備と北側に橋脚。車道（s約1721m）には置かない。
+  for (const s of [1713.4,1740]) for (const l of [L0+.4,L1-.4])
+    body(s-.3,s+.3,l-.3,l+.3,0,FY-d.slab,C.steel);
+  // 地上の駅舎入口（lat=-15付近）は、上り・下りとも同じ西側の駅前広場へ向ける。
+  // 旧共通駅舎の40m箱は道路に張り出すため撤去。駅前道路から南側に収める。
+  body(1695,1708,-15,-3,0,6.0,0xe2ded4);
+  body(1694.85,1708.15,-15.2,-2.85,6.0,6.22,0x6b7680);
+  body(1697,1706,-15.08,-15,.15,3.4,0x405764);
+  body(1697,1706,-15.42,-15,3.45,3.62,C.white);
+  // 地上の駅舎入口から階段へ着地。階段は広場側からs増加方向へ上がる。
+  body(d.stairFoot-3,d.stairFoot+1,L0-.2,-15.0,.02,.12,C.concrete);
+  const risers = 30, run = (S0-d.stairFoot)/risers;
+  for(let i=0;i<risers;i++) {
+    const a=d.stairFoot+i*run, top=FY*(i+1)/risers;
+    body(a,a+run+.012,L0,L1,0,top,C.slab);
+    body(a,a+run,L0,L0+.09,top,top+.95,C.white);
+    body(a,a+run,L1-.09,L1,top,top+.95,C.white);
   }
-  box(lit, 'lit', S - 1.2, S + 1.2, dl1 + .5, dl0 - .5, FY + CH - .04, FY + CH - .01, WARM);
-  for (const l of [-22, -34]) {
-    for (const sd of [-1, 1]) box(near, 'body', S + sd * 2.2 - .35, S + sd * 2.2 + .35, l - .35, l + .35, 0, FY - .5, C.steel);
-    box(near, 'body', S - 3.4, S + 3.4, l - .45, l + .45, FY - 1.4, FY - .5, C.steel);
-  }
-  box(near, 'body', S - 3, S + 3, dl1 - .8, dl1, FY - .5, FY + CH + .4, C.dark);        // 商業施設側の入口枠
+  // 駅前のEV塔を階段上の踊り場と連結。塔の地上入口とデッキ入口を表示する。
+  const eS=d.elevatorS,eL=d.elevatorLat;
+  body(eS-1.45,eS+1.45,eL-1.1,eL+1.1,0,FY+2.9,C.slab);
+  body(eS-1.58,eS+1.58,eL-1.22,eL+1.22,FY+2.9,FY+3.15,C.white);
+  for(const y of [.15,FY]) body(eS-.8,eS+.8,eL+1.1,eL+1.15,y,y+2.2,0x40515a);
+  body(eS-1.3,S0+4,eL+1.1,L0+.05,FY-d.slab,FY,C.slab);
+  body(eS-1.3,eS-1.2,eL+1.1,L0,FY,FY+1.2,C.white);
+  body(eS+1.45,S0+4,eL+1.05,eL+1.15,FY,FY+1.2,C.white);
+  body(S0+3.9,S0+4,eL+1.1,L0,FY,FY+1.2,C.white);
+  // 実物同様、モール寄りのデッキには屋根。柱は手すりの線上に収める。
+  const roofY = FY+2.65;
+  body(1731,S1+.1,L0-.25,L1+.25,roofY,roofY+.22,C.white);
+  body(d.turnFrom-.15,S1+.15,d.mallFace-.15,L0+.12,roofY,roofY+.22,C.white);
+  for(const s of [1731.3,1736.8,1743.6,1747.6]) for(const l of [L0+.08,L1-.08])
+    body(s-.09,s+.09,l-.09,l+.09,FY,roofY,C.steel);
+  for(let l=L0-4;l>d.mallFace+1;l-=5.5) for(const s of [d.turnFrom+.08,S1-.08])
+    body(s-.09,s+.09,l-.09,l+.09,FY,roofY,C.steel);
+  // モール東側2Fの入口。床板・入口下枠は高さFYで一致。元の外壁の上に独立したガラス扉を表示する。
+  body(d.turnFrom-.25,S1+.25,d.mallFace-.05,d.mallFace+.35,FY-.08,FY+2.9,C.steel);
+  body(d.turnFrom+.35,S1-.35,d.mallFace+.35,d.mallFace+.43,FY+.03,FY+2.55,0x3f5766);
+  body(d.turnFrom+.35,S1-.35,d.mallFace+.43,d.mallFace+.48,FY+.03,FY+.28,C.white);
+  body((d.turnFrom+S1)/2-.035,(d.turnFrom+S1)/2+.035,d.mallFace+.43,d.mallFace+.50,FY+.05,FY+2.55,C.white);
 
   const mats = { body: bodyMat(), mall: texMaterial(ctx, mallDay, mallEmit, .9, true), park: texMaterial(ctx, parkDay, parkEmit, .7, true),
-    sign: texMaterial(ctx, signTex, signTex, .85, false), lot: new THREE.MeshLambertMaterial({ map: lotTex, vertexColors: true }) };
+    sign: texMaterial(ctx, signTex, signTex, .85, false), lot: new THREE.MeshLambertMaterial({ map: lotTex, vertexColors: true }),
+    'deck-glass': new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .42, depthWrite: false }) };
   lotTex.wrapS = lotTex.wrapT = THREE.RepeatWrapping;
   far.build(mats, farGroup);
   near.build(mats, nearGroup); lit.build({ lit: litMaterial(ctx) }, nearGroup);
