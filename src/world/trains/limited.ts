@@ -93,7 +93,7 @@ export function buildLimitedCar(kind: CarKind, Lb: number, panZ: readonly number
   }
   const shell = shellGeo(HALF, rings, YTOP_L, Lb);
   addEndWall(b, hz, HALF, YTOP_L, HW_L, BLUE_L);
-  addUnderfloor(b, Lb, kind, { frame: 0x1b1d26, equip: 0x24262e, bogie: 0x202228, equipmentDetail: true, frontCut: head ? RAPIT_NOSE_LENGTH - 1.2 : 0 });
+  addUnderfloor(b, Lb, kind, {support:'rapit', frame: 0x1b1d26, equip: 0x24262e, bogie: 0x202228, equipmentDetail: true, frontCut: head ? RAPIT_NOSE_LENGTH - 1.2 : 0 });
   addRapitRoof(b, hz, head, panZ.length > 0);
   for (const p of panZ) addCrossArm(b, p, YTOP_L - .02);
   return { shell, glass: b.geometry('glass') ?? undefined, paint: b.geometry('paint')!, head: lit.geometry('l') ?? undefined, tail: tl.geometry('l') ?? undefined, glows };

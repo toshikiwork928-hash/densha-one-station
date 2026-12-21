@@ -188,7 +188,7 @@ export function build9000Car(kind: CarKind, Lb: number, panZ: readonly number[])
   addEndWall(b, hz, shape.endSection, YTOP, HW, 0xb9bec4);
   if (!head) addEndWall(b, -hz, shape.endSection, YTOP, HW, 0xb9bec4);
   truckFinish(b,Lb,'9000');
-  addUnderfloor(b, Lb, kind, { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
+  addUnderfloor(b, Lb, kind, {support:'direct', frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
   add9000Coolers(b, kind, Lb, YTOP);
   add(0, YTOP + .03, 0, .45, .06, Lb - 1.2, 0x868b91);
   for (const p of panZ) addCrossArm(b, p, YTOP - .02);

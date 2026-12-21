@@ -276,7 +276,7 @@ export function buildNewLiveryCar(m: NewLiveryModel, kind: CarKind, Lb: number, 
     add(0, roofTop + .04, zf + 1.3, .7, .05, .3, 0x6f747a);
   } else addEndWall(b, -hz, sculpted.endSection, S.ytop, S.hw, 0xb9bec4);
   truckFinish(b,Lb,m);
-  addUnderfloor(b, Lb, kind, { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
+  addUnderfloor(b, Lb, kind, {support:m==='2000'?'rubber-direct':'bolsterless', frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
   if (m === '1000') add1000Cooler(b, Lb, roofTop);
   else {
     // 2039号：斜めの両端は屋根に接する連続カバーの端面で、独立板ではない。

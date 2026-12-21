@@ -184,7 +184,7 @@ export function build2300Car(kind: CarKind, Lb: number, panZ: readonly number[])
     add(0, roofTop + .04, zf + 1.1, .7, .05, .3, 0x6f747a);
     add(0, roofTop + .2, zf + 1.1, .03, .3, .03, 0x2a2d31);
   } else addEndWall(b, -hz, HALF, YTOP_23, HW_23, 0xb9bec4);
-  addUnderfloor(b, Lb, 'pan', { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, frontCut:head?.60:0,equipmentDetail:true });
+  addUnderfloor(b, Lb, 'pan', {support:'rubber-direct', frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, frontCut:head?.60:0,equipmentDetail:true });
   // セミ集中式冷房2基
   for (const z of [-3.6, 2.0]) {
     if (panZ.some(p => Math.abs(z - p) < 1.8)) continue;

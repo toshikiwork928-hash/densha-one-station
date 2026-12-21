@@ -138,7 +138,7 @@ function addEnd281(b:GeoBatch,z:number, facing:number) {
 export type Mode281='head'|'tail'|'joint'|'mid';
 export function hardware281(cab:boolean,pan:boolean,mode:Mode281) {
   const b=new GeoBatch(), add=adder(b),glow=adder(b,'emit'),root=new THREE.Group();
-  addUnderfloor(b,LB281,cab?'head':pan?'pan':'mid',{frame:0x2d353d,equip:0x68665f,bogie:0x3d4040,equipmentDetail:true,frontCut:cab?1.25:0});
+  addUnderfloor(b,LB281,cab?'head':pan?'pan':'mid',{support:'jr-bolsterless',frame:0x2d353d,equip:0x68665f,bogie:0x3d4040,equipmentDetail:true,frontCut:cab?1.25:0});
   addEnd281(b,Z281,1);
   if(!cab)addEnd281(b,-Z281,-1);
   else {

@@ -140,7 +140,7 @@ export function build30000Car(kind: CarKind, Lb: number, panZ: readonly number[]
       skin:(x,d)=>zf+d+(1-THREE.MathUtils.smoothstep(d,R,DEPTH))*frontZ(x,Y0)});
     for (const sx of [-1,1]) wiper(b,sx,[.66,2.095],[.54,2.39],[.37,2.75],zAt);
   } else addEndWall(b, -hz, HALF, YTOP, HW_30, 0xe4dfd2);
-  addUnderfloor(b, Lb, 'pan', { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, frontCut: head ? .62 : 0, equipmentDetail:true });
+  addUnderfloor(b, Lb, 'pan', {support:'direct', frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, frontCut: head ? .62 : 0, equipmentDetail:true });
   // 屋根上: 低い冷房装置2基（アイボリー系）
   // 30001 / 30101 side photographs: a long, nearly continuous central skirt
   // to the HVAC, with five grouped dark intakes; the end pantographs are left alone.

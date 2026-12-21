@@ -451,7 +451,7 @@ export function createJr225(toKix: boolean,destination: string,renderer: THREE.W
       face.name='jr225-face';body.add(face);
     }
     const b=new GeoBatch(new Set(['labels']),true);
-    addUnderfloor(b,LB,cab?'head':hasPan?'pan':'mid',{frame:0x414644,equip:0x626765,bogie:0x444845,frontCut:1.45,equipmentDetail:!small});
+    addUnderfloor(b,LB,cab?'head':hasPan?'pan':'mid',{support:'jr-bolsterless',frame:0x414644,equip:0x626765,bogie:0x444845,frontCut:1.45,equipmentDetail:!small});
     addEndWall(b,Z,half,H,W,0xacb3af);
     if(!cab)addEndWall(b,-Z,half,H,W,0xacb3af);
     else {skirt(b);cabHardware(b,i===0);}

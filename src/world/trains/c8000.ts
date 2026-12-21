@@ -161,7 +161,7 @@ export function build8000Car(kind: CarKind, length: number, panZ: readonly numbe
     add(0, TOP + .20, zf + .862, .045, .213, .117, 0x858b92);
   } else addEndWall(b, zf, shape.endSection, TOP, HW, 0xb9bec4);
   truckFinish(b,length,'8000');
-  addUnderfloor(b, length, kind, { frame: 0x414548, equip: 0x34363b, bogie: 0x292c31, equipmentDetail: true, frontCut: head ? .64 : 0 });
+  addUnderfloor(b, length, kind, {support:'bolsterless', frame: 0x414548, equip: 0x34363b, bogie: 0x292c31, equipmentDetail: true, frontCut: head ? .64 : 0 });
   // 屋根の肩を走る雨樋、2基の冷房機とパンタグラフ付近の引き通し線。
   for (const side of [-1, 1]) {
     const start = head ? .54 : .035;

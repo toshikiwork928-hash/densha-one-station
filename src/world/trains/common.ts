@@ -372,7 +372,71 @@ export function adder(b: GeoBatch, key = 'paint'): Add {
   return (x, y, z, w, h, d, col, rx = 0, ry = 0, rz = 0) => b.add(key, P.box, M(x, y, z, ry, w, h, d, rx, rz), col);
 }
 
-export function addUnderfloor(b: GeoBatch, Lb: number, kind: CarKind, o: { frame: number; equip: number; bogie: number; frontCut?: number; equipmentDetail?: boolean }) {
+/** Body support is modelled separately from the running gear. These are
+ * lightweight exterior silhouettes, not a simulation of suspension travel. */
+type TruckSupport = 'suspended' | 'minden-anchors' | 'rubber-direct' | 'direct' | 'bolsterless' | 'jr-bolsterless' | 'rapit';
+
+const hanging7100 = basePart(new THREE.ExtrudeGeometry(new THREE.Shape([
+  new THREE.Vector2(-.19,.995),new THREE.Vector2(.18,.995),
+  new THREE.Vector2(.11,.72),new THREE.Vector2(.035,.47),
+  new THREE.Vector2(-.055,.47),new THREE.Vector2(-.15,.75),
+]), {depth:.095,bevelEnabled:false}).translate(0,0,-.0475).rotateY(Math.PI*.5));
+
+function addTruckBodySupport(b:GeoBatch,z:number,frontFrame:number,style:TruckSupport,frame:number) {
+  // Existing transverse truck beam ends at .79 m; body sill starts at .94 m.
+  // In the streamlined leading Rapi:t, the shortened floor starts behind
+  // the pivot. Extend only the hidden longitudinal mount back to that sill.
+  if(z-.35<frontFrame&&style==='rapit'){
+    const start=z-.4,end=frontFrame+.24;
+    b.add('paint',P.box,M(0,1.00,(start+end)/2,0,.78,.12,end-start),frame);
+    for(const x of [-.72,.72])
+      b.add('paint',P.box,M(x,1.00,(start+end)/2,0,.25,.12,end-start),frame);
+    b.add('paint',P.box,M(0,1.00,z,0,1.72,.12,.58),frame);
+  }
+  if(style==='suspended'){
+    // User side photo (7100): paired tapered gray hanging brackets.
+    b.add('paint',P.cyl,M(0,.866,z,0,.72,.19,.72),0x414441);
+    b.add('paint',P.cyl,M(0,.966,z,0,.84,.07,.84),0x565955);
+    for(const sign of [-1,1]){
+      b.add('paint',P.box,M(sign*.89,.973,z,0,.25,.13,.96),0x51544f);
+      for(const dz of [-.32,.32]){
+        b.add('paint',hanging7100,M(sign*.95,0,z+dz,dz<0?0:Math.PI),0x555851);
+        b.add('paint',P.cyl,M(sign*1.007,.965,z+dz,0,.068,.026,.068,0,Math.PI/2),0x696c65);
+      }
+      b.add('paint',P.box,M(sign*.92,.49,z,0,.13,.09,.90),0x4b4e49);
+    }
+    return;
+  }
+  // Direct mount S-Minden / resilient-rubber designs retain a compact
+  // transverse pin rather than the older hanging anchors. Bolsterless
+  // vehicles use a narrower traction pivot and paired broad air bellows.
+  const direct=style==='direct'||style==='minden-anchors'||style==='rubber-direct',jr=style==='jr-bolsterless';
+  const pivot=direct?.46:jr?.23:.29;
+  b.add('paint',P.cyl,M(0,.861,z,0,pivot,.188,pivot),0x414540);
+  b.add('paint',P.cyl,M(0,.952,z,0,pivot+.14,.075,pivot+.14),0x50534f);
+  for(const sign of [-1,1]){
+    const x=sign*(direct?.83:jr?.85:.87),diam=direct?.43:jr?.52:.48;
+    b.add('paint',P.cyl,M(x,.793,z,0,diam+.07,.055,diam+.07),0x535651);
+    // Three modestly stepped rings between metal seats indicate the
+    // flexible rubber bellows, not a filled flat slab across the truck.
+    b.add('paint',P.cyl,M(x,.861,z,0,diam-.025,.12,diam-.025),0x292b2a);
+    for(const y of [.816,.862,.908])
+      b.add('paint',P.cyl,M(x,y,z,0,diam,.038,diam),0x343734);
+    b.add('paint',P.cyl,M(x,.947,z,0,diam+.07,.060,diam+.07),0x585b56);
+    // Upper seat makes positive overlap with the underside of the sill.
+    b.add('paint',P.box,M(x,.98,z,0,diam+.07,.055,diam+.10),frame);
+    if(style==='minden-anchors') {
+      // FS528 close-up: narrow tapered plates flank the air seat. The
+      // older FS379 family also uses visible bolster anchors.
+      for(const dz of [-.32,.32]) b.add('paint',hanging7100,M(sign*.97,.07,z+dz,dz<0?0:Math.PI,1,.89,1),0x555851);
+    } else if(style==='rubber-direct') {
+      // FS541B shows one broad tapered stop beside the central air seat.
+      b.add('paint',hanging7100,M(sign*.97,.07,z+.28,Math.PI,1,.89,1),0x555851);
+    } else if(direct) b.add('paint',P.box,M(sign*.95,.86,z+.19,0,.08,.21,.12),0x565951);
+  }
+}
+
+export function addUnderfloor(b: GeoBatch, Lb: number, kind: CarKind, o: { frame: number; equip: number; bogie: number; frontCut?: number; equipmentDetail?: boolean; support: TruckSupport }) {
   const hz = Lb / 2, add = adder(b), cut = o.frontCut ?? 0;
   add(0, Y0 - .05, cut / 2, 2.6, .12, Lb - cut, o.frame);
   const boxes: V2[] = kind === 'pan' ? [[-3.3, 3.4], [.8, 2.2], [3.6, 1.6]] : kind === 'head' ? [[-2.6, 2.2], [1.2, 3.0]] : [[-3.2, 1.8], [-.4, 2.6], [3.2, 2.2]];
@@ -397,6 +461,7 @@ export function addUnderfloor(b: GeoBatch, Lb: number, kind: CarKind, o: { frame
   }
   const bz = hz - 2.6;
   for (const z of [-bz, bz]) {
+    addTruckBodySupport(b,z,-hz+cut,o.support,o.frame);
     add(0, .66, z, 1.9, .26, 1.0, o.bogie);
     for (const sx of [-1, 1]) {
       add(sx * .82, .52, z, .16, .32, 2.6, o.bogie);

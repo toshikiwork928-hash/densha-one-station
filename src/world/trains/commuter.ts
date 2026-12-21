@@ -175,7 +175,7 @@ export function buildCommuterCar(v: CommuterVariant, kind: CarKind, Lb: number, 
       }
     }
   } else addEndWall(b, -hz, HALF, YTOP, HW, 0xbfc3c9);
-  addUnderfloor(b, Lb, kind, { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: !cross7100, frontCut: head && !cross7100 ? .65 : 0 });
+  addUnderfloor(b, Lb, kind, {support:ss?'minden-anchors':'suspended', frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: !cross7100, frontCut: head && !cross7100 ? .65 : 0 });
   // 屋根上: 冷房装置
   // モハ7189ではパンタグラフの前後に間隔を取って冷房装置を並べる。
   const coolers = cross7100 && head ? [-8.2, -4.65, -2.99, -.75, 1.5, 3.76, 6.02, 8.28] : [-8.4, -6, -3.6, -1.2, 1.2, 3.6, 6, 8.4];

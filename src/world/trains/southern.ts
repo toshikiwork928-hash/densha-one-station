@@ -258,7 +258,7 @@ export function buildSouthernCar(kind: CarKind, Lb: number, panZ: readonly numbe
       skin:(x,d)=>zf+d+(zAt(x)-zf)*(1-THREE.MathUtils.smoothstep(d,R_S,1.4))});
     marks = { l: mkL.geometry('l')!, r: mkR.geometry('l')! };
   } else addEndWall(b, -hz, HALF, YTOP_S, HW_S, 0xc2c6cc);
-  addUnderfloor(b, Lb, kind, { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
+  addUnderfloor(b, Lb, kind, {support:'minden-anchors', frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
   add(0, roofTop + .03, 0, .4, .06, Lb - 1.4, 0xa9aeb4);
   addSouthernCooler(b, Lb, panZ);
   for (const p of panZ) addCrossArm(b, p, roofTop - .02);

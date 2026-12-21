@@ -185,7 +185,7 @@ export function build8300(kind:CarKind,L:number,panZ:readonly number[]):CarParts
   const cab=head?front8300(b,-h):{glows:[]};
   addEndWall(b,h,SECTION,TOP,HW,0xb9bec4);
   if(head) skirt8300(b,-h); else addEndWall(b,-h,SECTION,TOP,HW,0xb9bec4);
-  addUnderfloor(b,L,kind,{frame:0x272622,equip:0x2c2a27,bogie:0x232324,equipmentDetail:true,frontCut:head?.81:0});
+  addUnderfloor(b,L,kind,{support:'bolsterless',frame:0x272622,equip:0x2c2a27,bogie:0x232324,equipmentDetail:true,frontCut:head?.81:0});
   trim8300(b,L,head);
   for(const z of [-4.2,4.2]) {
     if(panZ.some(p=>Math.abs(p-z)<2.25)) continue;
