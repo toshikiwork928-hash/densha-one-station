@@ -1,3 +1,5 @@
+import { buildTracksideMidrise, buildMidriseBase, markMidriseOrigin, midriseOrigin, midriseKind, chooseMidrises, priorBuildingModel, type MidriseEntry } from './shinimamiya-midrise';
+import { lineOf } from '../route';
 import { routeArchitecture, massTile, photoTile } from '../render/suwa-materials';
 import { representativeBalcony, residentialCandidate, railFacingWall } from './scenery-balcony';
 // OpenStreetMap から作った沿線データ（src/data/osm/*.json、scripts/osm-scenery.ts）で、線路の両側 約300m の街並みを描く。
@@ -231,7 +233,11 @@ export function osmFor(route: Route): OsmData | null {
     if (!raw) throw new Error(`沿線データ ${ds.id} が未読込（loadOsmFor を待つ）`);
     const data = ds.base === kishiwada ? alignStationStreets(raw) : ds.base === misakiWakayamako ? alignWakayamaStreets(raw) : raw;
     const { rev, lo, hi, mapS, mapL, inR } = frame;
-    for (const b of data.buildings) if (inR(b[0])) out.buildings.push([mapS(b[0]), mapL(b[1]), ...b.slice(2)]);
+    for (const b of data.buildings) if (inR(b[0])) {
+      const row=[mapS(b[0]),mapL(b[1]),...b.slice(2)];
+      out.buildings.push(row);
+      markMidriseOrigin(row,[ds.id,b[0],b[1]]);
+    }
     for (const r of data.roads) {
       const line = r[3] as number[];
       // 泉佐野岩出線・堺大和高田線交点の折り返し。一本の帯で約150°折ると
@@ -865,6 +871,21 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   let nB = 0;
   if (district && pilotStreets) nB += makeTadaokaBlocks(ctx, district, pilotStreets, K, trees, viaducts);
   const reliefBudget=new Map<number,number>();
+  const line=lineOf(route.id)?.id;
+  const midriseRows:MidriseEntry[]=[];
+  const excludedLots=new Set(['school','shrine','grave','water','wood','park','pitch','lot']);
+  if(materialFacades&&(line==='shiokaze'||line==='airport')){
+    for(const row of osmB){
+      const [s,lat,len,wid,,lv,tc]=row, g=gap(s,lat), type=String.fromCharCode(tc);
+      const origin=midriseOrigin(row);
+      if(!origin||g<12||g>105)continue;
+      const nearStation=g<49&&route.stations.some(st=>s>st.platform.from-35&&s<st.platform.to+35);
+      const kind=midriseKind(type,len,wid,lv,g,nearStation);
+      if(!kind || (type==='a'&&residentialCandidate(type,len,wid,lv,g)) || inArea(s,lat,excludedLots))continue;
+      midriseRows.push({row,origin,kind,gap:g});
+    }
+  }
+  const midrises=chooseMidrises(midriseRows);
   for (const row of buildings) {
     const [s, lat, len, wid, angDeg, lv0, tc] = row;
     const a = angDeg * Math.PI / 180;
@@ -896,10 +917,11 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     if (near) { const sb = K.shadowChunks.at(s); sb.parent = parent; sb.add('shadow', P.plane, M(0, .025, 0, 0, w + 4, d + 4, 1, -Math.PI / 2)); }
     b.parent = parent;
     const h = hash(Math.round(s * 7), Math.round(lat * 3));
-    if (near && type === 'h' && w < 16 && d < 16) { K.house(K.kit(b, rnd, s, type, g, reliefFace), Math.min(w, 13), Math.min(d, 12)); continue; }
-    if (near && (type === 'a' || type === 'h') && lv <= 3 && w < 40) { K.apartment(K.kit(b, rnd, s, type, g, reliefFace), w, d); continue; }
-    if (near && type === 'c' && lv <= 3 && w < 24) { K.shop(K.kit(b, rnd, s, type, g, reliefFace), w, d); continue; }
-    if (near && (type === 'a' || type === 'c') && lv >= 4 && w < 60 && d < 30) { K.mansion(K.kit(b, rnd, s, type, g, reliefFace), w, d, lv); continue; }
+    const existing=priorBuildingModel(near,type,w,d,lv);
+    if(existing==='house') {K.house(K.kit(b,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));continue;}
+    if(existing==='apartment') {K.apartment(K.kit(b,rnd,s,type,g,reliefFace),w,d);continue;}
+    if(existing==='shop') {K.shop(K.kit(b,rnd,s,type,g,reliefFace),w,d);continue;}
+    if(existing==='mansion') {K.mansion(K.kit(b,rnd,s,type,g,reliefFace),w,d,lv);continue;}
     // 箱と屋根だけ（遠景・大きな建物・工場・社寺・学校）
     const H = type === 'h' ? .35 + lv * 2.8 : type === 'i' ? 6 + lv * 1.5 : .4 + lv * 3.1;
     let wall = type === 'h' ? WALL[Math.floor(h * WALL.length)] : BLOCK[Math.floor(h * BLOCK.length)];
@@ -907,10 +929,23 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     if (type === 'p') wall = 0xe3dfd2;
     if (type === 'r') wall = 0xd9cdb8;
     const finish = pilot && g < 100;
+    const midrise=reliefFace<0?midrises.get(row):undefined;
+    if(midrise){
+      const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
+      const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry);
+      const detail=K.detail.at(s), base=K.chunks.at(s);
+      detail.parent=parent;
+      base.parent=parent;
+      buildTracksideMidrise(detail,w,d,H,lv,face,wall,midrise);
+      buildMidriseBase(base,w,d,H,wall,midrise);
+      // 用途不明ビルのみ旧切妻を止める。a/c は従来の屋上・既存0面の窓を保持する。
+      if(midrise.kind==='neutral')continue;
+    }
     // 近中景だけ、既存の箱/屋根をそのまま材質替え。記録の無い開口を追加しない。
     const lod1 = materialFacades && g<105 && H<45 && Math.max(w,d)<82;
     const finishType = type==='i'?'factory':type==='c'?'commercial':type==='a'||type==='h'?'house':'other';
-    if (reliefFace>=0) {
+    if(midrise) { /* 下地と近距離ディテールは生成済み */ }
+    else if (reliefFace>=0) {
       for(let f=0;f<4;f++){
         if(f===reliefFace) { representativeBalcony(b,f,w,d,H,lv,wall,Math.floor(h*37)); continue; }
         const side=f%2===1, sg=f<2?-1:1;

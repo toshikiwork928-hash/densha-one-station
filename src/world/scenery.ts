@@ -1,5 +1,7 @@
+import { wakayamaRidgeFinish, forestRidgeShade } from '../render/wakayama-ridge-finish';
 // 沿線景観: 遠景の山・終端の構造物（同期生成）と、読込素材（木・市街地のビル）の配置
 // 住宅・商店などの近景は town-jp.ts（手続き生成）
+import { urbanBackdropFinish, distantTile, distantFacadeKind, distantCityMaterial } from '../render/urban-backdrop-finish';
 import { airportArchitectureReservations } from './airport-architecture';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -51,7 +53,8 @@ export function buildBackdrop(ctx: GameContext): void {
     const n = 2 * W + 1, l = Math.hypot(c, sn) || 1;
     return new THREE.Vector3(x / n + c / l * lat, 0, z / n + sn / l * lat);
   };
-  const near = new THREE.Color(0x587a5c), far = new THREE.Color(0x9fb2bf), tmp = new THREE.Color();
+  const ridgeFinish=wakayamaRidgeFinish(route);
+  const near = new THREE.Color(ridgeFinish?0x657662:0x587a5c), far = new THREE.Color(ridgeFinish?0x94a7af:0x9fb2bf), tmp = new THREE.Color();
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
   // 峰（位置・高さ・幅）を乱数で決めておく（rng の消費量は従来と同程度）
   const peaks: { s: number; h: number; w: number }[] = [];
@@ -89,7 +92,8 @@ export function buildBackdrop(ctx: GameContext): void {
       for (const [d, y, sh] of prof) {
         const p = at(s, side * d, 0);
         pos.push(p.x, y, p.z);
-        col.push(tmp.r * sh, tmp.g * sh, tmp.b * sh);
+        const skin=ridgeFinish?forestRidgeShade(p.x,y,p.z,li):1;
+        col.push(tmp.r * sh * skin, tmp.g * sh * skin, tmp.b * sh * skin);
       }
       if (k > 0) for (let r = 0; r < 3; r++) {
         const a = base + (k - 1) * 4 + r, b2 = a + 4;
@@ -103,7 +107,9 @@ export function buildBackdrop(ctx: GameContext): void {
     tmp.copy(far);
     for (let k = 0; k <= n; k++) {
       const lat = -2600 + 5200 * k / n, h = 120 + 90 * Math.sin(k * .7 + dir) + 60 * Math.sin(k * 1.9) + rnd() * 40;
-      for (const [ds, y] of [[0, -20], [400, h]] as const) { const p = at(s + dir * (600 + ds), lat, 0); pos.push(p.x, y, p.z); col.push(tmp.r, tmp.g, tmp.b); }
+      for (const [ds, y] of [[0, -20], [400, h]] as const) { const p = at(s + dir * (600 + ds), lat, 0); pos.push(p.x, y, p.z);
+        const skin=ridgeFinish?forestRidgeShade(p.x,y,p.z,3):1;
+        col.push(tmp.r*skin,tmp.g*skin,tmp.b*skin); }
       if (k > 0) { const a = base + (k - 1) * 2; if (dir > 0) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); else idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     }
   }
@@ -176,9 +182,10 @@ function buildCoastalBackdrop(ctx: GameContext, from: number, to: number, at: (s
   }
 }
 
-/** 大都市の遠景（route.urban）: 線路から 250〜1500m に中高層ビルの箱を並べる（窓は描かず、遠いほど霞んだ色）。海・工業地帯は置かない */
+/** 大都市の遠景（route.urban）: 線路から 250〜1500m に中高層の既存遠景箱を並べ、窓柄は遠いほど薄くする。海・工業地帯は置かない */
 function buildUrbanBackdrop(ctx: GameContext, from: number, to: number, at: (s: number, lat: number, y: number) => THREE.Vector3): void {
-  const city = new ChunkedBatch(900);
+  const enabled=urbanBackdropFinish(ctx), plain=distantTile(7);
+  const city = new ChunkedBatch(900,enabled?new Set(['body']):undefined);
   let h = 7;
   const rnd = () => { h = (h * 16807) % 2147483647; return h / 2147483647; }; // 独自乱数（ctx.rng を消費しない）
   const near = new THREE.Color(0xb3b5b4), far = new THREE.Color(0xc4ccd3), c = new THREE.Color();
@@ -195,7 +202,8 @@ function buildUrbanBackdrop(ctx: GameContext, from: number, to: number, at: (s: 
       const dx = p.x - t.x, dz = p.z - t.z;
       if (T.riverNear(sc + dx * t.rz - dz * t.rx, dx * t.rx + dz * t.rz, Math.hypot(w, dep) / 2)) continue;
       if (T.reliefY(s, side * d) > 1.5) continue; // 周囲の山（route.relief）の中に埋まる遠景ビルは置かない
-      city.at(s).add('body', P.boxB, M(p.x, 0, p.z, -t.phi + (rnd() - .5) * .3, w, hh, dep), c.getHex());
+      const skin=enabled?distantTile(distantFacadeKind(hh,w,dep,sc)):undefined;
+      city.at(s).add('body', P.boxB, M(p.x, 0, p.z, -t.phi + (rnd() - .5) * .3, w, hh, dep), c.getHex(),skin);
     }
   }
   // 町並みの奥（線路から 68〜250m）: 中低層の街区を箱で埋める（手前2列の住宅・商店は town-jp.ts）
@@ -209,11 +217,11 @@ function buildUrbanBackdrop(ctx: GameContext, from: number, to: number, at: (s: 
       const t = ctx.track.trackAt(s), p = ctx.track.at(s + (rnd() - .5) * 4, lat, 0), hh = 7 + rnd() * rnd() * 30;
       const col = blockCols[Math.floor(rnd() * blockCols.length)];
       const b = city.at(s);
-      b.add('body', P.boxB, M(p.x, T.groundY(s), p.z, -t.phi, dep, hh, w), col);
-      b.add('body', P.boxB, M(p.x, T.groundY(s) + hh, p.z, -t.phi, dep * .4, 1.6, w * .3), 0x8d9093); // 屋上の塔屋
+      b.add('body',P.boxB,M(p.x,T.groundY(s),p.z,-t.phi,dep,hh,w),col,enabled?distantTile(distantFacadeKind(hh,w,dep,s)):undefined);
+      b.add('body', P.boxB, M(p.x, T.groundY(s) + hh, p.z, -t.phi, dep * .4, 1.6, w * .3), 0x8d9093, enabled?plain:undefined); // 屋上の塔屋
     }
   }
-  for (const group of city.build({ body: new THREE.MeshLambertMaterial({ vertexColors: true }) }, ctx.scene)) {
+  for (const group of city.build({body:distantCityMaterial(ctx,enabled)},ctx.scene)) {
     group.name = 'urban-backdrop'; cullByDistance(ctx, group, 2600);
   }
 }
