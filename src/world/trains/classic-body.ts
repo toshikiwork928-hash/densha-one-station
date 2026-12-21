@@ -54,6 +54,31 @@ const tread7100 = basePart(new T.ExtrudeGeometry(treadOutline, {
   depth: .022, bevelEnabled: true, bevelSegments: 1, bevelSize: .003, bevelThickness: .003,
 }).rotateX(-Math.PI / 2));
 
+// 7100 side photo: the open truck has two tapered hanging bolster/anchor
+// brackets, not a solid rectangular curtain over the wheels. Keep the
+// mechanical truck and axle dimensions, bridge the actual 0.15 m opening.
+const support7100 = basePart(new T.ExtrudeGeometry(new T.Shape([
+  new T.Vector2(-.19,.995),new T.Vector2(.18,.995),
+  new T.Vector2(.11,.72),new T.Vector2(.035,.47),
+  new T.Vector2(-.055,.47),new T.Vector2(-.15,.75),
+]), {depth:.095,bevelEnabled:false}).translate(0,0,-.0475).rotateY(Math.PI*.5));
+
+function add7100TruckSupport(b:GeoBatch,z:number) {
+  // Inner centre pivot overlaps both the existing crossbeam (top .79)
+  // and the body underframe (bottom .94); the outer members leave daylight.
+  b.add('paint',P.cyl,M(0,.866,z,0,.72,.19,.72),0x414441);
+  b.add('paint',P.cyl,M(0,.966,z,0,.84,.07,.84),0x565955);
+  for (const s of [-1,1]) {
+    b.add('paint',P.box,M(s*.89,.973,z,0,.25,.13,.96),0x51544f);
+    for(const dz of [-.32,.32])
+      b.add('paint',support7100,M(s*.95,0,z+dz,dz<0?0:Math.PI),0x555851);
+    b.add('paint',P.box,M(s*.92,.49,z,0,.13,.09,.90),0x4b4e49);
+    // Small attachment caps at the frame, not decoration on the body.
+    for(const dz of [-.32,.32])
+      b.add('paint',P.cyl,M(s*1.007,.965,z+dz,0,.068,.026,.068,0,Math.PI/2),0x696c65);
+  }
+}
+
 export function buildClassicBody(v:ClassicVariant,k:CarKind,len:number,pan:readonly number[]):CarParts {
   const ss=v==='6300',green=v==='7169F', head=k==='head',zf=-len*.5, b=new GeoBatch();
   const bodyWidth=ss?null:new T.Matrix4().makeScale(BODY_WIDTH_FACTOR_7100,1,1);
@@ -163,6 +188,7 @@ export function buildClassicBody(v:ClassicVariant,k:CarKind,len:number,pan:reado
       box(s*.951,.82,z+.13,.035,.047,.080,0x808077);
     }
   }
+  if (!ss) for(const z of [-len*.5+2.6,len*.5-2.6]) add7100TruckSupport(b,z);
   const extra=b.geometry('paint')!;
   const merged=mergeGeometries([p.paint,extra],false);
   if(!merged) throw new Error('classic geometry attributes differ');
