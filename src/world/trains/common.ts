@@ -439,9 +439,11 @@ export function addSingleArm(b: GeoBatch, pz: number, roofTop: number) {
 }
 
 /** 下枠交差形。台枠の近くで下枠を交差させ、前後の関節から舟支えへ上枠を戻す。 */
-export function addCrossArm(b: GeoBatch, z: number, roof: number) {
+export function addCrossArm(b: GeoBatch, z: number, roof: number, extraReach=0) {
   const add = adder(b);
-  const base = roof + .21, elbow = roof + .80, crown = roof + 1.3;
+  // When a vehicle roof is lowered, keep the contact shoe at the same wire
+  // elevation by opening the scissor arms, not by floating the insulators.
+  const base = roof + .21, elbow = roof + .80 + extraReach*.5, crown = roof + 1.3 + extraReach;
   for (const x of [-.46, .46]) {
     for (const sign of [-1, 1]) {
       const mount = z - sign * .26, joint = z + sign * .84;

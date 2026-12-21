@@ -33,7 +33,7 @@ export function classicWindowRelief(b:GeoBatch,zf:number,steel:boolean){
         const l=(j+1)%a.length;
         vs.push(...a[j],...d[j],...a[l],...d[j],...d[l],...a[l]);
       }
-      b.addTris('paint',vs,ink[k-1]);
+      b.addLocalTris('paint',vs,ink[k-1]);
     }
   }
 }

@@ -10,6 +10,22 @@ export const SECTION_7100: V2[] = [
   [1.32, 3.62], [1.18, 3.70], [.94, 3.76], [.53, 3.82], [0, 3.84],
 ];
 
+// A matched side-photo overlay (door and saloon window registered first)
+// leaves about 0.20 m too much headroom above the upper blue stripe.
+// Shorten ONLY the painted crown. The UV datum remains 3.84 so all existing
+// windows, doors, numbers and traced bands retain their absolute dimensions.
+// These are profile-fitting dimensions rather than an official section drawing.
+// Nankai 2022 handbook specifies maximum width 2740 mm, vs. the previous
+// visual shell 2900 mm. Use this as the nominal visual width; do not touch
+// track gauge, axle/rolling gear, collision envelope, or physics.
+export const BODY_HALF_7100=1.37, BODY_WIDTH_FACTOR_7100=BODY_HALF_7100/1.45;
+export const CROWN_DATUM_7100=3.84, CROWN_TOP_7100=3.64, CROWN_START_7100=3.41;
+export const CROWN_DROP_7100=CROWN_DATUM_7100-CROWN_TOP_7100;
+export const HEADLAMP_Y_7100=3.50;
+export const lower7100CrownY=(y:number)=>y<=CROWN_START_7100?y:CROWN_START_7100+
+  (y-CROWN_START_7100)*(CROWN_TOP_7100-CROWN_START_7100)/(CROWN_DATUM_7100-CROWN_START_7100);
+export const SECTION_7100_LOW:V2[]=SECTION_7100.map(([x,y])=>[x,lower7100CrownY(y)]);
+
 // 7958 (YOHEI station photo) and 7189 (Wakayama City station close-up):
 // fit the three photographed glazing rectangles as independent planes. An
 // estimated 10–15° wing fold, rather than one flat face with rounded edges.
@@ -142,8 +158,8 @@ const headlightShell = basePart(new THREE.ExtrudeGeometry(headlightShape, {
   depth: .32, bevelEnabled: true, bevelSegments: 2, bevelSize: .012, bevelThickness: .012, curveSegments: 6,
 }));
 
-export function add7100HeadlightShell(b: GeoBatch, z: number) {
-  b.add('paint', headlightShell, M(0, 3.62, z - .075), 0xb8b9b6);
+export function add7100HeadlightShell(b: GeoBatch, z: number, centreY=3.62) {
+  b.add('paint', headlightShell, M(0, centreY, z - .075), 0xb8b9b6);
 }
 
 // 7170号の正面向かって右に並ぶ金具。薄い踏み板を下から三角のリブで支える。
@@ -178,9 +194,14 @@ function gangwayFrame(width: number, height: number, radius: number, rim: number
 }
 const rubber = gangwayFrame(.94, 2.14, .16, .048, .06);
 const metal = gangwayFrame(.89, 2.09, .14, .034, .035);
-export function add7100Gangway(b: GeoBatch, z: number, frameColor = 0xbabcb9) {
-  b.add('paint', rubber, M(0, 2.27, z - .066), 0x333638);
-  b.add('paint', metal, M(0, 2.27, z - .085), frameColor);
+// 7130正面写真: 貫通戸上端は方向幕上辺とほぼ同じ。屋根を下げた
+// 7100専用輪郭。共用元の8000/サザンの戸枠寸法は一切変えない。
+const rubber7100 = gangwayFrame(.94, 2.01, .16, .048, .06);
+const metal7100 = gangwayFrame(.89, 1.96, .14, .034, .035);
+export function add7100Gangway(b: GeoBatch, z: number, frameColor = 0xbabcb9, short7100 = false) {
+  const y=short7100?2.205:2.27;
+  b.add('paint', short7100?rubber7100:rubber, M(0, y, z - .066), 0x333638);
+  b.add('paint', short7100?metal7100:metal, M(0, y, z - .085), frameColor);
 }
 
 export function addClassicGangway(b:GeoBatch,z:number,frameColor=0xbabcb9,steel=false){
@@ -216,7 +237,7 @@ export function add7100Marker(b: GeoBatch, switched: GeoBatch, side: number, zf:
 }
 
 export function add7100RollFrame(b: GeoBatch, zf: number) {
-  const x = .85, y = 3.15, z = fold7100Z(x, y, zf), yaw = yaw7100(x);
+  const x = .85, y = 3.10, z = fold7100Z(x, y, zf), yaw = yaw7100(x);
   b.add('paint', signSeal, M(x, y, z - .026, yaw), 0x151719);
   b.add('paint', signReturn, M(x, y, z - .015, yaw), 0x282b30);
   const roll = new THREE.Shape();

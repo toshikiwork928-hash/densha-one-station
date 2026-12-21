@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { type TrainKind } from '../../route/types';
 import { canvasTexture, cv } from './common';
+import { BODY_HALF_7100 } from './c7100-cab';
 
 const plane = new THREE.PlaneGeometry(1, 1);
 const inks = new Map<string, THREE.MeshBasicMaterial>();
@@ -78,7 +79,7 @@ export function addSideLettering(body: THREE.Group, kind: TrainKind, length: num
   } else if (kind === 'commuter-new' || kind === 'commuter-old' || kind === 'commuter-6300' || kind === 'commuter-9000') {
     const z = kind === 'commuter-new' ? -.278 : -.245;
     const y = kind === 'commuter-new' ? 1.65 : kind === 'commuter-9000' ? 1.61 : 1.54;
-    mark('NANKAI', '#263d89', z, y, .96, .23, 1.45, true);
+    mark('NANKAI', '#263d89', z, y, .96, .23, kind==='commuter-old'?BODY_HALF_7100:1.45, true);
   } else if (kind === 'commuter-2300') {
     mark('NANKAI', '#533d46', -.13, 1.40, .91, .21, 1.37, true);
   } else if (kind === 'limited-30000') {

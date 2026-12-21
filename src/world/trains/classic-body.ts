@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { basePart, GeoBatch, M, P } from '../batch';
-import { curve6300Z, fold7100Z, fold7100SurfaceAt, yaw7100 } from './c7100-cab';
+import { curve6300Z, fold7100Z, fold7100SurfaceAt, HEADLAMP_Y_7100, BODY_WIDTH_FACTOR_7100, yaw7100 } from './c7100-cab';
 import { addClassicFrontContour, CLASSIC_LAMP_X } from './classic-front-contour';
 import { classicWindowRelief } from './classic-window-relief';
 import { classicShell } from './classic-shell';
@@ -36,7 +36,7 @@ function reveal(b:GeoBatch,cx:number,cy:number,w:number,h:number,r:number,zf:num
       const n=(j+1)%a.length;
       for(const v of [a[j],a[n],c[n],a[j],c[n],c[j]])p.push(v.x,v.y,v.z);
     }
-    b.addTris('paint',p,[0,0x333a38,0x4e5654,0xa4aaa5,0x707672][k]);
+    b.addLocalTris('paint',p,[0,0x333a38,0x4e5654,0xa4aaa5,0x707672][k]);
   }
 }
 // 7120の格納時の輪郭を7177の張り出し方向へ倒した概形。奥行きは写真からの推定。
@@ -56,6 +56,8 @@ const tread7100 = basePart(new T.ExtrudeGeometry(treadOutline, {
 
 export function buildClassicBody(v:ClassicVariant,k:CarKind,len:number,pan:readonly number[]):CarParts {
   const ss=v==='6300',green=v==='7169F', head=k==='head',zf=-len*.5, b=new GeoBatch();
+  const bodyWidth=ss?null:new T.Matrix4().makeScale(BODY_WIDTH_FACTOR_7100,1,1);
+  b.parent=bodyWidth;
   const original=buildCommuterCar('old',k,len,ss,pan,green);
   const p={...original,...classicShell(len,head,ss)};
   original.shell.dispose(); original.face?.dispose();
@@ -77,26 +79,28 @@ export function buildClassicBody(v:ClassicVariant,k:CarKind,len:number,pan:reado
         };
         const p0=edge(a,1.078), p1=edge(bx,1.078),p2=edge(bx,1.054),p3=edge(a,1.054);
         const tris=sign>0?[p0,p1,p2,p0,p2,p3]:[p0,p2,p1,p0,p3,p2];
-        b.addTris('paint',tris.flat(),green?0x3a6448:ss?0x929892:0xa4aaa5);
+        b.addLocalTris('paint',tris.flat(),green?0x3a6448:ss?0x929892:0xa4aaa5);
       }
-      const baseX=CLASSIC_LAMP_X*sign;
+      const baseX=CLASSIC_LAMP_X*sign,lampY=ss?3.62:HEADLAMP_Y_7100;
       // The independently switched centre lens remains fully unobstructed;
       // these rings are the case lip and its shaded lower flange.
       for(const [rad,cl,dep] of [[.106,0x969890,.138],[.094,0xd4d4c5,.147]]){
         const vs:number[]=[];
         for(let i=0;i<20;i++){
-          const make=(j:number,k:number)=>[baseX+k*Math.cos(j*Math.PI/10),3.62+k*Math.sin(j*Math.PI/10),zf-dep];
+          const make=(j:number,k:number)=>[baseX+k*Math.cos(j*Math.PI/10),lampY+k*Math.sin(j*Math.PI/10),zf-dep];
           vs.push(...make(i,rad),...make(i+1,rad-.009),...make(i+1,rad),...make(i,rad),...make(i,rad-.009),...make(i+1,rad-.009));
         }
-        b.addTris('paint',vs,cl);
+        b.addLocalTris('paint',vs,cl);
       }
     }
+    b.parent=null;
     const couplerZ=zf+(ss?.09:0)-.271;
     box(.013,.825,couplerZ,.11,.075,.024,0x383a35);
     box(-.094,.847,couplerZ-.007,.062,.072,.019,0x252824);
     for(const x of [-.119,.118])for(const y of [.735,.905]){
       b.add('paint',P.cyl6,M(x,y,couplerZ-.008,0,.030,.011,.030,Math.PI/2),0xa2a194);
     }
+    b.parent=bodyWidth;
     // Subtle upper gutter and return on the route roller box, mounted on
     // the same glass curve. No lettering or luminous display pixel is masked.
     const dispZ=curve6300Z(.85,3.15,zf),dispYaw=-Math.atan(.30*(.85-.46));
@@ -131,11 +135,13 @@ export function buildClassicBody(v:ClassicVariant,k:CarKind,len:number,pan:reado
     }
   }
   for(const s of [-1,1]){
+    b.parent=bodyWidth;
     for(const z of classicDoors(len,head,ss)){
       // Only fixed jamb and threshold. No modelled door leaf in the open area.
       box(s*1.453,1.162,z,.029,.025,1.285,0xa3a8a2);
       box(s*1.451,3.084,z,.018,.029,1.35,ss?0x909997:green?0x768870:0xa0a4a6);
     }
+    b.parent=null;
     for(const bogie of [-len*.5+2.6,len*.5-2.6]){
       const iron=ss?0x575954:0x535650;
       // Axleboxes, spring seats and brake linkage outside the existing wheels.
@@ -161,5 +167,13 @@ export function buildClassicBody(v:ClassicVariant,k:CarKind,len:number,pan:reado
   const merged=mergeGeometries([p.paint,extra],false);
   if(!merged) throw new Error('classic geometry attributes differ');
   p.paint.dispose(); extra.dispose(); p.paint=merged;
+  if(bodyWidth){
+    // The original artwork and every attached light share the same nominal
+    // exterior X coordinate. Scale these geometries once, preserve UV, and
+    // use Three's normal transformation for the new wing/corner angle.
+    for(const mesh of new Set([p.shell,p.face,p.glass,p.led,p.led2,p.head,p.tail,p.marks?.l,p.marks?.r]))
+      mesh?.applyMatrix4(bodyWidth);
+    for(const glow of p.glows)glow.applyMatrix4(bodyWidth);
+  }
   return p;
 }

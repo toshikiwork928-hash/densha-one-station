@@ -2,7 +2,7 @@
 // plane down the steel bodyside and the real radius around the cab corner are
 // deliberately independent. Both sheet boundaries are sampled at the same seam.
 import * as T from 'three';
-import { classicGangwayInset, classicWaistSetback, curve6300Z, fold7100Z, fold7100Corner, CORNER_7100_R, SECTION_7100 } from './c7100-cab';
+import { classicGangwayInset, classicWaistSetback, curve6300Z, fold7100Z, fold7100Corner, CORNER_7100_R, SECTION_7100, lower7100CrownY } from './c7100-cab';
 import { CLASSIC_WINDSCREENS, classicSideWindows, type ClassicWindow } from './classic-windows';
 import { Y0 } from './common';
 
@@ -48,7 +48,10 @@ const add=(g:Grid,x:number,y:number,z:number,u:number,v:number)=>{
 function quad(g:Grid,a:number,b:number,c:number,d:number,flip=false){
   g.tris.push(...(flip?[a,c,b,b,c,d]:[a,b,c,b,d,c]));
 }
-function finish(g:Grid){
+function finish(g:Grid,steel:boolean){
+  // Shared original surface/texture parameterisation; lower the 7100 crown
+  // in world metres, not UV space. Compute lighting normals after deformation.
+  if(!steel) for(let i=1;i<g.xyz.length;i+=3)g.xyz[i]=lower7100CrownY(g.xyz[i]);
   const mesh=new T.BufferGeometry();
   mesh.setAttribute('position',new T.Float32BufferAttribute(g.xyz,3));
   mesh.setAttribute('uv',new T.Float32BufferAttribute(g.uv,2));
@@ -145,7 +148,7 @@ export function classicShell(length:number,head:boolean,steel:boolean){
     }
     if(side>0)shell.groups=shell.tris.length;
   }
-  const g=finish(shell);
+  const g=finish(shell,steel);
   if(!head)return {shell:g};
 
   const cap=grid(), widthColumns=distinct([
@@ -179,7 +182,7 @@ export function classicShell(length:number,head:boolean,steel:boolean){
     if(cap.xyz[c*3]-cap.xyz[a*3]<1e-6 && cap.xyz[d*3]-cap.xyz[b*3]<1e-6)continue;
     quad(cap,a,b,c,d);
   }
-  const f=finish(cap), sn=g.getAttribute('normal'),fn=f.getAttribute('normal');
+  const f=finish(cap,steel), sn=g.getAttribute('normal'),fn=f.getAttribute('normal');
   // Same corner coordinate and tangent from both paint sheets. Clamp-created
   // duplicates at the cap edge get the corner normal too, preventing a glint seam.
   const norm=new T.Vector3(),step=new T.Vector3();

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { BLUE_7100, FRONT_ORANGE_7100, ORANGE_7100, paint7100Side, RESTORED_LOWER } from './c7100-side';
 import { add7100Skirt } from './c7100-skirt';
-import { SECTION_7100, paint7100Cab, add7100CornerSteps, add7100Gangway, addClassicGangway, add7100HeadlightShell, curve7100Shell, curve6300Z, fold7100Z, yaw7100, add7100Marker, add7100RollFrame } from './c7100-cab';
+import { SECTION_7100, SECTION_7100_LOW, CROWN_TOP_7100, CROWN_DROP_7100, HEADLAMP_Y_7100, lower7100CrownY, BODY_WIDTH_FACTOR_7100, paint7100Cab, add7100CornerSteps, add7100Gangway, addClassicGangway, add7100HeadlightShell, curve7100Shell, curve6300Z, fold7100Z, yaw7100, add7100Marker, add7100RollFrame } from './c7100-cab';
 import { GeoBatch, M, P } from '../batch';
 import {
   Y0, adder, addCrossArm, addEndWall, addUnderfloor, curvedCab, roundRings, shellGeo, sideSheet, sweepBand,
@@ -124,16 +124,20 @@ export function buildCommuterCar(v: CommuterVariant, kind: CarKind, Lb: number, 
   const noseZ = ss ? curve6300Z : fold7100Z;
   // 外板の材質・屋上機器・スカートは ss 側の実車差分をそのまま残す。
   const radius = .20;
-  const HALF = SECTION_7100, hz = Lb / 2, head = kind === 'head', zf = -hz;
+  const HALF = ss?SECTION_7100:SECTION_7100_LOW, hz = Lb / 2, head = kind === 'head', zf = -hz;
   const rings: Ring[] = [...(head ? roundRings(zf, radius, 1) : [{ z: -hz, inset: 0 }]), { z: hz, inset: 0 }];
   const shell0 = shellGeo(HALF, rings, YTOP, Lb);
   const shell = head ? curve7100Shell(shell0, zf, ss) : shell0;
   const b = new GeoBatch(), add = adder(b), lit = new GeoBatch(), tl = new GeoBatch(), gl = new GeoBatch();
   const glows: THREE.Vector3[] = [];
-  const roofTop = YTOP;
+  const roofTop = cross7100?CROWN_TOP_7100:YTOP;
+  // Only exterior body/attached fittings narrow. Underfloor, bogies and
+  // collector equipment are separate functional drawings, not scaled stock.
+  const bodyWidth = cross7100 ? new THREE.Matrix4().makeScale(BODY_WIDTH_FACTOR_7100,1,1) : null;
+  b.parent=bodyWidth;
   // 雨樋
-  for (const sx of [-1, 1]) add(sx * (HW - .03), cross7100 ? 3.57 : 3.56, 0, .04, .04, Lb - (head ? .6 : 0), cross7100 ? 0xb5babe : 0x8d939a, 0, 0, 0);
-  addEndWall(b, hz, HALF, YTOP, HW, 0xbfc3c9);
+  for (const sx of [-1, 1]) add(sx * (HW - .03), cross7100 ? lower7100CrownY(3.50) : 3.56, 0, .04, .04, Lb - (head ? .6 : 0), cross7100 ? 0xb5babe : 0x8d939a, 0, 0, 0);
+  addEndWall(b, hz, HALF, roofTop, HW, 0xbfc3c9);
   let face: THREE.BufferGeometry | undefined, led: THREE.BufferGeometry | undefined, led2: THREE.BufferGeometry | undefined;
   let marks: CarParts['marks'];
   const mkL = new GeoBatch(), mkR = new GeoBatch();
@@ -141,16 +145,17 @@ export function buildCommuterCar(v: CommuterVariant, kind: CarKind, Lb: number, 
     face = curvedCab(HALF, radius, YTOP, HW, (x, y) => noseZ(x, y, zf));
     const z = zf - .005;
     if(ss) addClassicGangway(b,noseZ(0,2.27,zf),0xa3aaa8,true);
-    else add7100Gangway(b,noseZ(0,2.27,zf));
+    else add7100Gangway(b,noseZ(0,2.27,zf),0xbabcb9,true);
     if (ss) add(0, 1.2, z - .12, .9, .05, .24, 0x8f959b);
     // 前照灯: 前面最上部の中央。屋根の縁の上に、丸い2灯が横に並ぶ灯具
     // 6300系も7100系と同じ中央2灯の丸い前照灯箱を使う。
-    add7100HeadlightShell(b, noseZ(0, 3.62, zf));
+    const lampY=cross7100?HEADLAMP_Y_7100:3.62;
+    add7100HeadlightShell(b, noseZ(0,lampY,zf),lampY);
     for (const sx of [-1, 1]) {
-      const lz = noseZ(sx * .2, 3.62, zf);
-      b.add('paint', P.cyl, M(sx * .2, 3.62, lz - .08, 0, .22, .03, .22, Math.PI / 2), 0xdadde1);
-      lit.add('l', P.cyl, M(sx * .2, 3.62, lz - .1, 0, .17, .02, .17, Math.PI / 2), 0xffffff);
-      glows.push(new THREE.Vector3(sx * .2, 3.62, lz - .25));
+      const lz = noseZ(sx * .2,lampY,zf);
+      b.add('paint', P.cyl, M(sx * .2,lampY, lz - .08, 0, .22, .03, .22, Math.PI / 2), 0xdadde1);
+      lit.add('l', P.cyl, M(sx * .2,lampY, lz - .1, 0, .17, .02, .17, Math.PI / 2), 0xffffff);
+      glows.push(new THREE.Vector3(sx * .2,lampY, lz - .25));
     }
     // 標識灯（列車識別灯）: 下部の左右端に小さな四角い灯具。点灯は makeCar（普通 = 左のみ / 優等 = 両方 / 後尾 = 赤）
     const mk: [GeoBatch, number][] = [[mkL, 1], [mkR, -1]];
@@ -171,7 +176,11 @@ export function buildCommuterCar(v: CommuterVariant, kind: CarKind, Lb: number, 
     led = ss ? mergeLed([[0, 0, .59]], 0, .155).rotateY(-Math.atan(.30 * (.85 - .46)))
       .translate(.85, 3.15, noseZ(.85, 3.15, zf) - .015) : add7100RollFrame(b, zf);
     add7100CornerSteps(b, zf, restored, ss);
-    add7100Skirt(b, ss ? zf + .09 : zf, restored ? RESTORED_LOWER : undefined);
+    // The visible apron belongs to the body width, but leave central coupler,
+    // air hoses and mechanical connections unscaled.
+    b.parent=null;
+    add7100Skirt(b, ss ? zf + .09 : zf, restored ? RESTORED_LOWER : undefined,cross7100?BODY_WIDTH_FACTOR_7100:1);
+    b.parent=bodyWidth;
     for (const sx of [-1, 1]) {
       if (ss) add(sx * .93, 2.5, z - .03, .5, .025, .025, 0x111111, 0, 0, sx * .5);
       else {
@@ -179,7 +188,8 @@ export function buildCommuterCar(v: CommuterVariant, kind: CarKind, Lb: number, 
         add(sx * .90, 2.42, noseZ(sx * .90, 2.42, zf) - .05, .46, .019, .025, 0x262d31, 0, yaw7100(sx), sx * 1.20);
       }
     }
-  } else addEndWall(b, -hz, HALF, YTOP, HW, 0xbfc3c9);
+  } else addEndWall(b, -hz, HALF, roofTop, HW, 0xbfc3c9);
+  b.parent=null;
   addUnderfloor(b, Lb, kind, { frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: !cross7100, frontCut: head && !cross7100 ? .65 : 0 });
   // 屋根上: 冷房装置
   // モハ7189ではパンタグラフの前後に間隔を取って冷房装置を並べる。
@@ -193,13 +203,13 @@ export function buildCommuterCar(v: CommuterVariant, kind: CarKind, Lb: number, 
     for (const sx of [-1, 1]) for (const dz of [-.33, .33])
       add(sx * .66, roofTop + .16, z + dz, .02, .18, .44, 0x3a3f45);
   }
-  for (const sx of [-.85, .85]) add(sx, roofTop - .05, 0, .06, .06, Lb - 1, 0x8a8f95); // 配管
-  for (const z of [-8.2, -4, 0, 4, 8.2]) add(0, roofTop + .06, z, .3, .1, .3, 0x8a8f95); // 通風器
-  if (kind === 'head') add(0, roofTop + .05, zf + .9, .5, .06, .5, 0x8a8f95);
+  for (const sx of [-.85, .85]) add(cross7100?sx*BODY_WIDTH_FACTOR_7100:sx, cross7100?lower7100CrownY(YTOP-.05):roofTop-.05, 0, .06, .06, Lb - 1, 0x8a8f95); // 配管
+  for (const z of [-8.2, -4, 0, 4, 8.2]) add(0, roofTop + (cross7100?.04:.06), z, .3, .1, .3, 0x8a8f95); // 通風器
+  if (kind === 'head') add(0, roofTop + (cross7100?.02:.05), zf + .9, .5, .06, .5, 0x8a8f95);
   if (cross7100) {
-    for (const p of panZ) for (const x of [-.80, .80]) add(x, roofTop + .025, p, .22, .07, 1.93, 0x85898b);
+    for (const p of panZ) for (const x of [-.80, .80]) add(x, roofTop - .02, p, .22, .07, 1.93, 0x85898b);
   }
-  for (const p of panZ) addCrossArm(b, p, roofTop - .02);
+  for (const p of panZ) addCrossArm(b, p, roofTop - .02, cross7100?CROWN_DROP_7100:0);
   return { shell, face, paint: b.geometry('paint')!, glass: gl.geometry('l') ?? undefined, led, led2, head: lit.geometry('l') ?? undefined, tail: tl.geometry('l') ?? undefined, marks, glows };
 }
 

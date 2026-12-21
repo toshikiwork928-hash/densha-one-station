@@ -3,7 +3,7 @@
 // below are specific to the stainless car. All artwork is procedural.
 import * as T from 'three';
 import {basePart,GeoBatch,M,P} from '../batch';
-import {curve6300Z} from './c7100-cab';
+import {curve6300Z,HEADLAMP_Y_7100} from './c7100-cab';
 import type {CarParts} from './common';
 import {classicNoseSurfaceAt} from './classic-shell';
 
@@ -33,13 +33,15 @@ export function addClassicFrontContour(b:GeoBatch,p:CarParts,zf:number,ss:boolea
   }
   for(const glow of p.glows)glow.x=Math.sign(glow.x)*CLASSIC_LAMP_X;
   // Both 7100 liveries retain the selected d779 light cluster unchanged.
-  b.add('paint',mask,M(0,3.62,zf-.124),0x545959);
-  for(let i=-3;i<=3;i++) {
-    const y=3.62+i*.026;
+  const lampY=ss?3.62:HEADLAMP_Y_7100;
+  b.add('paint',mask,M(0,lampY,zf-.124),ss?0x545959:0xaeb3b1);
+  // 7130前面の実写では中央の蓋は平滑。ステンレス側の既存灯具は維持。
+  if(ss) for(let i=-3;i<=3;i++) {
+    const y=lampY+i*.026;
     b.add('paint',P.box,M(0,y,zf-.129,0,.409,.012,.016,-.1),0xb6b7af);
   }
-  for(const s of [-1,1]){
-    b.add('paint',P.box,M(s*.205,3.62,zf-.129,0,.010,.169,.012),0x686d67);
+  if(ss) for(const s of [-1,1]){
+    b.add('paint',P.box,M(s*.205,lampY,zf-.129,0,.010,.169,.012),0x686d67);
   }
   if(!ss)return;
   // The 6300 source has a separate rectangular blade on either front pane,
