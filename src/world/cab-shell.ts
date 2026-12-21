@@ -164,7 +164,8 @@ export function buildCabShell(root: THREE.Group, kind: TrainKind, shield: Windsh
   const driver = windows[0];
   shield.bind(weatherGlass, {width: x1 - x0, height: y1 - y0,
     driverX: driver.x + .035 - x0, driverY: .025,
-    driverW: (kind === 'limited-30000' ? driver.w * .5 : driver.w) - .07, driverH: h - .05});
+    driverW: (kind === 'limited-30000' ? driver.w * .5 : driver.w) - .07, driverH: h - .05,
+    wiperArms: kind === 'commuter-old' || kind === 'commuter-7100-restored' || kind === 'commuter-6300' || kind === 'commuter-1000' ? 2 : 1});
   const paint = material(p.wall, .74);
   // 塗装表面の細かな凹凸だけを繰り返す。光源の向きに応じて窓枠の陰影が変わる。
   const grain = new Uint8Array(64 * 64);
