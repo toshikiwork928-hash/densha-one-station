@@ -33,7 +33,10 @@ for(const id of ['namba-up','namba-kishiwada-up','shiokaze','shiokaze-up','airpo
       return [Math.min(...corners.map(p=>p.x)),Math.max(...corners.map(p=>p.x)),Math.min(...corners.map(p=>p.y)),Math.max(...corners.map(p=>p.y))].map(x=>Number(x.toFixed(3)));
     };
     const old=projected(false);const oldEye=camera.position.clone();const wide=projected(w<900);
-    assert(camera.position.distanceTo(oldEye)<1e-6, 'projection must keep the fixed eye');
+    if (w/h >= .9) assert(camera.position.distanceTo(oldEye)<1e-6, 'desktop / landscape eye');
+    const eye = camera.position.clone();
+    state.train.s -= 3; cam.update(6); state.train.s = s;
+    assert(camera.position.distanceTo(eye)<1e-6, 'platform eye must stay fixed as train moves');
     if(w/h<.9) assert(wide[0]>=-.95&&wide[1]<=.95, "front corners visible: "+[id,station.name,w,wide]);
     else assert.deepEqual(wide,old);
     console.log(id,station.name,w,h,{old,wide,eye:camera.position.toArray().map(x=>+x.toFixed(3))});

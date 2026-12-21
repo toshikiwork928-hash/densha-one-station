@@ -43,7 +43,7 @@ export function createCabCamera(ctx: GameContext): CabCamera {
   let outsideVariant = 0, snap = true;
   let shot: Shot | null = null, shotN = 0;
   let platformStation: Station | undefined;
-  let platformS = 0;
+  let platformS = 0, portraitPlatform = false;
   const platformEye = new THREE.Vector3();
   const viewLabel = document.createElement('div');
   viewLabel.className = 'camera-view-label'; viewLabel.hidden = true;
@@ -87,7 +87,12 @@ export function createCabCamera(ctx: GameContext): CabCamera {
     const fov = THREE.MathUtils.clamp(needed, baseFov, 78);
     const allowance = Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * aspect * .85);
     const minPan = hi - allowance, maxPan = lo + allowance;
-    const correction = minPan <= maxPan ? THREE.MathUtils.clamp(0, minPan, maxPan) : (hi + lo) / 2;
+    // Near the stop, leave the platform and the receding side in frame.
+    // A left-hand platform gets the mirror composition, never a reversed train.
+    const side = platformStation?.platform.side === 'R' ? 1 : -1;
+    const weight = 1 - THREE.MathUtils.smoothstep(platformS - s, 10, 30);
+    const pan = ((hi + lo) / 2 + side * Math.atan(Math.tan(allowance) * .45)) * weight;
+    const correction = minPan <= maxPan ? THREE.MathUtils.clamp(pan, minPan, maxPan) : (hi + lo) / 2;
     camLook.x = camPos.x + Math.sin(yaw + correction) * d;
     camLook.z = camPos.z + Math.cos(yaw + correction) * d;
     return fov;
@@ -96,7 +101,7 @@ export function createCabCamera(ctx: GameContext): CabCamera {
   function placePlatformCamera(sta: Station) {
     const side = sta.platform.side === 'R' ? 1 : -1;
     const lane = ctx.track.pathLat(sta.stopS);
-    const lateral = lane + side * 2.8;
+    const lateral = lane + side * (portraitPlatform ? 2.42 : 2.8);
     const platform = sta.customPlatforms?.find(p => {
       if (p.kind === 'side') return Math.abs(p.lat - lane) < .5 && p.side === sta.platform.side;
       return Math.abs(p.lat - lateral) < p.width / 2;
@@ -106,7 +111,10 @@ export function createCabCamera(ctx: GameContext): CabCamera {
     const roofRatio = sta.indoor || arch?.kind === 'hall' ? 1 : arch?.roofRatio
       ?? (platform?.kind === 'island' ? platform.roof ?? .7 : sta.island || sta.loop ? .7 : .62);
     const center = (from + to) / 2, halfRoof = (to - from) * roofRatio / 2;
-    platformS = THREE.MathUtils.clamp(sta.stopS + 8, center - halfRoof + 2, center + halfRoof - 2);
+    // A short roof may end before the stop. Stay on the platform, away
+    // from its centre-line columns, at a fixed standing eye height.
+    platformS = portraitPlatform ? Math.min(sta.stopS + 7.8, to - 1.2)
+      : THREE.MathUtils.clamp(sta.stopS + 8, center - halfRoof + 2, center + halfRoof - 2);
     // ホームの床と同じく、中央の線路に接する水平な直線上に置く。
     const t = ctx.track.trackAt(center);
     platformEye.copy(ctx.track.at(center, lateral, 2.68 + PLATFORM_RISE));
@@ -266,7 +274,9 @@ export function createCabCamera(ctx: GameContext): CabCamera {
           fitFormation(s, L);
         } else {
           const sta = route.stations.find(x => !x.pass && s >= x.platform.from - 160 && s <= x.stopS + L);
-          if (sta !== platformStation || snap) {
+          const portrait = mobileDisplay() && ctx.camera.aspect < .9;
+          if (sta !== platformStation || snap || portrait !== portraitPlatform) {
+            portraitPlatform = portrait;
             platformStation = sta;
             if (sta) placePlatformCamera(sta);
             snap = true;

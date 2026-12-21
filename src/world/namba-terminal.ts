@@ -1,4 +1,4 @@
-import { PLATFORM_TOP, PLATFORM_RISE } from './platform-level';
+import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE } from './platform-level';
 import { stationFinish } from './station-finish';
 // 南海本線 堺〜難波（route.id = 'namba'）専用の景観: 頭端式の難波駅（9面8線のホーム・大屋根・コンコース・高架下の店舗）と周囲の大型ビル
 // 位置はすべて線路沿い座標（s, lat, y）。ctx.rng は使わない（局所の疑似乱数）
@@ -99,20 +99,24 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   paving.position.copy(track.at(mid, 0, 0));
   paving.rotation.y = -phiAt(mid);
   ctx.scene.add(paving);
-  registerPlatformPaving(active, paving, PS1 - PS0, PLATS);
+  const lip = 1.7 - PLATFORM_EDGE;
+  const decks = PLATS.map(p => ({ ...p, w: p.w + lip * p.edges.length,
+    cx: p.cx + (p.edges.length === 1 ? p.edges[0] * lip / 2 : 0) }));
+  registerPlatformPaving(active, paving, PS1 - PS0, decks);
   registerPlatformTrim(active, paving, PS1 - PS0, PLATS.flatMap(p => p.edges.map(e => {
     const edge = p.cx + e * p.w / 2;
-    return { tactile: edge - e * .7, white: edge - e * .12 };
+    return { tactile: edge - e * .7, white: edge + e * (lip - .125) };
   })));
-  for (const p of PLATS) {
-    solid(det, 'body', PS0, PS1, p.cx - p.w / 2, p.cx + p.w / 2, top0, PLATFORM_TOP, 0xc9c5bc);
-    const floor = boardingReference(paving, p.w, PLATFORM_TOP - top0, PS1 - PS0, p.cx, (PLATFORM_TOP + top0) / 2, 0);
+  for (const [index, p] of PLATS.entries()) {
+    const deck = decks[index];
+    solid(det, 'body', PS0, PS1, deck.cx - deck.w / 2, deck.cx + deck.w / 2, top0, PLATFORM_TOP, 0xc9c5bc);
+    const floor = boardingReference(paving, deck.w, PLATFORM_TOP - top0, PS1 - PS0, deck.cx, (PLATFORM_TOP + top0) / 2, 0);
     floor.userData.platformStation = sta.name;
     for (const e of p.edges) {
       const ex = p.cx + e * p.w / 2;
       solid(det, 'body', PS0, PS1, ex - e * .7 - .15, ex - e * .7 + .15, PLATFORM_TOP, PLATFORM_TOP + .01, 0xf2c200);  // 点字ブロック
-      solid(det, 'body', PS0, PS1, ex - e * .12 - .125, ex - e * .12 + .125, PLATFORM_TOP, PLATFORM_TOP + .008, 0xf4f4f4); // 白線
-      solid(det, 'body', PS0, PS1, ex - e * .05, ex + e * .01, .75 + PLATFORM_RISE, 1.05 + PLATFORM_RISE, 0x9a968c);
+      solid(det, 'body', PS0, PS1, ex + e * (lip - .125) - .125, ex + e * (lip - .125) + .125, PLATFORM_TOP, PLATFORM_TOP + .008, 0xf4f4f4); // 白線
+      solid(det, 'body', PS0, PS1, ex + e * (lip - .06), ex + e * lip, .75 + PLATFORM_RISE, 1.05 + PLATFORM_RISE, 0x9a968c);
     }
     // 片面ホームの外側: 柵
     if (p.edges.length === 1) {

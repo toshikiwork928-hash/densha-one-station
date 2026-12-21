@@ -1,4 +1,4 @@
-import { PLATFORM_TOP, PLATFORM_RISE } from './platform-level';
+import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE, TURNOUT_EDGE } from './platform-level';
 import { cullByDistance } from './cull';
 import { recordStationFoot, stationFinish, stationFootMesh, type StationFoot } from './station-finish';
 // 駅（ホーム・上屋・駅名標・ベンチ・柵・駅舎・駅前広場・人）。route.stations から生成
@@ -190,7 +190,11 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const sx = (opt.side ?? sta.platform.side) === 'L' ? 1 : -1;
   const X = (x: number) => sx * x; // ホーム側を負とする横位置
   const grp = new THREE.Group(); grp.position.copy(track.at(sc, opt.lat ?? 0, 0)); grp.rotation.y = -t.phi; ctx.scene.add(grp);
-  const plat = new THREE.Mesh(new THREE.BoxGeometry(5, PLATFORM_TOP, len), platMat); plat.position.set(X(-(1.6 + 2.5)), PLATFORM_TOP / 2, 0); grp.add(plat);
+  // Keep the back wall and all furniture fixed. On the outside of a
+  // turnout the end of a moving car can swing towards the platform.
+  const edge = sta.layout === 'custom' || ctx.route.singleTrack ? TURNOUT_EDGE : 1.54;
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(6.6 - edge, PLATFORM_TOP, len), platMat);
+  plat.position.set(X(-(6.6 + edge) / 2), PLATFORM_TOP / 2, 0); grp.add(plat);
   plat.userData.platformStation = sta.name;
   registerPlatformFloor(ctx, plat);
   const b = GeoBatch.station();
@@ -198,11 +202,11 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const feet: StationFoot[] = [];
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => { recordStationFoot(feet,X(x),y,z,w,h,d); b.add('body', P.box, M(X(x),y,z,0,w,h,d),col); };
   // 点字ブロック・白線・ホーム端
-  registerPlatformTrim(ctx, grp, len, [{ tactile: X(-2.3), white: X(-1.72) }]);
+  registerPlatformTrim(ctx, grp, len, [{ tactile: X(-2.3), white: X(-edge - .125) }]);
   registerDepartureBoard(ctx, grp, sta.name, sc, (opt.lat ?? 0) + X(-1.6), sx, X(-3.55), -len * .23);
   box(-2.3, PLATFORM_TOP + .005, 0, .3, .01, len, 0xf2c200);
-  box(-1.72, PLATFORM_TOP + .004, 0, .25, .008, len, 0xf4f4f4);
-  box(-1.62, .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
+  box(-edge - .125, PLATFORM_TOP + .004, 0, .25, .008, len, 0xf4f4f4);
+  box(-edge - .03, .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
   // 上屋（屋根・梁・柱）
   const rl = len * (arch && arch.kind !== 'hall' ? arch.roofRatio : .62);
   if (arch?.kind !== 'hall') {
@@ -341,7 +345,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
 /** 島式ホーム（幅 PW、両側に線路）。lat = ホーム中心の横位置。駅名標は rev で前後を入れ替え（対向側） */
 const PW0 = 6;
 export function buildIsland(ctx: GameContext, sta: Station, prevName: string, nextName: string, lat: number, PW = PW0,
-  opt: { /** 跨線橋への階段口 */ stairs?: boolean; /** 上屋の長さ（ホーム長に対する割合） */ roof?: number; /** 屋内式の駅: ホーム上屋と柱を作らない（大屋根が覆う。world/indoor-station.ts） */ indoor?: boolean } = {}): THREE.Group {
+  opt: { /** 設計線形での線路中心〜床端 */ setback?: number; /** 跨線橋への階段口 */ stairs?: boolean; /** 上屋の長さ（ホーム長に対する割合） */ roof?: number; /** 屋内式の駅: ホーム上屋と柱を作らない（大屋根が覆う。world/indoor-station.ts） */ indoor?: boolean } = {}): THREE.Group {
   const { rng: rnd, track } = ctx;
   const s0 = sta.platform.from, s1 = sta.platform.to;
   const len = s1 - s0, sc = (s0 + s1) / 2, t = track.trackAt(sc);
@@ -355,8 +359,13 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   const accessZ = (ctx.route.airportBridge?.islandAtStart ? -1 : 1) * (below ? 5 : 9);
   const access = (z: number) => (below || above) && Math.abs(z - accessZ) < 6;
   const floors: BoardingSlab[] = [];
+  // Widen only the track-facing sides of each slab, never a stair opening.
+  const lip = (opt.setback ?? 1.7) - PLATFORM_EDGE;
   const slab = (x: number, width: number, from: number, to: number) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, PLATFORM_TOP, to-from), platformMat);
+    const left = x - width / 2 <= -PW / 2 + 1e-6 ? lip : 0;
+    const right = x + width / 2 >= PW / 2 - 1e-6 ? lip : 0;
+    x += (right - left) / 2;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width + left + right, PLATFORM_TOP, to-from), platformMat);
     mesh.position.set(x,PLATFORM_TOP / 2,(from+to)/2); grp.add(mesh); floors.push(mesh);
     mesh.userData.platformStation = sta.name;
     registerPlatformFloor(ctx, mesh);
@@ -397,12 +406,12 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     for (const x of [-PW / 2 + .94, 0, PW / 2 - .94]) box(x, PLATFORM_TOP + .006, 0, .045, .008, len - .08, 0x878a87);
   }
   registerPlatformTrim(ctx, grp, len, [-1, 1].map(sx =>
-    ({ tactile: sx * (PW / 2 - .7), white: sx * (PW / 2 - .12) })));
+    ({ tactile: sx * (PW / 2 - .7), white: sx * (PW / 2 + lip - .125) })));
   for (const sx of [-1, 1]) {
     const e = sx * PW / 2;
     box(e - sx * .7, PLATFORM_TOP + .005, 0, .3, .01, len, 0xf2c200); // 点字ブロック
-    box(e - sx * .12, PLATFORM_TOP + .004, 0, .25, .008, len, 0xf4f4f4); // 白線
-    box(e - sx * .02, .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
+    box(e + sx * (lip - .125), PLATFORM_TOP + .004, 0, .25, .008, len, 0xf4f4f4); // 白線
+    box(e + sx * (lip - .03), .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
   }
   // 上屋（中央の柱1列）
   const rl = len * (sakai ? .85 : (arch && arch.kind !== 'hall' ? arch.roofRatio : (opt.roof ?? .7)));
@@ -586,7 +595,7 @@ export function buildStations(ctx: GameContext): void {
       const [izumi, sakai] = coastalThirdTracks(ctx.route, sta);
       // 泉大津方面: 本線と副線の間が島式ホーム（2線）。堺方面: 待避線の外側に片面ホーム。両方向で鏡像の同じ駅。
       buildIsland(ctx, sta, prev, next,
-        (izumi.main + izumi.outer) / 2, Math.abs(izumi.outer - izumi.main) - 3.2, { stairs: false });
+        (izumi.main + izumi.outer) / 2, Math.abs(izumi.outer - izumi.main) - 3.2, { setback: 1.6, stairs: false });
       buildStation(ctx, sta, prev, next,
         { lat: sakai.outer, side: sakai.outer < sakai.main ? 'L' : 'R', minimal: true });
       return;
@@ -602,9 +611,9 @@ export function buildStations(ctx: GameContext): void {
     if (sta.loop) {
       // 島式2面4線: 自線（本線と待避線の間）と対向線（同）に島式ホーム
       const L1 = Math.max(...ctx.route.tracks), lp = sta.loop.lat;
-      buildIsland(ctx, sta, prev, next, lp / 2, PW0, { indoor: sta.indoor });
+      buildIsland(ctx, sta, prev, next, lp / 2, PW0, { setback: Math.abs(lp) / 2 - PW0 / 2, indoor: sta.indoor });
       // 駅名標の左右は板の向きで決まる（buildIsland / buildStation の中で決める）ので、呼び出しは常に 前の駅・次の駅 の順
-      buildIsland(ctx, sta, prev, next, L1 - lp / 2, PW0, { indoor: sta.indoor });
+      buildIsland(ctx, sta, prev, next, L1 - lp / 2, PW0, { setback: Math.abs(lp) / 2 - PW0 / 2, indoor: sta.indoor });
       buildIslandConcourse(ctx, sta, lp, [lp / 2, L1 - lp / 2]);
       return;
     }
@@ -613,7 +622,7 @@ export function buildStations(ctx: GameContext): void {
       const h = hagoromoSpec(ctx.route);
       if (h) {
         const sc2 = (sta.platform.from + sta.platform.to) / 2, dy2 = T.groundY(sc2) - T.trackY(sc2);
-        buildIsland(ctx, sta, prev, next, h.island, T3_GAP - 3.2, { roof: .8 });
+        buildIsland(ctx, sta, prev, next, h.island, T3_GAP - 3.2, { setback: 1.6, roof: .8 });
         buildStation(ctx, sta, prev, next, { lat: h.mainOuter, side: h.side < 0 ? 'R' : 'L', minimal: true, elevatedDy: dy2 });
         buildElevatedConcourse(ctx, sta, [h.island, h.mainOuter - h.side * 4.1], -4.3, { noScreen: true });
         return;

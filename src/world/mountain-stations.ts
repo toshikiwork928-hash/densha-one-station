@@ -1,4 +1,4 @@
-import { PLATFORM_TOP, PLATFORM_RISE } from './platform-level';
+import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE } from './platform-level';
 // 山岳線の駅: 起点の町の駅（島式＋副線の片面ホーム・駅舎・跨線橋）、交換駅（島式＋小さな木造駅舎・構内踏切）、
 // 棒線駅（片面ホーム・待合所）、終点の頭端駅（谷間の島式ホーム・頭端の駅舎・ケーブルカーのりば・朱色の橋）
 import * as THREE from 'three';
@@ -136,23 +136,24 @@ function passingStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: S
 /** 棒線駅: 片面ホーム（幅 3.2m）と待合所 */
 function haltStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: StationYard, prev: string, next: string): void {
   const s0 = sta.platform.from, s1 = sta.platform.to, sc = (s0 + s1) / 2, side = y.side, len = s1 - s0;
-  const P3 = new Put(ctx), y0 = T.trackY(sc), c = side * 3.3;
+  const P3 = new Put(ctx), y0 = T.trackY(sc), c = side * (4.9 + PLATFORM_EDGE) / 2;
+  const width = 4.9 - PLATFORM_EDGE;
   P3.b = GeoBatch.station();
   const floors: BoardingSlab[] = [];
   for (let s = s0; s < s1; s += 10) {
     const e = Math.min(s1, s + 10), m = (s + e) / 2, yy = T.trackY(m), l = e - s + .05;
-    P3.box(m, c, yy + PLATFORM_TOP / 2, 3.2, PLATFORM_TOP, l, CONC);
+    P3.box(m, c, yy + PLATFORM_TOP / 2, width, PLATFORM_TOP, l, CONC);
     P3.box(m, side * 2.3, yy + PLATFORM_TOP + .005, .3, .01, l, 0xf2c200); // 点字ブロック
-    P3.box(m, side * 1.85, yy + PLATFORM_TOP + .004, .2, .008, l, 0xf4f4f4);
+    P3.box(m, side * (PLATFORM_EDGE + .1), yy + PLATFORM_TOP + .004, .2, .008, l, 0xf4f4f4);
     P3.box(m, side * 4.85, yy + 1.7 + PLATFORM_RISE, .04, 1.1, l, 0x8a9096); // 柵
     // 既存の床が10mごとに線形に沿うので、点字ブロックと縁石も同じ区切りで重ねる。
     const segment = new THREE.Group();
     const pos = P3.pos(m, 0);
     segment.position.set(pos.x, yy, pos.z); segment.rotation.y = P3.yaw(m);
     ctx.scene.add(segment);
-    const floor = boardingReference(segment, 3.2, PLATFORM_TOP, l, c, PLATFORM_TOP / 2, 0);
+    const floor = boardingReference(segment, width, PLATFORM_TOP, l, c, PLATFORM_TOP / 2, 0);
     floor.userData.platformStation = sta.name; floors.push(floor);
-    registerPlatformTrim(ctx, segment, e - s, [{ tactile: side * 2.3, white: side * 1.85, whiteHalfWidth: .1 }]);
+    registerPlatformTrim(ctx, segment, e - s, [{ tactile: side * 2.3, white: side * (PLATFORM_EDGE + .1), whiteHalfWidth: .1 }]);
   }
   for (let s = s0; s <= s1; s += 2.5) P3.box(s, side * 4.85, T.trackY(s) + 1.6 + PLATFORM_RISE, .06, 1.0, .06, 0x6b7076);
   // 待合所（三方が壁、片流れ屋根、ベンチ）

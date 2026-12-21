@@ -4,3 +4,8 @@
 // commuters; stock with different floor heights keeps its original geometry.
 export const PLATFORM_TOP = 1.51;
 export const PLATFORM_RISE = PLATFORM_TOP - 1.10;
+
+// Horizontal clearance is independent of PLATFORM_TOP. The widest door sill
+// is 1.45 m from the centre line. Keep extra room for body swing at turnouts.
+export const PLATFORM_EDGE = 1.51;
+export const TURNOUT_EDGE = 1.55;
