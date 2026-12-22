@@ -3,7 +3,7 @@ import { basePart, M, P, type GeoBatch } from '../batch';
 
 // Reference: supplied side close-up and the side-on pair of coupled cars.
 // Preserve the straight top and upright vent wall in the close-up, with
-// longer, straight/sloped end caps visible in the side-on image. The two
+// short symmetric end bevels seen in the side-on image. The two
 // separate dark vent bays have actual recessed cores and pale centre mullions.
 export const COOLER_7100_HEIGHT=.306;
 const LONGITUDINAL_SCALE=.91;
@@ -12,8 +12,11 @@ const BOX_COLOR=0xc8cccd, WALL_COLOR=0xc3c8c9;
 const sideSections=[[-.646,-.536],[-.154,.154],[.536,.646]];
 const yLo=.051,yHi=.253;
 
-function coolerShell(longNoseEnd:boolean) {
-  const z0=longNoseEnd?-.89:-.679, z1=.679;
+function coolerShell() {
+  // The apparent long slope in the oblique coupled-car photo is not a
+  // separate cab-only housing. The orthogonal photo shows equal short
+  // bevels at both ends on the standard cooler.
+  const z0=-.679, z1=.679;
   const xyz:number[]=[];
   const quad=(a:number[],b:number[],c:number[],d:number[])=>xyz.push(...a,...b,...c,...b,...d,...c);
   const x=W-.024;
@@ -30,12 +33,12 @@ function coolerShell(longNoseEnd:boolean) {
   g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));g.computeVertexNormals();
   const out=basePart(g);g.dispose();return out;
 }
-const noseShell=coolerShell(true), otherShell=coolerShell(false);
+const shell=coolerShell();
 
-export function add7100Cooler(b:GeoBatch,z:number,roof:number,isNose=false) {
+export function add7100Cooler(b:GeoBatch,z:number,roof:number) {
   const k=LONGITUDINAL_SCALE;
-  b.add('paint',P.box,M(0,roof-.024,z+(isNose?-.107*k:0),0,1.365,.104,(isNose?1.59:1.38)*k),0xaeb2b2);
-  b.add('paint',isNose?noseShell:otherShell,M(0,roof,z,0,1,1,k),BOX_COLOR);
+  b.add('paint',P.box,M(0,roof-.024,z,0,1.365,.104,1.38*k),0xaeb2b2);
+  b.add('paint',shell,M(0,roof,z,0,1,1,k),BOX_COLOR);
   for(const s of [-1,1]) {
     const band=(lo:number,hi:number,y0:number,y1:number,color:number,x=W,d=.031)=>
       b.add('paint',P.box,M(s*(x-d/2),roof+(y0+y1)/2,z+(lo+hi)*k/2,0,d,y1-y0,(hi-lo)*k),color);

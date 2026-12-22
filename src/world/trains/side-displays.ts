@@ -65,8 +65,41 @@ export function sideSignLayout(kind: TrainKind, head: boolean, length: number): 
   }
 }
 
+// 外枠の角R[m]。実車側面写真で角を確認できた系列だけ登録する。
+export const sideCornerRadius: Partial<Record<TrainKind, number>> = {
+  'commuter-old': .025, 'commuter-7100-restored': .025, 'commuter-6300': .024,
+  'commuter-9000': .022, 'commuter-1000': .030, 'commuter-2000': .024,
+};
 const plane = new THREE.PlaneGeometry(1, 1);
 const box = new THREE.BoxGeometry(1, 1, 1);
+const rounded = new Map<string, { frame: THREE.BufferGeometry; panel: THREE.BufferGeometry }>();
+function roundedOutline(w: number, h: number, r: number) {
+  const x = w / 2, y = h / 2, path = new THREE.Shape();
+  path.moveTo(-x + r, -y);
+  path.lineTo(x - r, -y); path.quadraticCurveTo(x, -y, x, -y + r);
+  path.lineTo(x, y - r); path.quadraticCurveTo(x, y, x - r, y);
+  path.lineTo(-x + r, y); path.quadraticCurveTo(-x, y, -x, y - r);
+  path.lineTo(-x, -y + r); path.quadraticCurveTo(-x, -y, -x + r, -y);
+  return path;
+}
+export function roundedSideDisplay(w: number, h: number, r: number) {
+  const key = [w, h, r].join('/');
+  const previous = rounded.get(key);
+  if (previous) return previous;
+  // パネルをジオメトリで切るので、地・種別色・文字まで同一の輪郭に収まる。
+  // UVは従来と同じ面積を使う。既存の枠位置/厚みと表示の読み方向も変えない。
+  const innerW = w - .028, innerH = h - .024;
+  const outer = roundedOutline(w, h, r);
+  const inner = roundedOutline(innerW, innerH, Math.max(.004, r - .012));
+  const frame = new THREE.ExtrudeGeometry(outer, { depth: .014, bevelEnabled: false, curveSegments: 5 });
+  frame.translate(0, 0, -.007);
+  const panel = new THREE.ShapeGeometry(inner, 5);
+  const pts = panel.attributes.position, uv = panel.attributes.uv;
+  for (let i = 0; i < pts.count; i++) uv.setXY(i, pts.getX(i) / innerW + .5, pts.getY(i) / innerH + .5);
+  const result = { frame, panel };
+  rounded.set(key, result);
+  return result;
+}
 const frameMats = {
   black: new THREE.MeshStandardMaterial({ color: 0x2c3236, roughness: .45, metalness: .2 }),
   silver: new THREE.MeshStandardMaterial({ color: 0x93999b, roughness: .4, metalness: .55 }),
@@ -138,12 +171,17 @@ export function addSideDisplays(body: THREE.Group, shell: THREE.BufferGeometry, 
     const z = s.mirror ? -side * s.z : s.z;
     const x = skin(shell, side, z, s.y, s.h);
     if (x === undefined) continue;
-    const frame = new THREE.Mesh(box, frameMats[s.frame]);
-    frame.position.set(side * (x + .001), s.y, z); frame.scale.set(.014, s.h, s.w);
+    const r = sideCornerRadius[kind];
+    const round = r ? roundedSideDisplay(s.w, s.h, r) : undefined;
+    const frame = new THREE.Mesh(round?.frame ?? box, frameMats[s.frame]);
+    frame.position.set(side * (x + .001), s.y, z);
+    if (round) frame.rotation.y = side * Math.PI / 2;
+    else frame.scale.set(.014, s.h, s.w);
     frame.name = 'side-display-frame'; body.add(frame);
-    const panel = new THREE.Mesh(plane, inkFor(s, kind, label, dest, carNumber));
+    const panel = new THREE.Mesh(round?.panel ?? plane, inkFor(s, kind, label, dest, carNumber));
     panel.rotation.y = side * Math.PI / 2;
-    panel.position.set(side * (x + .009), s.y, z); panel.scale.set(s.w - .028, s.h - .024, 1);
+    panel.position.set(side * (x + .009), s.y, z);
+    if (!round) panel.scale.set(s.w - .028, s.h - .024, 1);
     panel.name = 'side-display'; body.add(panel);
   }
 }

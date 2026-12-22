@@ -65,7 +65,6 @@ export function createCab(ctx: GameContext): void {
     rear.copy(ctx.track.pathAt(s - 17, 0, 0));
     placeCar(root, front, rear);
     root.position.copy(ctx.track.pathAt(s, 0, 0));
-    if (shell.parkedWiper) shell.parkedWiper.visible = !ctx.env?.overlayWiperVisible;
     shell.updateGlass(Math.max(ctx.light.night, ctx.light.tunnel));
     instruments.update(dt, time);
   });

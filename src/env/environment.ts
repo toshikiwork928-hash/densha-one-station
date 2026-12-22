@@ -3,8 +3,6 @@ import * as THREE from 'three';
 import type { Windshield } from './windshield';
 
 export interface EnvironmentHandles {
-  /** 雨天や手動操作中は、雨粒と連動するワイパーをガラス面に描く。 */
-  overlayWiperVisible?: boolean;
   windshield?: Windshield;
   cabRoot?: THREE.Group;
   /** 空の色（scene.background と共有） */

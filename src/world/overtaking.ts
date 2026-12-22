@@ -1,3 +1,4 @@
+import { hamaderaPlatformSide } from '../route/hamadera-layout';
 import { DOOR_TRAVEL, dwellingDoors } from '../core/door-motion';
 import { front7169ForRoute } from '../route/vehicle-direction';
 import { fleet7100Slot, usesFleet7100 } from '../route/fleet7100';
@@ -79,14 +80,14 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
     occupied.push({ no: encounter.no, head, length: plan.length, lane });
     const sta = route.stations[index];
     const lat = lane(plan.stop);
-    const side = customPlatformSide(sta, lat) ?? (sta.loop?.outside
+    const side = sta.layout === 'hamadera' ? hamaderaPlatformSide(route, sta, lat, 1) : customPlatformSide(sta, lat) ?? (sta.loop?.outside
       ? (sta.loop.lat < 0 ? 'L' : 'R') : (lat < track.pathLat(plan.stop) ? 'R' : 'L'));
     const v = view(consist.kind, consist.units!, consist.label!, consist.unitKinds, encounter.dest, '', `encounter:${encounter.no}`);
     v.group.userData.trainNo = encounter.no;
     v.group.visible = true;
-    for (const c of v.cars) c.setDoors(doors, side, openness);
+    for (const c of v.cars) c.setDoors(doors && !!side, side ?? undefined, side ? openness : 0);
     place(v, head, lane);
-    if (doors && openness === 1 && left > 0) boarding.push({train:v.group,station:index,left});
+    if (side && doors && openness === 1 && left > 0) boarding.push({train:v.group,station:index,left});
   }
 
   // 優等列車で堺・泉大津を終着にするとき: 終着駅の普通の番線（待避線、堺は3番線・1番線）に普通が止まっている（時間帯によらず）
@@ -108,10 +109,10 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
       : z ? (s: number) => z.lat * loopShape(z, s) : null;
     if (!latAt || Math.abs(latAt(head) - track.pathLat(head)) < 3.4) return;
     const lat = latAt(head);
-    const side = goalSta.layout === 'custom' ? customPlatformSide(goalSta, lat) ?? 'R' : goalSta.loop?.outside ? (goalSta.loop.lat < 0 ? 'L' : 'R') : 'R';
+    const side = goalSta.layout === 'hamadera' ? hamaderaPlatformSide(route, goalSta, lat, 1) : goalSta.layout === 'custom' ? customPlatformSide(goalSta, lat) ?? 'R' : goalSta.loop?.outside ? (goalSta.loop.lat < 0 ? 'L' : 'R') : 'R';
     const v = view(local.kind, local.units, local.name, local.unitKinds, destOf(route, local), tag);
     v.group.visible = true;
-    for (const c of v.cars) c.setDoors(true, side);
+    for (const c of v.cars) c.setDoors(!!side, side ?? undefined);
     place(v, head, latAt);
   }
   events.on('frame', () => {
@@ -136,11 +137,12 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
         const svc = serviceOf(route, o.passedBy)!;
         const v = view(svc.kind, svc.units, svc.name, svc.unitKinds, destOf(route, svc), '', `passing:${o.station}:${o.seq}`);
         v.group.visible = true;
-        const side = svc.platformSides?.[o.station] ?? mainSide(o.station);
-        for (const c of v.cars) c.setDoors(connecting, side, openness);
         const lane = (s: number) => svc.lane ? profileLat(svc.lane, s) + stationIslandOffset(route, 0, s) : islandOffset(route, 0, s);
+        const sta = route.stations[o.station];
+        const side = sta.layout === 'hamadera' ? hamaderaPlatformSide(route, sta, lane(o.head), 1) : svc.platformSides?.[o.station] ?? mainSide(o.station);
+        for (const c of v.cars) c.setDoors(connecting && !!side, side ?? undefined, side ? openness : 0);
         place(v, o.head, lane);
-        if (connecting && openness === 1) boarding.push({train:v.group,station:o.station,left:o.dwellLeft-DOOR_TRAVEL});
+        if (side && connecting && openness === 1) boarding.push({train:v.group,station:o.station,left:o.dwellLeft-DOOR_TRAVEL});
         occupied.push({ head: o.head, length: o.len, lane });
       }
       if (!hornDone && o.head > ps - plen - 250) { hornDone = true; events.emit('overtakingHorn', { distance: Math.max(0, ps - plen - o.head) }); }
@@ -186,10 +188,12 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
     v.group.visible = true;
     // 待避線に停車している間はドアを開ける（動き出したら閉める）
     const still = Math.abs(h - prevH) < 1e-3;
-    const side = local.platformSides?.[z.index] ?? flip(mainSide(z.index));
+    const sta = route.stations[z.index];
+    const lane = (s: number) => (local.lane ? profileLat(local.lane, s) + stationIslandOffset(route, 0, s) : islandOffset(route, 0, s)) + z.lat * loopShape(z, s);
+    const side = sta.layout === 'hamadera' ? hamaderaPlatformSide(route, sta, lane(h - local.cars * 10), 1) : local.platformSides?.[z.index] ?? flip(mainSide(z.index));
     const time = st.precedingDoors;
     const openness = !still ? 0 : time?.station === z.index ? dwellingDoors(time.elapsed,time.remaining) : 1;
-    for (const c of v.cars) c.setDoors(still, side, openness);
-    place(v, h, s => (local.lane ? profileLat(local.lane, s) + stationIslandOffset(route, 0, s) : islandOffset(route, 0, s)) + z.lat * loopShape(z, s));
+    for (const c of v.cars) c.setDoors(still && !!side, side ?? undefined, side ? openness : 0);
+    place(v, h, lane);
   });
 }

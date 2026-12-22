@@ -228,21 +228,6 @@ export function buildCabShell(root: THREE.Group, kind: TrainKind, shield: Windsh
     batch.add('paint', P.cyl, M(-1.03, y + .096, -1.19, 0, .042, .14, .042), 0xa19986);
     batch.add('paint', P.cyl, M(-1.03, y + .166, -1.19, 0, .065, .018, .065), 0xcacac4);
   }
-  let parkedWiper: THREE.Group | undefined;
-  if (classic || kind === 'commuter-1000') {
-    parkedWiper = new THREE.Group();
-    front.add(parkedWiper);
-    const arms = new GeoBatch();
-    const alloy = classic ? 0x92816a : 0x393b3c;
-    const link = (ax: number, ay: number, bx: number, by: number, d: number, color: number) =>
-      rod(new THREE.Vector3(ax, ay, -.085), new THREE.Vector3(bx, by, -.085), d, color, arms);
-    link(-.89, .084, -.525, .78, .019, alloy);
-    link(-.81, .085, -.475, .78, .015, alloy);
-    link(-.535, .78, -.465, .78, .028, alloy);
-    link(-.536, .12, -.445, h - .06, .024, 0x252625);
-    link(-.545, .13, -.455, h - .06, .009, alloy);
-    arms.build({paint: new THREE.MeshStandardMaterial({vertexColors: true, roughness: .49})}, parkedWiper);
-  }
   // 左側の受話器と、窓柱に沿って垂れるカールコード。
   const phoneX = kind === 'limited' ? -1.29 : -1.38;
   if (!classic && kind !== 'commuter-new') {
@@ -310,5 +295,5 @@ export function buildCabShell(root: THREE.Group, kind: TrainKind, shield: Windsh
       batch.add('paint', P.cyl, M(x + dx, y + dy, -1.145, 0, .009, .006, .009, Math.PI / 2), 0xb9bbb5);
   }
   batch.build({ paint: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 }) }, root);
-  return { parkedWiper, setGlassEnabled, updateGlass };
+  return { setGlassEnabled, updateGlass };
 }

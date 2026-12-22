@@ -31,11 +31,11 @@ for(const len of [19.5,20]) {
   assert(y(blue,'upper',Z(850))>3.39,'blue top already horizontal at traced location');
   assert(y(blue,'lower',Z(850))<3.02,'wide diagonal blue continues below top edge');
 }
-for(const nose of [false,true]){
-  const b=new GeoBatch();add7100Cooler(b,0,3.84,nose);const g=b.geometry('paint')!;
+{
+  const b=new GeoBatch();add7100Cooler(b,0,3.84);const g=b.geometry('paint')!;
   g.computeBoundingBox();const box=g.boundingBox!;
   close(box.min.y,3.764,1e-5);close(box.max.y,4.146,1e-5);
-  close(box.max.z-box.min.z,(nose?1.59:1.38)*.91,1e-5);
+  close(box.max.z-box.min.z,1.38*.91,1e-5);
   const p=g.getAttribute('position');assert.ok(p.count>100&&p.count<3000,'small geometry');
   // Orthogonal side rays must reach two dark, inset vent bays, but hit the
   // cover first at the outer web, central inspection panel and each mullion.
@@ -48,6 +48,6 @@ for(const nose of [false,true]){
   };
   for(const z of [-.47,-.23,.23,.47])assert(gap(z)<.625,'visible recessed vent core');
   for(const z of [-.595,-.345,0,.345,.595])assert(gap(z)>.64,'panel/mullion remains upright');
-  assert(nose ? box.min.z<-.79 : box.min.z>-.65);
-  console.log('7100 traced stripe edges and vent recess/cap checks',nose?'cab':'mid',p.count);
+  close(box.min.z,-box.max.z,1e-5);
+  console.log('7100 traced stripe edges and vent recess/cap checks','common cooler',p.count);
 }

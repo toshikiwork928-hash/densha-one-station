@@ -1,0 +1,20 @@
+# ソフトウェア設計書
+## 入口と状態
+`index.html → src/main.ts → GameContext`。ハッシュ・保存値と環境設定からコースを決め、線路・自車・描画・景観・UI・音・入力を組み立てる。コンテキストは `src/core/context.ts`、通知契約は `src/core/events.ts`。フレームで game.update → frame通知 → 環境・カメラ → renderer.render。ポーズは別フラグで、描画時間を進めない。GPU回復は `src/render/recovery.ts`。開発専用 `__advance` は描画を飛ばして進めるため、本番プレーの画面・音・FPSの証拠にはならない。
+
+`title → dwell（始発）→ run → dwell（途中駅）→ run → result`。過走・区間の最終判定は arrive から直接 result。 `dwell` 内では `open → closing → closed`。閉扉後の正ノッチと停止現示なしを確認して depart。結果時のリプレイは新しい運転スコアではない。状態決定は `src/game/loop.ts` と `state.ts`、判定は `scoring.ts`、記録素材の再生は `replay.ts`。
+
+| ID | 状態・データの責務境界と主要ファイル |
+|---|---|
+| F01 | `src/ui/overlay.ts` が選択入力、`route/course-menu.ts` が線区と時刻帯の候補、`game/state.ts` の stopIndices/stagesOf/findStage が開始・終点。 `route/routes/` と `route/real-diagram.ts` がルートと時刻。 `docs/real-timetable/` は調査記録も含むため、実行時の採用をコードで確かめる。 |
+| F02 | `route/player-vehicles.ts`、`formation-kinds.ts`、`fleet7100.ts` が候補・編成。形状は `world/trains/`。性能定数は `sim/train.ts` の TRAIN_PERF。側面方向幕は `world/trains/side-displays.ts` の形式別レイアウト・角Rテーブル・共通角丸形状（枠／表示面、キャッシュ）を使う。既存の色・UV・方向幕原稿の処理は維持。外装用に決めた寸法・編成の変更がドア座標や連結間隔に波及するので、運転台の見え方だけで判定しない。 |
+| F03 | ノッチ → `sim/train.ts` の stepTrain → 距離・速度 → `game/loop.ts`。信号は `game/signals.ts`、ATSは `game/terminal-ats.ts` も関係。線路座標は `route/track.ts`。衝突や発車許可を描画モデルから逆算しない。 |
+| F04 | `game/overtake.ts` が動的待避、`timed-waits.ts` がダイヤ指定（encounterMotion）、`meet.ts` と `preceding.ts` は別の交通。相手を画面と音で再現しても信号の正本はゲーム側。待避相手の移動データは音と見た目で共有する。 |
+| F05 | イベント列: doorOpen → doorWarning → doorClose → doorsClosed → depart。動作曲線と戸の音の節目は `core/door-motion.ts`、車体反映は `world/trains/door-motion.ts`。 `world/scenery-pilot-boarding.ts` はホームの床と実際に開く側の客用開口を参照し、乗客の歩行を描く。歩行は信号・運転状態を書き換えない。浜寺公園の `route/hamadera-layout.ts` は同じ停車線形状・ホーム面から座標系と進行方向に応じて L/R を返し、`coastal-stations.ts` の景観、`service.ts` の自車、`oncoming-timetable.ts`・`oncoming.ts`・`overtaking.ts`・`run-pass.ts` のAI処理で参照。方向をup/down文字列から推測しない。 |
+| F06 | `audio/sfx.ts` でイベント購読、`announce.ts` と `*-voice.ts` / `*-text.ts` で原稿と再生経路を分離。音源は `announcement-bank.ts`、読みは `japanese-reading.ts`。 `waiting-platform.ts` の構内案内と `waiting-traffic.ts` の走行音は別。後者は自車 dwell/非ポーズ/途中を条件に、動的または時刻指定の相手から距離・速度・パン・ドップラーを計算し、最も支配的な音源を効果音バスへ渡す。 |
+| F07 | `env/index.ts`・`environment.ts` が環境、`env/windshield.ts` が位相・掃拭・車内表示、`world/cab-shell.ts` が運転台の実窓面メッシュとガラス。ワイパーの周期基準 WIPER_PERIOD は1.5秒。天候値、ワイパーへの指示、物理的な停止位相を別の値として扱う。 |
+| F08 | `input/` → `GameContext.actions` → ゲーム。 `ui/hud.ts` と `stop-guide.ts` は表示。停止案内の可視条件／精密誤差は `stop-guide.ts` の stopHudVisibility、stopGuideView に集約し、表示は `hud.ts` と `stop-guide.css`。スコアと満点距離の正本は `game/scoring.ts`。中央の警報条件と停車案内を区別し、非対象時に通常距離カードを復元する。`render/camera.ts` は運転台視点。UIとカメラのための画面調整で距離・速度・信号判定を変えない。 |
+| F09 | `ui/course-loading.ts` でコースデータ読込、`world/index.ts` で景観組立、`world/scenery-pilot-{static,motion,cab-station}.ts` を適用条件に応じて添付。OSMデータの解放と生成済みメッシュの破棄は別。 `render/look-switch.ts` と `env/` は表示・照明。 |
+| F10 | `game/selection.ts` が densha.selection.v1 / densha.selection.lines.v1、他設定は `env/settings.ts`・`audio/settings.ts`。storage読書きに失敗しても運転自体は止めない。 `.github/workflows/pages.yml` はNode 20で npm ci → npm run verify:critical → npm run build → dist をアップロードしPagesへ展開。Vite の相対ベースはサブパス配信向け。 |
+| F11 | `world/trains/c7100-roof.ts` と `commuter.ts` に集約。旧 `classic-6300-roof.ts` の重複経路と7100先頭専用に基底を傾斜させる経路を削除。共通 add7100Cooler は中心に対し左右対称。絶対配置と冷房単体の局所形状は別。回帰テストは位置・法線・色の一致を、両向き44両の336基で確認する設計。 |
+| F12 | `env/windshield.ts` と `world/cab-shell.ts` で天候入力と操作を揃え、運転台から見える実窓面の描画を単一のテクスチャに統一。外観モデルの静的部品は別であり同期駆動しない。setWeather は天候種別が変わったときのみ手動上書きを解除。reset は位相・水滴も初期化。停止要求後も進行中の払拭を終えて格納し、カメラの範囲外でも位相は進む。`env/index.ts` が開始・リセット・天候変更を通知し、`windshield.ts` が自動／手動・位相・残滴・描画を管理。以前の車種固有休止ワイパーと表示切替フラグを廃止。車種変更や画質変更によるCanvasTextureの寸法変更時のみ旧GPU領域を解放し、同じテクスチャオブジェクトに再割り当てする。寸法不変なら再割り当てしない。 |

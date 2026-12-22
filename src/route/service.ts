@@ -1,3 +1,4 @@
+import { hamaderaPlatformSide } from './hamadera-layout';
 // 運行種別（普通・急行・特急）の適用と、2面4線駅の待避線の形状
 // route は各モジュールが参照を保持しているので、種別の切替は route の中身を書き換えて反映する（元データは初回に退避）
 import type { LatProfile, Route, ServiceId, ServiceSpec, SpeedLimit, Station, TimeOfDay, TrainKind } from './types';
@@ -427,6 +428,12 @@ export function applyService(route: Route, id: ServiceId | undefined): ServiceSp
     }
     // 2面4線: 待避線に入ると右側、本線は左側がホーム。島式1面2線: 自線の右側
     // 待避線のホームが外側にある駅（浜寺公園の堺方面）は、待避線に入ると待避線の外（左）がホーム
+    if (sta.layout === 'hamadera') {
+      const center = (sta.platform.from + sta.platform.to) / 2;
+      const lat = (svc.lane ? profileLat(svc.lane, center) : route.tracks[0]) + (sta.enterLoop ? sta.loop!.lat : 0);
+      sta.platform.side = hamaderaPlatformSide(route, sta, lat, 1) ?? base.platform.side;
+      return;
+    }
     sta.platform.side = sta.island ? 'R' : sta.loop ? (sta.enterLoop ? (sta.loop.outside ? (sta.loop.lat < 0 ? 'L' : 'R') : 'R') : 'L') : svc.platformSides?.[i] ?? base.platform.side;
   });
   // 距離標は選択編成の停止位置から測り、4両用の停止目標はホーム中央から求める。

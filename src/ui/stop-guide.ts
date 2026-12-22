@@ -5,6 +5,16 @@ import type { GameMode, GameStateName } from '../game/state';
 export const STOP_GUIDE_NEAR_M = 50;
 export const stopGuideNear = (d: number, state: GameStateName) => d <= STOP_GUIDE_NEAR_M || state === 'dwell';
 
+export type BrakeGuideKind = 'none' | 'warning' | 'stop';
+/** Only a scheduled stop may replace the journey-distance panel. A speed/ATS
+ * warning alone (including a red signal) is not a station stop. */
+export function stopHudVisibility(active: boolean, distance: number, state: GameStateName, hasPass: boolean, braking: BrakeGuideKind) {
+  const station = active && !hasPass;
+  const precise = station && stopGuideNear(distance, state);
+  const central = station && (precise || braking === 'stop');
+  return { precise, central, journey: active && !central };
+}
+
 export function stopGuideView(distance: number, state: GameStateName, speed: number, stopTimer: number, mode: GameMode) {
   const near = stopGuideNear(distance, state);
   const from = STOP_GUIDE_NEAR_M, past = OVERRUN_FAIL;

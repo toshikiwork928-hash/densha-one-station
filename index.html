@@ -27,25 +27,6 @@
       <button id="pauseBtn" type="button" aria-label="一時停止（Esc / P）" title="一時停止（Esc / P）" hidden><i aria-hidden="true"></i><span>一時停止</span></button>
     </div>
   </div>
-    <section class="panel" id="distPanel" aria-label="停止位置ガイド" hidden>
-      <div class="stopHeading">
-        <div class="stopStation"><div class="lbl" id="stopLabel">次の停車</div><div id="nextSta"></div></div>
-        <div id="dist">-</div>
-        <div id="stopTolerance"></div>
-      </div>
-      <div id="stopScale" aria-hidden="true" hidden>
-        <div class="stopRail">
-          <span id="stopWindow"></span>
-          <span class="stopTick" id="stopTickFar"></span>
-          <span class="stopTick" id="stopTickMid"></span>
-          <span class="stopTick" id="stopTickZero">0 m</span>
-          <span class="stopTick" id="stopTickOver"></span>
-          <span id="stopCursor">
-            <svg width="40" height="18" viewBox="0 0 40 18" fill="none"><path d="M1 5Q1 3 4 3H24Q30 3 36 8L39 11V14H1Z" fill="currentColor"/><path d="M4 6H8V10H4ZM11 6H15V10H11ZM18 6H22V10H18ZM25 6H29L34 10H25Z" fill="#142435"/><path d="M5 16H10M24 16H29" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          </span>
-        </div>
-      </div>
-    </section>
   </div>
   <div id="dash">
     <div class="panel" id="routePanel" hidden>
@@ -59,8 +40,28 @@
 </div>
 
 <div id="brakeGuide" aria-live="polite" aria-hidden="true">
+  <div id="brakeGuideMode" hidden>停車目標</div>
   <div id="brakeGuideSpeed">- km/h</div>
   <div id="brakeGuideDistance">あと - m</div>
+    <section id="distPanel" aria-label="停止位置ガイド" hidden>
+      <div class="stopHeading">
+        <div class="stopStation"><div class="lbl" id="stopLabel">次の停車</div><div id="nextSta"></div></div>
+        <div id="dist">-</div>
+      </div>
+      <div id="stopTolerance"></div>
+      <div id="stopScale" aria-hidden="true" hidden>
+        <div class="stopRail">
+          <span id="stopWindow"></span>
+          <span class="stopTick" id="stopTickFar"></span>
+          <span class="stopTick" id="stopTickMid"></span>
+          <span class="stopTick" id="stopTickZero">0 m</span>
+          <span class="stopTick" id="stopTickOver"></span>
+          <span id="stopCursor">
+            <svg width="40" height="18" viewBox="0 0 40 18" fill="none"><path d="M1 5Q1 3 4 3H24Q30 3 36 8L39 11V14H1Z" fill="currentColor"/><path d="M4 6H8V10H4ZM11 6H15V10H11ZM18 6H22V10H18ZM25 6H29L34 10H25Z" fill="#142435"/><path d="M5 16H10M24 16H29" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+      </div>
+    </section>
 </div>
 
 <div id="touch">

@@ -37,12 +37,6 @@ for (const kind of kinds) {
   assert.equal(weather.material.depthWrite, false);
   assert.equal(weather.material.map, shield.texture);
   assert.ok(!weather.visible, kind + ' before weather');
-  if (cab.parkedWiper) cab.parkedWiper.traverse(o => {
-    if (o instanceof THREE.Mesh) {
-      o.geometry.computeBoundingBox();
-      assert.ok(o.geometry.boundingBox!.max.z < 0, kind + ' parked wiper outside glass');
-    }
-  });
   // 休止位置と掃過範囲は窓の物理寸法で決まり、位相ごとに
   // 長いゴムの両端が窓の内側に収まる（アーム・ブレードを別々に描く）。
   for (let i = 0; i <= 120; i++) {
@@ -58,7 +52,7 @@ for (const kind of kinds) {
   for (const scale of [.5, .75, 1]) {
     shield.setScale(scale);
     for (const [wet, flakes] of [[.8, 0], [0, .8]]) {
-      shield.setWiper(true);
+      shield.reset(wet ? 'rain' : 'snow');
       calls.rect = []; calls.clip = []; calls.lineTo = [];
       const before = shield.pose, oldVersion = shield.texture.version;
       assert.equal(shield.update(.22, wet, flakes, 20, true, .7), true);
@@ -83,22 +77,91 @@ for (const kind of kinds) {
       assert.notDeepEqual(shield.pose, oldPose, kind + ' second visible pose');
       const secondLine = calls.lineTo.at(-2)!.map(Number);
       assert.notDeepEqual(lastLine, secondLine, kind + ' actual canvas stroke moves');
-      shield.setWiper(false);
+      assert.equal(shield.toggleWiper(), false);
       // 刻み幅と位相が違っていても停止位置を飛び越さない。
       for (let j = 0; j < 40; j++) shield.update(.047, wet, flakes, 0, true, .7);
       assert.equal(shield.pose.phase, 0, kind + ' park reliably');
       const parked = shield.pose;
       shield.update(.27, wet, flakes, 0, true, .7);
       assert.deepEqual(shield.pose, parked, kind + ' parked unchanged');
-      shield.setWiper(true);
+      assert.equal(shield.toggleWiper(), true);
       shield.update(WIPER_PERIOD * .23, wet, flakes, 0, true, .7);
       assert.notDeepEqual(shield.pose, parked, kind + ' restart');
       assert.equal(shield.update(.16, wet, flakes, 20, false), false);
       assert.equal(weather.visible, false);
       assert.ok(Math.abs(W/H-layout.width/layout.height)<.01);
       for(const value of weather.geometry.attributes.uv.array) assert.ok(value >= 0 && value <= 1);
+      // 同じ天候設定の通知では手動上書きを維持し、実際に変わると自動復帰する。
+      shield.reset('clear');
+      assert.equal(shield.wiperOn, false);
+      assert.equal(shield.update(.2, 0, 0, 0, true), true);
+      const dryPark = shield.pose, dryVersion = shield.texture.version;
+      for (let k = 0; k < 20; k++) shield.update(.11, 0, 0, 0, true);
+      assert.deepEqual(shield.pose, dryPark, kind + ' sunny parked');
+      assert.equal(weather.visible, true, kind + ' parked blade remains visible');
+      assert.equal(shield.texture.version, dryVersion, kind + ' no redundant dry updates');
+      assert.equal(shield.toggleWiper(), true); // explicit dry manual
+      shield.setWeather('clear');
+      shield.update(.21, 0, 0, 0, true);
+      assert.notDeepEqual(shield.pose, dryPark);
+      shield.setWeather(wet ? 'rain' : 'snow');
+      shield.update(.21, wet, flakes, 0, true);
+      assert.equal(shield.wiperOn, true);
+      assert.equal(shield.toggleWiper(), false);
+      shield.setWeather(wet ? 'rain' : 'snow');
+      assert.equal(shield.wiperOn, false, 'same weather preserves manual off');
+      shield.setWeather(wet ? 'snow' : 'rain');
+      assert.equal(shield.wiperOn, true);
+      const pausePose = shield.pose;
+      shield.update(0, wet, flakes, 0, true);
+      assert.deepEqual(shield.pose, pausePose, 'paused phase');
+      shield.update(.17, wet, flakes, 0, false);
+      assert.notDeepEqual(shield.pose, pausePose, 'off-camera motion continues');
+      shield.setWeather('clear');
+      assert.equal(shield.wiperOn, false);
+      shield.update(WIPER_PERIOD, .2, .2, 0, false);
+      assert.deepEqual(shield.pose, dryPark, 'clear parks even off-camera with residual precipitation');
+      shield.update(.3, .2, .2, 0, true);
+      assert.deepEqual(shield.pose, dryPark, 'residual drops do not restart motor');
+      shield.toggleWiper();
+      shield.reset('fog');
+      assert.equal(shield.wiperOn, false);
+      assert.deepEqual(shield.pose, dryPark, 'new journey forgets manual override');
+      assert.equal(shield.update(.3, 0, 0, 0, true), true);
+      assert.deepEqual(shield.pose, dryPark, 'fog remains parked');
       total++;
     }
   }
 }
 console.log('OK: ' + kinds.length + ' cab shells × three quality modes × rain/snow = ' + total + ' cases');
+
+// After WebGL has uploaded a CanvasTexture, switching window sizes or quality
+// requires releasing its old immutable storage. Same-size binds never churn it.
+const resizeShield=createWindshield(),sameTexture=resizeShield.texture;
+let releases=0;resizeShield.texture.addEventListener('dispose',()=>releases++);
+const dimensions=()=>[resizeShield.texture.image.width,resizeShield.texture.image.height];
+const cases=['commuter-old','limited','commuter-7100-restored','commuter-1000','commuter-9000'] as const;
+let changes=0;
+for(const kind of cases){
+  const root=new THREE.Group(), before=dimensions(),prev=releases;
+  buildCabShell(root,kind,resizeShield);
+  const weather=root.getObjectByName('cab-windshield-weather') as THREE.Mesh<THREE.ShapeGeometry,THREE.MeshBasicMaterial>;
+  assert.equal(weather.material.map,sameTexture);
+  const after=dimensions();
+  const changed=before[0]!==after[0]||before[1]!==after[1];
+  assert.equal(releases-prev,Number(changed));changes+=Number(changed);
+  for(const quality of [.5,1,.75,.75,.5]){
+    const old=dimensions(),prior=releases;
+    resizeShield.setScale(quality);
+    const now=dimensions(),newSize=old[0]!==now[0]||old[1]!==now[1];
+    assert.equal(releases-prior,Number(newSize));changes+=Number(newSize);
+    resizeShield.reset('clear');
+    resizeShield.update(.1,0,0,0,true);
+    const version=resizeShield.texture.version;
+    resizeShield.update(.3,0,0,0,false);resizeShield.update(.3,0,0,0,true);
+    assert.ok(resizeShield.texture.version>version);
+    assert.equal(resizeShield.wiperOn,false);
+  }
+}
+assert(changes>15);
+console.log('OK: '+changes+' actual storage-size changes released old storage; same dimensions preserved');

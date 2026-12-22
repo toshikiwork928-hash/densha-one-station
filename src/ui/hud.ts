@@ -1,7 +1,7 @@
 import './cab-8300-layout.css';
 import './stop-guide.css';
 import { STOP_FULL_CREDIT_M } from '../game/scoring';
-import { stopGuideNear, stopGuideView } from './stop-guide';
+import { stopGuideNear, stopGuideView, stopHudVisibility, type BrakeGuideKind } from './stop-guide';
 // HUD（時計・制限速度・距離・ノッチ表示・バナー・信号/ATS・戸閉・時刻表）
 import { NOTCH_EB, NOTCH_MAX, NOTCH_MIN, OVERSPEED_MARGIN, notchName } from '../core/config';
 import type { GameContext } from '../core/context';
@@ -24,7 +24,7 @@ export function attachHud(ctx: GameContext): void {
     nextLimit: $('nextLimit'), dist: $('dist'), distPanel: $('distPanel'), nextSta: $('nextSta'), banner: $('banner'), notches: $('notches'),
   };
   const brakeGuide = {
-    root: $('brakeGuide'), speed: $('brakeGuideSpeed'), distance: $('brakeGuideDistance'),
+    root: $('brakeGuide'), mode: $('brakeGuideMode'), speed: $('brakeGuideSpeed'), distance: $('brakeGuideDistance'),
   };
   const stop = {
     label: $('stopLabel'), tolerance: $('stopTolerance'), scale: $('stopScale'), cursor: $('stopCursor'),
@@ -201,20 +201,40 @@ export function attachHud(ctx: GameContext): void {
     const pace = timetablePace(ctx);
     if (pace != null) nxt = (nxt === '&nbsp;' ? '' : nxt + '<br>') + `停車駅の目安 ${Math.round(pace)} km/h`;
     el.nextLimit.innerHTML = nxt;
-    renderBrakeGuide(vk, s, sta.stopS - s, lim);
-    renderDistance(sta.stopS - s, v);
+    const braking = renderBrakeGuide(vk, s, sta.stopS - s, lim);
+    renderDistance(sta.stopS - s, v, braking);
     drawMeter(mctx, vk, lim, route.lineLimit > 100 ? 140 : 120, route.lineLimit);
     updateSide();
   }
 
-  function renderDistance(distance: number, speed: number) {
-    // 始発の発車待ちを除き、停車目標への接近から停車判定後の発車までだけガイドを出す。
+  function renderDistance(distance: number, speed: number, braking: BrakeGuideKind) {
+    // Preserve journey/pass distance outside a scheduled-stop guide. The
+    // precision/error display belongs to the same card as the stop reminder.
     const active = st.target > st.fromIndex && ctx.cameraMode !== 'replay' && (st.state === 'run' || st.state === 'dwell');
-    const near = active && stopGuideNear(distance, st.state);
-    el.distPanel.hidden = !near;
-    journey.panel.hidden = !active || near;
-    if (!active) return;
-    if (!near) {
+    const display = stopHudVisibility(active, distance, st.state, passIndex >= 0, braking);
+    el.distPanel.hidden = !display.precise;
+    journey.panel.hidden = !display.journey;
+    brakeGuide.root.classList.toggle('stop-guide', display.central);
+    delete brakeGuide.root.dataset.over;
+    delete brakeGuide.root.dataset.inRange;
+    delete brakeGuide.root.dataset.judgement;
+    delete el.distPanel.dataset.judgement;
+    brakeGuide.mode.hidden = braking !== 'stop';
+    brakeGuide.speed.hidden = false;
+    brakeGuide.distance.hidden = false;
+    if (display.precise) {
+      if (braking !== 'warning') {
+        brakeGuide.mode.hidden = st.state === 'dwell';
+        brakeGuide.speed.hidden = st.state === 'dwell';
+        brakeGuide.speed.textContent = '0 km/h';
+        brakeGuide.distance.hidden = true;
+      }
+      brakeGuide.root.classList.add('show');
+      brakeGuide.root.setAttribute('aria-hidden', 'false');
+    } else if (display.central) {
+      brakeGuide.distance.textContent = `${route.stations[targetIndex()].name}　あと ${Math.round(distance)} m`;
+    }
+    if (display.journey) {
       journey.distance.textContent = `${distance > 100 ? Math.round(distance) : distance.toFixed(2)} m`;
       journey.panel.classList.toggle('near', distance <= 100);
       if (passIndex >= 0) {
@@ -222,19 +242,28 @@ export function attachHud(ctx: GameContext): void {
         const pass = route.stations[passIndex];
         const remaining = pass.platform.to + route.trainLength - st.train.s;
         journey.pass.textContent = `（${pass.name}通過まで ${Math.max(0, Math.round(remaining))}m）`;
-      }
-      return;
+      } else journey.pass.textContent = '';
     }
+    if (!display.precise) return;
     const view = stopGuideView(distance, st.state, speed, st.stopTimer, st.sel.mode);
     el.distPanel.dataset.near = String(view.near);
     el.distPanel.dataset.over = String(view.over);
     el.distPanel.dataset.inRange = String(view.inRange);
-    stop.label.textContent = view.label;
+    brakeGuide.root.dataset.over = String(view.over);
+    brakeGuide.root.dataset.inRange = String(view.inRange);
+    if (st.state === 'dwell' && view.scored) {
+      const judgement = view.inRange ? 'within' : 'outside';
+      el.distPanel.dataset.judgement = judgement;
+      brakeGuide.root.dataset.judgement = judgement;
+    }
+    stop.label.textContent = st.state === 'dwell' ? '停車確定・誤差' : view.label;
     el.dist.textContent = view.value;
     stop.scale.hidden = !view.near;
     stop.range.hidden = !view.scored;
-    stop.tolerance.textContent = view.near && view.scored ? `満点範囲 ±${STOP_FULL_CREDIT_M.toFixed(1)} m` : '';
-    if (!view.near) return;
+    const tolerance = `±${STOP_FULL_CREDIT_M.toFixed(1)} m`;
+    stop.tolerance.textContent = !view.scored ? '' : st.state === 'dwell'
+      ? (view.inRange ? `停止位置 満点（${tolerance}）` : `満点範囲外（${tolerance}）`)
+      : view.inRange ? `満点範囲内（${tolerance}）` : `満点範囲 ${tolerance}`;
     const left = (node: HTMLElement, d: number) => { node.style.left = `${view.position(d)}%`; };
     left(stop.cursor, distance);
     left(stop.range, STOP_FULL_CREDIT_M);
@@ -246,11 +275,11 @@ export function attachHud(ctx: GameContext): void {
   }
 
   /** 減速判断が必要な場合だけ、視線の近くに速度と残距離を表示する。 */
-  function renderBrakeGuide(vk: number, s: number, stopDistance: number, currentLimit: number) {
+  function renderBrakeGuide(vk: number, s: number, stopDistance: number, currentLimit: number): BrakeGuideKind {
     if (st.state !== 'run' || st.paused || (vk <= 2 && st.ats.state === 'normal')) {
       brakeGuide.root.classList.remove('show');
       brakeGuide.root.setAttribute('aria-hidden', 'true');
-      return;
+      return 'none';
     }
     // 反応時間と制動の余裕を含むゲーム内の先読み距離。実車の制動性能を表す値ではない。
     const v = vk / 3.6;
@@ -266,7 +295,7 @@ export function attachHud(ctx: GameContext): void {
       brakeGuide.distance.textContent = warn ? 'B4以上＋確認　' + Math.max(0, st.ats.timer).toFixed(1) + ' 秒' : vk > 0 ? '停止後にATS確認' : 'ATS確認で復帰';
       brakeGuide.root.classList.add('show');
       brakeGuide.root.setAttribute('aria-hidden', 'false');
-      return;
+      return 'warning';
     } else {
       const n = st.nextSignal, sig = route.signals?.[n];
       const aspect = n >= 0 ? st.signals[n] : undefined;
@@ -286,14 +315,14 @@ export function attachHud(ctx: GameContext): void {
           target = change.kmh;
           action = '速度制限';
           distance = change.s - s;
-        } else if (stopDistance > 25 && !stopGuideNear(stopDistance, st.state) && needsBrake(0, stopDistance)) {
+        } else if (st.target > st.fromIndex && passIndex < 0 && ctx.cameraMode !== 'replay' && stopDistance > 25 && !stopGuideNear(stopDistance, st.state) && needsBrake(0, stopDistance)) {
           target = 0;
           action = '停車';
           distance = stopDistance;
         } else {
           brakeGuide.root.classList.remove('show');
           brakeGuide.root.setAttribute('aria-hidden', 'true');
-          return;
+          return 'none';
         }
       }
     }
@@ -301,6 +330,7 @@ export function attachHud(ctx: GameContext): void {
     brakeGuide.distance.textContent = distance > 0 ? `${action}　あと ${Math.max(0, Math.round(distance))} m` : `${action}　ただちに減速`;
     brakeGuide.root.classList.add('show');
     brakeGuide.root.setAttribute('aria-hidden', 'false');
+    return action === '停車' ? 'stop' : 'warning';
   }
 
   // ---- 一時停止（右上のボタン・中央の停止画面・タブ非表示で自動停止） ----

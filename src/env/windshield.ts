@@ -1,5 +1,6 @@
 // 前面ガラスの雨粒・雪片とワイパー。実車の窓穴メッシュ上に貼る動的テクスチャ。
 import * as THREE from 'three';
+import type { Weather } from '../core/events';
 import './env.css';
 
 export interface WindshieldLayout {
@@ -15,7 +16,9 @@ export interface Windshield {
   setMaxDrops(n: number): void;
   setScale(s: number): void;
   toggleWiper(): boolean;
-  setWiper(on: boolean): void;
+  setWeather(weather: Weather): void;
+  /** New journey: discard manual override, accumulated precipitation and motion. */
+  reset(weather: Weather): void;
   readonly wiperOn: boolean;
   /** Actual blade and linkage coordinates on the glass plane (metres). */
   readonly pose: WiperPose;
@@ -93,11 +96,22 @@ export function createWindshield(): Windshield {
   let layout: WindshieldLayout = {width: 2.85, height: 1.7, driverX: .01, driverY: 0, driverW: 1.12, driverH: 1.45};
   const rainImg = dropSprite(false), snowImg = dropSprite(true);
   let drops: Drop[] = [], maxDrops = 140, scale = 1, W = 0, H = 0;
-  let wiperOn = false, phase = 0, spawnAcc = 0, dirty = true;
+  let weather: Weather = 'clear', manualOverride: boolean | undefined;
+  let phase = 0, spawnAcc = 0, dirty = true;
+  const motorOn = () => manualOverride ?? (weather === 'rain' || weather === 'snow');
 
   const resize = () => {
     H = Math.max(1, Math.round(512 * scale)); W = Math.max(1, Math.round(H * layout.width / layout.height));
-    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; drops = []; }
+    if (cv.width !== W || cv.height !== H) {
+      // CanvasTexture uses immutable WebGL2 storage once uploaded. Resize
+      // invalidates that storage; retaining the GPU allocation would make
+      // texSubImage2D overrun the old dimensions after changing cab or quality.
+      // The texture object stays the same so every existing mesh/material
+      // keeps binding it; Three.js lazily allocates fresh storage next upload.
+      texture.dispose();
+      cv.width = W; cv.height = H; drops = [];
+      texture.needsUpdate = true;
+    }
     dirty = true;
   };
   resize();
@@ -142,7 +156,7 @@ export function createWindshield(): Windshield {
   }
 
   return {
-    get wiperOn() { return wiperOn; },
+    get wiperOn() { return motorOn(); },
     get pose() { return windshieldWiperPose(layout, phase); },
     texture,
     bind(next, nextLayout) {
@@ -156,19 +170,24 @@ export function createWindshield(): Windshield {
     },
     setMaxDrops(n) { maxDrops = n; if (drops.length > n) drops.length = n; },
     setScale(s) { if (s !== scale) { scale = s; resize(); } },
-    toggleWiper() { wiperOn = !wiperOn; return wiperOn; },
-    setWiper(on) { wiperOn = on; },
+    toggleWiper() { manualOverride = !motorOn(); return manualOverride; },
+    setWeather(next) {
+      if (next !== weather) { weather = next; manualOverride = undefined; }
+    },
+    reset(next) {
+      weather = next; manualOverride = undefined;
+      phase = 0; drops = []; spawnAcc = 0; dirty = true;
+    },
     update(dt, wet, flakes, speed, visible, light = 1) {
       if (mesh) {
-        mesh.visible = visible && (drops.length > 0 || wiperOn || phase > 0 || Math.max(wet, flakes) > .01);
+        mesh.visible = visible;
         mesh.material.opacity = 1;
       }
-      if (!visible) return false;
       // 停止指示後は一周期の終点で確実に停止。フレーム間で
       // 狭い角度の判定帯を飛び越えても回り続けない。
       const prev = phase;
       const next = prev + Math.max(0, dt) / WIPER_PERIOD;
-      const sweepEnd = wiperOn ? next : prev > 0 ? Math.min(next, 1) : prev;
+      const sweepEnd = motorOn() ? next : prev > 0 ? Math.min(next, 1) : prev;
       phase = sweepEnd % 1;
       const pose = windshieldWiperPose(layout, phase);
       const amt = Math.max(wet, flakes);
@@ -202,10 +221,16 @@ export function createWindshield(): Windshield {
         });
       }
       drops = drops.filter(d => d.life > 0 && d.y > -.05 && d.x > -.05 && d.x < 1.05 && d.y < 1.05);
-      const showWiper = wiperOn || phase > 0 || amt > .01;
-      if (drops.length || showWiper || dirty) { draw(showWiper, light, pose); dirty = drops.length > 0 || showWiper; }
-      if (mesh) mesh.visible = drops.length > 0 || showWiper;
-      return showWiper;
+      // The blade is always drawn, including its parked position. Its motion is
+      // independent of residual drops and camera visibility. An off-camera change
+      // updates phase but defers texture painting until the cab is visible again.
+      const moving = sweepEnd > prev;
+      if (!visible) { dirty = true; return false; }
+      if (drops.length || moving || dirty) {
+        draw(true, light, pose);
+        dirty = drops.length > 0;
+      }
+      return true;
     },
   };
 }

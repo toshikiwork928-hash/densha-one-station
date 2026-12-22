@@ -1,3 +1,4 @@
+import { hamaderaPlatformSide } from '../route/hamadera-layout';
 import { disposeIntercarGangway } from './trains/intercar-gangways';
 import { aiClosingDoors, openingDoors } from '../core/door-motion';
 import { front7169ForRoute } from '../route/vehicle-direction';
@@ -92,7 +93,10 @@ export function createRunPasses(ctx: GameContext, trafficLivery: TrafficLivery):
         const distance = route.stations[a.pass.from].stopS - 380 - ps;
         const openness = !open ? 0 : a.stage === 'stop' ? openingDoors(st.t-(a.stoppedAt ?? st.t))
           : a.pass.from === a.pass.to || st.train.v < .2 ? 1 : aiClosingDoors(distance/st.train.v);
-        c.setDoors(open, local.platformSides?.[si] ?? route.stations[si].platform.side, openness);
+        const sta = route.stations[si];
+        const side = sta.layout === 'hamadera' ? hamaderaPlatformSide(route, sta, lat(a.head - a.len / 2), 1)
+          : local.platformSides?.[si] ?? sta.platform.side;
+        c.setDoors(open && !!side, side ?? undefined, side ? openness : 0);
       }
     }
     // 片付け（自列車から十分に離れたら）

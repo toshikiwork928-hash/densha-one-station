@@ -86,8 +86,8 @@ export function attachEnvSystem(ctx: GameContext): EnvSystem {
       copyLook(cur, target);
       const a = pickAmounts(); rainAmt = a.rain; snowAmt = a.snow;
     }
-    // 雨・雪になったらワイパー自動作動
-    if (settings.weather !== prev.weather && (settings.weather === 'rain' || settings.weather === 'snow')) shield.setWiper(true);
+    // 天候が変わった場合だけ手動上書きを解除し、自動状態へ復帰。
+    shield.setWeather(settings.weather);
     refreshEnvPanels();
     const changed = prev.timeOfDay !== settings.timeOfDay || prev.weather !== settings.weather || prev.intensity !== settings.intensity;
     if ((opts.emit ?? true) && (changed || opts.instant)) {
@@ -106,10 +106,16 @@ export function attachEnvSystem(ctx: GameContext): EnvSystem {
 
   const api: EnvPanelApi = { get: () => settings, set: p => apply(p), random };
 
+  // New journeys must not inherit either the previous motor override or
+  // the interpolated precipitation amount of weather selected on the title.
+  function resetWindshield() {
+    shield.reset(settings.weather);
+    const a = pickAmounts(); rainAmt = a.rain; snowAmt = a.snow;
+  }
   // ---- 初期化 ----
   applyQuality();
   apply({}, { instant: true, emit: false });
-  if (settings.weather === 'rain' || settings.weather === 'snow') shield.setWiper(true);
+  resetWindshield();
   // 全モジュールの購読登録後に初回通知
   setTimeout(() => events.emit('envChange', ctx.envState), 0);
   shadows.tagScene();
@@ -123,9 +129,9 @@ export function attachEnvSystem(ctx: GameContext): EnvSystem {
   });
   events.on('start', () => {
     events.emit('envChange', ctx.envState);
-    if (settings.weather === 'rain' || settings.weather === 'snow') shield.setWiper(true);
+    resetWindshield();
   });
-  events.on('reset', () => { tunnelTarget = 0; });
+  events.on('reset', () => { tunnelTarget = 0; resetWindshield(); });
   events.on('tunnel', ({ inside }) => { tunnelTarget = inside ? 1 : 0; });
   events.on('assetsReady', () => { shadows.tagScene(); setTimeout(() => shadows.tagScene(), 1500); });
 
@@ -210,7 +216,7 @@ export function attachEnvSystem(ctx: GameContext): EnvSystem {
       cabFromWorld.copy(env.cabRoot!.matrixWorld).invert();
     }
     precip.update(dt, camera.position, trainVel, rainAmt * out, snowAmt * out, light, renderer.getPixelRatio(), inCab ? cabFromWorld : undefined);
-    ctx.env.overlayWiperVisible = shield.update(dt, rainAmt * out, snowAmt * out, tr.v, inCab, light);
+    shield.update(dt, rainAmt * out, snowAmt * out, tr.v, inCab, light);
 
     // 積雪面
     snowPlane.visible = cur.snow > .02 && ctx.route.theme !== 'mountain'; // 山岳線は地形の上向きの面を白く（world/mountain-terrain.ts）

@@ -14,7 +14,6 @@ import {
 
 import { classicDoorStations, classicSideWindows, paintClassicSideWindows } from './classic-windows';
 import { build8300 } from './c8300';
-import { add6300NoseCooler } from './classic-6300-roof';
 import { add7100Cooler } from './c7100-roof';
 import { paint8300Face, paint8300Side } from './c8300-sheets';
 export { MARKER_8300 } from './c8300-sheets';
@@ -183,11 +182,12 @@ export function buildCommuterCar(v: CommuterVariant, kind: CarKind, Lb: number, 
   // 屋根上: 冷房装置
   // モハ7189ではパンタグラフの前後に間隔を取って冷房装置を並べる。
   const coolers = cross7100 && head ? [zf+1.74, zf+5.28, -2.99, -.75, 1.5, 3.76, 6.02, 8.28] : [-8.4, -6, -3.6, -1.2, 1.2, 3.6, 6, 8.4];
-  if(head && ss) add6300NoseCooler(b,zf+1.25,roofTop);
+  // Keep installation centres, but every cooler shares the same housing.
+  if(head && ss) add7100Cooler(b,zf+1.25,roofTop);
   for (const z of coolers) {
     if (panZ.some(p => Math.abs(z - p) < 1.6)) continue;
-    if (head && ss && z < -8) continue; // The dedicated nose cooler above replaces this generic box.
-    add7100Cooler(b,z,roofTop,cross7100 && head && z===coolers[0]);
+    if (head && ss && z < -8) continue; // First cooler is mounted at zf+1.25.
+    add7100Cooler(b,z,roofTop);
   }
   for (const sx of [-.85, .85]) add(sx*BODY_WIDTH_FACTOR_7100,lower7100CrownY(YTOP-.05), 0, .06, .06, Lb - 1, 0x8a8f95); // 配管
   for (const z of [-8.2, -4, 0, 4, 8.2]) add(0, roofTop + (cross7100?.04:.06), z, .3, .1, .3, 0x8a8f95); // 通風器

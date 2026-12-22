@@ -1,3 +1,4 @@
+import { hamaderaPlatformSide } from '../route/hamadera-layout';
 import { dwellingDoors } from '../core/door-motion';
 import { front7169ForRoute } from '../route/vehicle-direction';
 // 対向列車は列車番号と実際の発車時刻を持つ。到着時刻・閉そくはゲーム用の推定。
@@ -133,6 +134,14 @@ export function sameLaneAhead(laneAt: (o: CounterTrain, s: number) => number, a:
   const here = laneAt(rear, rear.head), there = laneAt(rear, tail);
   // 自分の線がまっすぐ続く（横位置の差 0.5m 未満）。待避線の分岐の途中（横位置が振れ始めた所）は含めない
   return Math.abs(there - laneAt(front, tail)) < 3.4 && (Math.abs(here - there) < .5 || Math.abs(here - laneAt(front, rear.head)) < 3.4);
+}
+
+// A turnout alone does not determine the side. Hamadera uses the actual
+// platform face and reverses route coordinates for an opposing consist.
+export function counterTimetableDoorSide(route: Route, sta: Route['stations'][number] | null, lat: number, usesLoop: boolean): 'L' | 'R' | null {
+  if (sta?.layout === 'hamadera') return hamaderaPlatformSide(route, sta, lat, -1);
+  const custom = sta?.layout === 'custom' ? customPlatformSide(sta, lat) : null;
+  return custom ? (custom === 'L' ? 'R' : 'L') : usesLoop || sta?.island ? 'R' : 'L';
 }
 
 export function createCounterTraffic(route: Route, tod: TimeOfDay, consist: (code: string, ordinal: number, playerTowardNamba: boolean) => Consist, player?: ServiceId) {
@@ -422,8 +431,7 @@ export function createTimetableOncoming(ctx: GameContext, trafficLivery: Traffic
       let s0 = o.head;
       const sta = o.station == null ? null : ctx.route.stations[o.station];
       const lat = traffic.laneAt(o, o.head + o.length / 2);
-      const custom = sta?.layout === 'custom' ? customPlatformSide(sta, lat) : undefined;
-      const side = custom ? (custom === 'L' ? 'R' : 'L') : o.paths.some(p => p.station === o.station && p.zone) ? 'R' : sta?.island ? 'R' : 'L';
+      const side = counterTimetableDoorSide(ctx.route, sta, lat, o.paths.some(p => p.station === o.station && p.zone));
       const clock = ctx.route.startClock + ctx.state.t;
       const point = o.stopped ? o.plan.points.find(p => p.stop && Math.abs(p.s - o.head) < .1) : undefined;
       const openness = point ? dwellingDoors(clock - (o.arrivedClock ?? clock), point.depart + o.delay - clock) : 0;
@@ -431,7 +439,7 @@ export function createTimetableOncoming(ctx: GameContext, trafficLivery: Traffic
         const s = s0 + car.length / 2, bogie = car.length / 2 - 2.85;
         pa.copy(ctx.track.at(s - bogie, traffic.laneAt(o, s - bogie), .38));
         pb.copy(ctx.track.at(s + bogie, traffic.laneAt(o, s + bogie), .38));
-        placeCar(car.object, pa, pb); car.setDoors(o.stopped, side, openness); s0 += car.length;
+        placeCar(car.object, pa, pb); car.setDoors(o.stopped && !!side, side ?? undefined, side ? openness : 0); s0 += car.length;
       }
       const tail = o.head + o.length, distance = o.head > ps ? o.head - ps : tail > ps ? 0 : ps - tail;
       proximity = Math.max(proximity, Math.max(0, 1 - distance / 60) * Math.min(1, (ctx.state.train.v + o.v) / 8));

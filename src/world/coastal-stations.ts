@@ -6,7 +6,8 @@ import { GeoBatch, M, P, onLight } from './batch';
 import { canvasTex } from './canvas-tex';
 import { cullByDistance } from './cull';
 import { getTerrain } from './terrain';
-import { loopShape, loopZone, seaSideOf, type LoopZone } from '../route/service';
+import { hamaderaTracks } from '../route/hamadera-layout';
+import { seaSideOf, type LoopZone } from '../route/service';
 import { BUMPER_D, DIVERGE_D, hagoromoSpec } from './hagoromo-branch';
 import { addPlatformWall, architectureOf } from './station-architecture';
 
@@ -21,14 +22,6 @@ export interface CoastalThird {
   /** 羽衣の3番線: 本線と同じ架線を張る（catenary.ts）。車止め側の端が from か */
   wire?: { bumperAtFrom: boolean };
 }
-/** 泉大津方面副線の本線からの距離（島式ホームを挟む） */
-export const IZUMI_SIDING_LAT = 9.2;
-/** 堺方面待避線の本線からの距離（本線の隣、ホームは外側） */
-export const SAKAI_SIDING_LAT = 4;
-const TURNOUT = 90;
-
-/** 浜寺公園の副線。route の走行側（先頭が通る側）の副線は loopZone と同じ余白（入口10m、出口70m）、反対側は鏡像（入口70m、出口10m）で、
- *  どちらの向きから見ても同じ物理配置になる。床版・架線・検査・描画で共有する。 */
 export function coastalThirdTracks(route: Route, sta: Station): CoastalThird[] {
   if (sta.layout === 'hagoromo') {
     // 羽衣の3番線の並行区間（車止め 〜 本線から離れ始める点）。先の離れていく部分は coastal-landmarks.ts の支線が描く。
@@ -37,23 +30,7 @@ export function coastalThirdTracks(route: Route, sta: Station): CoastalThird[] {
     const a = h.sOf(BUMPER_D), b = h.sOf(DIVERGE_D + 10), from = Math.min(a, b), to = Math.max(a, b);
     return [{ main: h.mainIsland, outer: h.t3, from, to, lat: s => s >= from && s <= to ? h.t3 : h.mainIsland, reach: 2.9, island: true, wire: { bumperAtFrom: a < b } }];
   }
-  if (sta.layout !== 'hamadera') return [];
-  const reverse = seaSideOf(route) === 1, lo = Math.min(...route.tracks), hi = Math.max(...route.tracks);
-  const zone = (own: boolean) => own ? loopZone({ ...sta, loop: { lat: 0, turnoutLength: TURNOUT, turnoutLimitKmh: 45 } })! : {
-    inFrom: sta.platform.from - 70 - TURNOUT, inTo: sta.platform.from - 70,
-    outFrom: sta.platform.to + 10, outTo: sta.platform.to + 10 + TURNOUT, lat: 0, limit: 45,
-  };
-  const make = (main: number, outer: number, own: boolean, island: boolean, reach: number): CoastalThird => {
-    const z = zone(own);
-    return { main, outer, from: z.inFrom, to: z.outTo, lat: s => main + (outer - main) * loopShape(z, s), reach, island,
-      counterZone: { ...z, lat: main - outer } };
-  };
-  // 下り（堺方面）で自線は lo、上りで自線は lo（進行方向左）。物理配置は両方向で鏡像。
-  const izumiMain = reverse ? lo : hi, sakaiMain = reverse ? hi : lo;
-  return [
-    make(izumiMain, izumiMain + (reverse ? -IZUMI_SIDING_LAT : IZUMI_SIDING_LAT), reverse, true, 2.9),
-    make(sakaiMain, sakaiMain + (reverse ? SAKAI_SIDING_LAT : -SAKAI_SIDING_LAT), !reverse, false, 7.4),
-  ];
+  return hamaderaTracks(route, sta);
 }
 
 /** 高架島式駅の地上改札・駅床・ホーム支持。寸法は実測ではなく構内形式の近似。 */

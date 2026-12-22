@@ -1,3 +1,4 @@
+import { hamaderaPlatformSide } from '../route/hamadera-layout';
 import { aiFinishingDoors, openingDoors } from '../core/door-motion';
 import { fleet7100Slot, usesFleet7100 } from '../route/fleet7100';
 import { front7169ForRoute } from '../route/vehicle-direction';
@@ -13,7 +14,7 @@ import { front7169ForRoute } from '../route/vehicle-direction';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import type { OncomingSpec, ServiceId, Station, TimeOfDay, TrainKind } from '../route/types';
-import { carLenOf, centeredHead, customPlatformSide, islandOffset, loopShape, loopZone, sameClass, seaSideOf, serviceOf, WAKAYAMA_DEST, type LoopZone } from '../route/service';
+import { carLenOf, centeredHead, customPlatformSide, islandOffset, loopShape, loopZone, sameClass, serviceOf, WAKAYAMA_DEST, type LoopZone } from '../route/service';
 import { classOfSpec, hourlyOf, planOncoming, runClasses, runConsist, scheduledConsist, rushStopScenes, tokkyuOrder, type TrainClass } from '../route/oncoming-stops';
 import MEETS from '../data/oncoming-meets.json';
 import { counterTimetable, createTimetableOncoming } from './oncoming-timetable';
@@ -96,7 +97,8 @@ const VANISH = 250;
 /** 停車中の対向列車のドアを開ける側（対向列車の進行方向に対して）。相対式・2面4線の本線: ホームは対向線の外側（+lat）= 左、島式1面2線: ホームは線間 = 右、
  *  2面4線の対向側の待避線: 島式ホームは待避線の内側（-lat）= 右。
  *  custom 駅は停車位置の横位置 lat に面するホームから決める（platform.side は自列車の種別の側なので使わない）。自列車から見た側の逆 */
-const doorSide = (sta: Station, loop: boolean, lat: number): 'L' | 'R' => {
+const doorSide = (route: GameContext["route"], sta: Station, loop: boolean, lat: number): 'L' | 'R' | null => {
+  if (sta.layout === 'hamadera') return hamaderaPlatformSide(route, sta, lat, -1);
   if (sta.layout === 'custom') { const s = customPlatformSide(sta, lat); if (s) return s === 'L' ? 'R' : 'L'; }
   return sta.island ? 'R' : sta.loop ? (loop ? 'R' : 'L') : sta.platform.side;
 };
@@ -275,9 +277,9 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
     o.head -= o.v * dt;
     // 停車中は戸を開ける（ホーム側のみ）、動き出したら閉める
     if (o.cur) {
-      const open = o.phase === 'stopped', side = doorSide(route.stations[o.cur.station], !!o.zone, laneLat(o, o.cur.headS + len / 2));
+      const open = o.phase === 'stopped', side = doorSide(route, route.stations[o.cur.station], !!o.zone, laneLat(o, o.cur.headS + len / 2));
       const openness = open ? openingDoors(o.tStop) : o.phase === 'closing' ? aiFinishingDoors(o.tClose) : 0;
-      for (const c of view.cars) c.setDoors(open, side, openness);
+      for (const c of view.cars) c.setDoors(open && !!side, side ?? undefined, side ? openness : 0);
     }
     place(o);
     const tail = o.head + len, d = o.head - ps;
@@ -340,7 +342,7 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
     : label.includes('空港急行') ? 'airport' : label.includes('急行') ? 'express' : 'local';
   /** 対向列車が横位置 lat の線に停まったとき、ホームがあるか（custom 駅はホームの形から。浜寺公園の堺方面は本線にホームが無い） */
   const platformFor = (sta: Station, lat: number): boolean =>
-    sta.layout === 'custom' ? !!customPlatformSide(sta, lat) : !(sta.layout === 'hamadera' && seaSideOf(route) === 1);
+    sta.layout === 'custom' ? !!customPlatformSide(sta, lat) : (sta.layout !== 'hamadera' || !!hamaderaPlatformSide(route, sta, lat, -1));
   /** すれ違う編成の途中の停車駅: 種別の停車駅（普通は全駅）のうち、出現位置より先にあり、走る線にホームがある駅 */
   function haltsOf(o: OncomingTrain, id: ServiceId): Halt[] {
     const svc = route.services?.find(v => v.id === id) ?? route.services?.find(v => sameClass(v.id, id));
