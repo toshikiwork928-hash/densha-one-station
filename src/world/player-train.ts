@@ -1,3 +1,4 @@
+import { disposeIntercarGangway } from './trains/intercar-gangways';
 import { DOOR_CLOSE_TIME } from '../core/config';
 import { openingDoors, playerClosingDoors } from '../core/door-motion';
 // 自列車の外観（運転台視点以外で表示）。運行種別ごとに車種・両数を組み替え、2面4線駅では待避線の経路に沿う
@@ -30,7 +31,7 @@ export function createPlayerTrain(ctx: GameContext): PlayerTrain {
     const key = `${svc ? kindsKey(svc) : kind}:${units?.join('+') ?? n}:${svc?.name ?? ''}:${destOf(route, svc)}`;
     if (key === built) return;
     built = key;
-    for (const c of cars) group.remove(c.object);
+    for (const c of cars) { disposeIntercarGangway(c.object); group.remove(c.object); }
     cars = createTrainSet(kind, n, ctx.renderer, { dest: destOf(route, svc), label: svc?.name, units, unitKinds: svc?.unitKinds, nambaFirst: front7169ForRoute(route.id), own7100: true });
     for (const c of cars) group.add(c.object);
   }

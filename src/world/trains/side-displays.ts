@@ -6,8 +6,8 @@ import type { TrainKind } from '../../route/types';
 import { canvasTexture, cv, paintService } from './common';
 import { C1000_SIGN } from './c1000-side-display';
 
-type Content = 'combined' | 'type' | 'dest' | 'car' | 'nameCar' | 'rapit';
-type Finish = 'led' | 'roll' | 'amber' | 'pale';
+type Content = 'combined' | 'type' | 'dest' | 'car' | 'nameCar';
+type Finish = 'led' | 'roll' | 'amber';
 interface Sign { z: number; y: number; w: number; h: number; content: Content; finish: Finish; frame: 'black' | 'silver'; mirror?: boolean }
 
 function one(z: number, y: number, w: number, h: number, finish: Finish, frame: Sign['frame'], content: Content = 'combined'): Sign {
@@ -54,8 +54,6 @@ export function sideSignLayout(kind: TrainKind, head: boolean, length: number): 
     }
     case 'southern-12000':
       return [{ ...one(1.05, 3.20, .82, .15, 'led', 'black'), mirror: true }];
-    case 'limited':
-      return [one(head ? hz - length * .195 : -hz + 2.45, 3.11, .43, .17, 'pale', 'black', 'rapit')];
     case 'limited-30000': { // 30001編成：乗降扉の客室側に、列車名・号車と行先の幕が別々に付く。
       const inward = head ? 1 : -1, door = head ? -hz + 2.9 : hz - 1.2;
       return [
@@ -89,8 +87,8 @@ function inkFor(s: Sign, kind: TrainKind, label: string, dest: string, carNumber
     g.fillStyle = col; g.font = `700 ${fontPx}px ${FONT}`;
     g.fillText(t, x, h * .53, max);
   };
-  const phosphor = s.finish === 'amber' ? '#ffc56c' : s.finish === 'pale' ? '#26313b' : '#edf0ef';
-  g.fillStyle = s.finish === 'pale' ? '#a7b4b3' : '#1a1f22'; g.fillRect(0, 0, w, h);
+  const phosphor = s.finish === 'amber' ? '#ffc56c' : '#edf0ef';
+  g.fillStyle = '#1a1f22'; g.fillRect(0, 0, w, h);
   if (s.content === 'type') paintService(g, label, w, h);
   else if (s.content === 'dest') text(dest, w / 2, w - 10, phosphor);
   else if (s.content === 'car') text(String(carNumber), w / 2, w - 8, phosphor, 50);
@@ -98,7 +96,6 @@ function inkFor(s: Sign, kind: TrainKind, label: string, dest: string, carNumber
     const name = /サザン/.test(label) ? 'サザン' : /りんかん/.test(label) ? 'りんかん' : 'こうや';
     text(`${name} ${carNumber}`, w / 2, w - 10, phosphor, 43);
   }
-  else if (s.content === 'rapit') text(/α/.test(label) ? 'ラピートα' : /β/.test(label) ? 'ラピートβ' : 'ラピート', w / 2, w - 10, phosphor, 40);
   else if (s.finish === 'amber') text(`${label} ${dest}`, w / 2, w - 12, phosphor, 42);
   else {
     const typeW = Math.round(w * (w / h < 3.1 ? .40 : .34));

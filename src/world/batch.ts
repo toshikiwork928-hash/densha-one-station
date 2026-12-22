@@ -109,6 +109,17 @@ export class GeoBatch {
     }
   }
 
+  /** Local-coordinate triangle drawings, explicitly opting in to the parent matrix. */
+  addLocalTris(key:string, positions:number[], color:THREE.ColorRepresentation=0xffffff):void{
+    if(!this.parent){this.addTris(key,positions,color);return;}
+    const verts:number[]=[];
+    for(let i=0;i<positions.length;i+=3){
+      _v.fromArray(positions,i).applyMatrix4(this.parent);
+      verts.push(_v.x,_v.y,_v.z);
+    }
+    this.addTris(key,verts,color);
+  }
+
   /** 頂点ごとの法線・色（0..1）付きの三角形（ワールド座標、親行列は適用しない） */
   addColored(key: string, positions: ArrayLike<number>, normals: ArrayLike<number>, colors: ArrayLike<number>): void {
     const b = this.buf(key), wantUv = this.uvKeys.has(key);

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { FONT } from '../../core/config';
 import { canvasTexture,cv,Y0 } from './common';
+import { BODY_HALF_7100 } from './c7100-cab';
 
 const sidePlate=new THREE.PlaneGeometry(1,1), materials=new Map<string,THREE.MeshBasicMaterial>();
 function numberInk(no:string,style:'front'|'side'|'restored-side'){
@@ -29,7 +30,7 @@ export function addFleet7100Number(body:THREE.Group,number:string,bodyFace?:THRE
   const fractions=restored ? (restored.head?[-.198,.265]:[-.253,.210]) : [0];
   for(const d of [-1,1])for(const f of fractions){
     const side=new THREE.Mesh(sidePlate,numberInk(number,restored?'restored-side':'side'));
-    side.name='7100-number-side-'+number;side.position.set(d*1.455,restored?1.61:1.48,f*(restored?.length??0));
+    side.name='7100-number-side-'+number;side.position.set(d*(BODY_HALF_7100+.005),restored?1.61:1.48,f*(restored?.length??0));
     side.rotation.y=d*Math.PI/2;side.scale.set(restored ? 1.38 : .57,restored ? .385 : .128,1);
     body.add(side);
   }

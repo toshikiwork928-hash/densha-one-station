@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { basePart, GeoBatch, M, P } from '../batch';
 import { adder } from './common';
+import { fold7100SurfaceAt } from './c7100-cab';
 
 // 7965号車の正面写真に合わせ、中央を開けたまま側板と下辺を一枚につなぐ。
 const plate = new THREE.Shape();
@@ -19,16 +20,26 @@ for (let i = 0; i < pos.count; i++) {
 }
 geo.computeVertexNormals();
 const guard = basePart(geo);
+const foldedGuardGeo=geo.clone(), foldedGuardPos=foldedGuardGeo.getAttribute('position');
+for(let i=0;i<foldedGuardPos.count;i++){
+  const u=Math.abs(foldedGuardPos.getX(i)), y=foldedGuardPos.getY(i);
+  foldedGuardPos.setZ(i,foldedGuardPos.getZ(i)
+    -.21*Math.max(0,u-.85)/.51+fold7100SurfaceAt(u,y,0).z);
+}
+foldedGuardGeo.computeVertexNormals();
+const foldedGuard=basePart(foldedGuardGeo);
+foldedGuardGeo.dispose();
+geo.dispose();
 const hose = basePart(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
   new THREE.Vector3(-.06, .89, .06), new THREE.Vector3(-.07, .70, -.035),
   new THREE.Vector3(-.035, .54, .013), new THREE.Vector3(.055, .57, .10),
   new THREE.Vector3(.085, .72, .15),
 ]), 8, .025, 6, false));
 
-export function add7100Skirt(b: GeoBatch, z: number, color: THREE.ColorRepresentation = 0x777d80) {
+export function add7100Skirt(b: GeoBatch, z: number, color: THREE.ColorRepresentation = 0x777d80, widthFactor=1) {
   const add = adder(b);
-  b.add('paint', guard, M(0, 0, z - .03), color);
-  add(0, .81, z + .25, 1.95, .27, .21, 0x303539);
+  b.add('paint', widthFactor===1?guard:foldedGuard, M(0,0,z-.03,0,widthFactor,1,1),color);
+  add(0, .81, z + (widthFactor===1?.25:.42), 1.95, .27, .21, 0x303539);
   add(0, .82, z + .02, .21, .21, .43, 0x4a4c4c);
   add(0, .82, z - .17, .32, .25, .17, 0x404345);
   add(-.095, .84, z - .261, .085, .11, .02, 0x272b2d);

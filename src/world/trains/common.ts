@@ -475,7 +475,7 @@ export function addUnderfloor(b: GeoBatch, Lb: number, kind: CarKind, o: { frame
   }
 }
 
-/** 妻面（中間側の端）: 貫通扉と幌 */
+/** 妻面（中間側の端）: 貫通扉と幌受け。連結時の幌は編成単位で付ける。 */
 export function addEndWall(b: GeoBatch, z: number, half: V2[], ytop: number, hw: number, wall: number) {
   const add = adder(b), s = Math.sign(z);
   // 外板と同じ断面で妻面を閉じ、屋根の丸みや側面の絞りにも合わせる。
@@ -483,7 +483,7 @@ export function addEndWall(b: GeoBatch, z: number, half: V2[], ytop: number, hw:
   b.add('paint', basePart(end), M(0, 0, 0), wall);
   add(0, 2.1, z + s * .03, .9, 1.9, .04, 0x5d646c);
   add(0, 2.55, z + s * .05, .55, .7, .02, 0x26303a);
-  add(0, 2.1, z + s * .2, 1.25, 2.1, .35, 0x2b2e33); // 幌
+  add(0, 2.22, z + s * .010, .91, 2.12, .048, 0x505554);
 }
 
 function arm(b: GeoBatch, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, t: number, col: number) {
@@ -504,9 +504,11 @@ export function addSingleArm(b: GeoBatch, pz: number, roofTop: number) {
 }
 
 /** 下枠交差形。台枠の近くで下枠を交差させ、前後の関節から舟支えへ上枠を戻す。 */
-export function addCrossArm(b: GeoBatch, z: number, roof: number) {
+export function addCrossArm(b: GeoBatch, z: number, roof: number, extraReach=0) {
   const add = adder(b);
-  const base = roof + .21, elbow = roof + .80, crown = roof + 1.3;
+  // When a vehicle roof is lowered, keep the contact shoe at the same wire
+  // elevation by opening the scissor arms, not by floating the insulators.
+  const base = roof + .21, elbow = roof + .80 + extraReach*.5, crown = roof + 1.3 + extraReach;
   for (const x of [-.46, .46]) {
     for (const sign of [-1, 1]) {
       const mount = z - sign * .26, joint = z + sign * .84;

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { type TrainKind } from '../../route/types';
 import { canvasTexture, cv } from './common';
+import { BODY_HALF_7100 } from './c7100-cab';
 
 const plane = new THREE.PlaneGeometry(1, 1);
 const inks = new Map<string, THREE.MeshBasicMaterial>();
@@ -14,7 +15,12 @@ function ink(text: string, color: string, italic: boolean) {
   if (small) g.scale(192 / 512, .5);
   g.font = `${italic ? 'italic ' : ''}${text === 'NANKAI' ? 400 : 600} 76px Arial, sans-serif`;
   g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (text === 'NANKAI') {
+  if (text === 'SOUTHERN Premium') {
+    g.textAlign = 'left'; g.font = '900 66px Arial, sans-serif';
+    g.fillText('SOUTHERN', 8, 47, 335);
+    g.fillStyle = '#fafbfa'; g.font = 'italic 800 41px Arial, sans-serif';
+    g.fillText('Premium', 346, 56, 154);
+  } else if (text === 'NANKAI') {
     g.translate(256, 49);
     g.scale(475 / g.measureText(text).width, 1.12);
     g.fillText(text, 0, 0);
@@ -65,9 +71,9 @@ export function addSideLettering(body: THREE.Group, kind: TrainKind, length: num
     }
   };
   if (kind === 'southern-12000') {
-    mark('SOUTHERN', '#f4b92e', -.035, 1.45, 2.75, .39, 1.45);
-    mark('Premium', '#fafbfa', .062, 1.40, 1.05, .23, 1.45, true);
-    mark('NANKAI', '#305996', .39, 2.45, 1.33, .29, 1.45, true);
+    // The words are one decal; separate placements reverse their order on one side.
+    mark('SOUTHERN Premium', '#f4b92e', .012, 1.45, 3.7, .48, 1.45);
+    mark('NANKAI', '#305996', .455, 2.45, 1.18, .29, 1.45, true);
   } else if (kind === 'southern-10000') {
     mark('NANKAI', '#e2e4de', -.221, 1.57, 1.08, .29, 1.45, true);
   } else if (kind === 'commuter-1000') {
@@ -78,7 +84,7 @@ export function addSideLettering(body: THREE.Group, kind: TrainKind, length: num
   } else if (kind === 'commuter-new' || kind === 'commuter-old' || kind === 'commuter-6300' || kind === 'commuter-9000') {
     const z = kind === 'commuter-new' ? -.278 : -.245;
     const y = kind === 'commuter-new' ? 1.65 : kind === 'commuter-9000' ? 1.61 : 1.54;
-    mark('NANKAI', '#263d89', z, y, .96, .23, 1.45, true);
+    mark('NANKAI', '#263d89', z, y, .96, .23, (kind==='commuter-old'||kind==='commuter-6300')?BODY_HALF_7100:1.45, true);
   } else if (kind === 'commuter-2300') {
     mark('NANKAI', '#533d46', -.13, 1.40, .91, .21, 1.37, true);
   } else if (kind === 'limited-30000') {

@@ -122,14 +122,11 @@ const acMat=new THREE.MeshStandardMaterial({color:0xb1bac0,metalness:.34,roughne
 
 function addEnd281(b:GeoBatch,z:number, facing:number) {
   const add=adder(b);
-  // Flat car-end sheet, steps, each shared intermediate gangway and its bellows.
+  // Flat car-end sheet and fixed mounts. The flexible boot moves with both cars.
   addEndWall(b,z,roofSect,TOP281,HW281,0xb7bcc0);
-  add(0,2.40,z+facing*.043,1.01,2.14,.11,0x353b3e);
-  add(0,2.4,z+facing*.11,.878,2.06,.145,0x52595d);
-  add(0,2.37,z+facing*.190,.65,1.87,.026,0x292f35);
-  add(0,1.295,z+facing*.18,.93,.13,.19,0x666e76);
+  add(0,2.30,z+facing*.022,1.00,2.19,.034,0x52595d);
+  add(0,1.295,z+facing*.038,.93,.13,.08,0x666e76);
   for(const d of [-1,1]) {
-    for(let i=0;i<5;i++) add(d*(.497-i*.013),2.41,z+facing*(.079+i*.030),.048,2.04,.021,i%2===0?0x72787c:0x40494d);
     add(d*.911,2.15,z+facing*.083,.043,.55,.026,0x5d696f);
     add(d*.822,.91,z+facing*.083,.171,.12,.23,0x3b4145);
   }

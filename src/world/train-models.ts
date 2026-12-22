@@ -1,4 +1,5 @@
 import { animatePassengerDoors } from './trains/door-motion';
+import { addIntercarGangways, type GangwayCar } from './trains/intercar-gangways';
 import { exteriorReflection8300 } from './trains/c8300-reflections';
 import { classicExteriorEnv, classicFinish, classicTrackShadow, isClassicTrain } from './trains/classic-exterior-finish';
 import { undercarShadow8300 } from './trains/c8300';
@@ -17,6 +18,7 @@ import { buildLimitedCar, paintLimitedSide, HW_L } from './trains/limited';
 import { build2300Car, paint2300Face, paint2300Side } from './trains/c2300';
 import { buildSouthernCar, ledSouthernTexture, paintSouthernFace, paintSouthernSide } from './trains/southern';
 import { addSideDisplays } from './trains/side-displays';
+import { addRapitSideDisplays } from './trains/rapit-side-display';
 import { buildNewLiveryCar, paintNewLiveryFace, paintNewLiverySide } from './trains/c1000';
 import { build30000Car, paint30000Face, paint30000Side } from './trains/c30000';
 import { build9000Car, paint9000Face, paint9000Side } from './trains/c9000';
@@ -380,7 +382,7 @@ const blankLed = new THREE.MeshBasicMaterial({ color: 0x060606 });
 /** 優等列車（急行・特急・サザン）の表示。標識灯は普通 = 前から見て左のみ、優等 = 両方点灯 */
 const isExpress = (label: string) => /急|特|サザン/.test(label);
 
-function makeCar(kit: KindKit, kind: CarKind, panZ: readonly number[], role: Role, led: THREE.MeshBasicMaterial | undefined, led2: THREE.MeshBasicMaterial | undefined, express: boolean, trainKind: TrainKind, label: string, dest: string, front7169: boolean, carNumber: number, set8000 = 8008, stock7100?: Fleet7100Car): { car: THREE.Group; setDoors: TrainCar['setDoors'] } {
+function makeCar(kit: KindKit, kind: CarKind, panZ: readonly number[], role: Role, led: THREE.MeshBasicMaterial | undefined, led2: THREE.MeshBasicMaterial | undefined, express: boolean, trainKind: TrainKind, label: string, dest: string, front7169: boolean, carNumber: number, set8000 = 8008, stock7100?: Fleet7100Car): { car: THREE.Group; setDoors: TrainCar['setDoors']; face?: THREE.BufferGeometry } {
   const g = kit.geo(kind, panZ), car = new THREE.Group(), body = new THREE.Group();
   // The Namba cab is a physical end, independent of leading/trailing status.
   const nambaRapit = trainKind === 'limited' && kind === 'head' &&
@@ -403,7 +405,7 @@ function makeCar(kit: KindKit, kind: CarKind, panZ: readonly number[], role: Rol
     : role === 'rear' ? kit.faceRear ?? kit.face : kit.face;
   if (g.face && face) body.add(new THREE.Mesh(g.face, face));
   if (kind === 'head' && trainKind === 'commuter-9000') {
-    const folded = face === kit.face;
+    const folded = role !== 'jointFront' && role !== 'jointRear' && face === kit.face;
     const gangway = new THREE.Mesh(gangway9000(folded), kit.paint);
     gangway.position.z = -lbOf(trainKind) / 2;
     gangway.name = folded ? '9000-folded-gangway' : '9000-flush-gangway';
@@ -418,7 +420,10 @@ function makeCar(kit: KindKit, kind: CarKind, panZ: readonly number[], role: Rol
     if (g.led) body.add(new THREE.Mesh(g.led, lit && led ? frontDisplay(led) : blankLed));
     if (g.led2) body.add(new THREE.Mesh(g.led2, lit && led2 ? frontDisplay(led2) : blankLed));
   }
-  addSideDisplays(body, g.shell, trainKind, kind === 'head', lbOf(trainKind), label, dest, carNumber);
+  if (trainKind === 'limited') {
+    const stockCar = front7169 ? 7 - carNumber : carNumber;
+    addRapitSideDisplays(body, g.shell, lbOf(trainKind), kind === 'head', nambaRapit, stockCar, label, dest, kit.dark);
+  } else addSideDisplays(body, g.shell, trainKind, kind === 'head', lbOf(trainKind), label, dest, carNumber);
   if (trainKind === 'commuter-8000') {
     car.name = 'commuter-8000-' + set8000;
     add8000Lettering(body, lbOf(trainKind), front7169 ? carNumber - 1 : 4 - carNumber, set8000);
@@ -449,7 +454,7 @@ function makeCar(kit: KindKit, kind: CarKind, panZ: readonly number[], role: Rol
   car.add(body);
   const flip = body.rotation.y !== 0;
   return {
-    car,
+    car, face: g.face,
     setDoors: animatePassengerDoors(shell, closed,
       () => nambaRapit ? kit.openNamba?.() ?? kit.open(true) : kit.open(kind === 'head'),
       flip, material => { for (const l of lookListeners) l.material(material); }),
@@ -472,7 +477,7 @@ export const createTrainSet: CreateTrainSet = (kind, cars, renderer, opts = {}) 
   }
   orientUnits(units, kinds, nambaFirst);
   const roster7100 = opts.anonymous7100 ? [] : fleet7100ForFormation(units, kinds, nambaFirst, fleet7100Slot(opts.identity7100 ?? [label, dest, ...units].join(':')), opts.own7100);
-  const out: TrainCar[] = [];
+  const out: TrainCar[] = [], gangways: GangwayCar[] = [];
   units.forEach((m, u) => {
     // ユニットごとの車種（サザンは 10000系 + 7100系）。未指定は編成の kind
     const uk = kinds[u] ?? kind, kit = opts.dark ? darkKit(uk, renderer) : kindKit(uk, renderer), len = carLenOf(uk), { led, led2 } = leds(uk);
@@ -484,8 +489,11 @@ export const createTrainSet: CreateTrainSet = (kind, cars, renderer, opts = {}) 
       const carKind = i === 0 || lastCar ? 'head' : panZ.length ? 'pan' : 'mid';
       const c = makeCar(kit, carKind, panZ, role, led, led2, express, uk, shown, dest, nambaFirst, i + 1, opts.set8000, roster7100[u]?.[i]);
       out.push({ object: c.car, length: len, setDoors: c.setDoors });
+      gangways.push({ object: c.car, length: len, family: uk, frontCab: role === 'front' || role === 'jointFront',
+        rearCab: role === 'rear' || role === 'jointRear', face: c.face });
     }
   });
+  addIntercarGangways(gangways);
   for (const l of lookListeners) for (const c of out) l.car(c.object);
   return out;
 };

@@ -1,3 +1,4 @@
+import { disposeIntercarGangway } from './trains/intercar-gangways';
 import { aiClosingDoors, openingDoors } from '../core/door-motion';
 import { front7169ForRoute } from '../route/vehicle-direction';
 // 複々線の走行中の追い越し（ServiceSpec.runPasses、時間帯のパターン）。描画のみで、信号・時刻には関わらない。
@@ -32,8 +33,8 @@ export function createRunPasses(ctx: GameContext, trafficLivery: TrafficLivery):
     scene.add(group);
     return { pass, svc, group, cars, len: cars.reduce((a, c) => a + c.length, 0), head, v, mode, stage };
   };
-  // 車両の形状・材質は車種で共有されているので破棄しない（場面から外すだけ）
-  const drop = (a: Actor) => { scene.remove(a.group); };
+  // 共有の車体・材質は残し、この編成専用の可動幌だけ破棄する。
+  const drop = (a: Actor) => { for(const car of a.cars) disposeIntercarGangway(car.object); scene.remove(a.group); };
   const clear = () => { for (const a of actors) drop(a); actors = []; done.clear(); };
   events.on('reset', clear);
 

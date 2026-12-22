@@ -1,3 +1,4 @@
+import { addIntercarGangways } from './intercar-gangways';
 import { animatePassengerDoors } from './door-motion';
 // JR西日本225系5000番台・HF409相当の外観。5100番台の額・LED一体器を流用しない。
 // 走行長・出現条件は空港線側の既存定義を使用。写真は制作時の参照のみ。
@@ -460,8 +461,9 @@ export function createJr225(toKix: boolean,destination: string,renderer: THREE.W
     b.build({...hardware,labels:labelMat},body);
     object.add(body);group.add(object);
     cars.push({object,length:JR_CAR_LENGTH,setDoors:animatePassengerDoors(shell,closed,()=>createSide(true),flip)});
-    registerSceneryCar(object);
   }
+  addIntercarGangways(cars.map(c=>({...c,family:'jr225'})));
+  for (const c of cars) registerSceneryCar(c.object);
   return {cars,group,lights(night:number){
     for(const mat of materials.values()){
       mat.emissiveIntensity=.15+.68*night;

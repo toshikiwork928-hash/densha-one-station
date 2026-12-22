@@ -1,5 +1,5 @@
 import { GeoBatch } from '../batch';
-import { curve7100Z } from './c7100-cab';
+import { fold7100Z } from './c7100-cab';
 import { classicNoseSurfaceAt } from './classic-shell';
 import { CLASSIC_WINDSCREENS, type ClassicWindow } from './classic-windows';
 
@@ -14,7 +14,7 @@ function lip(w:ClassicWindow,extend:number,zf:number,proud:number,steel:boolean)
       const x=a+r*Math.cos(theta), yy=b+r*Math.sin(theta);
       // Only the frame return beyond the outer edge of the fixed glazing
       // meets the rounded steel. The opening itself does not bend.
-      const z=steel&&Math.abs(x)>1.207?classicNoseSurfaceAt(x,yy,zf).z:curve7100Z(x,yy,zf);
+      const z=steel?classicNoseSurfaceAt(x,yy,zf).z:fold7100Z(x,yy,zf);
       p.push([x,yy,z-proud]);
     }
   }
@@ -33,7 +33,7 @@ export function classicWindowRelief(b:GeoBatch,zf:number,steel:boolean){
         const l=(j+1)%a.length;
         vs.push(...a[j],...d[j],...a[l],...d[j],...d[l],...a[l]);
       }
-      b.addTris('paint',vs,ink[k-1]);
+      b.addLocalTris('paint',vs,ink[k-1]);
     }
   }
 }

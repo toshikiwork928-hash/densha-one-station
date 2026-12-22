@@ -75,14 +75,19 @@ function pane(c:Ink,x:number,y:number,w:number,h:number,r:number,seed:number,cab
   c.restore();
 }
 export function paintClassicFace(v:ClassicVariant,n?:string):SheetMaps {
-  const m=paint7100Cab(HW,YTOP,v==='7169F',n??(v==='6300'?'6301':v==='7169F'?'7169':'7157'),v==='6300');
+  const m=paint7100Cab(HW,YTOP,v==='7169F',v==='6300'?'':n??(v==='7169F'?'7169':'7157'),v==='6300');
   const ca=m.map.image as HTMLCanvasElement,c=ca.getContext('2d')!,w=ca.width,h=ca.height;
   const X=(u:number)=>(HW-u)/(2*HW)*w,Y=(y:number)=>(YTOP-y)/(YTOP-Y0)*h;
   if(v==='6300'){
-    // The new pressed profiles supply the four flutes in relief. Remove the
+    // The new pressed profiles supply the six flutes in relief. Remove the
     // old painted surrogate here so it cannot read as a second set of ribs.
     c.fillStyle=BLUE_7100;
     for(const [l,r] of [[-HW,-.47],[.47,HW]])c.fillRect(X(r),Y(FRONT_BLUE_7100[1]),X(l)-X(r),Y(FRONT_BLUE_7100[0])-Y(FRONT_BLUE_7100[1]));
+    // The stainless cars carry raised metallic numerals on a blue metal plate.
+    c.fillStyle=BLUE_7100;c.fillRect(X(.248),Y(1.982),X(-.248)-X(.248),Y(1.789)-Y(1.982));
+    c.font='600 '+(h*.057)+'px serif';c.textAlign='center';c.textBaseline='middle';
+    c.fillStyle='#687073';c.fillText(n??'6301',X(0)+1,Y(1.881)+1);
+    c.fillStyle='#bec4c4';c.fillText(n??'6301',X(0),Y(1.889));
   }
   if(v==='6300'){
     // A smooth pressed collar reflects a light streak as the camera moves.

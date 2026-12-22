@@ -14,14 +14,13 @@ export interface ClassicWindow {
 const SIDE_BOTTOM = 2.01;
 const SIDE_TOP = 2.89;
 export const CLASSIC_WINDSCREENS: readonly ClassicWindow[] = [
-  {kind:'windscreen',centre:.855,half:.350,bottom:2.15,top:2.94,radius:.049},
+  {kind:'windscreen',centre:.855,half:.350,bottom:2.18,top:2.88,radius:.049},
   {kind:'gangway',centre:0,half:.260,bottom:2.16,top:2.93,radius:.040},
-  {kind:'windscreen',centre:-.855,half:.350,bottom:2.15,top:2.94,radius:.049},
+  {kind:'windscreen',centre:-.855,half:.350,bottom:2.18,top:2.88,radius:.049},
 ];
 
-export function classicDoorStations(length: number, head: boolean, steel: boolean): number[] {
-  return steel ? [head?-6.8:-7.2,-2.4,2.4,7.2] :
-    (head?[.185,.417,.649,.88]:[.13,.362,.594,.826]).map(f=>(f-.5)*length);
+export function classicDoorStations(length: number, head: boolean, _steel: boolean): number[] {
+  return (head?[.185,.417,.649,.88]:[.13,.362,.594,.826]).map(f=>(f-.5)*length);
 }
 
 export function classicSideWindows(length: number, head: boolean, open: boolean, steel: boolean): ClassicWindow[] {
@@ -42,7 +41,7 @@ export function classicSideWindows(length: number, head: boolean, open: boolean,
     // arrangement. The commonplace glass sizes and rails are not steel-specific.
     const rear=(doors[3]+.65+end)/2;
     if(head){
-      add('saloon',(-end+.55+.32+doors[0]-.65)/2); add('saloon',rear);
+      add('saloon',length*(.094-.5)); add('saloon',rear);
     }else{
       add('saloon',(doors[0]-.65-end)/2); add('saloon',rear-.45); add('saloon',rear+.45);
     }
@@ -52,7 +51,7 @@ export function classicSideWindows(length: number, head: boolean, open: boolean,
     if(!head)add('saloon',rear-.96);
   }
   if(!open)for(const z of doors)for(const offset of [-.325,.325])add('passenger',z+offset);
-  if(head)add('crew',-end+(steel?.55:.046*length));
+  if(head)add('crew',-end+.046*length);
   return out;
 }
 

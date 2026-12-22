@@ -1,5 +1,6 @@
 // 車両配置の共通処理（車両モデル本体は world/train-models.ts と world/trains/*）
 import * as THREE from 'three';
+import { placeIntercarGangway } from './trains/intercar-gangways';
 
 export { glowTexture } from './trains/common';
 
@@ -10,4 +11,5 @@ export function placeCar(obj: THREE.Object3D, front: THREE.Vector3, rear: THREE.
   obj.position.addVectors(_a, _b).multiplyScalar(.5);
   _mm.lookAt(_b, _a, _up); // z 軸 = 後ろ向き → 前 = -Z
   obj.quaternion.setFromRotationMatrix(_mm);
+  placeIntercarGangway(obj);
 }

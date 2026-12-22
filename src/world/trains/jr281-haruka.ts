@@ -1,3 +1,4 @@
+import { addIntercarGangways, type GangwayCar } from './intercar-gangways';
 import { animatePassengerDoors } from './door-motion';
 // Only the AI 281-series (6 + 3). The airport path, motion and timetable are
 // still selected by airport-jr-plan; the 225 remains on jr-airport's own path.
@@ -30,7 +31,7 @@ export function createHaruka281(toKix:boolean,renderer:THREE.WebGLRenderer) {
   }
   const faceMat=paint('face',paint281Face);
   const shapes={cab:shell281(true),mid:shell281(false)};
-  const cars:TrainCar[]=[];
+  const cars:TrainCar[]=[], gangways:GangwayCar[]=[];
   for(let i=0;i<9;i++){
     const no=toKix?9-i:1+i, id=variant281(no).name;
     const cab=cab281(no),pan=pan281(no);
@@ -51,9 +52,11 @@ export function createHaruka281(toKix:boolean,renderer:THREE.WebGLRenderer) {
     body.add(castRoof.get(key)!.clone());
     add281Lettering(body,no);
     object.add(body);group.add(object);
-    registerSceneryCar(object);
     cars.push({object,length:JR_CAR_LENGTH,setDoors:animatePassengerDoors(shell,closed,()=>side(true),flip)});
+    gangways.push({object,length:JR_CAR_LENGTH,family:'jr281',frontCab:cab&&!flip,rearCab:cab&&flip});
   }
+  addIntercarGangways(gangways);
+  for (const c of cars) registerSceneryCar(c.object);
   return {cars,group,lights(k:number){
     night=k;
     for(const m of materials.values()){m.emissiveIntensity=k*.79;m.envMapIntensity=.85-k*.56;}
