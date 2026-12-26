@@ -39,3 +39,16 @@ f40acb8 の配信データとGLBの各属性と画像をバイト単位で照合
 ```sh
 CHECK_PIERS=1 npm run audit:minato-roads -- shiokaze shiokaze-up izumisano-namba namba-izumisano nankai-through nankai-through-up namba-kishiwada-up kishiwada-namba sakai-izumisano-up izumisano-sakai airport-namba airport-namba-up
 ```
+
+## 道路の先行不良を直す独立差分
+
+運転台の変更とは別に a35c656 から派生。対象の数値はゲームの計測値。資料は地理院2021年度空中写真、既存の OSM 由来データ（© OpenStreetMap contributors）、[アプラの案内](https://appla-hall.jp/floormap/index.html)。高さやセットバックの実測値は不明。
+
+|箇所|認めた形と対処|上下各方向での変化|
+|---|---|---|
+|高石駅東口|[航空写真](https://cyberjapandata.gsi.go.jp/xyz/nendophoto2021/17/114845/52129.png)と周辺タイルでロータリーから北面へ道路が回り込む。駅側・南側を維持し、商業部の北端を7.5 m、ホールを4 m引き込む。敷地予約は維持。|障害32標本を解消|
+|石津川西側|[航空写真](https://cyberjapandata.gsi.go.jp/xyz/nendophoto2021/17/114851/52112.png)と周辺タイルで歩道橋の横断位置を確認。既存のランプ路面は高さ約3.3 m。独立している横断部だけ床版上面を6.5 mから8.9 mにして、桁厚70 cmを引いた下の空間を約4.9 m確保。|障害15標本を解消|
+|海側の並行高架|既存の10 m幅の2本に限定。中心間隔が9.75 mをまたぐたびに幅が約10 mと約29 mを往復していた。既存の並走桁処理で上り下りを独立させる。|欠け31標本を解消|
+|羽衣停車場線交点|堺阪南線の両車道を共有ノードで分け、鋭角の折り返しによる舗装のつぶれを除く。道路中心点は動かさない。|欠け5標本を解消|
+
+検査側の許容値・対象色・フィルタは変更していない。`npm run verify:road-scene -- shiokaze shiokaze-up --field-probes --strict` で両方向の予約路面、実メッシュを検査。各36欠け・47障害から、各0欠け・0障害へ。標本の数は路面の分割により増減し、検査対象経路は上り相当1106→1117、逆1108→1119。標本間の微小な隙間、他経路における全道路は保証範囲外。駅間全体の完成判定は別途行う。

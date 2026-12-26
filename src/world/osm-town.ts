@@ -244,7 +244,11 @@ export function osmFor(route: Route): OsmData | null {
       const line = r[3] as number[];
       // 泉佐野岩出線・堺大和高田線交点の折り返し。一本の帯で約150°折ると
       // 内側がつぶれて芝が露出する。地図の交点で二本の端を合わせ、両方向とも本来の幅を保つ。
-      const fold = ds.base === izumisanoMisaki && r[2] === '泉佐野岩出線' &&
+      // The two carriageways of 堺阪南線 also meet at a shared node at
+      // 羽衣停車場線. End both ribbons there instead of mitring a U-turn.
+      const hagoromo = ds.base===shiokaze && r[2]==='堺阪南線' ? line.findIndex((s,i)=>
+        i%2===0 && s===5026 && line[i+1]===-196.3 && line[i-2]===5039.3 && line[i+2]===5040.9) : -1;
+      const fold = hagoromo>0 ? hagoromo : ds.base === izumisanoMisaki && r[2] === '泉佐野岩出線' &&
         line[4] === 115.3 && line[6] === -80.6 && line[7] === -89.8 && line[8] === 414.6 ? 6 :
         ds.base === namba && line[6] === 377.3 && line[8] === 519 && line[9] === 77.4 && line[10] === 503.9 ? 8 : 0;
       const ways = fold ? [line.slice(0,fold+2), line.slice(fold)] : [line];
@@ -254,7 +258,14 @@ export function osmFor(route: Route): OsmData | null {
     }
     for (const d of data.decks ?? []) {
       const pts = d[1] as number[], keep: number[] = [];
-      const flush = () => { if (keep.length >= 4) (out.decks ??= []).push([d[0], keep.slice()]); keep.length = 0; };
+      // This detached footbridge west of Ishizugawa crosses the rising
+      // ramp. Set its whole span in the source frame, before route reversal.
+      const overRamp = ds.base===shiokaze && pts.length===4 &&
+        pts[0]===7743.7 && pts[1]===-303.6 && pts[2]===7758.6 && pts[3]===-341.1;
+      const flush = () => {
+        if (keep.length >= 4) (out.decks ??= []).push(overRamp?[d[0],keep.slice(),8.9]:[d[0],keep.slice()]);
+        keep.length = 0;
+      };
       for (let i = 0; i < pts.length; i += 2) { if (inR(pts[i])) keep.push(mapS(pts[i]), mapL(pts[i + 1])); else flush(); }
       flush();
     }
@@ -263,7 +274,12 @@ export function osmFor(route: Route): OsmData | null {
       const pts = h[1] as number[], keep: number[] = [];
       // 綾園高架橋は上下の車道が近いが、取付部で分かれる。短い並走区間だけを
       // 一本にまとめると枝の片側が空中で切れるため、並走・分岐を元の線形で残す。
-      const separate = ds.id === 'sakai-izumiotsu' && (h[0] === 6.5 || h[0] === 10)
+      // Keep the two continuous 10 m coastal carriageways independent.
+      // Otherwise a spacing near 9.75 m flips the same viaduct from 10 m
+      // to almost 30 m wide and back, leaving the second deck discontinuous.
+      const coastalPair = ds.base===shiokaze && h[0]===10 &&
+        pts.some((s,i)=>i%3===0 && s>6800 && s<7450 && pts[i+1]<-400 && pts[i+2]===12);
+      const separate = coastalPair || ds.id === 'sakai-izumiotsu' && (h[0] === 6.5 || h[0] === 10)
         && pts.some((x, i) => i % 3 === 0 && x >= 2230 && x <= 2310 && Math.abs(pts[i + 1]) < 30 && pts[i + 2] >= 4);
       const flush = () => {
         if (keep.length >= 6) {
@@ -1102,8 +1118,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     utilityPoles?.(pc, w);
   }
   // 駅のペデストリアンデッキ: 地面から 6.5m（駅の2階の改札の高さの概形）の床・手すり・柱。線路の帯の上は描かない（駅の通路は駅のモジュール）
-  const DECK_H = 6.5;
   for (const dk of data.decks ?? []) {
+    const DECK_H = typeof dk[2]==='number' ? dk[2] : 6.5;
     const w = dk[0] as number, pts = dk[1] as number[];
     let acc = 6;
     for (let i = 0; i + 3 < pts.length; i += 2) {
