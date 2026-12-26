@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { GameContext } from '../../core/context';
 
-type Part='Seat'|'Sand'|'Apricot'|'Joint'|'Red'|'Blue';
+type Part='Home0'|'Home1'|'Home2'|'Seat'|'Sand'|'Apricot'|'Joint'|'Red'|'Blue';
 const regions=new WeakMap<GameContext,Map<string,THREE.Mesh>>();
 const stations=new Set('泉佐野 羽倉崎 吉見ノ里 岡田浦 樽井 尾崎 鳥取ノ荘 箱作 淡輪 みさき公園 孝子 和歌山大学前 紀ノ川 和歌山市 和歌山港 りんくうタウン 関西空港'.split(' '));
 
@@ -29,14 +29,29 @@ export async function loadSouth(ctx:GameContext,low:boolean) {
     root.traverse(o=>{
       if(!(o instanceof THREE.Mesh))return;
       parts.set(o.name,o);
-      const m=o.material as THREE.MeshStandardMaterial;
-      if(m.map)m.map.anisotropy=Math.min(low?2:4,ctx.renderer.capabilities.getMaxAnisotropy());
-      if(low)m.normalMap=null;
     });
     for(const id of ['Seat','Sand','Apricot','Joint','Red','Blue'])
       if(!parts.has('Shell_'+id))throw Error(id);
     const materials=new Set([...parts.values()].map(o=>o.material as THREE.MeshStandardMaterial));
+    const night={value:0};
+    for(const m of materials) {
+      if(m.map) m.map.anisotropy=Math.min(low?2:4,ctx.renderer.capabilities.getMaxAnisotropy());
+      if(low) m.normalMap=null;
+      m.onBeforeCompile=shader=>{
+        shader.uniforms.dusk=night;
+        shader.fragmentShader='uniform float dusk;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+          #include <emissivemap_fragment>
+          // Atlas cell 7 is curtained glass. Preserve the sash silhouette.
+          #ifdef USE_MAP
+            if(vMapUv.x>.75 && vMapUv.y>.5 && vMapUv.y<.75)
+              totalEmissiveRadiance += vec3(.82,.50,.21)*dusk*smoothstep(.08,.46,diffuseColor.g);
+          #endif
+        `);
+      };
+    }
     ctx.events.on('frame',()=>{
+      night.value=ctx.light.night;
+
       for(const m of materials)m.roughness=ctx.envState.weather==='rain'?.58:.79;
     });
     regions.set(ctx,parts);
@@ -52,6 +67,17 @@ export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:str
     if(!parts)return false;
     if(!poses.has(id))poses.set(id,[]);
     poses.get(id)!.push(new THREE.Matrix4().makeRotationY(angle).setPosition(x,y,z));
+    return true;
+  }
+  function home(id:0|1|2,parent:THREE.Matrix4,w:number,d:number){
+    const key:Part=`Home${id}`;
+    if(!parts?.has('Shell_'+key))return false;
+    // Both LODs fit the existing lot including the doorway, roof and pipework.
+    const m=parent.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI/2));
+    m.scale(new THREE.Vector3(d/9.2,.96,w/8));
+    m.multiply(new THREE.Matrix4().makeTranslation(-.585,0,0));
+    if(!poses.has(key))poses.set(key,[]);
+    poses.get(key)!.push(m);
     return true;
   }
   function build(){
@@ -73,5 +99,5 @@ export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:str
       });
     }
   }
-  return {place,build};
+  return {place,home,build};
 }
