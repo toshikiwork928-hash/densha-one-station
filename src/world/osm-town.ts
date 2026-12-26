@@ -1083,6 +1083,12 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
           const railLength = Math.hypot(L, yB - yA) * (right - left) / len;
           const x = A.x + (B.x-A.x)*t + cx * sd * (w / 2 + .15);
           const z = A.z + (B.z-A.z)*t - sx * sd * (w / 2 + .15);
+          // 勇橋のOSMは上下別の中心線。両車道の重なる側は共通の床で、外縁だけに高欄を置く。
+          if(northFrame&&Math.abs(sa-northFrame.mapS(42))<23&&Math.abs(la-northFrame.mapL(158))<14){
+            const q=track.trackAt(sa),lat=northFrame.mapL((x-q.x)*q.rx+(z-q.z)*q.rz);
+            const s=42+(sa-northFrame.mapS(42))*(northFrame.rev?-1:1);
+            if(Math.abs(lat-(162.1-.218*(s-24)))<3.5)continue;
+          }
           b.add('body', P.box, M(x, yA + (yB-yA)*t + .55, z, yaw, .3, 1.0, railLength+.05, pitch), 0xc9c8c0);
         }
       }
@@ -1126,7 +1132,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       // 路面は進行方向と直交する法線 (-tz,tx)、車のローカル +X はその逆。
       crossGrade[i] = -tilt / (Math.hypot(nx,nz) || 1);
       return tilt;
-    }, first, last, openings.get(lane));
+    }, first, last, openings.get(lane),!!northFrame&&w>=7&&Math.abs(pc[0]-northFrame.mapS(5100))<5100);
     reserveRoad(ctx, road, envelope);
     registerPilotRoad(ctx, road, sl, w, clearSpan, false, crossGrade);
     roadBridge(b, sl, w, road, dy, along, rises, joins);

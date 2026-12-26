@@ -54,7 +54,7 @@ type Point = [number, number, number];
  */
 export function paveRoad(
   batch: GeoBatch, path: Vector3[], sl: [number, number][], width: number, cls: number,
-  edgeSlope: (i: number, nx: number, nz: number) => number, startWidth = width, endWidth = width, openings?: Opening[],
+  edgeSlope: (i: number, nx: number, nz: number) => number, startWidth = width, endWidth = width, openings?: Opening[], bevel = false,
 ) {
   let envelope = Math.max(width, startWidth, endWidth);
   if (path.length < 2) return envelope;
@@ -104,11 +104,24 @@ export function paveRoad(
     const nx = -tz * scale, nz = tx * scale, tilt = edgeSlope(i, nx, nz);
     const point = (d: number, dy = 0): Point => [p.x + nx * d, p.y + tilt * d + dy, p.z + nz * d];
     const gutter = striped ? .3 : .22;
+    // At a near U-turn a single bisector collapses the entire road onto
+    // its centre line. Use separate incoming and outgoing cross sections.
+    const split=bevel&&cos<.76;
     const row = !detailed ? [point(-radius), point(radius)] : [
       point(-radius, -.046), point(-radius + gutter),
       ...(striped ? [point(-radius + .49), point(-radius + .63), point(radius - .63), point(radius - .49)] : []),
       point(radius - gutter), point(radius, -.046),
     ];
+    const normalRow=(dir:typeof incoming)=>row.map(([x,y,z]):Point=>{
+      const d=((x-p.x)*nx+(z-p.z)*nz)/(scale*scale);
+      return [p.x-dir.z*d,y,p.z+dir.x*d];
+    });
+    const exit=split?normalRow(next):row;
+    if(split){
+      const entry=normalRow(incoming);
+      for(const j of [0,row.length-1])triangle(surface,entry[j],[p.x,p.y,p.z],exit[j]);
+      row.splice(0,row.length,...entry);
+    }
     if (prev) {
       const end = along + Math.hypot(sl[i][0] - sl[i-1][0], sl[i][1] - sl[i-1][1]);
       const holes = detailed && openings?.filter(h => h.to > along && h.from < end);
@@ -128,7 +141,7 @@ export function paveRoad(
       }
       along = end;
     }
-    prev = row; incoming = next;
+    prev = exit; incoming = next;
   }
   if (surface.length) batch.addTris('road', surface, color);
   if (drains.length) batch.addTris('road', drains, DRAIN);
