@@ -1,3 +1,4 @@
+import { minatoFrame } from './minato-spans';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GameContext } from '../../core/context';
@@ -5,7 +6,7 @@ import type { PreparedModel } from '../assets';
 import { stationShadowMaterial } from '../station-finish';
 import { readFieldGlb } from './hamadera';
 
-const models=new WeakMap<GameContext,{s:number; trees:PreparedModel[]}>();
+const models=new WeakMap<GameContext,{s:number; frame:ReturnType<typeof minatoFrame>; trees:PreparedModel[]}>();
 
 export async function loadGardenTrees(ctx:GameContext,low:boolean) {
   const st=ctx.route.coastalLandmarks?.find(o=>o.label==='石津川橋梁' && o.length===90);
@@ -32,7 +33,7 @@ export async function loadGardenTrees(ctx:GameContext,low:boolean) {
       map.anisotropy=Math.min(low?2:4,ctx.renderer.capabilities.getMaxAnisotropy());
       return {flat:null,textured:[{key:'hamadera-grove',map,geo,lod:tips?parts[0]:undefined}],size};
     });
-    models.set(ctx,{s:st.s,trees});
+    models.set(ctx,{s:st.s,frame:minatoFrame(ctx.route),trees});
   } catch(e) {console.warn('石津川の植栽は従来形状を使用します',e);}
 }
 
@@ -41,7 +42,8 @@ export async function loadGardenTrees(ctx:GameContext,low:boolean) {
 export function gardenTree(ctx:GameContext,s:number,lat:number,old:PreparedModel,k:number) {
   const area=models.get(ctx);
   if(!area || Math.abs(lat)>98 || k*old.size.y<2.4)return;
-  if(Math.abs(area.s-s)>425 && !ctx.route.stations.some(st=>
+  const q=area.frame?.physical(s)??0;
+  if((q<7810||q>10600) && Math.abs(area.s-s)>425 && !ctx.route.stations.some(st=>
     (st.name==='石津川'||st.name==='諏訪ノ森') && s>=st.platform.from && s<=st.platform.to))return;
   const model=area.trees[Math.abs(Math.floor(13*s+lat*7))%2];
   return {model,k:k*Math.min(old.size.y/model.size.y,

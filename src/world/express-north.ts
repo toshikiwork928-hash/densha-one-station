@@ -133,8 +133,10 @@ function hagoromoDeck(b: GeoBatch): void {
 }
 
 function appla(b: GeoBatch): void {
-  box(b, 0, 0, 0, 88, 10.6, 94.5, 0xdacbbb);
-  box(b, 8, 10.6, -5, 64, 9, 75, 0xd1c6ba);
+  // Keep the south and station faces, pull the north face back from
+  // the mapped 12 m street and the rotary throat. Local -Z faces Hagoromo.
+  box(b, 0, 0, 3.75, 88, 10.6, 87, 0xdacbbb);
+  box(b, 8, 10.6, -3, 64, 9, 71, 0xd1c6ba);
   box(b, 15, 19.6, -14, 39, 5, 44, 0xb5b0a7);
   box(b, -30, 10.6, 4, 26, 7.6, 66, 0x66838c);
   for (let z = -27; z <= 36; z += 6) box(b, -43.2, 10.6, z, .45, 7.6, .6, 0xd4d4cb);
