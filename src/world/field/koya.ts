@@ -1,3 +1,4 @@
+import { registerForest } from './vegetation';
 import * as THREE from 'three';
 import type { GameContext } from '../../core/context';
 import { getTerrain } from '../terrain';
@@ -8,24 +9,25 @@ type Piece='Tree'|'Spire'|'Bush'|'Sill'|'Ashlar'|'Large'|'Small'|'Fir'|'Oak'|'Ky
 type Batch={id:Piece; poses:THREE.Matrix4[]};
 const valleys=new WeakMap<THREE.Scene,{parts:Map<string,THREE.Mesh>;batches:Map<string,Batch>;low:boolean}>();
 
-// Only the registered mountain route. A failed download leaves the original
-// terrain, fixtures and deterministic vegetation builder available.
+// Reuse the original Blender kit on every line. Only the mountain line needs
+// bridge, house and tunnel meshes from the other two archives.
 export async function loadKoya(ctx:GameContext,low:boolean) {
-  if(ctx.route.theme!=='mountain')return;
+  const mountain=ctx.route.theme==='mountain';
   try {
     const loader=new THREE.TextureLoader();
     const [local,south,portal,fir,oak]=await Promise.all([
       readFieldGlb(low?new URL('./koya-lite.glb.gz',import.meta.url):new URL('./koya.glb.gz',import.meta.url)),
-      readFieldGlb(low?new URL('./south-lite.glb.gz',import.meta.url):new URL('./south.glb.gz',import.meta.url)),
-      readFieldGlb(low?new URL('./kyoshi-lite.glb.gz',import.meta.url):new URL('./kyoshi.glb.gz',import.meta.url)),
+      mountain?readFieldGlb(low?new URL('./south-lite.glb.gz',import.meta.url):new URL('./south.glb.gz',import.meta.url)):undefined,
+      mountain?readFieldGlb(low?new URL('./kyoshi-lite.glb.gz',import.meta.url):new URL('./kyoshi.glb.gz',import.meta.url)):undefined,
       loader.loadAsync(new URL('./koya-fir.webp',import.meta.url).href),
       loader.loadAsync(new URL('./koya-oak.webp',import.meta.url).href),
     ]);
     const parts=new Map<string,THREE.Mesh>();
     const surfaces=new Set<THREE.MeshStandardMaterial>();
-    for(const group of [south,portal,local])group.traverse(o=>{
+    for(const group of [south,portal,local])group?.traverse(o=>{
       if(!(o instanceof THREE.Mesh)||!/^\w+_(Tree|Spire|Bush|Sill|Ashlar|Large|Small|Fir|Oak|Kyoshi|Hut|Hall|Kudo|Eave|Corbel|Pad|Cable|Needle|Leaves|Home[012])$/.test(o.name))return;
       if(group===south&&!/_(Ashlar|Home[012])$/.test(o.name))return;
+      if(!mountain&&!/^Shell_(Tree|Spire|Bush|Fir|Oak|Needle|Leaves)$/.test(o.name))return;
       parts.set(o.name,o);
       surfaces.add(o.material);
       if(low)o.material.normalMap=null;
@@ -49,8 +51,9 @@ export async function loadKoya(ctx:GameContext,low:boolean) {
     ctx.events.on('frame',()=>{
       for(const m of surfaces)m.roughness=ctx.envState.weather==='rain'?.62:.85;
     });
-    valleys.set(ctx.scene,{parts,batches:new Map(),low});
-  } catch(e) {console.warn('高野線の既存景観を使用します',e);}
+    registerForest(ctx.scene,parts,low);
+    if(mountain)valleys.set(ctx.scene,{parts,batches:new Map(),low});
+  } catch(e) {console.warn('既存の植生と景観を使用します',e);}
 }
 
 export function koyaAtlas(ctx:GameContext){

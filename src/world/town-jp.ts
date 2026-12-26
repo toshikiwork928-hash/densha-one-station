@@ -1,3 +1,5 @@
+import { islandSoil } from './field/rinku-ground';
+import { hasForest, meadowMaterial } from './field/vegetation';
 import { koyaAtlas,koyaHomes } from './field/koya';
 import {midRange} from './field/senshu-mid';
 import { groundFinish, applyGroundUv } from './ground-finish';
@@ -36,7 +38,7 @@ import { collectPanes } from './scenery-pilot-static-windows';
 import { paveRoad } from './road-profile';
 
 /** 木を置く位置（素材読込後に scenery.ts が配置） */
-export interface TreeSpot { s: number; lat: number; y: number; k: number; small?: boolean; fieldPlanted?: boolean; gardenHeight?: number; grove?: 0|1 }
+export interface TreeSpot { s: number; lat: number; y: number; k: number; small?: boolean; fieldPlanted?: boolean; gardenHeight?: number; grove?: 0|1; pine?: boolean; crown?: number; height?: number }
 export interface TownResult { trees: TreeSpot[]; approaches: RoadApproaches }
 
 const WALLS = [0xe9e2cf, 0xf0efe9, 0xd9c9a8, 0xcfcfca, 0xb39673, 0xbfc6cc, 0xe3d3bb, 0xd8d0c4, 0xa7aeb3, 0xeee6d6];
@@ -505,7 +507,7 @@ export function buildTown(ctx: GameContext): TownResult {
   const rnd = createRng(20240917);
   const atlas = buildAtlas();
   atlas.pane = collectPanes(ctx);
-  const chunks = new ChunkedBatch(300, new Set(['sign','wireMesh','photoFacade','photoRoof','buildingMass','grass-look']));
+  const chunks = new ChunkedBatch(300, new Set(['mapped-grass','sign','wireMesh','photoFacade','photoRoof','buildingMass','grass-look']));
   const shadowChunks = new ChunkedBatch(300, new Set(['shadow']));
   // 建物の接地影。地面に貼るだけなので低画質でも足元の浮きを抑えられる。
   const shadowCanvas = document.createElement('canvas'); shadowCanvas.width = shadowCanvas.height = 64;
@@ -554,6 +556,7 @@ export function buildTown(ctx: GameContext): TownResult {
   meshMap.repeat.set(40, 9);
 
   const mats: Record<string, THREE.Material> = {
+    'mapped-grass':meadowMaterial(),
     body: new THREE.MeshLambertMaterial({ vertexColors: true }),
     lit: new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x3a434c }),
     sign: new THREE.MeshLambertMaterial({ name: 'town-retail', map: atlas.tex, emissiveMap: atlas.tex, emissive: 0xffffff, emissiveIntensity: .05 }),
@@ -561,6 +564,7 @@ export function buildTown(ctx: GameContext): TownResult {
     wireMesh: new THREE.MeshLambertMaterial({ map: meshMap, vertexColors: true, transparent: true, opacity: .48, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }),
     fence: new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .38, depthWrite: false, side: THREE.DoubleSide }),
   };
+  islandSoil(ctx,mats['mapped-grass'],true);
   const atlasSouth=southAtlas(ctx)??koyaAtlas(ctx), pass=passExtent(ctx.route);
   if(atlasSouth)fieldSkin(ctx,mats.road,atlasSouth,'street');
   const platSide = (_sd: number, s: number, m: number) => route.stations.some(st => s > st.platform.from - m && s < st.platform.to + m); // ホームは両側（相対式・島式）
@@ -656,12 +660,12 @@ export function buildTown(ctx: GameContext): TownResult {
     if (T.riverNear(s, lat, 2 * k) || T.nearCrossing(s, radius + 1) || onPavement(ctx, track.at(s, lat, 0), radius)) return;
     const t = track.trackAt(s), b = chunks.at(s); b.parent = null;
     const x = t.x + t.rx * lat, z = t.z + t.rz * lat, h = (conifer ? 11 : 8) * k * (.85 + rnd() * .3);
-    if(atlasSouth&&(valley||allSouth(ctx)||(pass&&s>=pass.from&&s<pass.to&&Math.abs(lat)<90)||(coastalRange&&s>=coastalRange.from&&s<=coastalRange.to))){
+    if(hasForest(ctx.scene)||atlasSouth&&(valley||allSouth(ctx)||(pass&&s>=pass.from&&s<pass.to&&Math.abs(lat)<90)||(coastalRange&&s>=coastalRange.from&&s<=coastalRange.to))){
       // Keep exactly the same town RNG sequence for later buildings and furniture.
       if(conifer){for(let i=0;i<9;i++)rnd();}
       else {rnd();rnd();const count=5+Math.floor(rnd()*3);for(let i=0;i<count*6;i++)rnd();}
       const groveScale=h/(conifer?2.088:2.147);
-      trees.push({s,lat,y,k:groveScale,grove:conifer?1:0});
+      trees.push({s,lat,y,k:groveScale,grove:conifer?1:0,crown:radius,height:h});
       return;
     }
     b.add('body', TRUNK, M(x, y + h * .2, z, 0, .4 * k, h * .4, .4 * k), 0x5a4636);

@@ -1,3 +1,4 @@
+import { plant, finishForest } from './field/vegetation';
 import { fieldSkin } from './field/south-finish';
 import { passExtent, releaseRanges } from './field/south-scope';
 import { allSouth,southAtlas,southLandscape } from './field/south';
@@ -269,14 +270,15 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
   // OSM の沿線データがあるコースは、素材のビル（市街地・遠景）を置かない（乱数の消費順は変えない）
   const osm = hasOsmScenery(ctx);
   let noBuildings = false;
-  const put = (model: PreparedModel, s: number, lat: number, yaw: number, k: number, y?: number) => {
+  const put = (model: PreparedModel, s: number, lat: number, yaw: number, k: number, y?: number, spot?: TreeSpot) => {
     // No second skyline of commercial towers behind the Kudoyama lots.
     // The procedural parcels already supply the low buildings here.
     if (noBuildings || (y===undefined&&MT&&MT.canon(s)>=1900&&MT.canon(s)<=2900)) return;
-    const radius = Math.hypot(model.size.x, model.size.z) * k / 2;
+    const radius = spot?.crown ?? Math.hypot(model.size.x, model.size.z) * k / 2;
     // りんくう側の北護岸。帯状地面の終端で海面上に残る街路樹を
     // 最終配置時だけ除外する（他の木の形状・向きの乱数を維持）。
     if (bridge && y !== undefined) {
+      if (bridge.islandAtStart ? s <= bridge.to + radius : s >= bridge.from - radius) return;
       const land = bridge.islandAtStart ? s - bridge.to : bridge.from - s;
       const offset = bridge.islandAtStart ? 4 - lat : lat;
       if (land >= 0 && land < 63 + radius && offset > 60 && offset < 164) return;
@@ -295,6 +297,12 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
     if (tree) {
       const span=Math.min(4,radius*1.9);
       roots.push(new THREE.Matrix4().makeRotationX(-Math.PI/2).scale(new THREE.Vector3(span,span,1)).setPosition(p.x,p.y+.073,p.z));
+    }
+    if (y !== undefined) {
+      const h=spot?.height??(tree?.model??model).size.y*(tree?.k??k);
+      const kind=spot?.small||h<2.25?'Bush':spot?.grove===1||spot?.pine?'Spire':'Tree';
+      const pose=new THREE.Matrix4().makeRotationY(-t.phi+yaw).setPosition(p);
+      if(plant(ctx.scene,ctx.scene,kind,pose,h,radius))return;
     }
     items.push({ model:tree?.model??model, pl: { p, yaw: -t.phi + yaw, k:tree?.k??k } });
   };
@@ -343,7 +351,7 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
   for (const t of spots) {
     const shore=coast&&t.s>=coast.from&&t.s<=coast.to&&local;
     if(t.grove!==undefined){
-      put((shore?shore.trees:passTrees??M.trees)[t.grove],t.s,t.lat,t.s*2.397,t.k,t.y);
+      put((shore?shore.trees:passTrees??M.trees)[t.grove]??M.trees[0],t.s,t.lat,t.s*2.397,t.k,t.y,t);
       continue;
     }
     if (t.gardenHeight !== undefined) {
@@ -353,16 +361,16 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
       continue;
     }
     if (bridge && (bridge.islandAtStart ? t.s <= bridge.from : t.s >= bridge.to)) {
-      // 空港島の緑地は低い植え込みとし、進入路から施設を見通せる高さにそろえる。
-      const shrub = pick(M.bushes);
-      put(shrub, t.s, t.lat, rnd() * 6, (1.1 + .5 * t.k) / Math.max(.1,shrub.size.y), t.y);
+      // 空港島の草地は地図の面で表現。後続の樹種・向きの乱数を変えない。
+      rnd(); rnd();
       continue;
     }
     const palette=shore||M;
     const model = t.small ? pick(rnd() < .5 ? palette.bushes : palette.trees) : pick(palette.trees);
     const yaw=rnd()*6;
-    if(!t.fieldPlanted)put(model,t.s,t.lat,yaw,(t.small ? KIT_SCALE.bushes*1.3 : KIT_SCALE.trees)*t.k,t.y);
+    if(!t.fieldPlanted)put(model,t.s,t.lat,yaw,(t.small ? KIT_SCALE.bushes*1.3 : KIT_SCALE.trees)*t.k,t.y,t);
   }
+  finishForest(ctx);
   buildSceneryBatches(ctx, items);
   groveContacts(ctx,roots);
 }

@@ -1532,7 +1532,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const midLot=senshu&&(s0+s1)/2>senshu.from&&(s0+s1)/2<senshu.to;
     const meadow = midLot&&['grass','wood','park'].includes(type)||estuary && (Math.abs((s0+s1)/2-estuary.s)<425 || lawns.some(p=>s1>=p.from && s0<=p.to)) && ['grass','wood','park'].includes(type);
     const q=minato?.physical((s0+s1)/2)??0;
-    const surface=(midLot||senshuParcel(q)) && type==='lot'?'minato-lot':
+    // Use the actual land-use polygon. No grass on parking, water, pitches
+    // or the airport apron; no new offset plane over a road or bridge.
+    const surface=type==='grass'?'mapped-grass':(midLot||senshuParcel(q)) && type==='lot'?'minato-lot':
       (midLot||senshuParcel(q)) && (type==='school'||type==='pitch')?'minato-soil':meadow?'grass-look':'road';
     if (out.length) b.addTris(surface, out, meadow?new THREE.Color(col).multiplyScalar(.78):col);
     if (type === 'lot' && pts !== wakayama?.lot) parking.lot(b, pts, out);
@@ -1554,6 +1556,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const TREE_MAX = Math.min(TREE_CAP, Math.round((S1 - S0) / 1000 * TREE_PER_KM));
   const roadNear = buildRoadIndex(data);
   const reservedAt = (s: number, l: number) => forecourt(s,l,3,3,0) || reserved.some(z => s > z.from && s < z.to && l > z.lat0 && l < z.lat1);
+  const hamadera=route.stations.find(st=>st.name==='浜寺公園');
   // 森を先に（浜寺公園の松林など）、次に社寺・公園・墓地
   const order: Record<string, number> = { wood: 0, shrine: 1, park: 2, grave: 3 };
   treeAreas.sort((p, q) => order[p.type] - order[q.type]);
@@ -1569,7 +1572,10 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       if (!inPoly(pts, ss, ll) || waterFootprint(ss, ll, 2, 2, parkingAreas) || gap(ss, ll) < 9 || roadNear(ss, ll) || reservedAt(ss, ll) || waterFootprint(ss, ll, 2, 2) || T.riverNear(clampS(ss), ll, 3) || underHill(ss, ll) || inSea(ss, ll, 4) || underNear(ss, ll, 3)) continue;
       if (type === 'park' && rnd() < (big ? .15 : .35)) continue; // 公園は広場を残す
       const [rs, rl] = toReal(ss, ll);
-      trees.push({ s: rs, lat: rl, y: ground(ss) + T.reliefY(ss, ll), small: !!bridge && (bridge.islandAtStart ? ss < bridge.from : ss > bridge.to), k: type === 'wood' || type === 'shrine' || big ? 1.05 + rnd() * .5 : .8 + rnd() * .4 });
+      // The large mapped park and woodland west of Hamadera station include pine stands.
+      const pine=!!hamadera && (type==='wood'||big) && Math.abs(ss-hamadera.stopS)<630 &&
+        (s1-s0)*(l1-l0)>60000 && Math.sin(ss*.17+ll*.23)>-.48;
+      trees.push({ s: rs, lat: rl, y: ground(ss) + T.reliefY(ss, ll), pine, small: !!bridge && (bridge.islandAtStart ? ss < bridge.from : ss > bridge.to), k: type === 'wood' || type === 'shrine' || big ? 1.05 + rnd() * .5 : .8 + rnd() * .4 });
       nT++;
     }
   }
@@ -1588,7 +1594,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
           const ll = (side < 0 ? lo - off : hi + off) + (mrnd() - .5) * (far ? 14 : 4);
           const cs = clampS(ss);
           if (occ.has(ck(ss, ll)) || waterFootprint(ss, ll, 2, 2, parkingAreas) || roadNear(ss, ll) || reservedAt(ss, ll) || inSea(ss, ll, 4) || T.riverNear(cs, ll, 4) || T.nearCrossing(ss, 8) || nearLine(ss - 3, ss + 3, ll - 3, ll + 3) || underNear(ss, ll, 3)) continue;
-          trees.push({ s: ss, lat: ll, y: T.terrainY(cs, ll), k: 1.0 + mrnd() * .6 + (far ? .2 : 0) });
+          // The airport also uses noInfill to reserve its reclaimed land.
+          // Keep the original placement random stream, never plant this synthetic forest there.
+          trees.push({ s: ss, lat: ll, y: T.terrainY(cs, ll), fieldPlanted: !!bridge, k: 1.0 + mrnd() * .6 + (far ? .2 : 0) });
           nM++;
         }
       }

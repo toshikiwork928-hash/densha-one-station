@@ -6,3 +6,5 @@
 
 ## 景観作業
 [train-sim-look](.agents/skills/train-sim-look/SKILL.md) と [浜寺の制作手順](.agents/skills/train-sim-look/references/blender-corridor.md) を先に読む。近景の主役には浜寺の実生成資産と生成工程を再利用する。別方式や平板の追加だけで完了にしない。公開前に元 .blend・再生成コード・実ゲームで読み込んだ両品質の GLB、浜寺との同条件比較、構造物同士の貫通検査を揃える。
+
+植生は [高野線から共用した生成・検査手順](.agents/skills/train-sim-look/references/blender-corridor.md#共通植生) を利用する。空地を自動的に林と見なさず、特に空港島・連絡橋は一律の植栽から除外する。

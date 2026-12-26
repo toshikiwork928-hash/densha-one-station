@@ -1,3 +1,4 @@
+import { islandSoil } from './field/rinku-ground';
 import {visualSpans} from './sakura-valley';
 import { fieldSkin } from './field/south-finish';
 import { southAtlas } from './field/south';
@@ -331,6 +332,7 @@ export function buildTerrain(ctx: GameContext): Terrain {
   const atlas=southAtlas(ctx);
   if(atlas)fieldSkin(ctx,groundMat,atlas,'earth');
   groundMat.name = 'ground';
+  islandSoil(ctx,groundMat);
   // 地面の外縁（線路から遠い端）の高さ。groundFollowsTrack のコースは地面の高さに沿って 9m 下げる（標高が負の所でも遠方の地面より上）
   const follow = !!route.groundFollowsTrack;
   const edgeY = (y: number) => follow ? y - 9 : Math.min(y, 0) - 9;
