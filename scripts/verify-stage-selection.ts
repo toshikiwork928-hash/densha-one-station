@@ -1,5 +1,6 @@
 // 選択画面の全方向・種別・時間帯について、同一列車で乗り通せる全ペアと実際の初期状態を照合。
 import assert from 'node:assert/strict';
+import './verify-dispatch';
 import './verify-timed-waits';
 import { LINES, ROUTES } from '../src/route';
 import { courseMenu } from '../src/route/course-menu';

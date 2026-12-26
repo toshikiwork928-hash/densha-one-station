@@ -44,7 +44,56 @@ export interface RealTrain {
   encounters?: StationEncounter[];
 }
 type Day = { trains: RealTrain[]; waits: [string, ServiceId][] };
-const ROUTES = (data as unknown as { routes: Record<string, Partial<Record<TimeOfDay, Day>>> }).routes;
+const ROUTES = { ...(data as unknown as { routes: Record<string, Partial<Record<TimeOfDay, Day>>> }).routes };
+
+// 北側の重複収録範囲（堺〜岸和田）で同一便と確認できた列車だけを延長する。
+// 列車の各時刻は始発からの相対秒。接続駅を含む重複部の着発を両方照合する。
+function northDay(up: boolean, tod: TimeOfDay): Day {
+  const a = ROUTES[up ? 'izumisano-sakai' : 'namba-kishiwada-up'][tod]!;
+  const b = ROUTES[up ? 'kishiwada-namba' : 'sakai-izumisano-up'][tod]!;
+  const trains: RealTrain[] = [];
+  for (const x of a.trains) {
+    if (x.svc === 'limited') continue;
+    const y = b.trains.find(t => t.no === x.no && t.svc === x.svc && t.origin === x.origin && t.to === x.to);
+    if (!y) continue;
+    const offset = y.start - x.start;
+    if (x.dep[y.from] !== offset || y.arrAt?.[x.end] !== x.arr - offset) continue;
+    function merge(first: Record<string, number> = {}, second: Record<string, number> = {}) {
+      const result = { ...first };
+      for (const [name, value] of Object.entries(second)) {
+        if (name in result && result[name] !== value + offset) return null;
+        result[name] = value + offset;
+      }
+      return result;
+    }
+    const dep = merge(x.dep, y.dep), arrAt = merge(x.arrAt, y.arrAt);
+    if (!dep || !arrAt) continue;
+    const encounters = [...(x.encounters ?? [])];
+    for (const e of y.encounters ?? []) {
+      if (!encounters.some(p => p.station === e.station && p.no === e.no && p.role === e.role)) encounters.push(e);
+    }
+    trains.push({ ...x, end: y.end, arr: y.arr + offset, dep, arrAt, encounters });
+  }
+  // αは堺・岸和田を通過するため、βとともに空港線の通し便から泉佐野で切り出す。
+  const rapit = ROUTES[up ? 'airport-namba-up' : 'airport-namba'][tod]!.trains.find(t => t.svc === 'limited');
+  if (rapit && rapit.dep['泉佐野'] != null && rapit.arrAt?.['泉佐野'] != null) {
+    const offset = up ? rapit.dep['泉佐野'] : 0;
+    const arr = (up ? rapit.arr : rapit.arrAt['泉佐野']) - offset;
+    const within = (name: string) => !['りんくうタウン', '関西空港'].includes(name);
+    const trim = (table: Record<string, number>) => Object.fromEntries(Object.entries(table)
+      .filter(([name]) => within(name) && name !== '泉佐野').map(([name, value]) => [name, value - offset]));
+    trains.push({ ...rapit, from: up ? '泉佐野' : rapit.from, end: up ? rapit.end : '泉佐野',
+      start: rapit.start + offset, arr, dep: trim(rapit.dep), arrAt: trim(rapit.arrAt),
+      encounters: rapit.encounters?.filter(e => within(e.station)) });
+  }
+  const waits = [...a.waits, ...b.waits.filter(([name]) => !a.waits.some(([station]) => station === name))];
+  return { trains, waits };
+}
+for (const up of [false, true]) {
+  const days: Partial<Record<TimeOfDay, Day>> = {};
+  for (const tod of ['morning', 'noon', 'evening', 'night'] as const) days[tod] = northDay(up, tod);
+  ROUTES[up ? 'izumisano-namba' : 'namba-izumisano'] = days;
+}
 
 const todOf = (route: Pick<Route, 'timeOfDay'>): TimeOfDay => route.timeOfDay ?? 'noon';
 /** route の時間帯の実ダイヤ。実ダイヤの無いコース（高野線など）は null */

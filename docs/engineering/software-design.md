@@ -18,3 +18,10 @@
 | F10 | `game/selection.ts` が densha.selection.v1 / densha.selection.lines.v1、他設定は `env/settings.ts`・`audio/settings.ts`。storage読書きに失敗しても運転自体は止めない。 `.github/workflows/pages.yml` はNode 20で npm ci → npm run verify:critical → npm run build → dist をアップロードしPagesへ展開。Vite の相対ベースはサブパス配信向け。 |
 | F11 | `world/trains/c7100-roof.ts` と `commuter.ts` に集約。旧 `classic-6300-roof.ts` の重複経路と7100先頭専用に基底を傾斜させる経路を削除。共通 add7100Cooler は中心に対し左右対称。絶対配置と冷房単体の局所形状は別。回帰テストは位置・法線・色の一致を、両向き44両の336基で確認する設計。 |
 | F12 | `env/windshield.ts` と `world/cab-shell.ts` で天候入力と操作を揃え、運転台から見える実窓面の描画を単一のテクスチャに統一。外観モデルの静的部品は別であり同期駆動しない。setWeather は天候種別が変わったときのみ手動上書きを解除。reset は位相・水滴も初期化。停止要求後も進行中の払拭を終えて格納し、カメラの範囲外でも位相は進む。`env/index.ts` が開始・リセット・天候変更を通知し、`windshield.ts` が自動／手動・位相・残滴・描画を管理。以前の車種固有休止ワイパーと表示切替フラグを廃止。車種変更や画質変更によるCanvasTextureの寸法変更時のみ旧GPU領域を解放し、同じテクスチャオブジェクトに再割り当てする。寸法不変なら再割り当てしない。 |
+
+## F01 候補　内部コースと運転範囲
+
+- `route/index.ts` の旧29データ（非公開メニューの桜ヶ丘を含む）に北側上下を追加。`route/course-menu.ts` は旧コースの回帰確認に使用する。通常の画面・種別キー・時間変更は `route/dispatch.ts` を共用。朝の準急と空港線普通は専用の既存データを選ぶ。旧設定は `game/dispatch-selection.ts` で元コースの全区間設定を含めて駅名対に変換する。
+- 北側の線形は `route/routes/mainline-long.ts` で既存の堺接続処理を使う。方向ごとの信号・ホーム・線路・標識・車両の向きを維持。景観は従来の共通駅による沿線データ解決を使う。選択ごとに線路を切断せず、同じ座標系で `fromIndex` から `endIndex` まで運転する。範囲・方向など内部ルートの変更時は世界を再読込する。
+- `route/real-diagram.ts` でなんば〜岸和田と堺〜泉佐野の種別・列番・始発・行先と堺〜岸和田の重複時刻を照合し、一致する便の相対時刻を出発基準に換算。待避・接続は重複分を一度だけ採用する。ラピートは空港線通し便を泉佐野で区切る。自列車の時刻は従来どおり `applyRealDiagram` で反映。通過時刻には既存の走行時間比による補間が含まれる。元のJSONは変更しない。
+- `world/oncoming-timetable.ts` は空港線通しに収録された本線を含む対向列車の共用区間を駅名・ホーム起点で投影する。時刻と列番はそのまま。既存の閉そく、待避、ATS、ドア、放送、採点を使う。

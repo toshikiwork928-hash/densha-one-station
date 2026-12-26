@@ -3,7 +3,7 @@ import './ui/styles.css';
 import * as THREE from 'three';
 import { MAX_DT } from './core/config';
 import { loadSettings } from './env/settings';
-import { courseMenu } from './route/course-menu';
+import { dispatchSelection } from './game/dispatch-selection';
 import type { GameContext } from './core/context';
 import { $ } from './core/dom';
 import { EventBus } from './core/events';
@@ -43,15 +43,13 @@ const recovery = installRenderRecovery(renderCanvas);
 const line = lineFromHash();
 const previous = loadSelection();
 const previousLine = lineOf(resolveRoute(previous?.routeId).id);
-const saved = line ? selectionForLine(line.id) ?? (line.id === previousLine?.id ? previous : undefined) : previous;
+const previousSelection = line ? selectionForLine(line.id) ?? (line.id === previousLine?.id ? previous : undefined) : previous;
 const settings = loadSettings();
 const inspectionRoute = import.meta.env.DEV && new URLSearchParams(location.search).has('inspect')
   ? new URLSearchParams(location.search).get('route') : null;
-const savedRoute = resolveRoute(line && !line.dirs.some(d => d.id === saved?.routeId) ? line.dirs[0].id : saved?.routeId);
-const savedLine = line ?? lineOf(savedRoute.id);
-const dir = saved && savedLine && courseMenu(savedLine, settings.timeOfDay).preferred(saved.service, savedRoute.id);
-const route = resolveRoute(inspectionRoute ?? dir?.id ?? savedRoute.id);
-if (saved && route.id !== savedRoute.id) saved.stageId = '';
+const savedLine = line ?? previousLine;
+const saved = previousSelection && savedLine ? dispatchSelection(savedLine, settings.timeOfDay, previousSelection) : previousSelection;
+const route = resolveRoute(inspectionRoute ?? saved?.routeId ?? savedLine?.dirs[0].id);
 route.timeOfDay = settings.timeOfDay;
 preloadLook(); // 最初がイラストなら加工コードの取得だけ先に始める（待たない）
 await loadCourseData(route); // 選んだコースの沿線データ（区間ごとの別ファイル）。準備できてから世界を作る
