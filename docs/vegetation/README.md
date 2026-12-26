@@ -40,3 +40,28 @@ node tools/vegetation/views.cjs 4865 pc kit park
 ```
 
 通常入口は保存済みの選択から開始ボタンを押し、戸閉後に P3 と俯瞰追従を選ぶ。実時間のずれを避けるため、途中の描画を省き固定刻みで走行する。撮影時だけ残距離・速度・時刻を指示画像に合わせる。夜雨は同じ時計で環境を切り替えた比較。浜寺の木立は開発用の点検視点で、通常運転の画角とは異なる。検査環境のソフトウェア描画に限り読込タイムアウトを延長。
+
+48駅間の[近景比較](results.md#全48駅間の近景再点検)では実行時コードの基点が `68ea5d2`、植生候補が `82cd7a5`。検査用スクリプトは比較を保存した版から使う。先に泉佐野の短区間、最後になんば発泉佐野行を撮る。コース順を変えると短区間の視点原票が未作成になる。両方の Vite に同じブラウザーとゲーム用キャッシュを使う。
+
+```sh
+for route in izumisano izumisano-misaki shiokaze namba kishiwada airport misaki-wakayamako mountain sakuragaoka namba-izumisano
+do
+  node tools/vegetation/survey.cjs 4865 kit "$route" && node tools/vegetation/survey.cjs 4866 base "$route" || exit 1
+done
+python3 tools/vegetation/sheets.py
+```
+
+## 空港構造との統合時の注意
+
+基点 `68ea5d2`、植生 `82cd7a5`、空港構造 `scenery/kix-approach` の `99992b4` で `git merge-tree --write-tree` を使って照合した。作業ブランチに空港構造は取り込んでいない。実際に統合する時点で両先端の差分を再確認する。
+
+|対象|残す処理と確認点|
+|---|---|
+|`src/world/osm-town.ts`|同じ行の競合。空港側の `kixCenter` と `onCut` による立体交差の二重描画防止、`islandLot` の駐車場指定を残す。草地は先に `type==='grass'?'mapped-grass'` を選び、次に `(islandLot\|\|midLot\|\|senshuParcel(q)) && type==='lot'` で `minato-lot` を選ぶ。植生側の `meadow` 判定を保ち、島の草地に空港側の明度係数 0.78 を重ねない案。浜寺の松と空港線の補完木除外も残す。|
+|`src/world/terrain.ts`|自動結合可能。空港側の駅中心から 948m 以内の盛土除外と、植生側の `fieldSkin` 後の `islandSoil` をともに残す。地形の切り口と桁下の影を上下線で点検する。|
+|`src/world/field/rinku-ground.ts`|この時点の空港側に変更なし。りんくう用と島用のマスクは座標原点・倍率が異なる。道路桁・脚位置の入力を各マスクへ一度ずつ渡す。|
+|`src/world/town-jp.ts`|空港側の `route.airportBridge` による駐車場の UV と、植生側の `mapped-grass` の世界座標、樹冠の許容幅を共存させる。|
+|`src/world/field/south.ts`|空港側の GLB と坑口部材の傾斜を保持。共通化は独立した Tree・Spire・Bush に限定し、坑口や柱を振り分けない。|
+|`docs/engineering`|機能仕様・設計・回帰表の末尾が競合する。空港構造と植生の F09 記録を両方残す。|
+
+統合後は空港駅の掘割〜連絡橋の上下両方、残り5624mの俯瞰で、駐車場と草地の境界、桁影、道路の重なり、孤立した木の再発を確認する。ここでの照合は差分のみで、統合後の動作を保証しない。

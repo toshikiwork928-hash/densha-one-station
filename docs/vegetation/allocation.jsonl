@@ -1,0 +1,15 @@
+{"stage":"mapped","route":"izumisano","name":"鶴原","lo":5480,"hi":6580,"nT":233,"TREE_MAX":1368,"all":0,"areas":{"lot":2,"water":1,"park":1,"school":1},"buildings":332,"off":[]}
+{"stage":"mapped","route":"izumisano","name":"井原里","lo":6580,"hi":8180,"nT":233,"TREE_MAX":1368,"all":0,"areas":{"lot":8,"school":1,"park":1},"buildings":193,"off":[]}
+{"stage":"garden","route":"izumisano","name":"鶴原","lo":5480,"hi":6580,"nT":359,"TREE_MAX":1368,"all":44}
+{"stage":"garden","route":"izumisano","name":"井原里","lo":6580,"hi":8180,"nT":359,"TREE_MAX":1368,"all":21}
+{"stage":"road","route":"izumisano","name":"鶴原","lo":5480,"hi":6580,"nT":500,"TREE_MAX":1368,"all":62}
+{"stage":"road","route":"izumisano","name":"井原里","lo":6580,"hi":8180,"nT":500,"TREE_MAX":1368,"all":98}
+{"stage":"mapped","route":"izumisano-misaki","name":"泉佐野","lo":180,"hi":2280,"nT":2400,"TREE_MAX":2400,"all":0,"areas":{"park":4,"lot":19,"school":1,"grass":2,"grave":1,"shrine":1},"buildings":255,"off":[[1299.3,1307.4,213.5,238.1],[1303.1,1317.6,243.9,294]]}
+{"stage":"garden","route":"izumisano-misaki","name":"泉佐野","lo":180,"hi":2280,"nT":2400,"TREE_MAX":2400,"all":0}
+{"stage":"road","route":"izumisano-misaki","name":"泉佐野","lo":180,"hi":2280,"nT":2400,"TREE_MAX":2400,"all":0}
+{"stage":"mapped","route":"namba-izumisano","name":"鶴原","lo":31661.158,"hi":32761.158,"nT":2400,"TREE_MAX":2400,"all":0,"areas":{"lot":2,"water":1,"park":1,"school":1},"buildings":332,"off":[]}
+{"stage":"mapped","route":"namba-izumisano","name":"井原里","lo":32761.158,"hi":34361.157999999996,"nT":2400,"TREE_MAX":2400,"all":0,"areas":{"lot":8,"school":1,"park":1},"buildings":193,"off":[]}
+{"stage":"garden","route":"namba-izumisano","name":"鶴原","lo":31661.158,"hi":32761.158,"nT":2400,"TREE_MAX":2400,"all":0}
+{"stage":"garden","route":"namba-izumisano","name":"井原里","lo":32761.158,"hi":34361.157999999996,"nT":2400,"TREE_MAX":2400,"all":0}
+{"stage":"road","route":"namba-izumisano","name":"鶴原","lo":31661.158,"hi":32761.158,"nT":2400,"TREE_MAX":2400,"all":0}
+{"stage":"road","route":"namba-izumisano","name":"井原里","lo":32761.158,"hi":34361.157999999996,"nT":2400,"TREE_MAX":2400,"all":0}
