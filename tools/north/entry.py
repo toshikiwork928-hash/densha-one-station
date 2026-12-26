@@ -1,0 +1,40 @@
+"""Exercise normal route migration and title selectors in Chromium. No inspector."""
+import sys,json
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+port,out=sys.argv[1:]
+folder=Path(out)
+folder.mkdir(exist_ok=True,parents=True)
+stations=['堺','七道','住ノ江','住吉大社','粉浜','岸里玉出','天下茶屋','新今宮','なんば']
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
+    for route in ['namba','namba-up']:
+        t=browser.new_page(viewport={'width':393,'height':820},is_mobile=True,has_touch=True)
+        t.on('pageerror',lambda e: print('err',str(e)[:160],flush=True))
+        t.route('https://**',lambda r:r.abort())
+        t.add_init_script("""localStorage.setItem('densha.selection.v1',JSON.stringify({routeId:'%s',service:'local',stageId:'1-2',mode:'normal',vehicles:{}}))"""%route)
+        t.goto(f'http://localhost:{port}/#line=shiokaze',wait_until='domcontentloaded',timeout=240000)
+        t.wait_for_function("window.__densha?.assetsReady && document.querySelector('#go:enabled')",polling=500,timeout=300000)
+        for i in range(8):
+            a,b=stations[i:i+2]
+            if route=='namba-up': a,b=b,a
+            status=t.evaluate("""([a,b])=>{
+                const c=__densha, names=c.route.stations.map(x=>x.name);
+                function select(side,station){
+                  const el=document.querySelector('[data-range="'+side+'"]');
+                  el.value=String(names.indexOf(station));
+                  if(!el.value)throw Error('missing option '+station+' '+names);
+                  el.dispatchEvent(new Event('change',{bubbles:true}));
+                }
+                select('from',a);select('to',b);
+                document.querySelector('#go').click();
+                return [c.route.id,names[c.state.fromIndex],names[c.state.endIndex],c.state.state,c.cameraMode,c.state.train.s,c.state.doors];
+            }""",[a,b])
+            print(i,status,flush=True)
+            assert status[1:3]==[a,b] and status[3] in ('run','dwell')
+            if i==0:
+                t.wait_for_timeout(1200)
+                t.screenshot(path=str(folder/(route+'.jpg')),timeout=180000)
+            t.evaluate("""()=>{for(const id of ['pauseBtn','quitBtn','quitBtn']) document.getElementById(id).click();
+              if(__densha.state.state!=='title')throw Error('failed to return to title')}""")
+        t.close()

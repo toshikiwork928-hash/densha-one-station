@@ -29,7 +29,9 @@
 * `npm run verify:road-scene -- --strict namba namba-up` の旧版は未舗装151/150、支障76/68、経路支障64/64。標準の verify:clearance はテストの document.createElementNS と env.fog が欠けるため、`sh tools/north/clearance.sh` で検査用の束ねたJSだけにスタブを補う。
 * 各版の Vite に対して `python tools/north/capture.py 5212 /tmp/old` のように実行。Chromium、外部CDN遮断、検査用カメラの高さ3.35m、60m前方を注視。PC 960×600 中品質、320×690低品質昼、393×852低品質夜雨。縦は描画倍率75%。中間と到着側12%地点。乱数初期値を固定、フレーム手動進行、天候の時刻には実時間の差あり。描画統計と画像読出し時間は実機FPSに換算しない。通常入口は別試験。
 
-[住ノ江駅の写真](https://niaszs2007-hatst.blog.jp/archives/41717176.html)と[構内図](https://www.nankai.co.jp/sites/default/files/2024-02/suminoe.pdf)で複々線の両島と白い支柱、勾配屋根を照合。大和川の2連の単線橋は既存の鋼桁と80mトラスを維持。格点板と端部の斜材は既存の5パネルに合わせた推定。開放高架は無施工。連続側溝を400m単位に分割し、遠方の描画を制限。
+## 七道以北の照合
+
+[住ノ江駅の写真](https://niaszs2007-hatst.blog.jp/archives/41717176.html)と[構内図](https://www.nankai.co.jp/sites/default/files/2024-02/suminoe.pdf)で複々線の両島と白い支柱、勾配屋根を照合。大和川の2連の単線橋は既存の鋼桁と80mトラスを維持。下記の側面照合後に斜材を再製作。開放高架は無施工。連続側溝を400m単位に分割し、遠方の描画を制限。
 
 [住吉大社の地上・ホーム写真](https://niaszs2007-hatst.blog.jp/archives/41717172.html)と[構内図](https://www.nankai.co.jp/traffic/station/sumiyoshitaisha.html)で独立した中央谷屋根と朱色の柱・横梁を確認。西の検修庫は既存の建物内に主棟を保ち、帯窓方立と軒、換気棟を追加。換気棟の高さと本数は工業建築の推定表現。
 
@@ -42,3 +44,32 @@
 [新今宮駅のホームからの写真](https://niaszs2007-hatst.blog.jp/archives/41717160.html)と[構内図](https://www.nankai.co.jp/traffic/station/shinimamiya.html)を参照。JRを下層のまま維持し南海の覆屋を暗い通し材と斜材で分節。トラスの節数は推定。
 
 [今宮戎のホーム](https://niaszs2007-hatst.blog.jp/archives/41717157.html)の棟と側柱、[難波のホーム](https://niaszs2007-hatst.blog.jp/archives/41717140.html)の連続する白い灯具を参照。今宮戎の既存の一列柱は残して切妻と方杖に変更。難波は駅構内の梁下に長手架台と淡色の器具を設置。光源の制御には触れない。
+
+
+## 初稿の記録
+
+|駅間|Push後にローカルと照合したコミット|
+|---|---|
+|堺〜七道|[66fbfdbf](https://github.com/toshikiwork928-hash/densha-one-station/commit/66fbfdbf03cfca86644da073a0c1105fd4abbaae)|
+|七道〜住ノ江|[22338c21](https://github.com/toshikiwork928-hash/densha-one-station/commit/22338c21f0d3b2a65d13da1ec14282d911bcddc1)|
+|住ノ江〜住吉大社|[9847b097](https://github.com/toshikiwork928-hash/densha-one-station/commit/9847b09723352d5e75a99967a9969b454f6428ce)|
+|住吉大社〜粉浜|[572d1960](https://github.com/toshikiwork928-hash/densha-one-station/commit/572d1960f0289bc070a5735b12729b37bd9e7f17)|
+|粉浜〜岸里玉出|[b64acc8a](https://github.com/toshikiwork928-hash/densha-one-station/commit/b64acc8a109e06e97b85197c882abd10aa833d1b)|
+|岸里玉出〜天下茶屋|[1a1b32e1](https://github.com/toshikiwork928-hash/densha-one-station/commit/1a1b32e110f2b17babc7197696705e30c43aaced)|
+|天下茶屋〜新今宮|[2c42d58b](https://github.com/toshikiwork928-hash/densha-one-station/commit/2c42d58bdaa646d39638a1b4c327c87057aefe2f)|
+|新今宮〜なんば|[0b8759e2](https://github.com/toshikiwork928-hash/densha-one-station/commit/0b8759e22a3912ca36becb9841124314c25a1d18)|
+
+* 0b8759e2 で npm run build 成功。Vite 6.4.3 の本体JSは旧版3,402.59 kB、新版3,408.14 kB。gzip見積もりは814.67→816.57 kB。Blender製パーツの中間表は2,043バイト。追加画像のダウンロードは不要。最初の七道単独版の高架側溝は広い範囲をまとめて描いていたため、次の駅間で400m単位の距離カリングに修正した。
+* [道路の厳格検査の出力](road.jsonl)は両方向とも旧版とJSON一致、未合格。先頭の事例と件数を照合し、全障害位置の個別照合は未実施。[走行線と側溝の検査](edges.txt)では8経路で最小2.71m。上屋や陸屋根の検査とは別。数値はスキップ判定前の側溝候補も含む。
+* [地域回帰](region.txt)は verify-shichido-deck、verify-namba-scenery、verify-yamatogawa-highway の順。各 scripts/NAME.ts を check.ts と同じ手順に --loader:.css=empty を加えて実行。七道駅前階段等と道路との最小平面間隔は0.90m、桁下は5.08m。既存空間を保持。
+
+## 大和川橋梁の再比較
+
+[2017年5月2日の東側からの実車写真](https://noroma.en-grey.com/南海電鉄/南海%20本線%20住之江-七道)（[写真](https://nblog.cnobi.jp/v1/blog/user/da84f774860e732103bbfc7e4643c99f/1507454336)）を確認。10000系の背後と手前の鋼材が重なるため、同一側の上弦と下弦の接点を追った。写真を幅880pxに換算し、左端側の高さは約140px、斜材の水平投影約80〜90px。初稿の5等分では16m/8.4m≒1.90で緩すぎた。斜材1本あたり5m/8.4m≒0.60のワーレントラスに修正、端柱も斜めにし中間の垂直材を撤去した。80m全体は写真外まで続くので8山は推定。既存の明るい緑の鋼桁と河岸の形状は残る。
+
+[再比較画像](proof/yamato.webp) は左が fae752a、右がトラス修正後。上段は s=2190m からの進入、下段は s=2265m の東から。実写とは焦点距離と撮影位置が異なる。[8経路での実形状検査](river.txt)は両単線橋の三角形数・走行線からの水平離隔・軌道上の下端高さ。tools/north/river.ts を check.ts と同一手順で実行、橋の前後40mが直線か検査後、各三角形全体を横軸へ投影。高さ6.2m未満の鋼材は線路中心から最小2.388m、中心左右2m内の構造物は軌道原点から8.988m以上。トラスのみを対象とし、既存の前後鋼桁・架線は別。画像は python tools/north/river.py /tmp/rivercmp 5212 5213 と python tools/north/collage.py /tmp/rivercmp docs/north/proof/yamato.webp で再生成。
+
+## 通常入口と統合前の確認
+
+* [通常の開始ログ](entry.txt) は 0b8759e2。Vite の通常タイトル #line=shiokaze、昼の普通、縦393px。保存済み選択を復元し、駅選択欄の change と出発、休止、終了の各ボタンの click をブラウザー内で呼び出した。8駅間×2方向で発着駅と開始状態を照合。全16件で運転台、停車、開扉。代表は[堺発](proof/namba.jpg)と[七道発](proof/namba-up.jpg)。手動タッチのヒット領域、ノッチ操作での全線完走、物理端末は未検査。再現は python tools/north/entry.py 5211 /tmp/ntitle。
+* 0b8759e2 の npm run verify:critical は成功。作業開始後に main に入った 40f6bb7 の scripts/survey-camera-inputs.ts を実行し94件のうち[北側の通常入口16件](camera-inputs.json)を抽出。これは入力台帳。画像比較は単独コースの別の固定視点で、台帳の3地点の撮影完了を意味しない。40f6bb7 の作業コピーへ本地域差分と大和川修正を仮適用し npm run build 成功。main は更新していない。

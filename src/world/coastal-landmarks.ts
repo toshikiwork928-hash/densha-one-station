@@ -137,18 +137,27 @@ function trussSpan(ctx: GameContext, b: GeoBatch, st: Landmark, left: number, ri
   const point = (s: number, lat: number, y: number) => ctx.track.at(s, lat, y);
   const count = Math.max(2, Math.ceil(length / 18));
   if (st.label === '大和川橋梁') {
-    // Reinforce the panel joints on both separate spans, keeping the wire opening clear.
-    for (let i=0; i<=count; i++) {
-      const s = from + length*i/count, phi = ctx.track.trackAt(s).phi;
-      for (const x of [left,right]) {
-        for (const y of [.8,9.2]) {
-          const p=point(s,x,y);
-          b.add('coastal', P.box, M(p.x,p.y,p.z,-phi,.43,.85,1.06),0x416b59);
-          b.add('coastal', P.box, M(p.x,p.y+.33,p.z,-phi,.47,.075,1.12),0x8da697);
-        }
-        if (i===0 || i===count) beam(b, point(s,x,7.65), point(s,x+(x===left?1.4:-1.4),9.2),.22,steel);
+    // May 2017 east elevation: Warren webs, inclined end posts and no internal verticals.
+    // The clear wire opening, rail offsets, abutments and span length stay fixed.
+    const bays=8, pitch=length/bays;
+    const dark=0x426a58, flange=0x759480;
+    for (const x of [left,right]) {
+      beam(b,point(from,x,.8),point(to,x,.8),.42,dark,.46);
+      beam(b,point(from+pitch/2,x,9.2),point(to-pitch/2,x,9.2),.43,steel,.44);
+      for (let i=0; i<=bays*2; i++) {
+        const s=from+pitch*i/2, y=i%2 ? 9.2 : .8;
+        const p=point(s,x,y), phi=ctx.track.trackAt(s).phi;
+        if (i<bays*2) beam(b,p,point(s+pitch/2,x,10-y),(i===0 || i===bays*2-1) ? .44 : .29,steel);
+        b.add('coastal',P.box,M(p.x,p.y,p.z,-phi,.48,.76,.95),dark);
+        b.add('coastal',P.box,M(p.x,p.y+.31,p.z,-phi,.51,.08,1.02),flange);
       }
     }
+    for (let i=0; i<bays; i++) {
+      const s=from+(i+.5)*pitch;
+      beam(b,point(s,left,9.2),point(s,right,9.2),.3,steel);
+      if (i<bays-1) beam(b,point(s,i%2?left:right,9.2),point(s+pitch,i%2?right:left,9.2),.15,dark);
+    }
+    return;
   }
   for (let i = 0; i < count; i++) {
     const a = from + length * i / count, z = from + length * (i + 1) / count;

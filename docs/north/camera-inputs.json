@@ -1,0 +1,338 @@
+[
+ {
+  "key": "なんば→新今宮",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "namba-izumisano",
+   "stageId": "0-1",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6841",
+  "depart": 36060,
+  "sample": [
+   569.158,
+   1031.158,
+   1521.158
+  ],
+  "rank": 0
+ },
+ {
+  "key": "新今宮→天下茶屋",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "namba-izumisano",
+   "stageId": "1-2",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6841",
+  "depart": 36240,
+  "sample": [
+   2003.158,
+   2531.158,
+   3091.158
+  ],
+  "rank": 0
+ },
+ {
+  "key": "天下茶屋→岸里玉出",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "namba-izumisano",
+   "stageId": "2-3",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6841",
+  "depart": 36360,
+  "sample": [
+   3484.158,
+   3781.158,
+   4096.158
+  ],
+  "rank": 0
+ },
+ {
+  "key": "岸里玉出→粉浜",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "namba-izumisano",
+   "stageId": "3-4",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6841",
+  "depart": 36445,
+  "sample": [
+   4435.158,
+   4831.158,
+   5251.158
+  ],
+  "rank": 0
+ },
+ {
+  "key": "粉浜→住吉大社",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "namba-izumisano",
+   "stageId": "4-5",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6841",
+  "depart": 36565,
+  "sample": [
+   5533.158,
+   5731.158,
+   5941.158
+  ],
+  "rank": 0
+ },
+ {
+  "key": "住吉大社→住ノ江",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "namba-izumisano",
+   "stageId": "5-6",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6841",
+  "depart": 36660,
+  "sample": [
+   6201.158,
+   6531.158,
+   6881.158
+  ],
+  "rank": 0
+ },
+ {
+  "key": "住ノ江→七道",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "namba-izumisano",
+   "stageId": "6-7",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6841",
+  "depart": 36780,
+  "sample": [
+   7286.158,
+   7781.158,
+   8306.158
+  ],
+  "rank": 0
+ },
+ {
+  "key": "七道→堺",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "namba-izumisano",
+   "stageId": "7-8",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6841",
+  "depart": 36960,
+  "sample": [
+   8803.158,
+   9331.158,
+   9891.158
+  ],
+  "rank": 0
+ },
+ {
+  "key": "堺→七道",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "izumisano-namba",
+   "stageId": "19-20",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6832",
+  "depart": 42480,
+  "sample": [
+   25202,
+   25730,
+   26290
+  ],
+  "rank": 0
+ },
+ {
+  "key": "七道→住ノ江",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "izumisano-namba",
+   "stageId": "20-21",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6832",
+  "depart": 42625,
+  "sample": [
+   26785,
+   27280,
+   27805
+  ],
+  "rank": 0
+ },
+ {
+  "key": "住ノ江→住吉大社",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "izumisano-namba",
+   "stageId": "21-22",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6832",
+  "depart": 42805,
+  "sample": [
+   28200,
+   28530,
+   28880
+  ],
+  "rank": 0
+ },
+ {
+  "key": "住吉大社→粉浜",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "izumisano-namba",
+   "stageId": "22-23",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6832",
+  "depart": 42900,
+  "sample": [
+   29132,
+   29330,
+   29540
+  ],
+  "rank": 0
+ },
+ {
+  "key": "粉浜→岸里玉出",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "izumisano-namba",
+   "stageId": "23-24",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6832",
+  "depart": 42985,
+  "sample": [
+   29834,
+   30230,
+   30650
+  ],
+  "rank": 0
+ },
+ {
+  "key": "岸里玉出→天下茶屋",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "izumisano-namba",
+   "stageId": "24-25",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6832",
+  "depart": 43080,
+  "sample": [
+   30983,
+   31280,
+   31595
+  ],
+  "rank": 0
+ },
+ {
+  "key": "天下茶屋→新今宮",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "izumisano-namba",
+   "stageId": "25-26",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6832",
+  "depart": 43200,
+  "sample": [
+   32002,
+   32530,
+   33090
+  ],
+  "rank": 0
+ },
+ {
+  "key": "新今宮→なんば",
+  "line": "shiokaze",
+  "time": "noon",
+  "weather": "clear",
+  "sel": {
+   "routeId": "izumisano-namba",
+   "stageId": "26-27",
+   "service": "local",
+   "mode": "normal",
+   "vehicles": {}
+  },
+  "train": "6832",
+  "depart": 43320,
+  "sample": [
+   33568,
+   34030,
+   34520
+  ],
+  "rank": 0
+ }
+]
