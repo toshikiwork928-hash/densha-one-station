@@ -64,7 +64,7 @@ assert.ok(farStripe, '反対側の外側線を残す');
 // 実際の描画処理に通す。建物の細部をGPUに積まず、路面の三角形は実際に受け取って検査する。
 Object.assign(globalThis, { window: {} });
 const none = () => {};
-let count = 0;
+const checkedRoutes: string[] = [];
 for (const base of Object.values(ROUTES)) {
   const route = structuredClone(base), frame = sectionFrame(kishiwada, route);
   if (!frame) continue;
@@ -100,7 +100,13 @@ for (const base of Object.values(ROUTES)) {
   }
   releaseRoadVerge(ctx);
   releaseOsmData();
-  count++;
+  checkedRoutes.push(route.id);
   console.log(route.id, '4踏切、両側の舗装を確認');
 }
-assert.equal(count, 10);
+// The north section now also joins Namba to Izumisano in both directions.
+// Check identities as well as the number of copies of the Kishiwada district.
+assert.deepEqual(checkedRoutes.sort(), [
+  'kishiwada', 'kishiwada-up', 'nankai-through', 'nankai-through-up',
+  'namba-kishiwada-up', 'kishiwada-namba', 'sakai-izumisano-up', 'izumisano-sakai',
+  'airport-namba', 'airport-namba-up', 'namba-izumisano', 'izumisano-namba',
+].sort());

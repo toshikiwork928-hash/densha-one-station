@@ -421,7 +421,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     box(e + sx * (lip - .03), .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
   }
   // 上屋（中央の柱1列）
-  const rl = len * (sakai ? .85 : (arch && arch.kind !== 'hall' ? arch.roofRatio : (opt.roof ?? .7)));
+  const rl = len * (sakai ? .85 : sta.layout === 'hamadera' ? .7 : (arch && arch.kind !== 'hall' ? arch.roofRatio : (opt.roof ?? .7)));
   if (!sakai && !opt.indoor && arch?.kind !== 'hall') {
     const roofY = arch ? arch.Yroof : 4.35;
     if (arch?.roofShape) addCanopyRoof(b, 0, PW - .8, rl, arch);

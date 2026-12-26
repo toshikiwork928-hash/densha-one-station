@@ -1,6 +1,8 @@
 // CPU audit of the production town builders. See --help; intentionally separate from
 // FPS, screenshot, terrain/texture QA and actual road graph connectivity.
 import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { hamaderaFrame, fieldAnchor } from '../src/world/field/placement';
 import { Matrix4, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { EventBus } from '../src/core/events';
 import type { GameContext } from '../src/core/context';
@@ -48,7 +50,8 @@ const sink: any = new Proxy(() => {}, {
 });
 const chrome = { innerWidth: 1080, innerHeight: 850, devicePixelRatio: 1 };
 Object.assign(globalThis, { window: chrome, location: { search: process.env.SCENERY_QUERY ?? '?pilot=tadaoka' },
-  document: { createElement: () => ({ getContext: () => sink, style: {} }) }, matchMedia: () => ({ matches: false }) });
+  // Three's ImageLoader requires an image target even without an active WebGL context.
+  document: { createElementNS: () => ({ addEventListener() {}, removeEventListener() {} }), createElement: () => ({ getContext: () => sink, style: {} }) }, matchMedia: () => ({ matches: false }) });
 
 async function run(id: string) {
   const route = structuredClone(ROUTES[id]), track = buildTrack(route), scene = new Scene(), events = new EventBus();
@@ -65,6 +68,19 @@ async function run(id: string) {
   const colors = new Set<number>();
   let layer = 'town', captured = 0;
   await loadOsmFor(route);
+  // Optional second pass. Use the same local frame and parcel exclusion as a
+  // successful runtime load. The default still tests the fallback separately.
+  const frame = args.includes('--field-probes') && fieldAnchor(route);
+  if (frame) hamaderaFrame.set(route, frame);
+  const origin = frame && track.at(frame.s, 2, 0);
+  const basis = frame && track.trackAt(frame.s);
+  const samples: number[][] = [];
+  function sample(p: Probe, y: number) {
+    if (!frame || !origin || !basis) return;
+    const dx = (p.x - origin.x) * frame.sign, dz = (p.z - origin.z) * frame.sign;
+    const x = dx * basis.rx + dz * basis.rz, z = dz * basis.rx - dx * basis.rz;
+    if (Math.abs(x) < 60 && z < 422 && z > -755) samples.push([x, y - origin.y, z]);
+  }
   GeoBatch.prototype.add = function (...args: Parameters<GeoBatch['add']>) {
     const [key, part, matrix, color, , tag] = args;
     const box = part === P.boxB ? BASE_BOX : [P.box, P.cyl, P.cyl6].includes(part) ? UNIT_BOX : undefined;
@@ -150,6 +166,7 @@ async function run(id: string) {
           if (median.at({ ...p, y: p.y + .39 }, .13) !== undefined) medianProbes++;
           else holes.push(p);
         } else {
+          if (frame) sample(p, y);
           const b = clearance.find({ ...p, y });
           if (b) blocks.push(b);
         }
@@ -159,12 +176,17 @@ async function run(id: string) {
     for (const p of todo) {
       const y = road.at(p, .12);
       if (y === undefined) continue; // quad tessellation, sharp turns and junction triangles can be non-quad
+      if (frame) sample(p, y);
       const b = clearance.find({ ...p, y });
       if (b) blocks.push(b);
     }
     console.log(JSON.stringify({ id, crossings: nearEnds.length / 2, linkedApproachSides: approachesByCrossing.size, checkedPaths, pathProbes, pathBlocks, medianProbes, strips: captured, probes: todo.length,
       colors: [...colors].map(c => c.toString(16)), holes: holes.length, blocks: blocks.length,
       firstHoles: holes.slice(0, 3), firstBlocks: blocks.slice(0, 5) }));
+    if (frame) {
+      assert(samples.length > 0, 'no drivable surfaces near the field model');
+      writeFileSync(`node_modules/.cache/${id}-field.json`, JSON.stringify({ samples, holes, blocks }));
+    }
     return holes.length + blocks.length;
   } finally {
     GeoBatch.prototype.add = originalAdd;
@@ -179,7 +201,7 @@ async function run(id: string) {
 
 const args = process.argv.slice(2);
 if (args.includes('--help')) {
-  console.log('verify-road-scene [--fixtures] [--strict] [--list] [...route ids]; defaults to all routes. Set SCENERY_QUERY for URL flags.');
+  console.log('verify-road-scene [--field-probes] [--fixtures] [--strict] [--list] [...route ids]; defaults to all routes. Set SCENERY_QUERY for URL flags.');
 } else if (args.includes('--list')) {
   console.log(Object.keys(ROUTES).join('\n'));
 } else {

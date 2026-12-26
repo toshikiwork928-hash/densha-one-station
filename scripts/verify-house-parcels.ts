@@ -6,7 +6,7 @@ import { ChunkedBatch } from '../src/world/batch';
 import { buildParcels } from '../src/world/house-parcels';
 
 // 直線区間でワールド座標を s,lat に戻し、バッチ後の形状を検査する。
-const projection = (scale: number) => ({ track: {
+const projection = (scale: number, id = 'sakuragaoka') => ({ route: { id }, track: {
   at: (s: number, l: number) => ({ x: l, z: -s * scale }),
   trackAt: (s: number) => ({ x: 0, z: -s * scale, rx: 1, rz: 0 }),
 } }) as unknown as GameContext;
@@ -83,3 +83,18 @@ assert(block.stats.paths > 60 && block.stats.walls > 45);
 assert.equal(block.count, 4);
 assert(block.stats.triangles <= dense.length * 20);
 console.log('Parcels: dense 936m fixture, compact mobile geometry', block.stats, block.bytes, 'bytes');
+
+
+// Also check the main-line material path, where turf gets a second material
+// and hedges use the existing twelve-per-300 m allowance.
+const rich = new ChunkedBatch(300, new Set(), true);
+const enhanced = buildParcels(projection(1, 'shiokaze'), rich, dense, [road([0, 15, 950, 15])], () => true, flat, rail);
+const blocks = rich.build({body:new MeshLambertMaterial(), 'grass-look':new MeshLambertMaterial()},new Group());
+assert.equal(enhanced.lots,block.stats.lots);
+assert.equal(enhanced.paths,block.stats.paths);
+assert.equal(enhanced.walls,block.stats.walls);
+assert.equal(blocks.length,block.count);
+assert(blocks.every(g=>g.children.length<=2));
+assert.equal(blocks.flatMap(g=>g.children).reduce((n,m)=>n+(m as Mesh).geometry.attributes.position.count,0),enhanced.triangles*3);
+assert(enhanced.triangles<=block.stats.triangles+blocks.length*12*7*20);
+console.log('Main-line parcel buffers and hedge budget',enhanced);

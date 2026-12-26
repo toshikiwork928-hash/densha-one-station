@@ -8,7 +8,7 @@ import { representativeBalcony, residentialCandidate, railFacingWall } from './s
 // データの座標はデータを作ったコース（'namba' = 堺 → なんば など）のもの。走るコース（下り・通しコース）へは、
 // 共通の駅の位置をそろえて s を写し、向きが逆なら横位置を鏡像にする（osmFor）。
 // ctx.rng は使わない（独自の乱数）。出典: © OpenStreetMap contributors（ODbL）
-import { fieldContains, hamaderaFrame } from './field/placement';
+import { fieldContains, fieldLot, hamaderaFrame } from './field/placement';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import { createRng } from '../core/rng';
@@ -851,7 +851,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   // 建物を置けても、敷地の端が線路・橋脚・用水路・校庭などにかかる場合は地表を残す。
   const footprints = [...osmB, ...filler];
   const buildings = hamaderaFrame.has(route)
-    ? footprints.filter(([s,l,len,w])=>!fieldContains(ctx,s,l,Math.min(10,Math.max(len,w)*.5)))
+    ? footprints.filter(([s,l,len,w])=>!fieldLot(ctx,s,l,len,w))
     : footprints;
   const occupiedAreas = new Map<number, typeof polys>();
   for (const q of polys) if (NOFILL.has(q.type)) {

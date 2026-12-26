@@ -1,3 +1,4 @@
+import { houseJamb, houseSiding, houseTrim, houseLower, houseUpper } from './house-relief';
 import { routeArchitecture, massTile, photoTile } from '../render/suwa-materials';
 // 日本の街並み（手続き生成）: 住宅・アパート・マンション・商店・コンビニ・自販機・ブロック塀・電柱と電線・
 // 線路沿いの道路・田畑・竹林・農家。チャンク単位でジオメトリを結合して描画コールを抑える
@@ -122,7 +123,7 @@ function buildAtlas(): Atlas {
 
 // ---- 部品ヘルパ（ローカル座標: 正面 = -Z、幅 = X、底面 = y0） ----
 export class Kit {
-  constructor(public b: GeoBatch, public rnd: Rng, public atlas: Atlas, readonly sillDetail = false, readonly photoDetail = false, readonly residentialBalcony = false, readonly reliefFace = -1) {}
+  constructor(public b: GeoBatch, public rnd: Rng, public atlas: Atlas, readonly sillDetail = false, readonly photoDetail = false, readonly residentialBalcony = false, readonly reliefFace = -1, readonly deepWindow = false) {}
   pick<T>(a: readonly T[]): T { return a[Math.floor(this.rnd() * a.length)]; }
   box(x: number, y: number, z: number, w: number, h: number, d: number, col: number, ry = 0) { this.b.add('body', P.box, M(x, y, z, ry, w, h, d), col); }
   /** 近景だけ、外壁・屋根とその他の部品を区別する。結合先・面数・元の色は不変。 */
@@ -135,6 +136,8 @@ export class Kit {
     // ガラス面の外周に細い影色の枠を置き、平面の窓でも外壁から一段奥まって見せる。
     const frame = face === 'f' ? [x, y, z + .006] : face === 'b' ? [x, y, z - .006] : face === 'l' ? [x + .006, y, z] : [x - .006, y, z];
     this.b.add('body', P.plane, M(frame[0], frame[1], frame[2], ry, w + .12, h + .12, 1), 0x4d5558);
+    if(this.deepWindow && !balcony && w>=.8 && w<1.8 && h<2.0)
+      this.b.add('body',houseJamb,M(x,y,z,ry,w+.12,h+.12,1),0x919292);
     const lit = this.rnd() < litP;
     const col = lit ? this.pick([0xffd696, 0xfff0d0, 0xffc890, 0xe8f0ff]) : GLASS;
     const pane = M(x, y, z, ry, w, h, 1);
@@ -226,10 +229,19 @@ function house(k: Kit, w: number, d: number): void {
     // 従来の開口を位置まで保存。無地面にも窓の描き込みを貼らない。
     for (const face of [0,1,2,3]) {
       const side=face%2===1, sg=face<2?-1:1;
-      k.b.add('photoFacade',P.plane,
-        M(side?sg*w/2:0,center,side?0:sg*d/2,side?sg*Math.PI/2:sg<0?Math.PI:0,side?d:w,h,1),
-        tint,photoTile(neutral,face%2===1));
+      const uv=photoTile(neutral,face%2===1);
+      const tx=side?sg*w/2:0, tz=side?0:sg*d/2, ry=side?sg*Math.PI/2:sg<0?Math.PI:0, span=side?d:w;
+      if(floors===2 && Math.floor(w*13+d*19+doorI*11)%4!==0){
+        // The texture and existing openings continue through the split.
+        const split=(2.96-base)/h,v=uv[1]+(uv[3]-uv[1])*split;
+        const lower=new THREE.Color(tint).multiply(new THREE.Color(neutral===8?0x89766b:0x888f94));
+        k.b.add('photoFacade',houseLower,M(tx,base+h*split/2,tz,ry,span,h*split,1),lower,[uv[0],uv[1],uv[2],v]);
+        k.b.add('photoFacade',houseUpper,M(tx,2.96+h*(1-split)/2,tz,ry,span,h*(1-split),1),tint,[uv[0],v,uv[2],uv[3]]);
+      }else{
+        k.b.add('photoFacade',houseSiding,M(tx,center,tz,ry,span,h,1),tint,uv);
+      }
     }
+    houseTrim(k.b,w,d,wall,floors===2);
     // 実際の屋根裏位置に沿う樋。元の雨樋は後で重複を避ける。
     if (ridgeX || rt >= .5) {
       k.box(0,H-.067,d/2+.32,w+.47,.11,.12,0x363b3a);
@@ -626,6 +638,7 @@ export function buildTown(ctx: GameContext): TownResult {
 
   // OpenStreetMap の沿線データがあるコースは、建物・道路・緑地をデータから作る（osm-town.ts）
   const architecture = routeArchitecture(ctx);
+  const depth=architecture && !mobileDisplay();
   const osmDetail = new ChunkedBatch(300, new Set(['sign','photoFacade','photoRoof','buildingMass']));
   const osm = osmSceneryFor(route);
   let approaches: RoadApproaches = new Map();
@@ -635,7 +648,7 @@ export function buildTown(ctx: GameContext): TownResult {
         const rich = architecture && (offset ?? Infinity)<=43;
         // 商業/工場には既存形状を維持し、本試作の住宅用ベランダ部品を流用しない。
         const residential = rich && form==='a';
-        return new Kit(b,r,atlas,false,rich,residential,reliefFace);
+        return new Kit(b,r,atlas,false,rich,residential,reliefFace,depth && rich && form==='h' && (offset??Infinity)<30);
       },
       house: (k, w, d) => house(k as Kit, w, d), apartment: (k, w, d) => apartment(k as Kit, w, d),
       mansion: (k, w, d, f) => mansion(k as Kit, w, d, f), shop: (k, w, d) => shop(k as Kit, w, d),
