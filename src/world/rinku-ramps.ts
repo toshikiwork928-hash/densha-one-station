@@ -53,13 +53,13 @@ export function rinkuRamp(ctx:GameContext,profile:Section[],w:number) {
     const a=path[j],b=path[j+1],t=Math.min(1,(x-a.s)/(b.s-a.s));
     const deckY=height(a)*(1-t)+height(b)*t;
     p.y+=(deckY+.014-p.y)*ease((x-r.split+58)/75);
-    if(x<r.split)continue;
+    if(x<r.split && r!==ramps[3] && r!==ramps[1])continue;
     const blend=ease((x-r.split)/(r.end-r.split));
     const center=a.lat*(1-t)+b.lat*t,half=(a.width*(1-t)+b.width*t)/2;
     const offset=half+w/2-blend*(w+1);
     const lat=2+sign*(center-2+r.side*offset);
     const next=track.at(p.s,lat,0);
-    const f=ease((x-r.split)/23);
+    const f=r===ramps[3]||r===ramps[1]?ease((x-r.split+58)/107):ease((x-r.split)/23);
     p.x+=(next.x-p.x)*f;p.z+=(next.z-p.z)*f;p.l+=(lat-p.l)*f;
     if(x>=r.split+19)p.open=-sign*r.side*direction;
     if(x>=r.end-20)p.open=0;
@@ -68,7 +68,7 @@ export function rinkuRamp(ctx:GameContext,profile:Section[],w:number) {
   if(!along)return;
   for(let i=1;i+1<profile.length;i++){
     const a=profile[i-1],p=profile[i],b=profile[i+1];
-    if(d(p.s)<r.split-10 || p.omit)continue;
+    if(d(p.s)<r.split-58 || p.omit)continue;
     const v=b.omit?p:b;
     const len=Math.hypot(v.x-a.x,v.z-a.z)||1;
     p.nx=(v.z-a.z)/len;p.nz=(a.x-v.x)/len;
