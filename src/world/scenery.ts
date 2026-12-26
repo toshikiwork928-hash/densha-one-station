@@ -12,6 +12,7 @@ import { getTerrain } from './terrain';
 import { hasOsmScenery, osmCoastFor } from './osm-town';
 import type { WaterMask } from './osm-town';
 import { isMountain } from './mountain-terrain';
+import { gardenTree, groveContacts } from './field/garden-trees';
 import type { TreeSpot } from './town-jp';
 import { ChunkedBatch, M, P } from './batch';
 import { cullByDistance } from './cull';
@@ -257,6 +258,7 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
   const latOf = (sd: number, d: number) => sd < 0 ? L0 - d : L1 + d;
   // 配置を集めて材質ごとの BatchedMesh へ（scenery-batch.ts）
   const items: SceneryItem[] = [];
+  const roots: THREE.Matrix4[] = [];
   const thirds = route.stations.flatMap(st => coastalThirdTracks(route, st));
   // OSM の沿線データがあるコースは、素材のビル（市街地・遠景）を置かない（乱数の消費順は変えない）
   const osm = hasOsmScenery(ctx);
@@ -274,7 +276,12 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
     const p = new THREE.Vector3(t.x + t.rx * lat, y ?? T.groundY(s) + T.reliefY(s, lat), t.z + t.rz * lat);
     // 植栽は最終位置で判定。道路が斜めに横切る所でも、葉の先まで舗装と離す。
     if (y !== undefined && (onPavement(ctx, p, radius + .3) || (Math.abs(lat) < 15 && T.nearCrossing(s, radius + .5)))) return;
-    items.push({ model, pl: { p, yaw: -t.phi + yaw, k } });
+    const tree = y===undefined ? undefined : gardenTree(ctx,s,lat,model,k);
+    if (tree) {
+      const span=Math.min(4,radius*1.9);
+      roots.push(new THREE.Matrix4().makeRotationX(-Math.PI/2).scale(new THREE.Vector3(span,span,1)).setPosition(p.x,p.y+.073,p.z));
+    }
+    items.push({ model:tree?.model??model, pl: { p, yaw: -t.phi + yaw, k:tree?.k??k } });
   };
   const pick = <T>(arr: T[]): T => arr[Math.floor(rnd() * arr.length)];
   const facing = (side: number) => (side < 0 ? Math.PI / 2 : -Math.PI / 2) + (rnd() < .3 ? Math.PI : 0);
@@ -331,4 +338,5 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
     put(model, t.s, t.lat, rnd() * 6, (t.small ? KIT_SCALE.bushes * 1.3 : KIT_SCALE.trees) * t.k, t.y);
   }
   buildSceneryBatches(ctx, items);
+  groveContacts(ctx,roots);
 }

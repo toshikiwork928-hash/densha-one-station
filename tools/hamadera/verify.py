@@ -2,7 +2,7 @@
 import json,struct,gzip,sys
 from pathlib import Path
 P=Path('tools/hamadera')
-asset='platform-bench' if '--seating' in sys.argv else 'ishizu-bridge' if '--ishizu' in sys.argv else 'hamadera'
+asset='garden-trees' if '--grove' in sys.argv else 'ishizu-shore' if '--shore' in sys.argv else 'platform-bench' if '--seating' in sys.argv else 'ishizu-bridge' if '--ishizu' in sys.argv else 'hamadera'
 for n in [asset,asset+'-lite']:
  glb=gzip.decompress(Path('src/world/field/'+n+'.glb.gz').read_bytes())
  if (P/(n+'.glb')).exists():assert (P/(n+'.glb')).read_bytes()==glb
@@ -19,6 +19,20 @@ for n in [asset,asset+'-lite']:
   assert all(0<=k<=1 for k, in struct.iter_unpack('<f',glb[uvbase:uvbase+u['count']*8]))
  assert ('normalTexture' in j['materials'][0])==(n==asset)
  assert j['materials'][0]['pbrMetallicRoughness']['baseColorTexture']
+ if asset=='garden-trees':
+  bounds={m['name']:a[m['primitives'][0]['attributes']['POSITION']] for m in j['meshes']}
+  assert set(bounds)=={'Shell_Tree0','Shell_Tree1'} | (set() if n.endswith('lite') else {'Detail_Tree0','Detail_Tree1'})
+  for k,b in bounds.items():
+   if k.startswith('Shell_'):assert -.05<b['min'][1]<0 and b['max'][1]>2
+   assert all(abs(b[m][0]-6*int(k[-1]))<1.12 and abs(b[m][2])<1.12 for m in ['min','max'])
+  continue
+ if asset=='ishizu-shore':
+  bounds={m["name"]:a[m['primitives'][0]['attributes']['POSITION']] for m in j['meshes']}
+  assert set(bounds)=={'Shell_South','Shell_North'} | (set() if n.endswith('lite') else {'Detail_South','Detail_North'})
+  for k,b in bounds.items():
+   assert b['max'][1]<-8.45
+   if k.startswith('Shell_'):assert b['min'][1]<-12.6 and b['max'][1]>-9
+  continue
  if asset=='ishizu-bridge':
   bounds={m["name"]:a[m['primitives'][0]['attributes']['POSITION']] for m in j['meshes']}
   assert set(bounds)=={'Shell_Girders','Shell_Bearings','Shell_Deck','Shell_Truss','Shell_Lacing'} | (set() if n.endswith('lite') else {'Detail_Girders','Detail_Truss'})

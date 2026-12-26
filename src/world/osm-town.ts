@@ -1131,6 +1131,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   // 面（多角形）: s 方向 40m ごとに切って三角形分割し（線路の曲がりに沿わせる）地面に貼る。木を植える面は TreeSpot に
   const riverKeys = T.riverAreaKeys;
   const AREA_DY: Record<string, number> = { water: .075, lot: LOT_LEVEL, grass: .04, pitch: .045, school: .045, park: .05, grave: .055, shrine: .06, wood: .065 };
+  const estuary = materialFacades && ctx.route.coastalLandmarks?.find(m=>m.label==='石津川橋梁');
   const treeAreas: { type: string; pts: number[] }[] = [];
   // 同じ斜面に公園と駐車場が重なると、別々の長い三角形が交差して芝が舗装を突き抜ける。
   // 両方の面を重なった区間だけ同じ短いピッチで分割し、既存の緑地と歩道は残す。
@@ -1178,7 +1179,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       }
     }
     upFacing(out, true);
-    if (out.length) b.addTris('road', out, col);
+    const meadow = estuary && Math.abs((s0+s1)/2-estuary.s)<425 && ['grass','wood','park'].includes(type);
+    if (out.length) b.addTris(meadow?'grass-look':'road', out, meadow?new THREE.Color(col).multiplyScalar(.78):col);
     if (type === 'lot' && pts !== wakayama?.lot) parking.lot(b, pts, out);
     if (type === 'wood' || type === 'park' || type === 'shrine' || type === 'grave') treeAreas.push({ type, pts });
   }

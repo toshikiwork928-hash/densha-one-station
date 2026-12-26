@@ -1,3 +1,4 @@
+import banks from '../tools/hamadera/shore.json';
 // Test both map directions using reserved road widths, actual terrain and bridge support dimensions.
 import assert from 'node:assert/strict';
 import { hamaderaFrame, fieldAnchor } from '../src/world/field/placement';
@@ -33,7 +34,16 @@ async function run(id: string) {
   const frame=fieldAnchor(route); if(frame)hamaderaFrame.set(route,frame);
   const T=getTerrain(ctx), base=track.at(marker.s,2,0), t=track.trackAt(marker.s);
   let high=-Infinity,foot=Infinity,hits=0,span=0,near=Infinity;
-  let oldGap=Infinity,headroom=Infinity;
+  let oldGap=Infinity,headroom=Infinity,bankGap=Infinity,bankHits=0;
+  const nearestPoint:number[]=[];
+  const lips=banks.flatMap((line,j)=>line.slice(1).map(([x,y],i)=>{
+    const [x0,y0]=line[i],side=j*2-1,dx=x-x0,dy=y-y0;
+    return (a:number,b:number)=>{
+      const u=a-x0,v=b-y0-side*4.5;
+      const k=Math.max(0,Math.min(1,(u*dx+v*dy)/(dx*dx+dy*dy)));
+      return Math.hypot(u-dx*k,v-dy*k);
+    };
+  }));
   const detach=observeReservedRoad(ctx,(path,width)=>{
     for(let i=1;i<path.length;i++){
       const a=path[i-1],b=path[i],steps=Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.20);
@@ -41,6 +51,11 @@ async function run(id: string) {
       for(let j=0;j<=steps;j++){
         const k=j/steps, dx=(a.x+(b.x-a.x)*k-base.x)*sign, dz=(a.z+(b.z-a.z)*k-base.z)*sign;
         const x=dx*t.rx+dz*t.rz,z=dz*t.rx-dx*t.rz;
+        for (const lip of lips) {
+          const d=lip(x,-z)-width/2;
+          if(d<bankGap){bankGap=d;nearestPoint.splice(0,4,x,-z,width,a.y??0);}
+          if(d<0)bankHits++;
+        }
         const gapTo=(cx:number,hw:number)=>Math.hypot(Math.max(0,Math.abs(x-cx)-hw),Math.max(0,Math.abs(Math.abs(z)-44.25)-.6))-width/2;
         const gap=z<0?gapTo(-7.08,.81):gapTo(-8.95,2.96);
         oldGap=Math.min(oldGap,gapTo(-8.95,2.96));
@@ -63,7 +78,8 @@ async function run(id: string) {
   }
   buildCoastalLandmarks(ctx);buildStationLandmarks(ctx);buildTown(ctx);
   detach();releaseRoadVerge(ctx);releaseOsmData();
-  console.log(id,JSON.stringify({high,foot,hits,span,near,headroom,oldGap}));
+  console.log(id,JSON.stringify({bankGap,nearestPoint,bankHits,high,foot,hits,span,near,headroom,oldGap}));
+  assert(bankHits===0 && bankGap>2.2 && Number.isFinite(bankGap));
   assert(foot>=-10.1&&high< -2.60);
   assert(hits===0&&near>.2);
   assert(span>0 && oldGap<0 && Number.isFinite(headroom) && headroom>=4.7);

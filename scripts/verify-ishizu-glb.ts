@@ -6,6 +6,8 @@ import type {GameContext} from '../src/core/context';
 import {ROUTES} from '../src/route';
 import {islandOffset} from '../src/route/service';
 import {buildTrack} from '../src/route/track';
+import {loadGardenTrees,gardenTree} from '../src/world/field/garden-trees';
+import {installIshizuShore,loadIshizuShore} from '../src/world/field/ishizu-shore';
 import {loadIshizuBridge} from '../src/world/field/ishizugawa';
 import {buildCoastalLandmarks} from '../src/world/coastal-landmarks';
 import {coastalDeckBounds} from '../src/world/structures';
@@ -30,10 +32,49 @@ for(const src of Object.values(ROUTES)){
   const poles=catenaryPoles(ctx.scene).filter(p=>Math.abs(p.s-st.s)<46);
   for(const low of [true,false]){
     ctx.scene=new THREE.Scene();
+    await loadGardenTrees(ctx,low);
+    const sample={flat:null,textured:[],size:new THREE.Vector3(1.4,2,1.4)};
+    assert(!gardenTree(ctx,st.s+430,2,sample,2));
+    assert(!gardenTree(ctx,st.s,100,sample,2));
+    assert(!gardenTree(ctx,st.s,12,sample,.8));
+    const variants=new Set<THREE.BufferGeometry>();
+    for (const lat of [20,21]){
+      const near=gardenTree(ctx,st.s,lat,sample,2);
+      assert(near);
+      const {model,k}=near, part=model.textured[0];
+      variants.add(part.geo);
+      assert.equal(!!part.lod,!low);
+      assert(model.size.y*k<=4.00001);
+      const p=part.geo.attributes.position;
+      for(let i=0;i<p.count;i++){
+        assert(k*Math.hypot(p.getX(i),p.getZ(i)) <= Math.hypot(1.4,1.4)+.00001);
+      }
+    }
+    assert.equal(variants.size,2);
     await loadIshizuBridge(ctx,low);
     const root=ctx.scene.getObjectByName('Ishizugawa_2021');
     assert(root);
     assert.equal(!!root.getObjectByName('Detail_Truss'),!low);
+    installIshizuShore(ctx,low,await loadIshizuShore(ctx,low));
+    const shore=ctx.scene.getObjectByName('IshizuShore_2021');
+    assert(shore && shore.matrixWorld.equals(root.matrixWorld));
+    assert.equal(!!shore.getObjectByName('Detail_South'),!low);
+    let shoreTris=0;
+    shore.traverse(o=>{
+      if(!(o instanceof THREE.Mesh))return;
+      shoreTris+=o.geometry.index.count/3;
+      const b=new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position as THREE.BufferAttribute);
+      assert(b.max.y < -8.45);
+      if(o.name.startsWith('Shell_'))assert(b.min.y < -12.6 && b.max.y > -9);
+      // Neither temporary support can extend into the river facing.
+      const south=o.name.endsWith('South');
+      const col=south ? [-11.91,-5.99,44.25] : [-7.89,-6.27,-44.25];
+      const p=o.geometry.attributes.position;
+      for(let i=0;i<p.count;i++){
+        if(p.getX(i)<col[0]-2||p.getX(i)>col[1]+2)continue;
+        assert(Math.abs(p.getZ(i)-col[2])>.61);
+      }
+    });
     buildCoastalLandmarks(ctx);
     const r=await checkClearance(ctx);
     assert.deepEqual(r.hits,[],src.id);
@@ -49,7 +90,8 @@ for(const src of Object.values(ROUTES)){
       const q=o.geometry.attributes.position;
       for(let i=0;i<q.count;i++)outer=Math.max(outer,q.getX(i));
     });
-    assert.equal(tris,r.tris,'duplicated fallback');
+    assert(shoreTris>0);
+    assert.equal(tris+shoreTris,r.tris,'duplicated fallback');
     for(let k=-45;k<=45;k++){
       const s=st.s+k*dir;
       const deck=bounds(s).map(l=>(l-centre)*dir).sort((a,b)=>a-b);

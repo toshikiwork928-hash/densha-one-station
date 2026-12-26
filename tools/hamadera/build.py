@@ -11,8 +11,10 @@ R=random.Random(714)
 import sys,runpy
 seats='--seating' in sys.argv
 ishizu='--ishizu' in sys.argv
-asset='platform-bench' if seats else 'ishizu-bridge' if ishizu else 'hamadera'
-N=96 if seats or ishizu else 192
+shore='--shore' in sys.argv
+grove='--grove' in sys.argv
+asset='garden-trees' if grove else 'ishizu-shore' if shore else 'platform-bench' if seats else 'ishizu-bridge' if ishizu else 'hamadera'
+N=96 if seats or ishizu or shore or grove else 192
 y,x=np.mgrid[:N,:N]/N
 noise=np.random.default_rng(510)
 def grain(n):
@@ -22,17 +24,21 @@ def lines(a,f,w):
  return (np.minimum((a*f)%1,1-(a*f)%1)<w)*1.
 tex=np.zeros((N*4,N*4,4),np.float32);tex[:,:,3]=1
 nrm=tex.copy()
-if seats:
+if seats or shore or grove:
  # Neutral gutters even in the last mips. Unused atlas cells must not
  # darken narrow edges or tilt the normal towards a black texel.
  tex[:,:,:3]=.97
  nrm[:,:,:3]=(.5,.5,1)
-for i in ([10,15] if seats else [1,10,15] if ishizu else range(16)):
+for i in ([3,9,13,15] if shore or grove else [10,15] if seats else [1,10,15] if ishizu else range(16)):
  grit=grain(N);dust=grain(24)*.008+grit*.026+grain(12)*.012
  v=1+dust;h=grit*.03
  if i in (0,1,2,3): # lime render, fibre cement, clinker, masonry
   n=(4,28,36,7)[i];d=(lines(y,n,.065)+lines(x+(np.floor(y*n)%2)*.5/(n//2),n//2,.035)*(i!=1)).clip(0,1)
   v-=d*(.04,.1,.18,.16)[i]+.12*np.exp(-11*y)+.045*np.exp(-17*(1-y));h-=.32*d
+  if shore and i==3:
+   # Fade into the submerged course, no thin overlaid geometry.
+   stain=(.185+.048*grain(12)+.013*grit-y).clip(0,.17)/.17
+   v=np.stack([v*(1-.32*stain),v*(1-.26*stain),v*(1-.37*stain)],axis=-1)
  elif i in (4,5): # glazed roof, standing seams
   d=lines(x,22,.11);v+=.11*np.sin(x*2*pi*22)-.15*d;h+=.54*np.sin(x*2*pi*22)-d*.25
   if i==4:v-=.24*lines(y,16,.075);h+=.9*((y*16)%1)
@@ -459,11 +465,21 @@ def station_edges():
     col=rng.choice([0x697347,0x869253,0xafa15a])
     face(pts,col,13);face(pts[::-1],col,13)
 
+if grove:
+ build_grove=runpy.run_path(str(root/'grove.py'))['grove']
+if shore:
+ build_shore=runpy.run_path(str(root/'shore.py'))['shore']
 if ishizu:
  build_bridge=runpy.run_path(str(root/'ishizu.py'))['bridge']
 if seats:
  build_seating=runpy.run_path(str(root/'seating.py'))['seating']
 for fine in [False,True]:
+ if grove:
+  build_grove(begin,local,face,shrub,fine)
+  continue
+ if shore:
+  build_shore(begin,local,face,box,shrub,fine)
+  continue
  if ishizu:
   build_bridge(begin,local,face,box,fine)
   continue
@@ -485,7 +501,7 @@ def occ(p,n):
   d=u.dot(n)
   if d<.18:continue
   total+=d
-  if u.z<-.1 and p.z<(-9 if ishizu else 0)-.92*u.z:hit+=d;continue
+  if u.z<-.1 and p.z<(-15 if shore else -9 if ishizu else 0)-.92*u.z:hit+=d;continue
   t=bvh.ray_cast(p,u,3.6)[3]
   if t!=None:hit+=d*(1-t/4)
  return 1-.76*hit/max(total,.1)
@@ -539,7 +555,7 @@ bpy.ops.export_scene.gltf(filepath=str(root/(asset+'.glb')),export_format='GLB',
 out = root.parent.parent / 'src/world/field'
 for name in (asset+'.glb', asset+'-lite.glb'):
  (out/(name+'.gz')).write_bytes(gzip.compress((root/name).read_bytes(),compresslevel=7,mtime=0))
-if not seats and not ishizu:
+if not seats and not ishizu and not shore and not grove:
  (out/'tram.json').write_text(json.dumps(tram,separators=(',',':'))+'\n')
 
  (out/'approach.json').write_text(json.dumps(parcels,separators=(',',':'))+'\n')
