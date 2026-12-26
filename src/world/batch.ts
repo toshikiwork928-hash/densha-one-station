@@ -4,7 +4,7 @@ import type { GameContext } from '../core/context';
 import { mobileDisplay } from '../env/settings';
 
 /** 結合元の部品形状（非インデックス化済み配列） */
-export interface BasePart { pos: Float32Array; nrm: Float32Array; uv: Float32Array; count: number }
+export interface BasePart { pos: Float32Array; nrm: Float32Array; uv: Float32Array; count: number; occlusion?: Float32Array }
 
 export function basePart(geo: THREE.BufferGeometry): BasePart {
   const g = geo.index ? geo.toNonIndexed() : geo;
@@ -91,7 +91,9 @@ export class GeoBatch {
         const u = uv[i * 2], v = uv[i * 2 + 1];
         if (uvRect) b.uv.push(uvRect[0] + u * (uvRect[2] - uvRect[0]), uvRect[1] + v * (uvRect[3] - uvRect[1])); else b.uv.push(u, v);
       }
-      b.col.push(cr, cg, cb);
+      const ao=part.occlusion?.[i];
+      if(ao===undefined||ao===1) b.col.push(cr,cg,cb);
+      else b.col.push(Math.round(cr*ao),Math.round(cg*ao),Math.round(cb*ao));
     }
   }
 
