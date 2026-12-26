@@ -1,0 +1,89 @@
+Fixtures: clear overpass, far junction blockage, low detail allowance, wall and pavement gap OK
+bank kishiwada {
+  mid: 1197.5,
+  toe: 512,
+  cap: 1152,
+  buried: 384,
+  road: 0,
+  minL: 7.9999634407765665
+}
+bank kishiwada {
+  mid: 3707.5,
+  toe: 608,
+  cap: 1368,
+  buried: 456,
+  road: 0,
+  minL: 7.9999359279396
+}
+shells kishiwada { count: 980, gardens: 108, verges: 775 }
+{"id":"kishiwada","crossings":9,"linkedApproachSides":18,"checkedPaths":192,"pathProbes":69372,"pathBlocks":0,"medianProbes":1538,"strips":10351,"probes":105456,"colors":["626467","c8c7ba","d5d3c9","585b5d","606265","666764","888780","cac9bd"],"holes":0,"blocks":0,"firstHoles":[],"firstBlocks":[]}
+bank izumisano {
+  mid: 1707.5,
+  toe: 640,
+  cap: 1440,
+  buried: 480,
+  road: 0,
+  minL: 7.999980718256682
+}
+bank izumisano {
+  mid: 4033,
+  toe: 416,
+  cap: 936,
+  buried: 312,
+  road: 0,
+  minL: 7.999895177444714
+}
+bank izumisano {
+  mid: 5070,
+  toe: 352,
+  cap: 792,
+  buried: 264,
+  road: 0,
+  minL: 7.999914156692871
+}
+shells izumisano { count: 1646, gardens: 185, verges: 1278 }
+{"id":"izumisano","crossings":11,"linkedApproachSides":22,"checkedPaths":104,"pathProbes":108228,"pathBlocks":0,"medianProbes":0,"strips":15132,"probes":135186,"colors":["666764","888780","606265","cac9bd"],"holes":0,"blocks":0,"firstHoles":[],"firstBlocks":[]}
+bank kishiwada-up {
+  mid: 2791.9400000000005,
+  toe: 608,
+  cap: 1368,
+  buried: 456,
+  road: 0,
+  minL: 7.999908147746347
+}
+bank kishiwada-up {
+  mid: 5301.9400000000005,
+  toe: 512,
+  cap: 1152,
+  buried: 384,
+  road: 0,
+  minL: 7.999767119949577
+}
+shells kishiwada-up { count: 985, gardens: 98, verges: 790 }
+{"id":"kishiwada-up","crossings":9,"linkedApproachSides":18,"checkedPaths":192,"pathProbes":69351,"pathBlocks":0,"medianProbes":1538,"strips":10346,"probes":105492,"colors":["626467","c8c7ba","d5d3c9","585b5d","606265","666764","888780","cac9bd"],"holes":0,"blocks":0,"firstHoles":[],"firstBlocks":[]}
+bank izumisano-up {
+  mid: 3730,
+  toe: 352,
+  cap: 792,
+  buried: 264,
+  road: 0,
+  minL: 7.999972187186124
+}
+bank izumisano-up {
+  mid: 4767,
+  toe: 416,
+  cap: 936,
+  buried: 312,
+  road: 0,
+  minL: 7.9998455089297735
+}
+bank izumisano-up {
+  mid: 7092.5,
+  toe: 640,
+  cap: 1440,
+  buried: 480,
+  road: 0,
+  minL: 7.999919761524794
+}
+shells izumisano-up { count: 1597, gardens: 180, verges: 1237 }
+{"id":"izumisano-up","crossings":11,"linkedApproachSides":22,"checkedPaths":104,"pathProbes":108021,"pathBlocks":0,"medianProbes":0,"strips":14728,"probes":131595,"colors":["666764","888780","606265","cac9bd"],"holes":0,"blocks":0,"firstHoles":[],"firstBlocks":[]}
