@@ -1,0 +1,204 @@
+[
+ {
+  "actual": "airport",
+  "actualService": "local",
+  "loaded": 83.8,
+  "ok": true,
+  "errors": [],
+  "touch": [
+   {
+    "size": [
+     320,
+     568
+    ],
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "lost": false,
+    "buttons": [
+     [
+      "up",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "down",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "ats",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "eb",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "cam",
+      56.796875,
+      58,
+      true
+     ]
+    ],
+    "notches": [
+     "B4",
+     "B3",
+     "B4"
+    ],
+    "view": "俯瞰追従"
+   },
+   {
+    "size": [
+     393,
+     852
+    ],
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "lost": false,
+    "buttons": [
+     [
+      "up",
+      76,
+      64,
+      true
+     ],
+     [
+      "down",
+      76,
+      64,
+      true
+     ],
+     [
+      "ats",
+      76,
+      48,
+      true
+     ],
+     [
+      "eb",
+      76,
+      44,
+      true
+     ],
+     [
+      "cam",
+      76,
+      44,
+      true
+     ]
+    ],
+    "notches": [
+     "B4",
+     "B3",
+     "B4"
+    ],
+    "view": "前方斜め"
+   }
+  ]
+ },
+ {
+  "actual": "izumisano-wakayamako",
+  "actualService": "local",
+  "loaded": 188.7,
+  "ok": true,
+  "errors": [],
+  "touch": [
+   {
+    "size": [
+     320,
+     568
+    ],
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "lost": false,
+    "buttons": [
+     [
+      "up",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "down",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "ats",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "eb",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "cam",
+      56.796875,
+      58,
+      true
+     ]
+    ],
+    "notches": [
+     "B4",
+     "B3",
+     "B4"
+    ],
+    "view": "俯瞰追従"
+   },
+   {
+    "size": [
+     393,
+     852
+    ],
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "lost": false,
+    "buttons": [
+     [
+      "up",
+      76,
+      64,
+      true
+     ],
+     [
+      "down",
+      76,
+      64,
+      true
+     ],
+     [
+      "ats",
+      76,
+      48,
+      true
+     ],
+     [
+      "eb",
+      76,
+      44,
+      true
+     ],
+     [
+      "cam",
+      76,
+      44,
+      true
+     ]
+    ],
+    "notches": [
+     "B4",
+     "B3",
+     "B4"
+    ],
+    "view": "前方斜め"
+   }
+  ]
+ }
+]

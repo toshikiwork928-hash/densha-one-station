@@ -43,4 +43,6 @@
 追加基準 `f4d74b7`。浜寺公園と諏訪ノ森を含む内部コースでは、阪堺跨線橋の上下方向と諏訪ノ森3号踏切までの相対距離157 mを `verify-dispatch.ts` で照合する。
 
 ### F09 南部と空港線
+空港線と紀ノ川側で両端・中間を両方向、昼・夜雨と2画面幅で確認。島側の接近した道路は全幅断面でも検査。[3駅間の検収記録](../south/gate/README.md)。
+
 `python tools/south/verify-kit.py` で南部の両品質の形状・UV・頂点色と法線を確認。`npm run verify:seating` と `bash tools/south/touch.sh PORT DIR airport,izumisano-wakayamako` で連絡橋・南部の入口、運転操作と外部取得エラーを確認。両品質のGLBを実ゲームで確認し、16駅間と浜寺で同じ視点・昼夜・画面幅を比較する。検査の実施結果と未検収箇所は地域記録を参照。

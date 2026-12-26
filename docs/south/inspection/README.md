@@ -1,5 +1,7 @@
 # 南部16駅間　近景の再検査
 
+追記　この表は7378dab時点の記録。空港線2駅間と紀ノ川〜和歌山市は[次の検収表](../gate/README.md)で列車視点の確認を完了。
+
 主な改修は [紀ノ川の支承・護岸 3c0bd50](../kinokawa/README.md)、[港の旅客施設と倉庫 b4f4f69](../quay/README.md)、[りんくうの道路交差 c3380bf](../rinku/README.md)、[坑口の樹木 bf0b592](../../../src/world/field/south.ts)。各駅間の実景出典は[地域資料](../README.md)と[前回の点検](../field/README.md)を参照。浜寺の原型に石津川の木と護岸、駅入口の作り方を取り入れた。[Blender正本](../../../tools/south/south.blend)・[再生成スクリプト](../../../tools/south/kit.py)・[品質別GLBの検査](assets.txt)。
 
 ## 運転台と比較写真

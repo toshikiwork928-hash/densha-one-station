@@ -1,12 +1,13 @@
 // Inspect using the game's own scene inspector, fixed track-space points, no HUD.
 const {chromium}=require('playwright'),fs=require('node:fs');
 const [port,out,scope]=process.argv.slice(2);
+const gate=process.argv[5]==='gate', baseline=gate&&process.env.BEFORE==='1';
 const spans=process.argv[5]==='spans';
 const quay=process.argv[5]==='quay';
 const kino=process.argv[5]==='kino'||quay||spans;
 const field=process.argv[5]==='field';
 const focus=process.argv[5]==='focus';
-const detail=kino||process.argv[5]==='detail'||focus;
+const detail=(gate&&!process.env.PHONE)||kino||process.argv[5]==='detail'||focus;
 const ramps=process.argv[5]==='ramps';
 const pc=process.argv[5]==='pc'||detail||ramps;
 const views={
@@ -39,6 +40,10 @@ if(focus){
 if(kino)views['misaki-wakayamako']=[[11190,1,-9,4.1,28],[11280,1,3,3,13,1.25],[11217,30,4,1,34,-3.5],[10995,-39,2,7,87,-2],[11415,26,-1,.6,42,-4.2],[11161,1,2,3.7,30,2.1]];
 if(quay)views['misaki-wakayamako']=[[4950],[7556],[15134,12,95,16,42],[15147,36,39,1,27,-1],[14250,1,35,4,37,3],[15152,19,45,7,24,1],[15030,0,1,3.4,55,2.15],[4740,1,1,4,44,3]];
 if(spans)views.airport=[[2363,1,1,4,87,5],[2470,1,1,4,120,4],[2470,-69,-20,3,57,6],[2503,-10,-33,-3,51,6],[6824,198,228,6,16,4],[4400,0,.3,4,60,3]];
+if(gate){
+ for(const name of Object.keys(views))delete views[name];
+ for(const name of ['airport','airport-up','misaki-wakayamako','misaki-wakayamako-up'])views[name]=[];
+}
 (async()=>{
  const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']});
  try{
@@ -60,11 +65,29 @@ if(spans)views.airport=[[2363,1,1,4,87,5],[2470,1,1,4,120,4],[2470,-69,-20,3,57,
  await p.waitForFunction(()=>window.__densha?.assetsReady&&window.nextFrame&&document.querySelector('.scene-inspector'),null,{timeout:420000});
  console.log('ready',id,await p.evaluate(()=>[performance.now(),performance.getEntriesByType('resource').reduce((a,x)=>a+x.transferSize,0)]));
  if(id!=="shiokaze")console.log("parts",await p.evaluate(()=>{const count={};__densha.scene.traverse(o=>{if(o.name.startsWith("South_"))count[o.name]=(count[o.name]||0)+o.count});return count}));
- for(const [width,height,night] of kino?[[1152,648,false],[393,852,true]]:field?[[1152,648,false],[320,568,false],[393,852,false],[1152,648,true],[320,568,true],[393,852,true]]:pc?[[1152,648,false]]:[[800,450,false],[320,568,false],[393,852,true]]){
+ if(gate){
+   const air=id.startsWith('airport'), reverse=id.endsWith('-up');
+   const positions=await p.evaluate(({air,reverse})=>{
+     const c=__densha, L=c.track.length;
+     const at=air?['泉佐野','りんくうタウン','関西空港']:['紀ノ川','和歌山市'];
+     const centre=at.map(name=>{const t=c.route.stations.find(s=>s.name===name);return(t.platform.from+t.platform.to)/2});
+     const sign=reverse?-1:1;
+     const heads=air?[centre[0]+sign*26,(centre[0]+centre[1])/2,centre[1]-sign*52,
+       centre[1]+sign*19,reverse?L-4410:4410,centre[2]-sign*64]:[centre[0]+sign*12,reverse?L-11162:11162,centre[1]-sign*47];
+     return heads.map(s=>[s,c.track.pathLat(s),c.track.pathLat(s+38),3.35,38,2.57]);
+   },{air,reverse});
+   points.push(...positions);
+   if(!reverse && !process.env.PHONE)points.push(...(air?[[2503,-10,-33,-3,51,6],[8979,4.2,7,3.7,13,3.75],[4447.3,-1.35,-3.7,6.58,2.7,7.66],[2470,1,1,4,120,4],[1940,106,107,29,42,-3],[8352,91,83,25,45,10]]:[[10995,-39,2,7,87,-2],[11573,8,25,5,24,0]]));
+ }
+ for(const [width,height,night] of gate?(process.env.PHONE?[[393,852,false],[393,852,true]]:[[1152,648,false],[1152,648,true]]):kino?[[1152,648,false],[393,852,true]]:field?[[1152,648,false],[320,568,false],[393,852,false],[1152,648,true],[320,568,true],[393,852,true]]:pc?[[1152,648,false]]:[[800,450,false],[320,568,false],[393,852,true]]){
  await p.setViewportSize({width,height});
  await p.waitForFunction(([w,h])=>__densha.renderer.domElement.width===w&&__densha.renderer.domElement.height===h,[width,height]);
  for(const [i,[s,lat=1,llat=2,y=3.7,a=27,ly=2.2]] of points.entries()){
- const key=id+'-'+i+'-'+width+((kino||field)&&night?'-rain':'');
+ const key=id+'-'+i+'-'+width+((kino||field||gate)&&night?'-rain':'');
+ if(gate&&baseline&&process.env.DECK_ONLY&&i<10)continue;
+ if(gate&&process.env.DECK_ONLY&&i!==2&&i!==3&&i<10)continue;
+ if(gate&&process.env.KIX_ONLY&&i!==5&&i!==7)continue;
+ if(gate&&((night&&i>=(id.startsWith('airport')?6:3))||baseline&&night))continue;
  if(process.env.FIRST_WET && (!night||(i!==0&&!(quay&&i===8))))continue;
  if(fs.existsSync(out+'/'+key+'.jpg')&&!process.env.FIRST_WET)continue;
  const v={s,lat,y,ls:s+a,llat,ly};
