@@ -14,3 +14,5 @@
 F09　[石津川橋梁の時期と配置](../ishizugawa-survey.md)（比較元 fae752a）
 
 F09 の地域別改修は[泉州の住宅と参照地点](../senshu-houses.md)と[駅間の実施表](../scenery-coverage.md)を参照。比較画像の検証方法は [field-checks.md](../../.agents/skills/train-sim-look/references/field-checks.md) に記載。
+
+F09 の忠岡専用街区の比較は[住宅の検査記録](../senshu-houses.md#忠岡の専用街区)を参照。

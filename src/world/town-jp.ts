@@ -124,7 +124,7 @@ function buildAtlas(): Atlas {
 
 // ---- 部品ヘルパ（ローカル座標: 正面 = -Z、幅 = X、底面 = y0） ----
 export class Kit {
-  constructor(public b: GeoBatch, public rnd: Rng, public atlas: Atlas, readonly sillDetail = false, readonly photoDetail = false, readonly residentialBalcony = false, readonly reliefFace = -1, readonly deepWindow = false, readonly senshu = false) {}
+  constructor(public b: GeoBatch, public rnd: Rng, public atlas: Atlas, readonly sillDetail = false, readonly photoDetail = false, readonly residentialBalcony = false, readonly reliefFace = -1, readonly deepWindow = false, readonly senshu = false, readonly rearBays = false) {}
   pick<T>(a: readonly T[]): T { return a[Math.floor(this.rnd() * a.length)]; }
   box(x: number, y: number, z: number, w: number, h: number, d: number, col: number, ry = 0) { this.b.add('body', P.box, M(x, y, z, ry, w, h, d), col); }
   /** 近景だけ、外壁・屋根とその他の部品を区別する。結合先・面数・元の色は不変。 */
@@ -262,7 +262,7 @@ function house(k: Kit, w: number, d: number): void {
         k.b.add('photoFacade',houseSiding,M(tx,center,tz,ry,span,h,1),tint,uv);
       }
     }
-    houseTrim(k.b,w,d,wall,floors===2);
+    houseTrim(k.b,w,d,wall,floors===2,k.rearBays);
     // 実際の屋根裏位置に沿う樋。元の雨樋は後で重複を避ける。
     if (ridgeX || rt >= .5) {
       k.box(0,H-.067,d/2+.32,w+.47,.11,.12,0x363b3a);
@@ -670,8 +670,10 @@ export function buildTown(ctx: GameContext): TownResult {
         const rich = architecture && (offset ?? Infinity)<=43;
         // 商業/工場には既存形状を維持し、本試作の住宅用ベランダ部品を流用しない。
         const residential = rich && form==='a';
-        return new Kit(b,r,atlas,false,rich,residential,reliefFace,depth && rich && form==='h' && (offset??Infinity)<30,
-          rich && form==='h' && _s != null && inSenshu(_s));
+        const rearBays=form==='tadaoka-house';
+        const detached=form==='h' || rearBays;
+        return new Kit(b,r,atlas,false,rich,residential,reliefFace,depth && rich && detached && (offset??Infinity)<30,
+          rich && detached && _s != null && inSenshu(_s),rearBays);
       },
       house: (k, w, d) => house(k as Kit, w, d), apartment: (k, w, d) => apartment(k as Kit, w, d),
       mansion: (k, w, d, f) => mansion(k as Kit, w, d, f), shop: (k, w, d) => shop(k as Kit, w, d),

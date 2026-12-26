@@ -1,3 +1,4 @@
+import { houseTrim } from '../src/world/house-relief';
 import assert from 'node:assert/strict';
 import { ROUTES } from '../src/route';
 import { GeoBatch } from '../src/world/batch';
@@ -37,3 +38,19 @@ for(const [w,d] of [[4,5],[7.5,10],[12,7],[9,9]])for(const full of [false,true])
   max=Math.max(max,g.attributes.position.count/3);
 }
 console.log({pairs:hits.size,appearances:[...hits.values()].reduce((p,q)=>p+q,0),max});
+
+// In Tadaoka width is min(lot width - 2.6, 12) for a detached house,
+// with a minimum lot of 8.4 m. Inspect the emitted service box, not just
+// the nominal center. Its height overlaps both existing rear windows.
+for (const w of [5.8, 9, 12]) {
+  const b=new GeoBatch(), d=8;
+  houseTrim(b,w,d,0xffffff,true,true);
+  const p=b.geometry('body')!.attributes.position;
+  let vertices=0;
+  for (let i=0;i<p.count;i++) {
+    if(p.getY(i)>2 || p.getZ(i)<d*.5+.14)continue;
+    assert(p.getX(i)>-.27*w+.725 && p.getX(i)<.23*w-.725);
+    vertices++;
+  }
+  assert(vertices>0);
+}

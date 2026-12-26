@@ -36,3 +36,5 @@ node node_modules/.cache/survey-housing.mjs 堺 なんば izumisano-namba namba-
 node_modules/.bin/esbuild scripts/verify-senshu.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-senshu.mjs --log-level=warning --loader:.css=empty
 node node_modules/.cache/verify-senshu.mjs
 ```
+
+差が出ないときは元の街区を担当する処理を確認する。忠岡では専用街区のため通常の地図由来住宅を除外している。地図の住宅を二重に配置せず、既存の敷地、道路や開口に合わせて専用処理から必要な部材を選ぶ。撮影の再試行は以前の記録を置換せず、比較元・変更点と対象視点を明示する。
