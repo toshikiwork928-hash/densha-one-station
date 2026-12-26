@@ -455,7 +455,13 @@ export function buildTerrain(ctx: GameContext): Terrain {
     }
     if (runStart != null) flush(runStart, s1);
   };
-  embank(S0, S1, () => true, bankSpan);
+  // The normal 2 m overlap fills the ends of embankments. At Ishizugawa both
+  // ends meet continuous viaducts, so neither joint should grow a grass ramp.
+  const ishizu = route.coastalLandmarks?.find(m => m.kind === 'steel-bridge' && m.label === '石津川橋梁');
+  const span = ishizu && route.structures?.find(b => b.kind === 'bridge' && b.from < ishizu.s && b.to > ishizu.s);
+  const joints = span ? [span.from, span.to].filter(s => route.structures?.some(v =>
+    v.kind === 'viaduct' && (v.to === s || v.from === s))) : [];
+  embank(S0, S1, q => !joints.some(s => Math.abs(s-q) <= 2), bankSpan);
   // 線路をくぐる道路の床版・擁壁（掘り下げは terrainY）。地面の帯の色は線路から離れた所の地面の色
   if (T.underpasses) buildUnderpasses(ctx, T.underpasses, T.dryY);
   for (const x of bankX) {
