@@ -20,6 +20,8 @@ export function southGround(route: Route) {
     const a=(prev.platform.from+prev.platform.to)/2,b=(next.platform.from+next.platform.to)/2;
     return {lo:Math.min(a,b),hi:Math.max(a,b),hill:new Color(left),sea:new Color(right)};
   });
+  const river=runs.find((_,i)=>stations[i].name==='紀ノ川'&&stations[i+1].name==='和歌山市');
+  const grass=new Color(0x83904e),gravel=new Color(0x807e70);
   const bank=new Color(0x6c754d), foot=new Color(0x665f4a);
   return (out:Color,s:number,l:number,dip=0)=>{
     const r=runs.find(k=>s>=k.lo&&s<k.hi);
@@ -29,6 +31,14 @@ export function southGround(route: Route) {
     const tint=offset>0?r.sea:r.hill;
     out.lerp(tint,blend*(d<4?.12:d<40?.58:.76));
     if (dip>0) out.lerp(dip>1.5?foot:bank,Math.min(.65,dip*.8));
+    // Wet-bank toe, worn shoulder and grass follow the actual channel
+    // depression. Keep the two station aprons and level crossings clear.
+    if(r===river&&s>r.lo+620&&s<r.hi-620&&Math.abs(s-(r.lo+r.hi)/2)<500){
+      const reach=Math.min(1,(500-Math.abs(s-(r.lo+r.hi)/2))/65);
+      const green=.5+.32*Math.sin(s*.028+offset*.089)+.18*Math.cos(.21*s-offset*.03);
+      const near=Math.max(0,Math.min(1,(155-d)/38));
+      if(dip<.45)out.lerp(d<9?gravel:grass,near*reach*(.23+.72*green)*(1-dip/.45));
+    }
     // 大きな明暗の差。既存の細粒マップと同じ頂点で補間する。
     out.multiplyScalar(.97+.061*Math.sin(.026*s+.081*offset)*Math.cos(.016*s-.038*offset));
   };

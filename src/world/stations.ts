@@ -224,7 +224,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
     if (arch) addCanopyBraces(b, X(-5), 4.2, rl, arch);
     box(-2.0, roofY - .2, 0, .1, .35, rl, arch ? arch.roofColor : 0x6b7680);
     for (let z = -rl / 2 + 4; z <= rl / 2 - 4; z += arch ? arch.supportSpacing : 10) {
-      if (arch || !fittings.place('Pier',X(-5),PLATFORM_TOP,z,0,(roofY-.33-PLATFORM_TOP)/2.51))
+      if ((arch && sta.name!=='紀ノ川') || !fittings.place('Pier',X(-5),PLATFORM_TOP,z,0,(roofY-.33-PLATFORM_TOP)/2.51))
         box(-5.0, roofY - 1.7 + PLATFORM_RISE / 2, z, .2, 3.1 - PLATFORM_RISE, .2, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
       box(-4.3, roofY - .25, z, 4.2, .16, .14, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
     }
