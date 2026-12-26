@@ -132,12 +132,32 @@ def canopy(round_top):
    face([outline[i-1],outline[i],(.05*sin(j*4),.04*cos(j),.62+j*.19)],light if i%3 else dark,10)
    face([outline[i],outline[i-1],(0,0,.184+j*.168)],dark,10)
 
+def corbel():
+ # Local x=-1 buried in the deck edge, x=0 directly below the mast.
+ if not fine:
+  box(-.21,0,-.062,1.48,.96,.124,red,10)
+  box(-.207,0,-.144,1.49,.99,.042,iron)
+  for y in [-.35,.35]:
+   rafter(-.94,-.52,.38,-.167,y,.096,.095,red)
+   box(-.92,y,-.347,.112,.138,.41,iron)
+   box(-.66,y,-.267,.119,.066,.256,edge)
+ else:
+  for x in [-.47,.43]:
+   for y in [-.395,.395]:tube((x,y,-.002),(x,y,.035),.034,iron,6)
+
+def pad():
+ if not fine:
+  for j,(z,w,h) in enumerate([(-.931,1.22,.138),(-.49,.79,.76),(-.075,.97,.15)]):
+   box(0,0,z,w,w,h,[0x625e56,0x807c6d,0xa5a298][j],10)
+ else:
+  for z in [-.28,-.58]:box(0,0,z,.804,.804,.012,0x635e58)
+
 for fine in [False,True]:
- for n,(key,func) in enumerate([('Sill',bridge),('Hut',lambda:shelter(False)),('Kudo',lambda:shelter(True)),('Hall',hall),('Eave',eave),('Large',lambda:kinoSeat(2)),('Small',lambda:kinoSeat(1.05/.89))]):
+ for n,(key,func) in enumerate([('Sill',bridge),('Hut',lambda:shelter(False)),('Kudo',lambda:shelter(True)),('Hall',hall),('Eave',eave),('Large',lambda:kinoSeat(2)),('Small',lambda:kinoSeat(1.05/.89)),('Corbel',corbel),('Pad',pad)]):
   local(n*40);begin(key);func()
  if not fine:
   for n,kind in enumerate(['Fir','Oak']):
-   local(280+40*n);begin(kind);canopy(n)
+   local(360+40*n);begin(kind);canopy(n)
 bake=source[source.index('# Ray-baked'):source.index("if not seats and",source.index("# Ray-baked"))]
 bake=bake.replace('# Secondary export',"""for ob in bpy.context.scene.objects:
  ob.data.transform(__import__('mathutils').Matrix.Translation((-40*round(ob.data.vertices[0].co.x/40),0,0)))

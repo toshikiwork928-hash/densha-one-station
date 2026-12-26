@@ -65,6 +65,29 @@ module.exports=async function fit(){
    }
   }
  }
+ // Use the game's Vite module URL, including a possible HMR timestamp.
+ // A second instance of this module would own an empty scene WeakMap.
+ const urls=performance.getEntriesByType('resource').map(r=>r.name)
+   .filter(name=>new URL(name).pathname==='/src/world/catenary.ts');
+ let poles=[];
+ for(const url of [...urls,'/src/world/catenary.ts']){
+   poles=(await import(url)).catenaryPoles(ctx.scene);
+   if(poles.length)break;
+ }
+ if(!poles.length)throw Error('missing live catenary positions');
+ for(const {s,lat} of poles){
+   if(T.structureAt(s)?.kind!=='bridge'||Math.abs(lat)<=2.7)continue;
+   const p=track.at(s,lat,0);
+   const seat=nearest('Corbel',p);
+   test('mast foot',seat.p.distanceTo(p)<.002,{s,lat});
+   const end=pos().set(-.976,-.35,0).applyMatrix4(seat.m);
+   test('corbel heel',end.distanceTo(track.at(s,Math.sign(lat)*2.31,-.35))<.105,{s,lat});
+ }
+ test('support count',checks['mast foot']===groups.Corbel?.length,checks['mast foot']);
+ for(const {m,p} of groups.Pad??[]){
+   const foot=poles.find(({s,lat})=>{const a=track.at(s,lat,0);return Math.hypot(a.x-p.x,a.z-p.z)<.001});
+   test('bank footing',foot&&p.y-m.elements[5]<T.sample(foot.s,foot.lat),foot);
+ }
  const vegetation=['Bush','Fir','Oak','Spire','Tree'].flatMap(id=>groups[id]);
  for(const x of route.crossings){
   const t=track.trackAt(x.s);

@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import type { GameContext } from '../../core/context';
+import { getTerrain } from '../terrain';
+import { isMountain } from '../mountain-terrain';
 import { readFieldGlb } from './hamadera';
 
-type Piece='Tree'|'Spire'|'Bush'|'Sill'|'Ashlar'|'Large'|'Small'|'Fir'|'Oak'|'Kyoshi'|'Hut'|'Hall'|'Kudo'|'Eave';
+type Piece='Tree'|'Spire'|'Bush'|'Sill'|'Ashlar'|'Large'|'Small'|'Fir'|'Oak'|'Kyoshi'|'Hut'|'Hall'|'Kudo'|'Eave'|'Corbel'|'Pad';
 type Batch={id:Piece; poses:THREE.Matrix4[]};
 const valleys=new WeakMap<THREE.Scene,{parts:Map<string,THREE.Mesh>;batches:Map<string,Batch>;low:boolean}>();
 
@@ -19,7 +21,7 @@ export async function loadKoya(ctx:GameContext,low:boolean) {
     const parts=new Map<string,THREE.Mesh>();
     const surfaces=new Set<THREE.MeshStandardMaterial>();
     for(const group of roots)group.traverse(o=>{
-      if(!(o instanceof THREE.Mesh)||!/^\w+_(Tree|Spire|Bush|Sill|Ashlar|Large|Small|Fir|Oak|Kyoshi|Hut|Hall|Kudo|Eave)$/.test(o.name))return;
+      if(!(o instanceof THREE.Mesh)||!/^\w+_(Tree|Spire|Bush|Sill|Ashlar|Large|Small|Fir|Oak|Kyoshi|Hut|Hall|Kudo|Eave|Corbel|Pad)$/.test(o.name))return;
       parts.set(o.name,o);
       surfaces.add(o.material);
       if(low)o.material.normalMap=null;
@@ -50,9 +52,25 @@ export function koyaPiece(ctx:GameContext,id:Piece,s:number,x:number,y:number,z:
 
 const mid=(id:Piece)=>id==='Fir'||id==='Oak';
 const isTree=(id:Piece)=>mid(id)||id==='Tree'||id==='Spire'||id==='Bush';
-export function finishKoya(ctx:GameContext){
+// Mast locations are already resolved by the wire builder. Do not move poles
+// or wire anchor points, including those just off either end of the deck.
+export function finishKoya(ctx:GameContext,poles:readonly {s:number;lat:number}[]){
   const state=valleys.get(ctx.scene);
   if(!state)return;
+  const terrain=getTerrain(ctx);
+  if(isMountain(terrain))for(const {s,lat} of poles){
+    const p=ctx.track.at(s,lat,0),yaw=-ctx.track.trackAt(s).phi;
+    if(terrain.structureAt(s)?.kind==='bridge'&&Math.abs(lat)>2.7){
+      koyaPiece(ctx,'Corbel',s,p.x,p.y,p.z,yaw+(lat<0?Math.PI:0),Math.abs(lat)-2.31);
+    } else if(terrain.bridgeW(s)>0){
+      const dh=Math.max(0,p.y-terrain.groundY(s));
+      const distance=Math.abs(lat)-2.5;
+      const foot=dh<.08?-dh-.05:-.27-dh*Math.min(1,distance/(1.6*dh+.5));
+      const top=p.y+foot-.127;
+      const ground=terrain.sample(s,lat);
+      if(top>ground+.02)koyaPiece(ctx,'Pad',s,p.x,top,p.z,yaw,1,top-ground+.72);
+    }
+  }
   for(const {id,poses} of state.batches.values())for(const fine of [false,true]){
     const part=state.parts.get((fine?'Detail_':'Shell_')+id);
     if(!part)continue;

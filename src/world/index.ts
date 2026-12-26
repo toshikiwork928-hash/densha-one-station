@@ -14,7 +14,7 @@ import { buildTrackMesh } from './track-mesh';
 import { buildTerrain } from './terrain';
 import { buildCoast } from './coast';
 import { buildStructures } from './structures';
-import { buildCatenary } from './catenary';
+import { buildCatenary, catenaryPoles } from './catenary';
 import { buildCrossings } from './crossings';
 import { releaseRoadVerge } from './road-verge';
 import { buildCuttings } from './cuttings';
@@ -117,7 +117,7 @@ export function buildWorld(ctx: GameContext): World {
     if(o.name==='coastal-sea')fieldSkin(ctx,o.material,atlas,'water');
     if(o.name==='airport-island-ground')fieldSkin(ctx,o.material,atlas,'street');
   });
-  finishKoya(ctx);
+  finishKoya(ctx,catenaryPoles(ctx.scene));
   createCab(ctx);
 
   return {
