@@ -54,8 +54,9 @@ export function ishizugawaSteel(member:Member, lite:boolean) {
   member([-45,deck,-.34],[45,deck,-.34],5.5,.64,0x566161);
   member([-45,deck,.005],[45,deck,.005],4.75,.06,0x878881);
   for(const end of [-44.25,44.25]){
-    member([end,deck,-10.1],[end,deck,-1.2],5.92,1.2,0x918f85);
-    member([end,deck,-1.25],[end,deck,-.73],6.12,1.85,0xb2b0a3);
+    const x=end>0?-7.08:deck, head=end>0?-2.60:-1.25;
+    member([end,x,-10.1],[end,x,head],end>0?1.62:5.92,1.2,0x918f85);
+    member([end,deck,head],[end,deck,-.66],6.12,1.85,0xb2b0a3);
   }
   for(const x of [west,east]) {
     member([-45,x,bottom],[45,x,bottom],.45,.65,blue);

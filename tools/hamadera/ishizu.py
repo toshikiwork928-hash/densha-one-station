@@ -47,7 +47,21 @@ def bridge(begin,local,face,box,fine):
     if not fine:
         begin('Bearings')
         for end in [-44.25,44.25]:
-            box(mid,end,-5.675,5.92,1.2,8.85,0xa69e91,1)
+            if end<0:
+                box(mid,end,-5.675,5.92,1.2,8.85,0xa69e91,1)
+            else:
+                # The north bank has a road parallel to the track below the
+                # western truss. Keep a haunched crosshead above its envelope.
+                box(-7.08,end,-6.35,1.62,1.20,7.50,0xa69e91,1)
+                q=[(-12.01,-1.25),(-12.01,-1.56),(-7.89,-2.60),
+                   (-6.27,-2.60),(-5.89,-1.55),(-5.89,-1.25)]
+                for a,b in zip(q,q[1:]+q[:1]):
+                    face([(a[0],end-.67,a[1]),(a[0],end+.67,a[1]),
+                          (b[0],end+.67,b[1]),(b[0],end-.67,b[1])],0xacaa9e)
+                for k in range(1,len(q)-1):
+                    for side in [-1,1]:
+                        order=[0,k,k+1] if side<0 else [0,k+1,k]
+                        face([(q[j][0],end+.67*side,q[j][1]) for j in order],0xbcb6a8,1)
             box(mid,end,-1.04,6.12,1.85,.42,0xc7bdae,1)
             for x in [west,east]:
                 box(x,end,-.805,.73,.94,.05,0x525e63)

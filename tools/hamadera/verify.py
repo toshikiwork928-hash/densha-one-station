@@ -28,6 +28,16 @@ for n in [asset,asset+'-lite']:
     assert b['min'][0]>=-4.56 and b['max'][0]<=4.56 and b['max'][1]<=1.71
    else:
     assert b['max'][0]<-5.88
+  # Verify the road test's occupied rectangles against actual support vertices.
+  pos=bounds['Shell_Bearings'];buf=j['bufferViews'][pos['bufferView']]
+  ofs=28+struct.unpack('<I',glb[12:16])[0]+buf.get('byteOffset',0)+pos.get('byteOffset',0)
+  vertices=list(struct.iter_unpack('<fff',glb[ofs:ofs+pos['count']*12]))
+  for sign,cx,hw in [(-1,-7.08,.81),(1,-8.95,2.96)]:
+   box=[(x,y,z) for x,y,z in vertices if z*sign>0 and y< -2.61]
+   assert box and abs(min(x for x,_,_ in box)-cx+hw)<.001
+   assert abs(max(x for x,_,_ in box)-cx-hw)<.001
+   assert all(abs(z-44.25*sign)<=.601 for _,_,z in box)
+   assert abs(min(y for _,y,_ in box)+10.1)<.001
   continue
  if asset=='platform-bench':
   names={m['name'] for m in j['meshes']}
