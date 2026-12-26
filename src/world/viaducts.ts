@@ -1,3 +1,4 @@
+import { northPart } from './north/field';
 import type { GameContext } from '../core/context';
 import { M, P, type ChunkedBatch } from './batch';
 import { getTerrain } from './terrain';
@@ -30,6 +31,12 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
   const occupancy = viaductClearance(track, T), { rest, forks } = bridgeForks(rows);
   const highways = joinDeckWays(rest);
   const S0 = route.extent.from - 60, S1 = route.extent.to + 60;
+  // Hanshin 15 crosses both single-track Warren spans obliquely.
+  // Work in the actual bridge frame, including reverse and through courses.
+  const yamato=route.coastalLandmarks?.find(m=>m.label==='大和川橋梁');
+  // Reserve the air above each ramp as well as the deck thickness.
+  const towardNamba=route.stations.findIndex(t=>t.name==='堺')<route.stations.findIndex(t=>t.name==='なんば')?1:-1;
+  const lanes=yamato?viaductClearance(track,T):undefined;
   const supports: { a: Section; b: Section; length: number; start: boolean; pilot: boolean }[] = [];
   const span = (a: Section, b: Section, d: number, start: boolean, pilot = false) => {
     const dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz);
@@ -37,12 +44,20 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
     const batch = chunks.at(a.s);
     batch.parent = null;
     (pilot ? sweepTadaoka : sweepDeck)(batch, a, b, d, length);
+    if(yamato && Math.abs(a.s-yamato.s)<106 && Math.abs(a.l)<90 && a.h>4){
+      const rise=b.y-a.y;
+      northPart(ctx.scene,'Soffit',M((a.x+b.x)/2,(a.y+b.y)/2-1.8,(a.z+b.z)/2,
+        Math.atan2(dx,dz),2*Math.min(a.radius,b.radius),1,Math.hypot(length,rise),-Math.atan2(rise,length)));
+    }
     const radius = Math.max(a.radius, b.radius);
     reserveRoad(ctx, [a, b], radius * 2);
     const nx = dz / length, nz = -dx / length;
     const corner = Math.max(...[a, b].map(p => p.radius * Math.abs(p.nx * nz - p.nz * nx)));
     occupancy.add({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, nx, nz, rw: radius + .12,
       rl: length / 2 + corner + .1, bottom: Math.min(a.y, b.y) - 1.9, top: Math.max(a.y, b.y) + 1 });
+    if(yamato&&Math.abs(a.s-yamato.s)<900)
+      lanes?.add({x:(a.x+b.x)/2,z:(a.z+b.z)/2,nx,nz,rw:radius,rl:length/2+corner,
+        bottom:Math.min(a.y,b.y),top:Math.max(a.y,b.y)+4.5});
     supports.push({ a, b, length, start, pilot });
     return d + length;
   };
@@ -106,6 +121,10 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
         q.h = Math.min(q.h, Math.max(0, T.trackY(sc(q.s)) - ground(q.s) - 4.8));
         continue;
       }
+      if (yamato && q.h>4 && Math.abs(q.s-yamato.s)<105 && Math.abs(q.l)<42) {
+        // Top of gusset +9.60. Keep the 1.8 m deck soffit above it.
+        q.h=Math.max(q.h,track.trackAt(yamato.s).y+13.1-ground(q.s));
+      }
       if (gap(q.s, q.l) > w / 2 + 15 && !nearLine(q.s - w / 2 - 6, q.s + w / 2 + 6, q.l - w / 2 - 6, q.l + w / 2 + 6)) continue;
       if (q.h < 4) { q.skip = true; continue; }
       q.h = Math.max(q.h, T.trackY(sc(q.s)) - ground(q.s) + 10);
@@ -144,6 +163,25 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
       if (!wide || Q[i].merged) continue;
       profile[i].radius = Math.max(wide, profile[i].radius);
       profile[i + 1].radius = Math.max(wide, profile[i + 1].radius);
+    }
+    // Carry the extra width of a shared deck through a gradual gore.
+    // A single ten-metre chord must not lose an entire lane at a merge.
+    if(yamato){
+      const taper=(a:Section,b:Section)=>{
+        const along=(b.s-yamato.s)*towardNamba;
+        if(a.groundJoin||b.groundJoin||along< -700||along>7350)return;
+        b.radius=Math.max(b.radius,a.radius-.125*Math.hypot(a.x-b.x,a.z-b.z));
+      };
+      for(let j=1;j<profile.length;j++)taper(profile[j-1],profile[j]);
+      for(let j=profile.length-1;j>0;j--)taper(profile[j],profile[j-1]);
+    }
+    // Cap the exposed end perpendicular to the last visible ramp chord,
+    // independent of the next (absorbed) section's tangent.
+    if(yamato)for(let i=1;i+1<Q.length;i++){
+      if(!!Q[i].merged===!!Q[i-1].merged||Math.abs(Q[i].s-yamato.s)>700)continue;
+      const j=Q[i].merged?i-1:i,a=profile[j],b=profile[j+1];
+      const d=Math.hypot(b.x-a.x,b.z-a.z);
+      if(d>.05){profile[i].nx=(b.z-a.z)/d;profile[i].nz=(a.x-b.x)/d;}
     }
     const fork = limits.port && portDeck(limits.port, highways[k], profile, track, ground);
     const draw = () => {
@@ -191,6 +229,7 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
       const cap = { x, z, nx, nz, rw: rx, rl: 1.3, bottom: y - 3, top: y - 1.8 };
       if (occupancy.hits({ ...column, top: y - 3.1 }) || occupancy.hits({ ...cap, top: y - 2.8 })) continue;
       if (y - ground(s) < 7.6 && streets.intersectsBuilding(s, l, 2 * rx, 3.2, Math.atan2(nx, -nz) - p.phi)) continue;
+      if(lanes?.hits(column)||lanes?.hits(cap))continue;
       occupancy.add(column);
       occupancy.add(cap);
       const batch = chunks.at(s), yaw = Math.atan2(-nz, nx);

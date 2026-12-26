@@ -1,4 +1,7 @@
-import { fitHome, northPart, northNeighbours } from './north/field';
+import { namba as northBase } from '../route/routes/namba';
+import {sectionFrame as northSection} from './section-frame';
+import { groundRange, fitHome, northPart, northNeighbours } from './north/field';
+import { northPlant } from './north/corridor';
 import { minatoFrame } from './field/minato-spans';
 import { apartmentCopings } from './field/railside';
 import { buildTracksideMidrise, buildMidriseBase, markMidriseOrigin, midriseOrigin, midriseKind, chooseMidrises, priorBuildingModel, type MidriseEntry } from './shinimamiya-midrise';
@@ -243,7 +246,12 @@ export function osmFor(route: Route): OsmData | null {
       markMidriseOrigin(row,[ds.id,b[0],b[1]]);
     }
     for (const r of data.roads) {
-      const line = r[3] as number[];
+      const rawLine=r[3] as number[];
+      // 岸里玉出南東の接続路。枝道端を本線にも挿入して交点を共有する。
+      // 片方の端点が隣接敷地のマスクで消えても、双方を同じ交点でつなぐ。
+      const line=ds.base===namba&&rawLine[2]===5843.1&&rawLine[3]===123.3&&
+        rawLine[4]===5831.7&&rawLine[5]===169.1
+        ? [...rawLine.slice(0,4),5836,149.3,...rawLine.slice(4)] : rawLine;
       // 泉佐野岩出線・堺大和高田線交点の折り返し。一本の帯で約150°折ると
       // 内側がつぶれて芝が露出する。地図の交点で二本の端を合わせ、両方向とも本来の幅を保つ。
       // The two carriageways of 堺阪南線 also meet at a shared node at
@@ -640,10 +648,23 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       if (nearest) junctions.add(nearest);
     }
     const nearbyGates = [...junctions];
+    const nagai = shichido && r[2]==='長居公園通' ? shichido.mapS(3730) : undefined;
+    // These two longitudinal streets are outside the four elevated
+    // tracks. Keep their actual OSM endpoints through the tram mask.
+    const flank=shichido&&cls===3&&[3743.9,5592.3,5445.6].some(start=>
+      pts.some((x,i)=>i%2===0&&Math.abs(x-shichido.mapS(start))<.01));
     const sample = (ps: number, pl: number) => {
       const g = gap(ps, pl);
       const atGate = g < 28 && nearbyGates.some(({ c, lo, hi }) => Math.abs(c.s - ps) < 58 && pl > lo - 10 && pl < hi + 10);
       if (tunnel && T.cutDepth(clampS(ps), pl) > 3.5) { cur.push(ps, pl); return; }
+      // The mapped road crosses below all four tracks, including the
+      // extra tracks which the generic tram mask treats as ground level.
+      const sideRoad=flank&&shichido&&groundRange(shichido,ps)&&
+        (pl-shichido.mapL(20))*(pl-shichido.mapL(42))<=0;
+      if((sideRoad||nagai!==undefined&&Math.abs(ps-nagai)<32&&Math.abs(pl)<37)&&
+         T.trackY(ps)-T.terrainY(ps,pl)>7.5&&!inReserved(ps-1,ps+1,pl-1,pl+1,true)){
+        cur.push(ps,pl);return;
+      }
       const bad = (fieldContains(ctx,ps,pl) && !atGate) || underHill(ps, pl) || inSea(ps, pl, 2) || (!elevated(ps) && (atGate || g < w / 2 + 3) && T.cutDepth(clampS(ps), pl) < 1) || blocked(ps - 1, ps + 1, pl - 1, pl + 1, Math.max(0, g - w / 2), true) || inReserved(ps - 1, ps + 1, pl - 1, pl + 1, true);
       if (bad) { if (cur.length >= 4) pieces.push(cur); cur = []; } else cur.push(ps, pl);
     };
@@ -910,18 +931,41 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   }
   const copings=apartmentCopings(ctx);
   const midrises=chooseMidrises(midriseRows);
-  const minato=minatoFrame(route);
+  // Consume the exact same local furniture random sequence when the visual
+  // building is replaced. Discard only its triangles, not subsequent seeds.
+  const northFrame=northSection(northBase,route);
+  const n0=northFrame?.mapS(110)??0,n1=northFrame?.mapS(9910)??0;
   const neighbours=northNeighbours(ctx,buildings);
-  if(minato){
-    // Two-bay apron and fence, only within unoccupied strips between
-    // mapped buildings and the viaduct. Stay off station forecourts.
+  // Preserve mapped land uses. Two-bay aprons in residual spaces only,
+  // with the fence at the back and a clear access side.
+  if(northFrame){
+    const f=northFrame;
+    // Infill between the oblique apartment footprints and the access
+    // lane ending at s=975.5. Remain below yards, paths and streets.
+    if(f.inR(946)){
+      const s=f.mapS(946),l=f.mapL(-26),p=track.at(s,l,0),y=T.terrainY(s,l);
+      northPart(ctx.scene,'CourtBase',M(p.x,y,p.z,-track.trackAt(s).phi+25*Math.PI/180,1,1,1));
+    }
+  }
+  const minato=minatoFrame(route);
+  const yards=[];
+  if(northFrame)yards.push({
+    ranges:[[260,1475],[3295,5915]], rev:northFrame.rev,
+    position:(base:number)=>northFrame.inR(base)&&groundRange(northFrame,northFrame.mapS(base))?northFrame.mapS(base):undefined,
+    lateral:(distance:number)=>northFrame.mapL(2+distance)
+  });
+  if(minato)yards.push({
+    ranges:[[7940,9150],[9460,10530]], rev:minato.dir<0,
+    position:minato.routeS, lateral:(distance:number)=>2+distance*minato.dir
+  });
+  for(const f of yards){
     const previous=new Map<number,{x:number,z:number,phi:number}>();
-    for(const [a,b] of [[7940,9150],[9460,10530]])for(let base=a;base<b;base+=7){
-      const s=minato.routeS(base);
-      if(!elevated(s)||underHill(s,2))continue;
+    for(const [a,b] of f.ranges)for(let base=a;base<b;base+=7){
+      const s=f.position(base);
+      if(s===undefined||!elevated(s)||underHill(s,2))continue;
       for(const side of [-1,1]){
         for(const dist of [17,24,31,38,45]){
-          const l=2+side*dist*minato.dir,g=gap(s,l);
+          const l=f.lateral(side*dist),g=gap(s,l);
           if(g<8||g>41||!occ.has(ck(s,l))&&!occ.has(ck(s,l+side*7))&&!occ.has(ck(s+7,l)))continue;
           if(inReserved(s-4,s+4,l-4,l+4)||nearLine(s-4,s+4,l-4,l+4)||underNear(s,l,4)||
              blocked(s-4,s+4,l-4,l+4,g-4)||inSea(s,l,4)||T.riverNear(s,l,4)||
@@ -940,7 +984,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
             if(spacing<3.45*(1+Math.abs(Math.cos(d)))+3.35*Math.abs(Math.sin(d))+.015)continue;
           }
           previous.set(side,{x:p.x,z:p.z,phi});
-          northPart(ctx.scene,'Yard',M(p.x,y,p.z,-phi+(minato.dir<0?Math.PI:0),1,1,1));
+          northPart(ctx.scene,'Yard',M(p.x,y,p.z,-phi+(f.rev?Math.PI:0),1,1,1));
           break;
         }
       }
@@ -980,13 +1024,13 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     b.parent = parent;
     const h = hash(Math.round(s * 7), Math.round(lat * 3));
     const existing=priorBuildingModel(near,type,w,d,lv);
-    const distance=minato?.physical(s)??0;
-    if(distance>=7810 && distance<10600 && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
+    const q=minato?.physical(s)??0, byMinato=q>=7810 && q<10600;
+    if((byMinato||northFrame&&(s-n0)*(s-n1)<=0) && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
       const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
       const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry);
-      // Compact parcels on both sides of Minato. Inset only where
+      // Narrow yards between Suminoe and Kishinosato. Inset only where
       // the full oriented lot would cross another wall or the street.
-      const compact=g<74;
+      const compact=byMinato?g<74:!!northFrame&&g<58&&(s-northFrame.mapS(3210))*(s-northFrame.mapS(6010))<=0;
       const fits=(inset:number)=>{
         const u=w-inset*2,v=d-inset*2;
         return u>3&&v>3&&!neighbours(row,inset)&&!viaducts.obstructs(s,lat,u,v,a,Math.max(12,lv*3.1+4))&&
@@ -1028,7 +1072,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       if(midrise.kind==='neutral')continue;
     }
     // 近中景だけ、既存の箱/屋根をそのまま材質替え。記録の無い開口を追加しない。
-    const lod1 = materialFacades && g<105 && H<45 && Math.max(w,d)<82;
+    const urban = midriseOrigin(row)?.[0]==='namba';
+    const lod1 = materialFacades && (urban ? g<255 && H<84 : g<105 && H<45) && Math.max(w,d)<82;
     const finishType = type==='i'?'factory':type==='c'?'commercial':type==='a'||type==='h'?'house':'other';
     if(midrise) { /* 下地と近距離ディテールは生成済み */ }
     else if (reliefFace>=0) {
@@ -1058,6 +1103,17 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       b.add('body', P.boxB, M(0, H, 0, 0, w + .2, .7, d + .2), 0xa8a59d, undefined, finish ? 'wall' : undefined);
       if (type==='a' && lv>=2)copings?.add(s,g,parent,w+.2,d+.2,H+.7);
       if (lv >= 4 && w > 10) b.add('body', P.boxB, M(w * .2, H + .7, 0, 0, Math.min(5, w * .3), 2.4, Math.min(5, d * .4)), 0xc8c8c4);
+      const north=midriseOrigin(row);
+      northPlant(b,north,w,d,H+.7);
+      if(urban && !midrise && reliefFace<0 && g>15 && g<90 && lv>=3 && type!=='i'
+         && !streets.intersectsBuilding(s,lat,w+2,d+2,a)){
+        const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
+        const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry), side=face%2===1;
+        const bays=Math.min(5,Math.floor(((side?d:w)-1)/4));
+        const front=parent.clone().multiply(M(0,0,0,(face-2)*Math.PI/2));
+        for(let k=0;k<bays;k++)for(let j=1;j<Math.min(lv,9);j++)
+          northPart(ctx.scene,'Balcony',front.clone().multiply(M((k-(bays-1)/2)*4,.4+j*3.1,(side?w:d)/2+.03,0,1,1.015,.85)));
+      }
       if (g < 82) cityBlock?.(s, parent, w, d, lv, H + .7);
       // 窓の帯（線路側の面、近い大きな建物だけ）
       if (g < 160 && lv >= 2) {
@@ -1130,6 +1186,12 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
           const railLength = Math.hypot(L, yB - yA) * (right - left) / len;
           const x = A.x + (B.x-A.x)*t + cx * sd * (w / 2 + .15);
           const z = A.z + (B.z-A.z)*t - sx * sd * (w / 2 + .15);
+          // 勇橋のOSMは上下別の中心線。両車道の重なる側は共通の床で、外縁だけに高欄を置く。
+          if(northFrame&&Math.abs(sa-northFrame.mapS(42))<23&&Math.abs(la-northFrame.mapL(158))<14){
+            const q=track.trackAt(sa),lat=northFrame.mapL((x-q.x)*q.rx+(z-q.z)*q.rz);
+            const s=42+(sa-northFrame.mapS(42))*(northFrame.rev?-1:1);
+            if(Math.abs(lat-(162.1-.218*(s-24)))<3.5)continue;
+          }
           b.add('body', P.box, M(x, yA + (yB-yA)*t + .55, z, yaw, .3, 1.0, railLength+.05, pitch), 0xc9c8c0);
         }
       }
@@ -1173,7 +1235,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       // 路面は進行方向と直交する法線 (-tz,tx)、車のローカル +X はその逆。
       crossGrade[i] = -tilt / (Math.hypot(nx,nz) || 1);
       return tilt;
-    }, first, last, openings.get(lane));
+    }, first, last, openings.get(lane),!!northFrame&&w>=7&&Math.abs(pc[0]-northFrame.mapS(5100))<5100);
     reserveRoad(ctx, road, envelope);
     registerPilotRoad(ctx, road, sl, w, clearSpan, false, crossGrade);
     roadBridge(b, sl, w, road, dy, along, rises, joins);

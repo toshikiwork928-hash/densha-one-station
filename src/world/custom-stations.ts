@@ -1,3 +1,4 @@
+import { northPart } from './north/field';
 // 独自配置の駅（Station.layout = 'custom'）: Station.customPlatforms の島式・片面ホームを並べる（複々線の駅・高野線と並ぶ駅）。
 // external のホームは専用モジュール（難波のターミナルなど）が描く。駅舎は高架下の簡易な箱（最初の片面ホームの側、無ければ左）
 import * as THREE from 'three';
@@ -38,7 +39,15 @@ export function buildCustomStation(ctx: GameContext, sta: Station, prev: string,
     const t = ctx.track.trackAt(sc), b = new GeoBatch();
     const grp = new THREE.Group(); grp.position.copy(ctx.track.at(sc, 0, 0)); grp.rotation.y = -t.phi; ctx.scene.add(grp);
     const hb = hallBounds(ctx.route, sta);
-    addHallArchitecture(b, { ...hb, from: hb.from - sc, to: hb.to - sc }, arch, dy);
+    let lined=false;
+    if(sta.name==='天下茶屋'||sta.name==='新今宮'){
+      const count=Math.round((hb.to-hb.from)/10),pitch=(hb.to-hb.from)/count;
+      for(const x of [hb.left,hb.right])for(let j=0;j<count;j++){
+        const z=hb.from-sc+pitch*(j+.5);
+        lined=northPart(ctx.scene,arch.darkTruss?'Shin':'Tenga',M(x,.52,z,x===hb.left?0:Math.PI,1,.94,pitch/10.01),grp);
+      }
+    }
+    addHallArchitecture(b, { ...hb, from: hb.from - sc, to: hb.to - sc }, arch, dy, lined);
     grp.name = `station-hall-${sta.name}`;
     b.build({ body: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x454545, emissiveIntensity: .25 }) }, grp);
   }

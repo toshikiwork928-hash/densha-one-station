@@ -20,6 +20,7 @@ export type HallProfile = {
   kind: 'hall';
   roofColor: number;
   wallColor: number;
+  darkTruss?: boolean;
   roofOpening?: number;
   roofOpeningOffsets?: number[];
   /** 'split-roof': 線路とホームの上を複数に分けた屋根で覆い、外周は腰壁と帯窓だけで上を開ける（泉佐野）。未指定は外周壁のある山形の大屋根 */
@@ -29,7 +30,7 @@ export type HallProfile = {
 export type StationArchitectureProfile = CanopyProfile | HallProfile;
 
 const HALLS: Record<string, HallProfile> = {
-  '新今宮': { kind: 'hall', roofColor: 0x59646e, wallColor: 0x7b858c },
+  '新今宮': { kind: 'hall', darkTruss: true, roofColor: 0x59646e, wallColor: 0x7b858c },
   '天下茶屋': { kind: 'hall', roofColor: 0x79838a, wallColor: 0xd2d0c8, roofOpening: 3.5, roofOpeningOffsets: [-5.2, 5.2] },
   // 泉佐野: 白い丸柱と鉄骨の分割屋根、縁に透光帯、外側の線路の脇は白〜薄灰色のパネル壁と帯窓で上は開く（docs/izumisano-station-reference.md 4・6章）
   '泉佐野': { kind: 'hall', style: 'split-roof', roofColor: 0xa9b1b5, wallColor: 0xe9e8e2 },
@@ -47,10 +48,14 @@ const PLATFORM_WALLS: Record<string, PlatformWallProfile> = {
 const CANOPIES: Record<string, CanopyProfile> = {
   // Preserve platform furniture and support pitch. The two roof finishes
   // approximate the long, narrow platform covers in FY2021 aerial views.
+  '住ノ江': { kind: 'canopy', Yroof: 4.35, roofRatio: .7, supportSpacing: 10, roofColor: 0x605e58, wallColor: 0xaba69c, supportColor: 0xe4e0d1, roofShape: 'butterfly' },
+  '粉浜': { kind: 'canopy', Yroof: 4.35, roofRatio: .7, supportSpacing: 10, roofColor: 0x78786d, wallColor: 0xd5d0c0, supportColor: 0xaaa895, roofShape: 'butterfly' },
+  '今宮戎': { kind: 'canopy', Yroof: 4.35, roofRatio: .6, supportSpacing: 10, roofColor: 0x898a7c, wallColor: 0xbab8b1, supportColor: 0x85705e, roofShape: 'gable', braces: true },
+  '七道': { kind: 'canopy', Yroof: 4.35, roofRatio: .7, supportSpacing: 10, roofColor: 0x716962, wallColor: 0xc2beb2, supportColor: 0xb7b39e, roofShape: 'butterfly' },
   '浜寺公園': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x796d60, wallColor: 0xb8b2a9, supportColor: 0x686860, roofShape: 'gable', braces: true },
   '諏訪ノ森': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x83817c, wallColor: 0xb8b2a9, supportColor: 0x706e66, roofShape: 'gable', braces: true },
-  '岸里玉出': { kind: 'canopy', Yroof: 4.35, roofRatio: .8, supportSpacing: 10, roofColor: 0x79817d, wallColor: 0xdad9cf, supportColor: 0xdad9cf, roofShape: 'gable', braces: true },
-  '住吉大社': { kind: 'canopy', Yroof: 4.35, roofRatio: .75, supportSpacing: 10, roofColor: 0x656b66, wallColor: 0xcccccc, supportColor: 0xac4633 },
+  '岸里玉出': { kind: 'canopy', Yroof: 4.35, roofRatio: .8, supportSpacing: 10, roofColor: 0x79817d, wallColor: 0xdad9cf, supportColor: 0xdad9cf, roofShape: 'butterfly', braces: true },
+  '住吉大社': { kind: 'canopy', Yroof: 4.35, roofRatio: .75, supportSpacing: 10, roofColor: 0x656b66, wallColor: 0xcccccc, supportColor: 0xac4633, roofShape: 'butterfly' },
   '泉大津': { kind: 'canopy', Yroof: 4.35, roofRatio: .85, supportSpacing: 10, roofColor: 0x5c7a8e, wallColor: 0xcccccc, supportColor: 0x6c91ad, braces: true },
   '高石': { kind: 'canopy', Yroof: 4.35, roofRatio: .85, supportSpacing: 10, roofColor: 0x798183, wallColor: 0xcccccc, supportColor: 0xb6b6aa, roofShape: 'butterfly' },
   '春木': { kind: 'canopy', Yroof: 4.35, roofRatio: .72, supportSpacing: 8, roofColor: 0x737970, wallColor: 0xcccccc, supportColor: 0xa6b2a0, braces: true },
@@ -106,7 +111,7 @@ export function hallBounds(route: Route, sta: Station): HallBounds {
 }
 
 /** groundDy = 地面から線路面までの高さの符号反転（地面の高さ − 線路の高さ、負）。split-roof の駅舎が使う */
-export function addHallArchitecture(b: GeoBatch, bounds: HallBounds, profile: HallProfile, groundDy = 0): void {
+export function addHallArchitecture(b: GeoBatch, bounds: HallBounds, profile: HallProfile, groundDy = 0, lined = false): void {
   if (profile.style === 'split-roof') { addSplitRoofHall(b, bounds, profile, groundDy); return; }
   const len = bounds.to - bounds.from, z = (bounds.from + bounds.to) / 2;
   const width = bounds.right - bounds.left;
@@ -128,7 +133,30 @@ export function addHallArchitecture(b: GeoBatch, bounds: HallBounds, profile: Ha
     b.add('body', P.box, M(x, 1.925, z, 0, .18, 1.65, len), profile.wallColor);
     b.add('body', P.box, M(x, 6.55, z, 0, .18, 6.3, len), profile.wallColor);
     for (let zz = bounds.from + 4; zz <= bounds.to - 4; zz += 10) {
-      b.add('body', P.box, M(x, 5.5, zz, 0, .24, 8.8, .24), profile.roofColor);
+      b.add('body', P.box, M(x, 5.5, zz, 0, lined ? .18 : .24, 8.8, .24), profile.roofColor);
+    }
+  }
+  // Steel edges to the long open roof slots at Tengachaya.
+  for (const [left,right] of gaps) {
+    for (const x of [left,right]) {
+      b.add('body', P.box, M(x, roofAt(x)-.25,z,0,.16,.54,len),0xafb3a7);
+      b.add('body', P.box, M(x, roofAt(x)-.51,z,0,.29,.06,len),0xe5ddc0);
+    }
+    for (let q=bounds.from+4; q<=bounds.to-4; q+=10) {
+      const dy=roofAt(right)-roofAt(left);
+      b.add('body',P.box,M((left+right)/2,roofAt((left+right)/2)-.4,q,0,
+        Math.hypot(right-left,dy),.11,.14,0,Math.atan2(dy,right-left)),0xd5d6c6);
+    }
+  }
+  if (profile.darkTruss) {
+    // Dark enclosed JR interchange, continuous purlins and diagonals over the running lines.
+    for (const side of [-1,1]) for (let k=1;k<=3;k++) {
+      const x=mid+side*k*width/8;
+      b.add('body',P.box,M(x,roofAt(x)-.34,z,0,.2,.31,len),0x4c5050);
+      for (let q=bounds.from+4; q<=bounds.to-4; q+=10) {
+        const tip=x-side*width/8, dy=roofAt(tip)-9.65;
+        b.add('body',P.box,M((tip+x)/2,9.4+dy/2,q,0,Math.hypot(tip-x,dy),.115,.13,0,Math.atan2(dy,tip-x)),0x686f72);
+      }
     }
   }
   // 線路上の柱を避け、両外周の柱から三角形の鉄骨を渡す。

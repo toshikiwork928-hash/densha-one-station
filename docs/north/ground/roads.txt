@@ -1,0 +1,12 @@
+Fixtures: clear overpass, far junction blockage, low detail allowance, wall and pavement gap OK
+{"id":"namba","crossings":0,"linkedApproachSides":0,"checkedPaths":732,"pathProbes":211335,"pathBlocks":0,"medianProbes":0,"strips":19217,"probes":185961,"colors":["505357","d4d1c5","606265","888780","cac9bd","666764"],"holes":0,"blocks":0,"firstHoles":[],"firstBlocks":[]}
+Tamade east namba {"checked":123,"missing":0,"blocked":0}
+Nagai namba {"checked":450,"missing":0,"blocked":0}
+Endpoint 1mm namba 4189.2 28 0.09000000357627869
+Side roads namba {"checked":1575,"missing":0,"blocked":0}
+{"id":"namba-up","crossings":0,"linkedApproachSides":0,"checkedPaths":731,"pathProbes":211260,"pathBlocks":0,"medianProbes":0,"strips":19270,"probes":186246,"colors":["505357","d4d1c5","606265","888780","cac9bd","666764"],"holes":0,"blocks":0,"firstHoles":[],"firstBlocks":[]}
+Tamade east namba-up {"checked":123,"missing":0,"blocked":0}
+Nagai namba-up {"checked":450,"missing":0,"blocked":0}
+Endpoint 1mm namba-up 4608.857999999999 -16.9 0.09000000357627869
+Endpoint 1mm namba-up 4903.958 -18.1 0.09000000357627869
+Side roads namba-up {"checked":1575,"missing":0,"blocked":0}

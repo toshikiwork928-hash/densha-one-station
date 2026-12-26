@@ -46,13 +46,16 @@ export function fieldContains(ctx:GameContext, s:number, lat:number, margin=0) {
 // The railway itself stays procedural, including instanced sleepers.
 export function shadeTrack(ctx:GameContext, mats:Material[]) {
   const f=hamaderaFrame.get(ctx.route);
-  if(!f) return;
-  const p=ctx.track.at(f.s,2,0);
-  const a=ctx.track.trackAt(f.s).phi+Math.PI/4;
+  const river=ctx.route.coastalLandmarks?.find(m=>m.label==='大和川橋梁');
+  if(!f&&!river)return;
+  const rev=river?.reversed??ctx.route.id.endsWith('-up');
+  const s=f?f.s:river!.s+(rev?46.95:-46.95);
+  const p=ctx.track.at(s,f?2:rev?4:0,0);
+  const a=ctx.track.trackAt(s).phi+(f?Math.PI/4:0);
   const frame={value:[p.x,p.z,Math.cos(a),Math.sin(a)]};
   for(const m of mats){
     const previous=m.onBeforeCompile, key=m.customProgramCacheKey();
-    m.customProgramCacheKey=()=>key+'|hamadera';
+    m.customProgramCacheKey=()=>key+(f?'|hamadera':'|yamato');
     m.onBeforeCompile=(shader,renderer)=>{
       previous.call(m,shader,renderer);
       shader.uniforms.girder=frame;
@@ -68,7 +71,8 @@ export function shadeTrack(ctx:GameContext, mats:Material[]) {
         `);
       shader.fragmentShader='varying vec2 skew;\n'+shader.fragmentShader.replace(
         '#include <opaque_fragment>',`
-          outgoingLight *= 1.-.37*(1.-smoothstep(2.8,6.8,abs(skew.x)))*(1.-smoothstep(14.,18.,abs(skew.y)));
+          outgoingLight *= ${f?'1.-.37*(1.-smoothstep(2.8,6.8,abs(skew.x)))*(1.-smoothstep(14.,18.,abs(skew.y)))':
+            '1.-.55*(1.-smoothstep(8.,14.,abs(skew.y+.537*skew.x)))*(1.-smoothstep(14.,18.,abs(skew.x)))'};
           #include <opaque_fragment>
         `);
     };

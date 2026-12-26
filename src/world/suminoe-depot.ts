@@ -145,6 +145,11 @@ export function buildSuminoeDepot(ctx: GameContext): void {
     boxAt('s', sc, SHED_L1 - .05, 5.2, .1, 1.3, len - 1.2, 0x39485a);
     const p = track.at(sc, shedC, WALL_H), t = track.trackAt(sc);
     batch.add('r', P.gable, M(p.x, p.y, p.z, -t.phi, shedW + 1.4, 3.6, len), roofC);
+    // Main-line elevation: window mullions, eaves and ridge ventilator.
+    for (const offset of [-.33,0,.33]) boxAt('c',sc+len*offset,SHED_L0+.11,5.18,.09,1.35,.14,0xcac8c0);
+    boxAt('c',sc,SHED_L0+.27,WALL_H-.25,.63,.26,len,0x535b5d);
+    boxAt('c',sc,shedC,WALL_H+3.14,2.1,.98,len-.95,0x505e62);
+    boxAt('c',sc,shedC,WALL_H+4.12,2.43,.16,len-.74,0xaab1ae);
     // 柱と梁（庫内）
     boxAt('c', sc, SHED_L0 + .6, 0, .5, WALL_H, .5, 0xb0ada3);
     boxAt('c', sc, SHED_L1 - .6, 0, .5, WALL_H, .5, 0xb0ada3);
