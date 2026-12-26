@@ -22,14 +22,28 @@
 |箱作〜淡輪|上り|5525.0|[800](izumisano-misaki-up-7-800.jpg)|[320](izumisano-misaki-up-7-320.jpg)|[393](izumisano-misaki-up-7-393.jpg)|
 |淡輪〜みさき公園|下り|16682|[800](izumisano-misaki-8-800.jpg)|[320](izumisano-misaki-8-320.jpg)|[393](izumisano-misaki-8-393.jpg)|
 |淡輪〜みさき公園|上り|1688.0|[800](izumisano-misaki-up-8-800.jpg)|[320](izumisano-misaki-up-8-320.jpg)|[393](izumisano-misaki-up-8-393.jpg)|
+|みさき公園〜孝子|下り|3358|[800](misaki-wakayamako-0-800.jpg)|[320](misaki-wakayamako-0-320.jpg)|[393](misaki-wakayamako-0-393.jpg)|
+|みさき公園〜孝子|上り|11910.19|[800](misaki-wakayamako-up-0-800.jpg)|[320](misaki-wakayamako-up-0-320.jpg)|[393](misaki-wakayamako-up-0-393.jpg)|
+|孝子〜和歌山大学前|下り|4954|[800](misaki-wakayamako-1-800.jpg)|[320](misaki-wakayamako-1-320.jpg)|[393](misaki-wakayamako-1-393.jpg)|
+|孝子〜和歌山大学前|上り|10314.19|[800](misaki-wakayamako-up-1-800.jpg)|[320](misaki-wakayamako-up-1-320.jpg)|[393](misaki-wakayamako-up-1-393.jpg)|
+|和歌山大学前〜紀ノ川|下り|7579|[800](misaki-wakayamako-2-800.jpg)|[320](misaki-wakayamako-2-320.jpg)|[393](misaki-wakayamako-2-393.jpg)|
+|和歌山大学前〜紀ノ川|上り|7689.19|[800](misaki-wakayamako-up-2-800.jpg)|[320](misaki-wakayamako-up-2-320.jpg)|[393](misaki-wakayamako-up-2-393.jpg)|
+|紀ノ川〜和歌山市|下り|11095|[800](misaki-wakayamako-3-800.jpg)|[320](misaki-wakayamako-3-320.jpg)|[393](misaki-wakayamako-3-393.jpg)|
+|紀ノ川〜和歌山市|上り|4173.19|[800](misaki-wakayamako-up-3-800.jpg)|[320](misaki-wakayamako-up-3-320.jpg)|[393](misaki-wakayamako-up-3-393.jpg)|
+|和歌山市〜和歌山港|下り|12811|[800](misaki-wakayamako-4-800.jpg)|[320](misaki-wakayamako-4-320.jpg)|[393](misaki-wakayamako-4-393.jpg)|
+|和歌山市〜和歌山港|上り|2457.19|[800](misaki-wakayamako-up-4-800.jpg)|[320](misaki-wakayamako-up-4-320.jpg)|[393](misaki-wakayamako-up-4-393.jpg)|
+|泉佐野〜りんくうタウン|下り|1605|[800](airport-0-800.jpg)|[320](airport-0-320.jpg)|[393](airport-0-393.jpg)|
+|泉佐野〜りんくうタウン|上り|7795|[800](airport-up-0-800.jpg)|[320](airport-up-0-320.jpg)|[393](airport-up-0-393.jpg)|
+|りんくうタウン〜関西空港|下り|4345|[800](airport-1-800.jpg)|[320](airport-1-320.jpg)|[393](airport-1-393.jpg)|
+|りんくうタウン〜関西空港|上り|5055|[800](airport-up-1-800.jpg)|[320](airport-up-1-320.jpg)|[393](airport-up-1-393.jpg)|
 
-[計測値](measurements.json) の ms はソフトウェア描画1回と JPEG 読出しを含む待ち時間。各条件18地点の分布であり連続走行のフレーム時間・実機FPSではない。呼び出し・三角形は renderer.info.render。画素差には動く物体や天候も含む。
+[計測値](measurements.json) の ms はソフトウェア描画1回と JPEG 読出しを含む待ち時間。各条件32地点の分布であり連続走行のフレーム時間・実機FPSではない。呼び出し・三角形は renderer.info.render。画素差には動く物体や天候も含む。
 
 |幅|版|呼出し中央値|三角形中央値|待ち時間中央値 ms|同 p95 ms|
 |---|---|---:|---:|---:|---:|
-|800|before|337.5|898881.0|5435.0|20393|
-|800|after|339.0|933049.0|4573.0|18961|
-|320|before|305.0|875807.5|2353.0|9820|
-|320|after|305.5|910686.5|2532.0|3942|
-|393|before|308.0|887632.5|4440.5|29422|
-|393|after|309.0|921978.5|4924.0|25606|
+|800|before|322.0|964093.5|5630.0|17064|
+|800|after|322.5|996885.5|5118.0|15474|
+|320|before|278.5|921328.5|2670.0|6409|
+|320|after|279.5|956617.5|2335.0|4292|
+|393|before|281.0|922491.5|4063.0|26634|
+|393|after|282.0|957735.5|4106.5|25494|
