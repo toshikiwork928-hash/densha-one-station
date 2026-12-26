@@ -1,3 +1,4 @@
+import stations from './stations.json';
 import approach from './approach.json';
 import type { GameContext } from '../../core/context';
 import type { Route } from '../../route/types';
@@ -24,7 +25,13 @@ export function fieldLot(ctx:GameContext,s:number,lat:number,len:number,w:number
   if(!f)return false;
   if(fieldContains(ctx,s,lat,Math.min(10,Math.max(len,w)*.5)))return true;
   const u=(s-f.s)*f.sign,x=(lat-2)*f.sign;
-  if(u+len/2<222 || u-len/2>320 || Math.abs(x)-w/2>44)return false;
+  if(u+len/2< -345 || u-len/2>710 || Math.abs(x)-w/2>56)return false;
+  // Keep the approaches clear of generated infill even where the ground
+  // plan was vacant. Retain engineered station objects, roads and signals.
+  if(u+len/2>346 && u-len/2<581 && x+w/2>5 && x-w/2<16)return true;
+  if(u+len/2> -375 && u-len/2< -128 && Math.abs(x)-w/2<(u< -218?14:9))return true;
+  if(stations.some(([v,y,d,b])=>Math.abs(v-u)<(d+len)*.5+1 && Math.abs(y-x)<(w+b)*.5+2.3))return true;
+  if(u+len/2<222 || u-len/2>320)return false;
   return approach.some(([v,y,d,b])=>Math.abs(v-u)<(d+len)*.5+.5 && Math.abs(y-x)<(w+b)*.5+1.8);
 }
 

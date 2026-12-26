@@ -53,3 +53,44 @@ for i,(u,x,d,w) in enumerate(lots):
     minimum=min(minimum,math.hypot(ds,dx)-width/2)
 print('approach parcels',len(lots),'sampled road margin (m)',minimum)
 assert minimum>.75
+
+# Direct GLB clearance including the Hamadera sidings. The TS check polls
+# the runtime turnout positions against this same envelope at 1 m spacing.
+def station_clearance(name):
+ glb=gzip.decompress(Path('src/world/field/'+name+'.glb.gz').read_bytes())
+ length=struct.unpack_from('<I',glb,12)[0]
+ j=json.loads(glb[20:20+length])
+ closest=math.inf
+ for m in j['meshes']:
+  ps=j['accessors'][m['primitives'][0]['attributes']['POSITION']]
+  bv=j['bufferViews'][ps['bufferView']]
+  off=28+length+bv.get('byteOffset',0)+ps.get('byteOffset',0)
+  assert bv.get('byteStride',12)==12
+  for x,y,z in struct.iter_unpack('<fff',glb[off:off+ps['count']*12]):
+   if .18<y<5.8 and abs(x)<18:
+    d=(6118-z-(5890 if x<0 else 5830))/90
+    clearance=abs(x)-2-(4 if x<0 else 9.2)*.5*(1+math.cos(math.pi*max(0,min(1,d))))
+    closest=min(closest,clearance)
+ print(name,'minimum vertex distance from running lines, m',closest)
+ assert 2<closest<5
+
+for name in ['hamadera','hamadera-lite']:station_clearance(name)
+lots=json.loads((P/'frontage.json').read_text())
+masks=json.loads(Path('src/world/field/stations.json').read_text())
+assert masks[:-1]==[[s-6118,x,d,w] for s,x,w,d,*_ in lots]
+assert masks[-1]==[-98,-20,41,18]
+clearance=math.inf
+for i,(s,x,w,d,*_) in enumerate(lots):
+ for v,l,b,h,*_ in lots[:i]:
+  assert abs(s-v)>(d+h)/2+.45 or abs(l-x)>(w+b)/2+.45, (s,x,v,l)
+ for _,width,_,flat,*_ in roads:
+  path=list(zip(flat[::2],flat[1::2]))
+  for (v,l),(u,r) in zip(path,path[1:]):
+   if max(v,u)<s-d/2-16 or min(v,u)>s+d/2+16 or min(l,r)>x+2+w/2+16 or max(l,r)<x+2-w/2-16:continue
+   n=math.ceil(math.hypot(v-u,l-r)*10)+1
+   for k in range(n+1):
+    ds=max(0,abs(s-v-(u-v)*k/n)-d/2)
+    dx=max(0,abs(x+2-l-(r-l)*k/n)-w/2)
+    clearance=min(clearance,math.hypot(ds,dx)-width/2)
+print('station sheet footprints',len(lots),'sampled road margin (m)',clearance)
+assert clearance>1.5

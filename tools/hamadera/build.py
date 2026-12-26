@@ -141,6 +141,9 @@ north=[
 ]
 shells=[]
 parcels=[]
+# The station sheets are placed against retained in-game platform ends, roads
+# and gates. Dimensions are design estimates in metres, not cadastral data.
+frontage=json.loads((root/'frontage.json').read_text())
 def shrub(x,y,z,r,rng):
  # Small clusters with irregular crowns. No alpha cards or extra draw calls.
  n=6; phase=rng.random()*pi
@@ -159,7 +162,7 @@ def shrub(x,y,z,r,rng):
 def dwelling(index,row):
  py,px,w,d,f,kind=row
  s=6275+(55-py)*.395;x=(px-(270-.026*(py-55)))*.492
- if index in (5,6,8,9,11,12,14,15,17,18,23,24):return # beyond modelled frontage / bridge seat
+ if index in (0,1,5,6,8,9,11,12,14,15,17,18,23,24):return # beyond modelled frontage / bridge seat
  # Preserve the surveyed lane and the embankment toe
  if x>0 and s<6104:x=min(33,x)
  if index in (19,20,21,22):x=-12
@@ -171,8 +174,11 @@ def dwelling(index,row):
  if x>0 and 6150<s<6180:x=21
  if index==48:s+=1.4
  if x>0 and s>6180:x=min(32,x)
+ outside=index>=len(plots)+len(north)
  station_end=index>=len(plots)
- if station_end:
+ if outside:
+  s,x=py,px
+ elif station_end:
   # Nominal 3rd crossing to south gate, preserving the existing road axes.
   s=6340+(960-py)*115/350
   x=(px-(278+.048*(960-py)))*.492
@@ -190,7 +196,8 @@ def dwelling(index,row):
   if not fine:parcels.append([round(s-6118,3),round(x,3),d,w])
  front=-1 if x>0 else 1
  a=(.04 if x<0 else -.06)+.05*sin(index*7)
- local(x,s,a);begin(int((s-6010)//70))
+ if outside:a=.028*sin(index*7)
+ local(x,s,a);begin(int((s-6010)//70) if not outside else 'Blocks'+str(int((s-5700)//120)))
  rng=random.Random(index+321)
  wall=rng.choice([0xc4b79d,0xe9e1d0,0xc6c4b9,0xf4eddc,0xb39277,0xc9b8ad,0xb3b1a7])
  roof=rng.choice([0x39424b,0x414648,0x5c5e62,0x54423e,0x556266,0x33454d,0x877367])
@@ -206,7 +213,7 @@ def dwelling(index,row):
     for l in range(3):
      box((k-1)*(w+.58)/3,(l-1)*(d+.18)/3,.006,(w+.58)/3,(d+.18)/3,.096,0xa69b8a,9,True)
   # A recessed doorstep, drain and courtyard. Wall height and planting are typological.
-  if abs(x)-W*.5>9.6 and index!=19 and not (station_end and py in (908,883,750)):
+  if (not outside or abs(x)-W*.5>12.2) and abs(x)-W*.5>9.6 and index!=19 and not (station_end and py in (908,883,750)):
    box(U+front*1.19,0,.063,2.47,D+.19,.04,0xbcb5a6,11,True)
    box(U+front*2.36,D*.19,.57,.15,D*.54,1.07,0x938d80,3,True)
    box(U+front*2.36,D*.19,1.11,.22,D*.55,.08,0xb1a899)
@@ -374,9 +381,78 @@ def verge():
    road(p,4.9,0x958f82,11,.109);road(p,4.16,0x75716b,12,.124)
   for s in [6074,6037]:road([(16,s),(34,s-.7)],3.5,0x78716c,12,.122)
   for sd in [-1,1]:road([(sd*10,6275),(sd*34,6275-sd*1.55)],7.9,0x635e59,12,.084)
+def station_edges():
+ # FY2021 long bent roof immediately on the park side north of the crossing.
+ # Floor count from the route's nearest large block, not a measured elevation.
+ begin('ParkCourt')
+ for part,(x,s,a) in enumerate([(-19.3,6011,.025),(-20.7,6030,.184)]):
+  local(x,s,a)
+  wall=0xd3c6b2;metal=0x5f625f
+  if not fine:
+   box(0,0,.03,17,19,.1,0xa39c90,11,True)
+   box(0,0,13.55,12,18.5,27,wall,2,True)
+   for q in [-1,1]:
+    box(q*5.96,0,27.25,.21,18.8,.65,wall)
+    box(0,q*9.25,27.25,12,.2,.65,wall)
+   box(-1,1,28,4,4,2.1,0xa19d91,1)
+   box(-6.1,-3.4,13.8,2.9,4.2,27.6,0x94877d,2,True)
+  for level in range(9):
+   floor=level*3+.19
+   if not fine:
+    box(6.66,0,floor+.07,1.57,18.8,.17,0x847d78)
+    box(7.38,0,floor+.6,.155,18.8,.98,0xc7bbaa,3)
+    box(7.38,0,floor+1.13,.2,18.8,.067,metal)
+    for side in [-1,1]:
+     if part==(0 if side==1 else 1):continue
+     for u in [-3.5,1.4,4.35]:box(u,side*9.27,floor+1.53,1.54,.1,1.29,0xb7c4c5,6)
+   for j in range(6):
+    v=-7.75+3.1*j
+    if not fine:
+     box(6.035,v,floor+1.37,.08,2.26,2.1,0xe9ddcf,6+(level+j)%2)
+     box(6.71,v-1.44,floor+1.5,1.45,.14,2.95,wall)
+    else:
+     box(6.17,v+1,floor+.55,.52,.72,.72,0xc2bdad,8)
+     box(7.46,v,floor+.52,.05,.05,.98,metal)
+ # Shoulders stop clear of each gate, rail fan, public plaza and switch.
+ # (s start/end, side, track-side setback, apron width, edge finish)
+ bands=[(5742,5818,-1,13.35,1.3,0),(5742,5818,1,14.3,4.6,0),
+  (5818,5855,-1,10.45,2.1,0),(5818,5855,1,14.4,2.1,0),
+  (5855,5946,-1,9.3,1.65,0),(5855,5900,1,14.4,3,0),
+  (5946,5982,-1,7.55,1.65,0),(5900,5982,1,7.2,8.5,1),
+  (5998,6010,-1,6.53,2.25,0),(5998,6010,1,6.53,8.5,1),
+  (6340,6447,1,6.53,7,1),(6340,6447,-1,6.53,4,0),
+  (6464,6532,-1,9.5,1.2,0),(6464,6576,1,6.15,8.3,1),
+  (6576,6699,1,6.15,9.1,1),]
+ for i,(a,b,side,edge,width,work) in enumerate(bands):
+  begin('Margins'+str(int((a-5710)//185)));local()
+  rng=random.Random(310+i)
+  count=math.ceil((b-a)/2.28)
+  size=(b-a)/count
+  for k in range(count):
+   y=a+size*(k+.5)-6118
+   x=edge*side
+   if not fine:
+    for t in range(3):
+     box(side*(edge+width*(t+.5)/3),y,.006,width/3,size,.089,0xb5a996 if work else 0x9c9680,9,True)
+    box(x,y,.23,.22,size,.43,0x817c72,3,True)
+    box(x,y,.48,.28,size,.085,0xb7b3aa)
+    if work:
+     box(x,y,1.07,.072,size-.025,1.18,0xc2beb5,5)
+     box(side*(edge+width-.22),y,.087,.34,size,.1,0x746f65,11,True)
+    else:
+     for z in [.61,.97]:box(x,y,z,.052,size,.055,0x6b7169)
+    box(x,y+size*.5,.82,.103,.103,1.65 if work else 1.13,0x6b6e69)
+    if not work and width>=1.5 and sin(y*.55)>.22:
+     shrub(side*(edge+.76),y,.43,rng.uniform(.43,.69),rng)
+   for j in range(3 if not fine else 5):
+    px=x-side*rng.uniform(.19,.57);py=y+rng.uniform(-.91,.91)
+    pts=[(px,py,0),(px,py+.19,0),(px+rng.uniform(-.17,.17),py+.07,rng.uniform(.14,.58))]
+    col=rng.choice([0x697347,0x869253,0xafa15a])
+    face(pts,col,13);face(pts[::-1],col,13)
+
 for fine in [False,True]:
- for index,p in enumerate(plots+north):dwelling(index,p)
- verge();structure()
+ for index,p in enumerate(plots+north+frontage):dwelling(index,p)
+ verge();structure();station_edges()
 # Ray-baked, diffuse-only occlusion. Never use a particular sun position.
 bv=[];bf=[]
 for k,(v,f,_) in data.items():
@@ -427,3 +503,7 @@ for name in ('hamadera.glb', 'hamadera-lite.glb'):
 (out/'tram.json').write_text(json.dumps(tram,separators=(',',':'))+'\n')
 
 (out/'approach.json').write_text(json.dumps(parcels,separators=(',',':'))+'\n')
+# Render-side masks use only the surveyed station parcels plus the angled block.
+edges=[[s-6118,x,d,w] for s,x,w,d,*_ in frontage]
+edges.append([6020-6118,-20,41,18])
+(out/'stations.json').write_text(json.dumps(edges,separators=(',',':'))+'\n')
