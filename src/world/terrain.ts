@@ -1,3 +1,4 @@
+import { southGround } from './south-ground';
 // 地形: 地面の高さ（勾配・高架・橋梁・トンネルに合わせる）、地面メッシュ、盛土、トンネル上の山
 // 地面は線路方向に変化し、横方向は川の溝（橋の下は一律、離れた所は OSM の水面の形、river.ts）とトンネル上の山だけ変化する。
 // 線路より高くならないので切通しは生じない
@@ -314,6 +315,7 @@ export function buildTerrain(ctx: GameContext): Terrain {
   const T = getTerrain(ctx), { track, route, scene } = ctx;
   if (route.theme === 'mountain') { buildMountainTerrain(ctx, T as MountainTerrain); return T; }
   const S0 = route.extent.from - 400, S1 = route.extent.to + 400;
+  const gradeSouth = southGround(route);
   const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: groundFinish() });
   groundMat.name = 'ground';
   // 地面の外縁（線路から遠い端）の高さ。groundFollowsTrack のコースは地面の高さに沿って 9m 下げる（標高が負の所でも遠方の地面より上）
@@ -385,6 +387,7 @@ export function buildTerrain(ctx: GameContext): Terrain {
           out.copy(town && Math.abs(l) <= 500 ? townC : gc).multiplyScalar(.85 + h * .22);
           if (Math.abs(l) <= 10) out.lerp(dirt, .35); // 線路際は土っぽく
           if (rel > 4) out.lerp(forestC, Math.min(.65, rel / 60)); // 山は濃い緑
+          gradeSouth?.(out,q,l);
         });
         applyGroundUv(g.geometry); g.name = 'ground'; scene.add(g);
         continue;
@@ -405,6 +408,7 @@ export function buildTerrain(ctx: GameContext): Terrain {
           out.copy(town && j >= 1 && j <= lats.length - 2 ? townC : gc).multiplyScalar(.85 + h * .22);
           if (l >= -6 && l <= 10) out.lerp(dirt, .35);
           out.lerp(mud, Math.min(1, dip[j] / 3) * .85 * (T.cutDepth(q, l) > 0 ? 0 : 1)); // 岸の斜面は土の色（くぐる道路の掘り下げは除く）
+          gradeSouth?.(out,q,l,T.cutDepth(q,l)>0?0:dip[j]);
         });
         applyGroundUv(g.geometry); g.name = 'ground'; scene.add(g);
         const w = waterAlong(track, a, b, step, denseCols([], lats), s => T.dryY(s) + RIVER_WATER, river, (s, lat) => T.riverNear(s, lat));
