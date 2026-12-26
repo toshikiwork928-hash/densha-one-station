@@ -53,15 +53,15 @@ python3 tools/vegetation/sheets.py
 
 ## 空港構造との統合時の注意
 
-基点 `68ea5d2`、植生 `82cd7a5`、空港構造 `scenery/kix-approach` の `99992b4` で `git merge-tree --write-tree` を使って照合した。作業ブランチに空港構造は取り込んでいない。実際に統合する時点で両先端の差分を再確認する。
+基点 `68ea5d2`、植生 `82cd7a5`、空港構造 `scenery/kix-approach` の `99992b4` で `git merge-tree --write-tree` を使って照合した。作業ブランチの `1ef6be1` に `99992b4` を取り込んだ。次回の統合でも以下の両方の指定が残っているか照合する。
 
 |対象|残す処理と確認点|
 |---|---|
-|`src/world/osm-town.ts`|同じ行の競合。空港側の `kixCenter` と `onCut` による立体交差の二重描画防止、`islandLot` の駐車場指定を残す。草地は先に `type==='grass'?'mapped-grass'` を選び、次に `(islandLot\|\|midLot\|\|senshuParcel(q)) && type==='lot'` で `minato-lot` を選ぶ。植生側の `meadow` 判定を保ち、島の草地に空港側の明度係数 0.78 を重ねない案。浜寺の松と空港線の補完木除外も残す。|
+|`src/world/osm-town.ts`|同じ行の競合。空港側の `kixCenter` と `onCut` による立体交差の二重描画防止、`islandLot` の駐車場指定を残す。草地は先に `type==='grass'?'mapped-grass'` を選び、次に `(islandLot\|\|midLot\|\|senshuParcel(q)) && type==='lot'` で `minato-lot` を選ぶ。植生側の `meadow` 判定を保ち、島の草地に空港側の明度係数 0.78 を重ねない。浜寺の松と空港線の補完木除外も残す。|
 |`src/world/terrain.ts`|自動結合可能。空港側の駅中心から 948m 以内の盛土除外と、植生側の `fieldSkin` 後の `islandSoil` をともに残す。地形の切り口と桁下の影を上下線で点検する。|
 |`src/world/field/rinku-ground.ts`|この時点の空港側に変更なし。りんくう用と島用のマスクは座標原点・倍率が異なる。道路桁・脚位置の入力を各マスクへ一度ずつ渡す。|
 |`src/world/town-jp.ts`|空港側の `route.airportBridge` による駐車場の UV と、植生側の `mapped-grass` の世界座標、樹冠の許容幅を共存させる。|
 |`src/world/field/south.ts`|空港側の GLB と坑口部材の傾斜を保持。共通化は独立した Tree・Spire・Bush に限定し、坑口や柱を振り分けない。|
 |`docs/engineering`|機能仕様・設計・回帰表の末尾が競合する。空港構造と植生の F09 記録を両方残す。|
 
-統合後は空港駅の掘割〜連絡橋の上下両方、残り5624mの俯瞰で、駐車場と草地の境界、桁影、道路の重なり、孤立した木の再発を確認する。ここでの照合は差分のみで、統合後の動作を保証しない。
+統合後は空港駅の掘割〜連絡橋の上下両方、残り5624mの俯瞰で、駐車場と草地の境界、桁影、道路の重なり、孤立した木の再発を確認する。[今回の差分検証と限界](results.md#空港構造との統合検査)を参照。
