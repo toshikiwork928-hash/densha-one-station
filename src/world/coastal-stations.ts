@@ -1,3 +1,5 @@
+import { railKit } from './field/station-entries';
+import { minatoFrame } from './field/minato-spans';
 import { mountMinato } from './field/station-entries';
 import { PLATFORM_RISE } from './platform-level';
 import * as THREE from 'three';
@@ -64,7 +66,8 @@ export function buildElevatedConcourse(ctx: GameContext, sta: Station, centers: 
     const h = hagoromoSpec(ctx.route);
     if (h) addPlatformWall(batch, h.t3 + h.side * 3.2, len * arch.roofRatio, arch);
   }
-  if (!opt.noScreen && arch?.kind !== 'platform-wall' && arch?.kind !== 'hall') for (const x of [left + .2, right - .2]) {
+  const lowWall=sta.name==='湊' && minatoFrame(ctx.route) && railKit(ctx);
+  if (!lowWall && !opt.noScreen && arch?.kind !== 'platform-wall' && arch?.kind !== 'hall') for (const x of [left + .2, right - .2]) {
     box(x, 2.4, 0, .12, 2.4, len * .85, 0xd2d6d5);
     for (let z = -len * .4; z < len * .4; z += 12) box(x, 3, z, .14, 1, 8, 0x9caeb5);
   }

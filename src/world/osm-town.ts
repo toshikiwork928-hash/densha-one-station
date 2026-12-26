@@ -1,3 +1,4 @@
+import { apartmentCopings } from './field/railside';
 import { buildTracksideMidrise, buildMidriseBase, markMidriseOrigin, midriseOrigin, midriseKind, chooseMidrises, priorBuildingModel, type MidriseEntry } from './shinimamiya-midrise';
 import { lineOf } from '../route';
 import { routeArchitecture, massTile, photoTile } from '../render/suwa-materials';
@@ -889,6 +890,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       midriseRows.push({row,origin,kind,gap:g});
     }
   }
+  const copings=apartmentCopings(ctx);
   const midrises=chooseMidrises(midriseRows);
   for (const row of buildings) {
     const [s, lat, len, wid, angDeg, lv0, tc] = row;
@@ -925,7 +927,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     if(existing==='house') {K.house(K.kit(b,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));continue;}
     if(existing==='apartment') {K.apartment(K.kit(b,rnd,s,type,g,reliefFace),w,d);continue;}
     if(existing==='shop') {K.shop(K.kit(b,rnd,s,type,g,reliefFace),w,d);continue;}
-    if(existing==='mansion') {K.mansion(K.kit(b,rnd,s,type,g,reliefFace),w,d,lv);continue;}
+    if(existing==='mansion') {
+      copings?.add(s,g,parent,w+.1,d+.1,.4+lv*2.95+1);
+      K.mansion(K.kit(b,rnd,s,type,g,reliefFace),w,d,lv);continue;}
     // 箱と屋根だけ（遠景・大きな建物・工場・社寺・学校）
     const H = type === 'h' ? .35 + lv * 2.8 : type === 'i' ? 6 + lv * 1.5 : .4 + lv * 3.1;
     let wall = type === 'h' ? WALL[Math.floor(h * WALL.length)] : BLOCK[Math.floor(h * BLOCK.length)];
@@ -974,6 +978,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     } else {
       // 陸屋根: パラペットと塔屋
       b.add('body', P.boxB, M(0, H, 0, 0, w + .2, .7, d + .2), 0xa8a59d, undefined, finish ? 'wall' : undefined);
+      if (type==='a' && lv>=2)copings?.add(s,g,parent,w+.2,d+.2,H+.7);
       if (lv >= 4 && w > 10) b.add('body', P.boxB, M(w * .2, H + .7, 0, 0, Math.min(5, w * .3), 2.4, Math.min(5, d * .4)), 0xc8c8c4);
       if (g < 82) cityBlock?.(s, parent, w, d, lv, H + .7);
       // 窓の帯（線路側の面、近い大きな建物だけ）
@@ -989,6 +994,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
   }
 
+  copings?.mount();
   // ================= 地面: 道路・公園・緑地・川 =================
   // 道路が川の溝（水面の多角形の内側と、橋の下の溝）にかかる所は橋にする: 溝の深さ 0 → 1.5m で路面を地面から 0.5m 持ち上げ、
   // 持ち上げた所に橋桁・高欄、桁の下と地面の間に橋台（隙間が 2m 以下）または橋脚を作る。多角形の外では地面の高さに戻る

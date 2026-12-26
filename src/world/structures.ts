@@ -1,3 +1,5 @@
+import { fitWall } from './field/railside';
+import { minatoFrame, minatoSupport } from './field/minato-spans';
 // 構造物（route.structures）: トンネル（坑口・覆工・照明）、高架橋、橋梁＋川。トンネル出入りを tunnel イベントで通知
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -72,6 +74,7 @@ export function nearestS(ctx: GameContext, p: THREE.Vector3, guess: number): { s
 export function buildStructures(ctx: GameContext): void {
   const { scene, track, route } = ctx, T = getTerrain(ctx);
   const list = route.structures ?? [];
+  const minato = minatoFrame(route);
   const batch = new GeoBatch();
   const lining = new THREE.MeshLambertMaterial({ color: 0x5d5a55, side: THREE.DoubleSide });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe2b0, toneMapped: false });
@@ -159,6 +162,10 @@ export function buildStructures(ctx: GameContext): void {
           }
           for (const [c0, c1] of cuts) spans = spans.flatMap(([a, b]) => b <= c0 || a >= c1 ? [[a, b]] : [[a, c0], [c1, b]].filter(([x, y]) => y - x > 1));
         }
+        if (!st.split && wallH===1.15) spans=spans.flatMap(([a,b])=>{
+          const fit=fitWall(ctx,a,b,side,bounds);
+          return fit?[[a,fit[0]],[fit[1],b]].filter(([u,v])=>v-u>.001):[[a,b]];
+        });
         for (const [s0, s1] of spans) {
           const wall = extrudeFn(track, s => {
             const [left, right] = bounds(s), a = side < 0 ? left : right - .25, b = a + .25;
@@ -215,7 +222,9 @@ export function buildStructures(ctx: GameContext): void {
       if (!bridge) {
         for (let s = st.from + 12; s < st.to - 4; s += 20) {
           if (route.reserved?.some(z => z.noPiers && s > z.from && s < z.to)) continue;
-          for (const deck of decks) pier(batch, ctx, s, 1.1, false, deck(s));
+          const fit = st.split ? undefined : minatoSupport(minato, s);
+          const at = fit?.s ?? s;
+          for (const deck of decks) pier(batch, ctx, at, 1.1, false, deck(at), fit?.west);
         }
       }
     }
@@ -283,7 +292,7 @@ function slimPier(b: GeoBatch, ctx: GameContext, s: number, edges: [number, numb
 }
 
 /** 橋脚（高架はラーメン、橋梁は小判形） */
-function pier(b: GeoBatch, ctx: GameContext, s: number, beamDepth: number, river: boolean, edges: [number, number]): void {
+function pier(b: GeoBatch, ctx: GameContext, s: number, beamDepth: number, river: boolean, edges: [number, number], west=0): void {
   const [left, right] = edges, c = (left + right) / 2;
   if (river) {
     const T = getTerrain(ctx), t = ctx.track.trackAt(s);
@@ -294,7 +303,7 @@ function pier(b: GeoBatch, ctx: GameContext, s: number, beamDepth: number, river
     return;
   }
   const T = getTerrain(ctx), t = ctx.track.trackAt(s), top = T.trackY(s) - beamDepth;
-  const columns = [left + 1.7, right - 1.7];
+  const columns = [left + 1.7 + Math.max(0,west), right - 1.7 + Math.min(0,west)];
   if (right - left > 18) columns.push(c - 3.6, c + 3.6);
   for (const l of columns) {
     // 高架下の地形が河岸へ下がる区間では、各柱をその地点の地表まで下ろす。

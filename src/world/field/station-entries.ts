@@ -152,3 +152,8 @@ export function mountMinato(ctx:GameContext,group:THREE.Group,ground:number,widt
   entryLight(ctx,mat,new THREE.Vector3(275,3.31,-7.4),true);
   return {signZ:-7.4*sign};
 }
+
+export function railKit(ctx:GameContext){
+  const kit=kits.get(ctx);
+  if(kit && ['RailEdge','RailRoof','RailWall'].every(k=>kit.catalog.getObjectByName('Shell_'+k)))return kit;
+}

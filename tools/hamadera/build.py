@@ -470,6 +470,7 @@ if entries:
  build_courts=runpy.run_path(str(root/'forecourt.py'))['forecourts']
  build_entries=runpy.run_path(str(root/'entries.py'))['entries']
  build_minato=runpy.run_path(str(root/'minato.py'))['minato']
+ build_railside=runpy.run_path(str(root/'railside.py'))['railside']
 if grove or entries:
  build_grove=runpy.run_path(str(root/'grove.py'))['grove']
 if shore:
@@ -483,6 +484,7 @@ for fine in [False,True]:
   build_entries(begin,local,face,box,fine)
   build_courts(begin,local,face,box,shrub,build_grove,fine)
   build_minato(begin,local,face,box,fine)
+  build_railside(begin,local,face,box,fine)
   # The road curves into the south corner of the old west station hall.
   # Set the west facade back 0.94 m, taking depth only from the solid rear bay.
   verts=data[('Detail_' if fine else 'Shell_')+'IshizuWest'][0]

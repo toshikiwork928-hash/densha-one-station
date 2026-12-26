@@ -1,3 +1,5 @@
+import { minatoFrame, minatoSupport } from '../src/world/field/minato-spans';
+import assert from 'node:assert/strict';
 import { coastalDeckBounds } from '../src/world/structures';
 // Survey only. Mirror the pillar generation in structures.ts and measure
 // overlaps with the finished, reserved road envelope. The individual pavement
@@ -49,13 +51,22 @@ async function run(id: string) {
   // Each row reports canonical s, signed offset, horizontal separation,
   // reserved width, deck height of the road and absolute transverse alignment.
   const count=[0,0], conflicts:number[][]=[];
+  const fitFrame=minatoFrame(route);
+  assert(fitFrame);
   for(const st of route.structures??[]){
    if(st.kind!=='viaduct'||st.split)continue;
-   for(let s=st.from+12;s<st.to-4;s+=20){
+   let last=st.from;
+   for(let nominal=st.from+12;nominal<st.to-4;nominal+=20){
+    const fit=minatoSupport(fitFrame,nominal);
+    const s=fit?.s??nominal,west=fit?.west??0;
+    if(fit)assert(s>st.from && s<st.to && !route.reserved?.some(k=>k.noPiers&&s>k.from&&s<k.to));
     const q=physical(s);
     if(q<stations[0]||q>=stations[2]||route.reserved?.some(k=>k.noPiers&&s>k.from&&s<k.to))continue;
     const [left,right]=bounds(s), c=(left+right)/2;
-    for(const l of [left+1.7,right-1.7,...(right-left>18?[c-3.6,c+3.6]:[])]){
+    const columns=[left+1.7+Math.max(0,west),right-1.7+Math.min(0,west),...(right-left>18?[c-3.6,c+3.6]:[])];
+    if(fit)assert(s-last>=13 && s-last<=25 && columns[1]-columns[0]>=5);
+    last=s;
+    for(const l of columns){
       const base=Math.min(T.groundY(s),T.terrainY(s,l))-.5,top=T.trackY(s)-1.1;
       if(top-base<=.2)continue;
       count[q>=stations[1]?1:0]++;
@@ -80,6 +91,7 @@ async function run(id: string) {
    }
   }
   console.log(JSON.stringify({id,stations,count,conflicts}));
+  if(process.env.CHECK_PIERS)assert(count.every(n=>n>0)&&conflicts.length===0,id);
   releaseRoadVerge(ctx);releaseOsmData();
 }
 for(const id of process.argv.length>2?process.argv.slice(2):['shiokaze','shiokaze-up','izumisano-namba','namba-izumisano'])await run(id);

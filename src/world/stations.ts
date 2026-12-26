@@ -1,3 +1,4 @@
+import { fitPlatform, recessEdge } from './field/railside';
 import { mountEntry } from './field/station-entries';
 import { planBench } from './field/seating';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE, TURNOUT_EDGE } from './platform-level';
@@ -208,18 +209,20 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   registerDepartureBoard(ctx, grp, sta.name, sc, (opt.lat ?? 0) + X(-1.6), sx, X(-3.55), -len * .23);
   b.add('body', P.plane, M(X(-2.3), PLATFORM_TOP + .01, 0, 0, .3, len, 1, -Math.PI / 2), 0xf2c200);
   b.add('body', P.plane, M(X(-edge - .125), PLATFORM_TOP + .008, 0, 0, .25, len, 1, -Math.PI / 2), 0xf4f4f4);
-  box(-edge - .03, .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
+  if(fitPlatform(ctx,sta.name,grp,'RailEdge',len,[X(-edge)],[sx],1))recessEdge(plat,sx);
+  else box(-edge - .03, .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
   // 上屋（屋根・梁・柱）
   const rl = len * (arch && arch.kind !== 'hall' ? arch.roofRatio : .62);
   if (arch?.kind !== 'hall') {
     const roofY = arch ? arch.Yroof : 4.35;
+    const fitted=!arch?.roofShape && fitPlatform(ctx,sta.name,grp,'RailRoof',rl,[X(-4.3)],[roofY],4.6);
     if (arch?.roofShape) addCanopyRoof(b, X(-4.3), 4.6, rl, arch);
-    else {
+    else if(!fitted) {
       box(-4.3, roofY, 0, 4.6, .14, rl, arch ? arch.roofColor : 0x6b7680);
       box(-4.3, roofY - .13, 0, 4.4, .12, rl, 0xdcdcd8);
     }
     if (arch) addCanopyBraces(b, X(-5), 4.2, rl, arch);
-    box(-2.0, roofY - .2, 0, .1, .35, rl, arch ? arch.roofColor : 0x6b7680);
+    if(!fitted)box(-2.0, roofY - .2, 0, .1, .35, rl, arch ? arch.roofColor : 0x6b7680);
     for (let z = -rl / 2 + 4; z <= rl / 2 - 4; z += arch ? arch.supportSpacing : 10) {
       box(-5.0, roofY - 1.7 + PLATFORM_RISE / 2, z, .2, 3.1 - PLATFORM_RISE, .2, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
       box(-4.3, roofY - .25, z, 4.2, .16, .14, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
@@ -428,14 +431,16 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     const e = sx * PW / 2;
     b.add('body', P.plane, M(e - sx * .7, PLATFORM_TOP + .01, 0, 0, .3, len, 1, -Math.PI / 2), 0xf2c200); // 点字ブロック
     b.add('body', P.plane, M(e + sx * (lip - .125), PLATFORM_TOP + .008, 0, 0, .25, len, 1, -Math.PI / 2), 0xf4f4f4); // 白線
-    box(e + sx * (lip - .03), .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
+    if (floors.length===1&&fitPlatform(ctx,sta.name,grp,'RailEdge',len,[e+sx*lip],[sx],1))recessEdge(floors[0],sx);
+    else box(e + sx * (lip - .03), .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
   }
   // 上屋（中央の柱1列）
   const rl = len * (sakai ? .85 : sta.layout === 'hamadera' ? .7 : (arch && arch.kind !== 'hall' ? arch.roofRatio : (opt.roof ?? .7)));
   if (!sakai && !opt.indoor && arch?.kind !== 'hall') {
     const roofY = arch ? arch.Yroof : 4.35;
+    const fitted=!arch?.roofShape && fitPlatform(ctx,sta.name,grp,'RailRoof',rl,[0],[roofY],PW-.8);
     if (arch?.roofShape) addCanopyRoof(b, 0, PW - .8, rl, arch);
-    else {
+    else if(!fitted) {
       const spans = above ? [[-rl/2, accessZ-6],[accessZ+6,rl/2]] : [[-rl/2, rl/2]];
       for (const [a,b] of spans) {
         box(0, roofY, (a+b)/2, PW - .8, .14, b-a, arch ? arch.roofColor : 0x6b7680);
@@ -443,7 +448,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
       }
     }
     if (arch) addCanopyBraces(b, 0, PW - 1.2, rl, arch);
-    for (const sx of [-1, 1]) box(sx * (PW / 2 - .45), roofY - .2, 0, .1, .35, rl, arch ? arch.roofColor : 0x6b7680);
+    if(!fitted)for (const sx of [-1, 1]) box(sx * (PW / 2 - .45), roofY - .2, 0, .1, .35, rl, arch ? arch.roofColor : 0x6b7680);
     for (let z = -rl / 2 + 4; z <= rl / 2 - 4; z += arch ? arch.supportSpacing : 10) {
       if (access(z) || (sakai && sakaiOpenings.some(o => Math.abs(z - o.z) < o.depth / 2 + 1))) continue;
       box(0, roofY - 1.7 + PLATFORM_RISE / 2, z, .22, 3.1 - PLATFORM_RISE, .22, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
