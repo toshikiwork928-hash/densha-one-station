@@ -58,23 +58,7 @@ export function mountEntry(ctx:GameContext,station:string,grp:THREE.Group,sx:num
   forecourt.updateMatrixWorld(true);
   mountField(ctx,forecourt,kit.low,false);
   stone.metalness=0;
-  mat.metalness=.035;
-  const night={value:0},lamp={value:new THREE.Vector3(20*i+1.3+setback,2.96,center)};
-  ctx.events.on('frame',()=>{night.value=ctx.light.night*(1-ctx.light.tunnel);});
-  mat.customProgramCacheKey=()=> 'entry-light-v1';
-  mat.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{entryNight:night,lamp});
-    shader.vertexShader='varying vec3 entryPosition;\n'+shader.vertexShader
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nentryPosition=position;');
-    shader.fragmentShader='uniform float entryNight; uniform vec3 lamp; varying vec3 entryPosition;\n'+shader.fragmentShader
-      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-        vec3 d=(entryPosition-lamp)*vec3(.8,1.,.59);
-        float light=.46/(1.+dot(d,d));
-        #ifdef USE_MAP
-          if(vMapUv.x>.5 && vMapUv.x<.75 && vMapUv.y<.25)light+=1.12;
-        #endif
-        totalEmissiveRadiance+=entryNight*(vec3(.018,.022,.034)+vec3(1.,.91,.73)*light)*diffuseColor.rgb;`);
-  };
+  entryLight(ctx,mat,new THREE.Vector3(20*i+1.3+setback,2.96,center));
   // Eastern Suwa has a projecting canopy. Its sign sits on the fascia
   // instead of disappearing behind it when viewed from pavement level.
   return {center:z+center,high,setback,westLoop:i===0,fascia:i===3};
@@ -117,4 +101,54 @@ export function stationVerge(ctx:GameContext) {
       }
     }
   };
+}
+
+function entryLight(ctx:GameContext,mat:THREE.MeshStandardMaterial,position:THREE.Vector3,paired=false){
+  mat.metalness=.035;
+  const night={value:0}, lamp={value:position};
+  ctx.events.on('frame',()=>{night.value=ctx.light.night*(1-ctx.light.tunnel);});
+  mat.customProgramCacheKey=()=> paired?'entry-light-pair-v1':'entry-light-v1';
+  mat.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,{entryNight:night,lamp});
+    shader.vertexShader='varying vec3 entryPosition;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nentryPosition=position;');
+    shader.fragmentShader='uniform float entryNight; uniform vec3 lamp; varying vec3 entryPosition;\n'+shader.fragmentShader
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+        vec3 delta=entryPosition-lamp;
+        ${paired?'delta.x=abs(delta.x)-7.1;':''}
+        vec3 d=delta*vec3(.8,1.,.59);
+        float light=.46/(1.+dot(d,d));
+        #ifdef USE_MAP
+          if(vMapUv.x>.5 && vMapUv.x<.75 && vMapUv.y<.25)light+=1.12;
+        #endif
+        totalEmissiveRadiance+=entryNight*(vec3(.018,.022,.034)+vec3(1.,.91,.73)*light)*diffuseColor.rgb;`);
+  };
+}
+
+// Keep the hall in the original 17 x 35 m parcel. Rotate the two unequal
+// entrances together so that the gutter stays on the physical west side.
+export function mountMinato(ctx:GameContext,group:THREE.Group,ground:number,width:number) {
+  const kit=kits.get(ctx);
+  const stops=ctx.route.stations.map(s=>s.name), i=stops.indexOf('湊');
+  const sign=stops[i-1]==='石津川'&&stops[i+1]==='堺'?1:
+             stops[i-1]==='堺'&&stops[i+1]==='石津川'?-1:0;
+  const shell=kit?.catalog.getObjectByName('Shell_Minato') as THREE.Mesh|undefined;
+  if(!kit||!shell||!sign||Math.abs(width-17)>.001)return;
+  const root=new THREE.Group();
+  root.name='Minato_2021';
+  const mat=(shell.material as THREE.MeshStandardMaterial).clone();
+  for(const node of [shell,kit.catalog.getObjectByName('Detail_Minato')]){
+    if(!node)continue;
+    const part=node.clone() as THREE.Mesh;
+    part.position.x-=275;
+    part.material=mat;
+    root.add(part);
+  }
+  root.position.copy(group.localToWorld(new THREE.Vector3(2,ground,0)));
+  root.quaternion.copy(group.quaternion);
+  if(sign<0)root.rotateY(Math.PI);
+  root.updateMatrixWorld(true);
+  mountField(ctx,root,kit.low,false);
+  entryLight(ctx,mat,new THREE.Vector3(275,3.31,-7.4),true);
+  return {signZ:-7.4*sign};
 }
