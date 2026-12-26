@@ -47,6 +47,7 @@ const PLATFORM_WALLS: Record<string, PlatformWallProfile> = {
 const CANOPIES: Record<string, CanopyProfile> = {
   // Preserve platform furniture and support pitch. The two roof finishes
   // approximate the long, narrow platform covers in FY2021 aerial views.
+  '七道': { kind: 'canopy', Yroof: 4.35, roofRatio: .7, supportSpacing: 10, roofColor: 0x716962, wallColor: 0xc2beb2, supportColor: 0xb7b39e, roofShape: 'butterfly' },
   '浜寺公園': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x796d60, wallColor: 0xb8b2a9, supportColor: 0x686860, roofShape: 'gable', braces: true },
   '諏訪ノ森': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x83817c, wallColor: 0xb8b2a9, supportColor: 0x706e66, roofShape: 'gable', braces: true },
   '岸里玉出': { kind: 'canopy', Yroof: 4.35, roofRatio: .8, supportSpacing: 10, roofColor: 0x79817d, wallColor: 0xdad9cf, supportColor: 0xdad9cf, roofShape: 'gable', braces: true },

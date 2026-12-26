@@ -1,0 +1,30 @@
+# 堺〜なんば　F09 の制作・検査記録
+
+比較元は main の fae752aa98a783a82e68b5f33cada7021808593a。地域ブランチ scenery/sakai-namba の作業記録。公開判定は親の統合後に別途実施する。全区間で実機未測定。
+
+## 対象と出典
+
+平面比較は[国土地理院の年度別空中写真](https://maps.gsi.go.jp/development/ichiran.html)の2017年度だけ。北を上にしてズーム16、X57428〜57435、Y26032〜26051のうち線路を含む範囲を閲覧。中央付近は約1.96 m/px。2021年度は大阪側に欠測があり不採用。各行の地名リンクは同じ航空写真と標準地図。ゲームの数値は namba のホーム中央 s と線形に沿う距離、右が正。逆向きと直通では sectionFrame の駅対で対応。OSM 元データは既存の src/data/osm/namba.json（© OpenStreetMap contributors, ODbL）。航空写真と異なる年代の撮影物は構造の種類・横断面だけ参照。写真、ロゴ、地図の画素は配布物に使用しない。
+
+|区間・s (m)|平面の観察と基準点|制作と検査|
+|---|---|---|
+|堺〜[七道](https://maps.gsi.go.jp/#16/34.5921/135.4805/&base=std&ls=std%7Cnendophoto2017&disp=11) 110–1710|堺の北東に水路を横断。西に工場と低層街区、七道北西に大型店。駅南で線間が開く|高架側溝、陸屋根、七道上屋・掲示枠。検査中|
+|七道〜[住ノ江](https://maps.gsi.go.jp/#16/34.6051/135.4875/&base=std&ls=std%7Cnendophoto2017&disp=11) 1710–3210|左曲線の先に大和川、西に斜めの道路橋、北岸で住宅地、駅西に検車区|調査|
+|住ノ江〜[住吉大社](https://maps.gsi.go.jp/#16/34.612/135.4904/&base=std&ls=std%7Cnendophoto2017&disp=11) 3210–4210|西の車庫が収束、公園の緑の東を通る。神社側は東|調査|
+|住吉大社〜[粉浜](https://maps.gsi.go.jp/#16/34.6179/135.492/&base=std&ls=std%7Cnendophoto2017&disp=11) 4210–4810|東に別の軌道。公園の北から密集街区に入る|調査|
+|粉浜〜[岸里玉出](https://maps.gsi.go.jp/#16/34.628/135.4949/&base=std&ls=std%7Cnendophoto2017&disp=11) 4810–6010|東西の幹線道路を跨ぎ、東から高野線、西に支線|調査|
+|岸里玉出〜[天下茶屋](https://maps.gsi.go.jp/#16/34.6365/135.4967/&base=std&ls=std%7Cnendophoto2017&disp=11) 6010–6910|西の支線が離れ、駅西に大きな屋根の街区|調査|
+|天下茶屋〜[新今宮](https://maps.gsi.go.jp/#16/34.651/135.5005/&base=std&ls=std%7Cnendophoto2017&disp=11) 6910–8510|東側に萩ノ茶屋、北端でJRと交差|調査|
+|新今宮〜[なんば](https://maps.gsi.go.jp/#16/34.6635/135.5017/&base=std&ls=std%7Cnendophoto2017&disp=11) 8510–9910|今宮戎と道路高架の先でホームが扇状に開き、西側に段状の緑地|調査|
+
+## 堺〜七道
+
+[堺の構内図](https://www.nankai.co.jp/library/traffic/station/pdf/sakai.pdf)と[七道の構内図](https://www.nankai.co.jp/library/traffic/station/pdf/shichido.pdf)で2島から1島への変化と高架下の動線を確認。[七道のホーム写真](https://niaszs2007-hatst.blog.jp/archives/41717178.html)は1番線が左、2番線が右の堺向き。柱から外に上がる屋根、桁の上下フランジ、後面の掲示枠を参照。旧版の平板から幅5.2mの中央谷、端部+0.55mへ変更。高さと桁断面、掲示内容の代わりの色面は推定。堺の独立屋根、既存の水路・道路・駅前デッキは維持。各住宅の完全な配置照合はしていない。
+
+## 実装と再現
+
+* Blender 4.3.2 にて `blender -b --factory-startup -t 2 --python-exit-code 1 --python tools/north/build.py`。原本 tools/north/north.blend は Z 上、単位m。箱の中心・寸法・傾き・色・近景フラグを src/world/north/parts.json に書き、既存 GeoBatch に結合。GLBの個別取得なし。スマホ判定では細い格子・ボルトを省く。実行時の照明を使用。
+* 地面や道路を新設せず、既存描画で採用済みの陸屋根の -X,+Z 側を使用。既存塔屋・逆側の配管を避けた台座から立ち上げる。設備は推定。高架の蓋付き側溝は床版上面 +0.02 m と既存高欄の2m断面に追従。段差部と低い開放高架、橋を除外。運行、駅の床、車両、区間、ダイヤ、雨雪制御は変更しない。
+* `node_modules/.bin/esbuild tools/north/check.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/checknorth.mjs && node node_modules/.cache/checknorth.mjs`。8経路で追加断面端と走行線の水平距離を測る。連続包絡や補助線すべてを保証する検査ではない。
+* `npm run verify:road-scene -- --strict namba namba-up` の旧版は未舗装151/150、支障76/68、経路支障64/64。標準の verify:clearance はテストの document.createElementNS と env.fog が欠けるため、`sh tools/north/clearance.sh` で検査用の束ねたJSだけにスタブを補う。
+* 各版の Vite に対して `python tools/north/capture.py 5212 /tmp/old` のように実行。Chromium、外部CDN遮断、検査用カメラの高さ3.35m、60m前方を注視。PC 960×600 中品質、320×690低品質昼、393×852低品質夜雨。縦は描画倍率75%。中間と到着側12%地点。乱数初期値を固定、フレーム手動進行、天候の時刻には実時間の差あり。描画統計と画像読出し時間は実機FPSに換算しない。通常入口は別試験。

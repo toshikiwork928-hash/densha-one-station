@@ -1,4 +1,5 @@
 // 構造物（route.structures）: トンネル（坑口・覆工・照明）、高架橋、橋梁＋川。トンネル出入りを tunnel イベントで通知
+import { northEdge } from './north/corridor';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import { GeoBatch, M, P } from './batch';
@@ -73,6 +74,7 @@ export function buildStructures(ctx: GameContext): void {
   const { scene, track, route } = ctx, T = getTerrain(ctx);
   const list = route.structures ?? [];
   const batch = new GeoBatch();
+  const trim = northEdge(ctx, batch);
   const lining = new THREE.MeshLambertMaterial({ color: 0x5d5a55, side: THREE.DoubleSide });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe2b0, toneMapped: false });
   const lamps: THREE.Matrix4[] = [];
@@ -164,6 +166,7 @@ export function buildStructures(ctx: GameContext): void {
             const [left, right] = bounds(s), a = side < 0 ? left : right - .25, b = a + .25;
             return [[a, .02], [a, wallH], [b, wallH], [b, .02]];
           }, s0, s1, 2, concrete);
+          if (!bridge && !st.open) trim?.(s0,s1,side,bounds);
           wall.name = 'viaduct-parapet';
           scene.add(wall);
         }
