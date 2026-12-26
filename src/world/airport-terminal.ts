@@ -83,8 +83,22 @@ export function buildAirportTerminal(ctx: GameContext): void {
         if (central) {
           for (const h of [-1.45,8.45]) parts.span(truss(s,h),truss(t,h),.65,.72,steel);
           parts.span(truss(s,-1.45),truss(s,8.65),.52,.52,steel);
+          // 節点板・上弦材下端の縁。既存インスタンスと同じ鋼材・コンクリート色。
+          parts.span(truss(s,7.16),truss(s,8.65),.61,1.42,steel);
+          parts.span(truss(s,8.04),truss(t,8.04),.91,.12,steel);
+          parts.span(truss(s,-1.6),truss(s,.47),.61,1.38,steel);
+          const walk = (q:number,h:number) => track.at(q,lat-side*.64,h);
+          parts.span(walk(s,.05),walk(t,.05),.89,.18,concrete);
+          parts.span(walk(s,.14),walk(s,1.21),.083,.083,steel);
+          parts.span(walk(s,1.2),walk(t,1.2),.086,.086,steel);
           parts.span(truss(s,k%2 ? 8.45 : -1.45),truss(t,k%2 ? -1.45 : 8.45),.45,.45,steel);
         } else along(0,8.3,3,1.2,steel);
+      }
+      if (central) {
+        for (const side of [-1,1]) {
+          parts.span(track.at(s,2+side*5.7,5.97),track.at(s,2+side*3.2,8.41),.32,.29,steel);
+          parts.span(track.at(s,2+side*5.7,8.02),track.at(t,2-side*5.7,8.02),.18,.16,steel);
+        }
       }
       if (central) parts.span(track.at(s,-12.4,8.45),track.at(s,16.4,8.45),.65,.62,steel);
     }

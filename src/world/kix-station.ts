@@ -54,6 +54,8 @@ export function buildKixStation(ctx: GameContext): void {
   }
   // 2・3番線の間に角柱を並べる。各線中心から柱面までは2.42 m。
   for (let ds = -105; ds < 108; ds += 12) {
+    slab('body', ds-.10, ds+1.60, 6.32, 7.68, 6.22, 6.8, 0x848a89);
+    slab('body', ds-.18, ds+1.68, 5.65, 8.35, 6.58, 6.82, 0xa1a6a2);
     slab('column', ds, ds + 1.5, 6.42, 7.58, -.25, 6.84, 0xc4c5bd);
     slab('body', ds - .08, ds + 1.58, 6.34, 7.66, -.25, .32, 0x888982);
   }
