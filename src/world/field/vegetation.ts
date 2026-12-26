@@ -2,6 +2,7 @@ import { onPavement } from '../road-verge';
 import * as THREE from 'three';
 import type { GameContext } from '../../core/context';
 import { groundFinish } from '../ground-finish';
+import { hash } from '../terrain';
 
 // Same names as tools/koya/build.py. One pair of depth-writing masks per scene.
 type Species='Tree'|'Spire'|'Bush';
@@ -37,8 +38,44 @@ export function plant(scene:THREE.Scene,parent:THREE.Object3D,kind:Species,
   return true;
 }
 
-// Replace only independent trees. Blossom cultivars, hedges baked into houses,
-// bridge piers and the positions/orientations of the regional kits remain local.
+// Existing beds in tools/senshu/build.py and tools/south/edges.py. Work in
+// the bed's original GLB frame so yaw, slope and lot scaling follow the shell.
+type Bed = 'Garden' | 'Border' | 'Yard' | 'Hedge';
+export function plantBeds(ctx:GameContext,parent:THREE.Object3D,bed:Bed,poses:THREE.Matrix4[]){
+  const local=new THREE.Matrix4(), world=new THREE.Matrix4();
+  for(const m of poses) {
+    const seed=hash(m.elements[12],m.elements[14]);
+    function grow(x:number,y:number,z:number,h:number,r:number,angle:number,tree=false) {
+      local.makeRotationY(angle).setPosition(x,y,z);
+      // A clipped hedge grows taller within the same width.
+      if(!tree && h>2*r)local.elements[5]=h/(2*r);
+      world.multiplyMatrices(m,local);
+      plant(ctx.scene,parent,tree?'Tree':'Bush',world,h,r);
+    }
+    if(bed==='Border'){
+      for(let i=-2;i<=2;i++){
+        const v=hash(seed,i);
+        grow(-.155+.042*(v-.5),.04,i*.76+.06*(v-.5),.54+.15*seed+.10*v,.31+.025*v,v*6.28);
+      }
+    }else if(bed==='Garden'){
+      grow(-.84,.08,.49,2.7+.48*seed,.89,seed*6.28,true);
+      grow(.37,.08,1.14,.98+.18*seed,.62,seed*5);
+      grow(.51,.08,-.32,.75+.12*seed,.44,seed*3);
+      grow(.46,.08,-1.33,.91-.19*seed,.51,-seed*6);
+      grow(-1.17,.08,-1.18,1.1-.28*seed,.64,seed*9);
+    }else{
+      // Preserve the taller hedge and the two high accents of the low yard.
+      for(let i=0;i<7;i++){
+        const v=hash(seed,i);
+        const tall=bed==='Hedge'||i===1||i===5;
+        grow(-.64+i*.67,.19,.39+.072*(v-.5),tall?1.29+.19*v:.82+.19*v,.51+.045*v,v*6.28);
+      }
+    }
+  }
+}
+
+// Only independently authored trees. Blossom cultivars, bridge piers and
+// the positions/orientations of the regional kits remain local.
 export function landscapeGroup(ctx:GameContext,parent:THREE.Object3D,id:string,
                                poses:THREE.Matrix4[],old?:THREE.Mesh){
   if(!old||!hasForest(ctx.scene)||(id!=='Tree'&&id!=='Spire'&&id!=='Bush'))return false;

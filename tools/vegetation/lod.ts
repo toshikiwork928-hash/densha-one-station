@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { EventBus } from '../../src/core/events';
 import { loadKoya } from '../../src/world/field/koya';
-import { finishForest, plant } from '../../src/world/field/vegetation';
+import { finishForest, plant, plantBeds } from '../../src/world/field/vegetation';
 import { reserveRoad } from '../../src/world/road-verge';
 
 const fetch0=globalThis.fetch;
@@ -23,7 +23,33 @@ for(const low of [false,true]){
   }
   // Late road misses the second trunk but overlaps its crown.
   reserveRoad(ctx,[{x:82,z:192},{x:82,z:209}],2.5);
+  // The four exterior shells keep the original soil level and local axes
+  // even when the complete site is rotated relative to the tracks.
+  const beds = ['Border','Garden','Yard','Hedge'] as const;
+  const land = new THREE.Group();
+  land.position.set(-230,3,180);
+  scene.add(land);
+  const anchors=beds.map((_,i)=>new THREE.Matrix4().makeRotationY(.36+i).setPosition(i*13,2.5,0));
+  beds.forEach((bed,i)=>plantBeds(ctx,land,bed,[anchors[i]]));
   finishForest(ctx);
+  const roots=[0,0,0,0];
+  for(const child of land.children as THREE.InstancedMesh[]){
+    if(!['Canopy_Tree','Canopy_Bush'].includes(child.name))continue;
+    for(let j=0;j<child.count;j++){
+      const m=new THREE.Matrix4();
+      child.getMatrixAt(j,m);
+      const site=Math.round(m.elements[12]/13);
+      m.premultiply(anchors[site].clone().invert());
+      const [x,y,z]=m.elements.slice(12,15);
+      assert(Math.abs(y-[.04,.08,.19,.19][site])<1e-5);
+      if(site===0)assert(x>-.48&&x<.15&&Math.abs(z)<1.98,'drain');
+      else if(site===1)assert(x>-1.98&&x<1.08&&Math.abs(z)<1.935,'wall');
+      else assert(x> -1.06&&x<3.90&&z>-.05&&z<1.01,'gate');
+      roots[site]++;
+    }
+  }
+  assert.deepEqual(roots,[5,5,7,7]);
+
   const objects=parent.children as THREE.InstancedMesh[];
   assert.equal(objects.length,7);
   const matrix=new THREE.Matrix4();
@@ -58,5 +84,5 @@ for(const low of [false,true]){
       assert.equal(a.visible?'near':f.visible?'far':'none',want);
     }
   }
-  console.log(low?'low':'pc','root alignment, road, leaf depth, GLB envelope, near/far hysteresis OK');
+  console.log(low?'low':'pc','root alignment, four beds, road, leaf depth, GLB envelope, near/far hysteresis OK');
 }

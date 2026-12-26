@@ -48,9 +48,8 @@ def border():
   box(0,0,.014,1.17,3.96,.052,0x837d6c,3)
   for x in [-.53,.21,.52]:box(x,0,.089,.101,3.98,.153,0xc3bbaa,1)
   box(.366,0,.069,.209,3.965,.059,0x555958,10)
-  rng=random.Random(615)
-  for i in range(5):
-   shrub(-.15,(i-2)*.761,.342+.033*(i%3),.348+.024*(i%2),rng)
+  # Keep the concrete edge and drain. Runtime Koya leaves occupy only the
+  # soil strip, independent of the masonry and its baked contacts.
  else:
   for j in range(-11,12):box(.369,j*.17,.108,.212,.042,.023,0x969d97,10)
 
@@ -64,16 +63,8 @@ def garden():
   for i in range(2):
    for j in range(5):box(1.17,(j-2)*.785,.165+i*.196,.16,.772,.19,0xaaa699 if (i+j)%2 else 0x9f9b91,3)
   box(1.17,0,.483,.218,3.942,.065,0xcec9ba,1)
-  rng=random.Random(199)
-  for x,y,r in [(.37,-1.14,.67),(.51,.32,.48),(.46,1.33,.53),(-1.17,1.18,.68)]:
-   shrub(x,y,r*.78+.084,r,rng)
+  # Retain the ground shadow below the trunk. Its root is (-.84,-.49).
   box(-.84,-.49,.087,1.64,1.76,.01,0x595334,9)
-  beam((-.84,-.49,.08),(-.96,-.48,1.74),.159,.157,0x604938,9)
-  for j in range(5):
-   x=-.84+.48*math.cos(j*1.2566);y=-.49+.48*math.sin(j*1.2566)
-   beam((-.93,-.49,.81),(x,y,1.79),.075,.069,0x594a38,9)
-   shrub(x,y,1.84+.1*(j%3),.663,rng)
-  shrub(-.82,-.54,2.54,.65,rng)
  else:
   for i in range(8):box(1.335,(i-3.5)*.49,.113,.078,.047,.024,0x796e62,10)
 

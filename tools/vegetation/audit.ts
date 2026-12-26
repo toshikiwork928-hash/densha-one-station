@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { ROUTES } from '../../src/route';
+import { sectionFrame } from '../../src/world/section-frame';
+import plots from '../../src/data/garden-plots.json';
 import { createRng } from '../../src/core/rng';
 import { EventBus } from '../../src/core/events';
 import { buildTrack } from '../../src/route/track';
@@ -67,15 +69,39 @@ async function audit(id:string){
  const nodes=Array.from({length:Math.ceil(end/18)+1},(_,i)=>({s:i*18,...track.trackAt(i*18)}));
  const stats:Record<string,number>={};
  const alarms:any[]=[];
+ // Compare physical root locations in the original station frame. Count
+ // only the canonical gardens, never another plant merely in the same cell.
+ const frame=sectionFrame(ROUTES.izumisano,route);
+ const ref=ROUTES.izumisano.stations;
+ const [first,split,last]=ref.slice(-3).map(st=>st.stopS);
+ const gardens=frame?plots.izumisano.flatMap(([anchor,...row])=>{
+   if(anchor<first || anchor>=last || !frame.inR(anchor))return [];
+   const group=[];
+   for(let i=0;i<row.length;i+=3){
+     const s=frame.mapS(row[i]),l=frame.mapL(row[i+1]);
+     group.push({key:row[i],pos:track.at(s,l,0),planned:town.trees.some(t=>t.gardenYaw!==undefined&&Math.abs(t.s-s)<.01&&Math.abs(t.lat-l)<.01),drawn:false});
+   }
+   return group;
+ }):[];
+ let gardenCount=0,borderCount=0,hedgeCount=0,yardCount=0;
+
  for(const pts of grass)if(pts.length)nearest(pts[0],pts[2]).part.grass++;
  scene.updateMatrixWorld(true);
  const matrix=new THREE.Matrix4(),p=new THREE.Vector3();
  scene.traverse(o=>{
+   if(o instanceof THREE.InstancedMesh){
+     if(o.name==='North_Shell_Garden')gardenCount+=o.count;
+     if(o.name==='North_Shell_Border')borderCount+=o.count;
+     if(o.name==='South_Shell_Hedge')hedgeCount+=o.count;
+     if(o.name==='South_Shell_Yard')yardCount+=o.count;
+   }
    if(!(o instanceof THREE.InstancedMesh)||!/^(Canopy_(Tree|Bush|Spire)|Koya_Shell_(Tree|Bush|Spire|Fir|Oak))$/.test(o.name))return;
    stats[o.name]=(stats[o.name]??0)+o.count;
    for(let j=0;j<o.count;j++){
      o.getMatrixAt(j,matrix);matrix.premultiply(o.matrixWorld);p.setFromMatrixPosition(matrix);
      const {s,l,part}=nearest(p.x,p.z);part.trees++;
+     if((o.name==='Canopy_Tree'||o.name==='Canopy_Spire')&&Math.abs(l)<35)for(const g of gardens)
+       if(Math.hypot(g.pos.x-p.x,g.pos.z-p.z)<.01)g.drawn=true;
      const b=route.airportBridge;
      const island=b&&(b.islandAtStart?s<b.to:s>b.from);
      const [lo,hi]=trackSpan(route,s),rail=track.at(s,l,0);
@@ -87,7 +113,16 @@ async function audit(id:string){
      if(island||pavement||lane)alarms.push([o.name,Math.round(s),+l.toFixed(2),island?'island':lane?'span':'pavement']);
    }
  });
- console.log(JSON.stringify({id,quality,sections,stats,alarms}));
+ const plotsAtIharanosato=[gardens.filter(g=>g.key<split),gardens.filter(g=>g.key>=split)].map(points=>({
+   available:points.length,planned:points.filter(g=>g.planned).length,drawn:points.filter(g=>g.drawn).map(g=>g.key)
+ }));
+ console.log(JSON.stringify({id,quality,sections,stats,alarms,gardenCount,borderCount,hedgeCount,yardCount,plotsAtIharanosato}));
+ assert.equal(alarms.length,0,id);
+ if(gardens.length){
+   assert(plotsAtIharanosato[0].drawn.includes(6003.85),id+' 鶴原〜井原里の基準木');
+   assert(plotsAtIharanosato[1].drawn.includes(6950.91),id+' 井原里〜泉佐野の基準木');
+ }
+
  releaseOsmData();
 }
 for(const id of ids.length?ids:Object.keys(ROUTES)){await audit(id);global.gc?.()}

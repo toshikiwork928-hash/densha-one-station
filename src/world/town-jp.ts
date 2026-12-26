@@ -38,7 +38,7 @@ import { collectPanes } from './scenery-pilot-static-windows';
 import { paveRoad } from './road-profile';
 
 /** 木を置く位置（素材読込後に scenery.ts が配置） */
-export interface TreeSpot { s: number; lat: number; y: number; k: number; small?: boolean; fieldPlanted?: boolean; gardenHeight?: number; grove?: 0|1; pine?: boolean; crown?: number; height?: number }
+export interface TreeSpot { s: number; lat: number; y: number; k: number; small?: boolean; fieldPlanted?: boolean; gardenHeight?: number; gardenYaw?: number; grove?: 0|1; pine?: boolean; crown?: number; height?: number }
 export interface TownResult { trees: TreeSpot[]; approaches: RoadApproaches }
 
 const WALLS = [0xe9e2cf, 0xf0efe9, 0xd9c9a8, 0xcfcfca, 0xb39673, 0xbfc6cc, 0xe3d3bb, 0xd8d0c4, 0xa7aeb3, 0xeee6d6];

@@ -1,12 +1,14 @@
-// esbuild scripts/verify-house-parcels.ts --bundle --platform=node --format=esm --outfile=/tmp/lots.mjs && node /tmp/lots.mjs
+// esbuild scripts/verify-house-parcels.ts --bundle --platform=node --format=esm --loader:.css=empty --outfile=/tmp/lots.mjs && node /tmp/lots.mjs
 import assert from 'node:assert/strict';
-import { Group, Mesh, MeshLambertMaterial } from 'three';
+import { BoxGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PerspectiveCamera, Scene } from 'three';
+import { EventBus } from '../src/core/events';
+import { registerForest, finishForest } from '../src/world/field/vegetation';
 import type { GameContext } from '../src/core/context';
 import { ChunkedBatch } from '../src/world/batch';
 import { buildParcels } from '../src/world/house-parcels';
 
 // 直線区間でワールド座標を s,lat に戻し、バッチ後の形状を検査する。
-const projection = (scale: number, id = 'sakuragaoka') => ({ route: { id }, track: {
+const projection = (scale: number, id = 'sakuragaoka') => ({ route: { id, stations: [] }, track: {
   at: (s: number, l: number) => ({ x: l, z: -s * scale }),
   trackAt: (s: number) => ({ x: 0, z: -s * scale, rx: 1, rz: 0 }),
 } }) as unknown as GameContext;
@@ -88,7 +90,13 @@ console.log('Parcels: dense 936m fixture, compact mobile geometry', block.stats,
 // Also check the main-line material path, where turf gets a second material
 // and hedges use the existing twelve-per-300 m allowance.
 const rich = new ChunkedBatch(300, new Set(), true);
-const enhanced = buildParcels(projection(1, 'shiokaze'), rich, dense, [road([0, 15, 950, 15])], () => true, flat, rail);
+// The parcel test checks the instance transforms. The full GLB and road
+// rejection are checked separately by tools/vegetation/lod.ts.
+const ctx = projection(1, 'shiokaze');
+const scene = new Scene();
+Object.assign(ctx, {scene, camera: new PerspectiveCamera(), events: new EventBus()});
+registerForest(scene, new Map([['Shell_Bush',new Mesh(new BoxGeometry())]]), true);
+const enhanced = buildParcels(ctx, rich, dense, [road([0, 15, 950, 15])], () => true, flat, rail);
 const blocks = rich.build({body:new MeshLambertMaterial(), 'grass-look':new MeshLambertMaterial()},new Group());
 assert.equal(enhanced.lots,block.stats.lots);
 assert.equal(enhanced.paths,block.stats.paths);
@@ -96,5 +104,19 @@ assert.equal(enhanced.walls,block.stats.walls);
 assert.equal(blocks.length,block.count);
 assert(blocks.every(g=>g.children.length<=2));
 assert.equal(blocks.flatMap(g=>g.children).reduce((n,m)=>n+(m as Mesh).geometry.attributes.position.count,0),enhanced.triangles*3);
-assert(enhanced.triangles<=block.stats.triangles+blocks.length*12*7*20);
+assert.equal(enhanced.triangles,block.stats.triangles);
+finishForest(ctx);
+let bushes = 0;
+const pose = new Matrix4();
+for (const child of scene.children) {
+  assert(child instanceof InstancedMesh && child.name === 'Canopy_Bush');
+  bushes += child.count;
+  for(let i=0;i<child.count;i++){
+    child.getMatrixAt(i,pose);
+    assert(pose.elements.every(Number.isFinite));
+    assert(pose.elements[12]-.35>17.5, 'leaf edge on road');
+  }
+}
+assert(bushes>0 && bushes<=blocks.length*12*14);
+console.log('Clipped hedge plants',bushes);
 console.log('Main-line parcel buffers and hedge budget',enhanced);

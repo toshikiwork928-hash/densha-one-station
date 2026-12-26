@@ -1,4 +1,4 @@
-// node tools/vegetation/views.cjs PORT pc|phone base|kit normal|night|park
+// node tools/vegetation/views.cjs PORT pc|phone base|kit normal|night|park|plots
 // QA_CACHE optionally serves the game's own cached train/texture files.
 // Suppress inter-frame clock jitter by waiting past MAX_DT before each tick.
 const {chromium}=require('playwright'),fs=require('fs'),crypto=require('crypto'),path=require('path'),assert=require('assert/strict');
@@ -9,7 +9,8 @@ fs.mkdirSync(dir,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--ignore-gpu-blocklist','--disk-cache-size=1048576','--autoplay-policy=no-user-gesture-required']});
 const cache=process.env.QA_CACHE,origin='http://127.0.0.1:'+Number(port);
 try{
-const park=mode==="park",routeId=park?"shiokaze":"airport-up",service=park?"local":"airport",quality=mobile?"low":"mid";
+const park=mode==="park",plots=mode==='plots';
+const routeId=plots?'izumisano':park?"shiokaze":"airport-up",service=park||plots?"local":"airport",quality=mobile?"low":"mid";
 const viewport=device==='pc'?{width:960,height:564}:device==='phone'?{width:393,height:758}:{width:844,height:390};
 const p=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1,storageState:{cookies:[],origins:[{origin,localStorage:[{name:'densha.selection.v1',value:JSON.stringify({routeId,stageId:'0-1',service,mode:'normal',vehicles:{}})},{name:'densha.env.v1',value:JSON.stringify({timeOfDay:'noon',weather:'clear',intensity:.6,quality})}]}]}});
 p.on('response',async r=>{if(/(koya|south|kyoshi|station-entries|hamadera|ishizu-shore|garden-trees|frontage|north-city).*glb/.test(r.url())) fs.appendFileSync(dir+'/responses.log',r.status()+' '+r.url()+'\n')});
@@ -47,8 +48,57 @@ if(park){
  for(const row of frames){fs.writeFileSync(dir+'/'+row.name+'.webp',Buffer.from(row.png,'base64'));delete row.png}
  fs.writeFileSync(dir+'/data.json',JSON.stringify(frames));console.log(frames);assert(!errors.length);return;
 }
-await p.goto(origin+'/#line=airport',{waitUntil:'domcontentloaded'});
+await p.goto(origin+(plots?'/#line=shiokaze':'/#line=airport'),{waitUntil:'domcontentloaded'});
 await p.waitForFunction(()=>window.__densha&&window.tick&&document.querySelector('#go:not([disabled])'),null,{polling:200});
+if(plots){
+ await p.waitForFunction(()=>window.__qa?.hook&&window.__densha?.assetsReady,null,{polling:200});
+ const selected=await p.evaluate(()=>{
+   const c=window.__densha,names=c.route.stations.map(st=>st.name);
+   for(const [side,name] of [['from','鶴原'],['to','泉佐野']]){
+     const el=document.querySelector('select[data-range="'+side+'"]');
+     el.value=String(names.indexOf(name));
+     if(!el.value)throw Error('No '+name+' on '+names);
+     el.dispatchEvent(new Event('change',{bubbles:true}));
+   }
+   return [c.route.id,...[...document.querySelectorAll('select[data-range]')].map(el=>el.selectedOptions[0]?.textContent)];
+ });
+ console.log(selected);
+ await p.screenshot({path:dir+'/menu.png'});
+ // Normal menu and game's own driving QA hook. No writes to the train's
+ // position, clock, doors or signals, including at the screenshot marks.
+ const result=await p.evaluate(mobile=>{
+   document.querySelector('#go').click();
+   const c=window.__densha,s=c.state,ren=c.renderer,gl=ren.getContext(),r=c.route;
+   const render=ren.render;ren.render=()=>{};
+   const records=[],frames=[];
+   const ends=[r.stations[s.fromIndex].name,r.stations[s.endIndex].name];
+   const start=s.train.s;
+   const marks=[510,540,1470,1500];
+   c.actions.cycleCamera();
+   for(let k=0;k<640&&s.state!=='result';k++){
+     __advance(.5,1/20,__qa.hook);
+     if(k%10===0)records.push([s.train.s,s.train.v,s.t,s.train.notch,s.state,s.doors,s.target,s.ats.state]);
+     if(!marks.length||s.train.s-start<marks[0])continue;
+     const mark=marks.shift();
+     ren.setPixelRatio(mobile?.75:1);ren.setSize(innerWidth,innerHeight,false);
+     render.call(ren,c.scene,c.camera);
+     frames.push({mark,s:s.train.s,v:s.train.v,t:s.t,eye:c.camera.position.toArray(),camera:c.cameraMode,
+        hud:document.querySelector('#hudInfo').innerText,lost:gl.isContextLost(),
+        calls:ren.info.render.calls,triangles:ren.info.render.triangles,
+        image:ren.domElement.toDataURL('image/webp',.92).split(',')[1]});
+   }
+   ren.render=render;
+   return {ends,start,records,frames,log:__qa.log,state:s.state,penalties:s.penalties};
+ },mobile);
+ for(const f of result.frames){
+   fs.writeFileSync(dir+'/'+f.mark+'.webp',Buffer.from(f.image,'base64'));delete f.image;
+ }
+ fs.writeFileSync(dir+'/data.json',JSON.stringify({...result,selected,errors}));
+ console.log(result.ends,result.state,result.frames.length,result.log.slice(-5));
+ assert.deepEqual(result.ends,['鶴原','泉佐野']);assert.equal(result.state,'result');
+ assert.equal(result.frames.length,4);assert(result.frames.every(f=>!f.lost&&f.v>0));
+ assert(!errors.length);return;
+}
 assert(!errors.length);console.log('menu',await p.evaluate(()=>[...document.querySelectorAll('select[data-range]')].map(el=>el.selectedOptions[0]?.textContent)))
 await p.screenshot({path:dir+'/menu.png'})
 const data=await p.evaluate(([mobile,night])=>{

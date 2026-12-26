@@ -3,16 +3,21 @@ const {chromium}=require('playwright');
 const fs=require('fs'),path=require('path'),crypto=require('crypto'),assert=require('node:assert/strict');
 const [port,tag,...routes]=process.argv.slice(2), out=process.env.QA_OUT||'out/trees-survey';
 const cache=process.env.QA_CACHE,origin='http://127.0.0.1:'+Number(port);
+const focus=process.env.QA_LINKS;
+const samples=Number(process.env.QA_FRAMES??0);
+assert(Number.isInteger(samples)&&samples>=0&&samples<=60);
+const probes=focus?fs.readFileSync('docs/vegetation/near.jsonl','utf8').trim().split('\n').map(row=>JSON.parse(row)).slice(0,48):null;
+const viewport=focus&&focus!=='phone'?{width:896,height:504}:focus?{width:393,height:758}:{width:352,height:198};
 const ids=fs.readFileSync('docs/vegetation/coverage.md','utf8').split('\n').filter(l=>l.startsWith('|')&&l.includes('〜')).map(l=>l.split('|')[1]);
 assert.equal(ids.length,48);
 fs.mkdirSync(out,{recursive:true});
 async function run(route) {
  const prefix=out+'/'+route;
- const replay=tag==='base'?JSON.parse(fs.readFileSync(prefix+'.kit.json')).views:null;
- const short=route==='namba-izumisano'&&!replay?JSON.parse(fs.readFileSync(out+'/izumisano.kit.json')).views:null;
+ const replay=!focus&&tag==='base'?JSON.parse(fs.readFileSync(prefix+'.kit.json')).views:null;
+ const short=!focus&&route==='namba-izumisano'&&!replay?JSON.parse(fs.readFileSync(out+'/izumisano.kit.json')).views:null;
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--ignore-gpu-blocklist','--disk-cache-size=1048576','--autoplay-policy=no-user-gesture-required']});
  try{
- const p=await browser.newPage({viewport:{width:352,height:198},deviceScaleFactor:1,storageState:{cookies:[],origins:[{origin,localStorage:[{name:'densha.env.v1',value:JSON.stringify({timeOfDay:'noon',weather:'clear',intensity:.6,quality:'low'})}]}]}});
+ const p=await browser.newPage({viewport,isMobile:focus==='phone',deviceScaleFactor:1,storageState:{cookies:[],origins:[{origin,localStorage:[{name:'densha.env.v1',value:JSON.stringify({timeOfDay:'noon',weather:'clear',intensity:.6,quality:focus&&focus!=='phone'?'mid':'low'})}]}]}});
  const errors=[],notes=[];
  p.on('pageerror',e=>errors.push(String(e)));
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,280));if(m.text().includes('OSM 景観:'))notes.push(m.text())});
@@ -26,11 +31,11 @@ async function run(route) {
  console.log(new Date(),tag,route);
  await p.goto(origin+'/?inspect=1&route='+route,{waitUntil:'domcontentloaded'});
  await p.waitForFunction(()=>window.__densha?.assetsReady&&document.querySelector('.scene-inspector'),null,{polling:250});
- const result=await p.evaluate(async({ids,route,replay,short})=>{
+ const result=await p.evaluate(async({ids,route,replay,short,focus,probes,samples})=>{
   const c=window.__densha,t=c.track,ren=c.renderer,cam=c.camera.clone(),stations=c.route.stations;
   if(c.route.id!==route)throw Error('route '+c.route.id);
   c.actions.selectStage(0);c.actions.startOrRetry();
-  ren.setPixelRatio(1);ren.setSize(352,198,false);cam.aspect=352/198;
+  ren.setPixelRatio(focus==='phone'?.75:1);ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;
   const groups=stations.slice(1).map((b,i)=>{
     const a=stations[i],id=ids.findIndex(s=>s===a.name+'〜'+b.name||s===b.name+'〜'+a.name)+1;
     if(!id)throw Error(a.name+b.name);
@@ -61,7 +66,7 @@ async function run(route) {
     }
   });
   const poses=[];
-  for(const {id,a,b,roots} of groups){
+  if(!focus)for(const {id,a,b,roots} of groups){
     if(route==='namba-izumisano'&&![2,3,7,26,27].includes(id))continue;
     const score=q=>Math.abs(Math.abs(q.l)-22)*.33+Math.abs((q.s-a)/(b-a)-.5)*8+Math.max(0,6-q.h)*2+Math.max(0,q.h-13);
     roots.sort((p,q)=>score(p)-score(q));
@@ -89,20 +94,60 @@ async function run(route) {
   }
   // Carry the same short-route camera to the long service using platform
   // centers and track tangents, not an assumed concatenation distance.
-  if(short){
+  if(short||focus){
     const {ROUTES}=await import('/src/route/index.ts');
     const {sectionFrame}=await import('/src/world/section-frame.ts');
     const {buildTrack}=await import('/src/route/track.ts');
-    const src=ROUTES.izumisano,from=buildTrack(src),frame=sectionFrame(src,c.route);
-    for(const pose of short.filter(p=>[26,27].includes(p.id))){
+    const targets=focus?probes.filter(p=>groups.some(g=>g.id===p.id)&&[26,27,29,31].includes(p.id)):short.filter(p=>[26,27].includes(p.id));
+    for(const pose of targets){
+      const src=ROUTES[pose.route||'izumisano'],from=buildTrack(src),frame=sectionFrame(src,c.route);
       const s=frame.mapS(pose.s),a=from.trackAt(pose.s),b=t.trackAt(s);
       function carry([x,y,z]){
-        const l=(x-a.x)*a.rx+(z-a.z)*a.rz,d=(x-a.x)*a.rz-(z-a.z)*a.rx;
-        const p=t.at(s,l,y-a.y);
+        const l=(x-a.x)*a.rx+(z-a.z)*a.rz,d=((x-a.x)*a.rz-(z-a.z)*a.rx)*(frame.rev?-1:1);
+        const p=t.at(s,frame.mapL(l),y-a.y);
         p.x+=b.rz*d;p.z-=b.rx*d;return p.toArray();
       }
-      poses.push({...pose,s,kind:'sectionFrame',at:carry(pose.at),to:carry(pose.to)});
+      const at=carry(pose.at),to=carry(pose.to);
+      poses.push({...pose,s,kind:'sectionFrame',at,to});
+      if(focus&&pose.id===26)poses.push({...pose,s,key:'wide',kind:'rail',at:carry(from.at(pose.s-22,1.8,7).toArray()),to,fov:61});
     }
+    if(focus==='pc'){
+      // Existing planted beds, including the drain and the gate. Derive
+      // poses from the retained shell, never from the replacement foliage.
+      const wanted=route==='izumisano-misaki'?['South_Shell_Hedge','South_Shell_Yard']:['North_Shell_Border','North_Shell_Garden'];
+      for(const name of wanted){
+        const south=name.startsWith('South_'), id=south?31:26;
+        const target=poses.find(v=>v.id===id);
+        if(!target)continue;
+        let best=Infinity,pose;
+        c.scene.traverse(o=>{
+          if(!o.isInstancedMesh||o.name!==name)return;
+          for(let i=0;i<o.count;i++){
+            o.getMatrixAt(i,m);m.premultiply(o.matrixWorld);
+            xyz.setFromMatrixPosition(m);
+            const distance=Math.hypot(xyz.x-target.to[0],xyz.z-target.to[2]);
+            if(distance>=best)continue;
+            best=distance;
+            const local=(x,y,z)=>xyz.clone().set(x,y,z).applyMatrix4(m).toArray();
+            const front=name.endsWith('Border');
+            const at=south?local(-1.9,2.3,6.8):local(front?3.75:4.9,front?2.1:3.7,2.5);
+            const to=south?local(.86,.77,.35):local(0,front?.36:.84,0);
+            pose={id,key:name,s:nearest(xyz)[0],at,to,fov:45,kind:'bed'};
+          }
+        });
+        if(pose)poses.push(pose);
+      }
+    }
+    if(focus==='front'){
+      // Two sides of the first near road hedge in this service's parcel pass.
+      poses.length=0;
+      for(const side of [-1,1]){
+        poses.push({id:29,key:'gate'+side,s:3176.4,kind:'parcel',
+          at:[-918.327+.93*side,1.52,-2999.518+3.89*side],
+          to:[-918.327,.62,-2999.518],fov:45});
+      }
+    }
+    if(!poses.length)throw Error('No matching survey location');
   }
   const views=[];
   for(const v of replay??poses){
@@ -113,12 +158,26 @@ async function run(route) {
     c.events.emit('frame',{dt:.31,time:1,state:c.state.state});
     c.camera.position.copy(cam.position);draws.clear();
     ren.render(c.scene,cam);
+    let stats;
+    if(focus){
+      const gl=ren.getContext(),times=[],px=new Uint8Array(4);
+      gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
+      // For a dedicated run, warm up twice and measure every pose in isolation.
+      if(samples||key==='wide'||id===29)for(let k=samples?-2:0;k<(samples||3);k++){
+        const t0=performance.now();ren.render(c.scene,cam);
+        gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
+        if(k>=0)times.push(Math.round(performance.now()-t0));
+      }
+      const {calls,triangles}=ren.info.render;
+      const around=groups.find(g=>g.id===id).roots.filter(r=>Math.abs(r.s-s)<50&&Math.abs(r.l)<40);
+      stats={calls,triangles,times,roots:around.length,nearest:Math.min(...around.map(p=>Math.hypot(p.pt[0]-to[0],p.pt[2]-to[2]))),textures:ren.info.memory.textures};
+    }
     const image=ren.domElement.toDataURL('image/webp',.91).split(',')[1];
     if(!image||ren.getContext().isContextLost())throw Error('context lost');
-    views.push({id,key,s,at,to,fov,kind,draws:[...draws],image});
+    views.push({id,key,s,at,to,fov,kind,draws:[...draws],stats,image});
   }
   return {route,groups:groups.map(g=>({id:g.id,from:g.a,to:g.b,roots:g.roots.length})),views};
- },{route,replay,ids,short});
+ },{route,replay,ids,short,focus,probes,samples});
  for(const v of result.views){fs.writeFileSync(prefix+'.'+v.id+'-'+v.key+'.'+tag+'.webp',Buffer.from(v.image,'base64'));delete v.image}
  console.log(new Date(),route,result.views.length,notes,errors);
  assert(!errors.length);

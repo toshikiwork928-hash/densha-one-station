@@ -1,4 +1,4 @@
-import { landscapeGroup } from './vegetation';
+import { landscapeGroup, plantBeds } from './vegetation';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cullByDistance } from '../cull';
 import { estuaryWater } from './ishizu-shore';
@@ -141,7 +141,10 @@ export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:str
   }
   function build(){
     if(!parts)return;
-    for(const [id,group] of poses)if(landscapeGroup(ctx,parent,id,group,parts.get('Shell_'+id)))poses.delete(id);
+    for(const [id,group] of poses){
+      if(id==='Yard'||id==='Hedge')plantBeds(ctx,parent,id,group);
+      if(landscapeGroup(ctx,parent,id,group,parts.get('Shell_'+id)))poses.delete(id);
+    }
     for(const [id,group] of poses)for(const fine of [false,true]){
       const prototype=parts.get((fine?'Detail_':'Shell_')+id);
       if(!prototype)continue;

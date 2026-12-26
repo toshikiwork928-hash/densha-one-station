@@ -2,13 +2,13 @@
 
 [実ゲーム画像と回帰・負荷](results.md)　[駅間別の検査結果](coverage.md)
 
-比較の基点は 68ea5d2。車両・線形・ダイヤ・駅名標・トンネル・島の構造は対象外。駅間別の資料は[既存の実施表](../scenery-coverage.md)に従う。
+初回の比較元は `68ea5d2`。庭木と外構の差分は後述の `f215cb9` が基準。車両・線形・ダイヤ・駅名標・トンネル・島の構造は対象外。駅間別の資料は[既存の実施表](../scenery-coverage.md)に従う。
 
 ## どこに何を描くか
 
 - [地理院地図の2021年度空中写真](https://cyberjapandata.gsi.go.jp/xyz/nendophoto2021/16/57391/26082.png) と周囲のタイル（ズーム16、列57388〜57393、行26082〜26083）を参照。関西空港から連絡橋へ向かう区間に、連続する舗装、造成地、道路脇の帯状の緑がある。島じゅうに丸い低木を等密度で置く根拠はない。写真は配置の照合専用。2021年度の舗装境界と現在の一致や個別の植栽の有無は保証しない。
 - ゲーム内の境界は同梱の OpenStreetMap データ（© OpenStreetMap contributors、ODbL 1.0）に従う。空港線は `src/data/osm/airport.json`（2026-11-22 取得）。建物を除外する指定を山林と解釈していたため、空港線ではこの補完木を無効化。島と橋には独立木の追加を止める。既存の草地ポリゴンだけに地表の細粒と色むらを入れ、既存の道路桁・脚位置から接触陰影を与える。施工年や草丈は推定しない。草は地表材質で、密集した立体草ではない。
-- 浜寺公園では `sakai-izumiotsu.json`（2026-11-07 取得）の大きな公園・森林域に松と広葉樹を混ぜる。個々の樹種と色調は演出。市街の住宅・河岸・駅前は従来の敷地と高さの指定を使う。専用の桜、建物一体の生垣や花壇、遠景一体の樹林は従来の個別資産を保持する。
+- 浜寺公園では `sakai-izumiotsu.json`（2026-11-07 取得）の大きな公園・森林域に松と広葉樹を混ぜる。個々の樹種と色調は演出。市街の住宅・河岸・駅前は従来の敷地と高さの指定を使う。専用の桜、今回の4部品以外で建物や屋上と一体の植栽、遠景一体の樹林は従来の個別資産を保持する。
 
 ## 素材と負荷
 
@@ -65,3 +65,46 @@ python3 tools/vegetation/sheets.py
 |`docs/engineering`|機能仕様・設計・回帰表の末尾が競合する。空港構造と植生の F09 記録を両方残す。|
 
 統合後は空港駅の掘割〜連絡橋の上下両方、残り5624mの俯瞰で、駐車場と草地の境界、桁影、道路の重なり、孤立した木の再発を確認する。[今回の差分検証と限界](results.md#空港構造との統合検査)を参照。
+
+## 庭木と外構の差分検査
+
+比較元は空港構造を統合した `f215cb9`。[修正後の画像と判断記録](results.md#庭木の配分と外構) を参照。比較に用いる座標はゲームの既存配置から採取した値で、樹木の現地測量ではない。
+
+- `src/data/garden-plots.json` は `f215cb9` の短区間で庭木として選ばれた58組、204本の候補。元コースごとに「組の中心距離、各木の距離・横位置・樹高の繰返し」をm単位で記録する。旧乱数の再抽選を避ける。鶴原〜泉佐野で軒や排水帯に掛かる候補は10コースを重ねて空く場所を探し、22本を0.5m刻み、半径3.6m以内で調整した。元の比較対象の根は移していない。
+- 短区間の駅中心と列車の方向を使って位置を変換する。同じ敷地でも別コースの住宅補完、道路、線路、駅、排水溝・縁石、水辺を優先する。元の道と建物を無理に動かさない。宅地の一律8m格子を近くの庭木には使わず、建物角度と軒の余裕0.75mを加味する。植栽を決めてから、最後に道路への枝先の干渉も確認する。
+- 森林や公園など地図の樹木・庭木・街路樹で共有する枠は150本/km、最大2,400本。枠が埋まっていたら、庭木に必要な数だけ線路から離れた密な樹林を減らす。160m区画の本数・離隔で優先順位を決める。高野の専用樹林、山地補完、駅や花壇の独立した部材はこの枠の外。外構から分離した生け垣の株数を2,400本と直接比較しない。
+- 泉州の Garden・Border、南部の Yard・Hedge は Blender 側で土台・壁・排水溝・門を残し、元の植栽部分を除いて再ベイクした。親の行列を使って `plantBeds` から共通の枝葉に渡す。自動生成住宅の近い生け垣は300mに12面まで、1面につき最大14株。従来の進入路と刈り込みの下部を維持。南部で高木の両脇に置いていた単独の散布低木は廃止した。
+
+### 外構の再生成と座標照合
+
+同梱の Blender 生成処理が .blend と .glb を元ディレクトリに、通常・軽量の .glb.gz をゲーム側に出力する。検証だけの場合は `python3 tools/vegetation/check_edges.py` から始める。基準コミットがローカルに必要。
+
+```sh
+blender -b --factory-startup -t 2 --python-exit-code 1 --python tools/senshu/build.py
+blender -b --factory-startup -t 2 --python-exit-code 1 --python tools/south/edges.py
+python3 tools/vegetation/check_edges.py
+python3 tools/senshu/verify.py
+bash tools/vegetation/lod.sh
+node_modules/.bin/esbuild scripts/verify-house-parcels.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/check-plot-housing.mjs
+node node_modules/.cache/check-plot-housing.mjs
+```
+
+続けて上の配置検査と `report.py` を実行する。比較対象は `plotsAtIharanosato` の2区間。各コースで `planned` は各種除外の後に採用した本数、`drawn` は実際の幹の描画行列と水平距離1cm未満で一致した庭木の元座標。軽量と標準を突き合わせ、短区間と長距離の両方で基準木が残ることを検査する。実際の画面で見えるかは次の撮影で別に調べる。
+
+### 庭木の撮影
+
+基準を4868、候補を4865で起動した例。検査スクリプトだけは候補版を使用。短区間の原票 `near.jsonl` から両方の同じ地点へカメラを変換し、アングル・画角・日時・品質を揃える。撮影は Chromium の WebGL。端末の寸法は CSS px で指定する。
+
+```sh
+for tag in base fixed; do
+  port=4868
+  if test "$tag" = fixed; then port=4865; fi
+  QA_LINKS=phone QA_OUT=out/gardens/phone node tools/vegetation/survey.cjs "$port" "$tag" izumisano namba-izumisano airport-namba izumisano-up izumisano-namba airport-namba-up izumisano-misaki
+  QA_LINKS=pc QA_OUT=out/gardens/pc node tools/vegetation/survey.cjs "$port" "$tag" izumisano namba-izumisano airport-namba-up izumisano-misaki
+  QA_LINKS=front QA_OUT=out/gardens/front node tools/vegetation/survey.cjs "$port" "$tag" izumisano-misaki
+  QA_OUT=out/gardens node tools/vegetation/views.cjs "$port" phone "$tag" plots
+done
+python3 tools/vegetation/plots.py out/gardens
+```
+
+`views.cjs` の `plots` は通常の本線メニューから鶴原と泉佐野を選び、内蔵の運転検証処理で進める。時間を固定刻みで進め、途中の描画を省いて発車時の位置から510・540・1,470・1,500mを過ぎたときに俯瞰を記録する。駅や速度を撮影位置へ直接書き換えない。連続描画のFPS試験とは区別する。

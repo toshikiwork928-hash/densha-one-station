@@ -294,7 +294,7 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
     // 植栽は最終位置で判定。道路が斜めに横切る所でも、葉の先まで舗装と離す。
     if (y !== undefined && (onPavement(ctx, p, radius + .3) || (Math.abs(lat) < 15 && T.nearCrossing(s, radius + .5)))) return;
     const tree = y===undefined ? undefined : gardenTree(ctx,s,lat,model,k);
-    if (tree) {
+    if (tree || spot?.gardenYaw!==undefined) {
       const span=Math.min(4,radius*1.9);
       roots.push(new THREE.Matrix4().makeRotationX(-Math.PI/2).scale(new THREE.Vector3(span,span,1)).setPosition(p.x,p.y+.073,p.z));
     }
@@ -357,7 +357,8 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
     if (t.gardenHeight !== undefined) {
       const model = pick(shore&&localGarden?localGarden:gardenTrees);
       const k = Math.min(t.gardenHeight / model.size.y, 4.2 / Math.hypot(model.size.x, model.size.z));
-      put(model, t.s, t.lat, rnd() * 6, k, t.y);
+      const yaw = rnd() * 6;
+      put(model, t.s, t.lat, t.gardenYaw ?? yaw, k, t.y, t);
       continue;
     }
     if (bridge && (bridge.islandAtStart ? t.s <= bridge.from : t.s >= bridge.to)) {

@@ -7,11 +7,9 @@ import sys
 sys.argv.append("--grove")
 source=source.replace("[3,9,13,15]","[3,9,11,13,15]")
 exec(source[:source.index('def road(')])
-exec(source[source.index('def shrub('):source.index('def dwelling(')])
 for fine in (False,True):
  for n in range(2):
   begin(('Yard','Hedge')[n]);local(n*10)
-  rng=random.Random(627+n)
   # Same recessed apron, masonry cells and pruning as Hamadera dwelling.
   if not fine:
    box(0,0,-.05,8,2.5,.19,0x777365,9,True)
@@ -26,9 +24,7 @@ for fine in (False,True):
    for x in (-3.16,-1.13):
     box(x,-1.1,.62,.26,.26,1.24,0x8a8175,3,True)
     box(x,-1.1,1.28,.30,.30,.08,0xbbb5a3)
-   for i in range(7):
-    shrub(-.64+i*.67,-.39,.72,.56,rng)
-    if n or i in (1,5):shrub(-.64+i*.67,-.39,1.14,.48+rng.random()*.14,rng)
+   # Seven planted positions on this soil are supplied by plantBeds.
   else:
    box(-1.13,-1.21,1,.36,.08,.235,0x493e38)
    box(-1.13,-1.255,1.04,.29,.02,.045,0xb6b6af)

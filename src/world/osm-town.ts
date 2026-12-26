@@ -46,6 +46,7 @@ import { airportRailCorridors } from './airport-junction';
 import { airportArchitectureReservations } from './airport-architecture';
 import { landmarkReservations } from './station-landmark';
 import type { TreeSpot } from './town-jp';
+import gardenPlots from '../data/garden-plots.json';
 import type { Route } from '../route/types';
 import { namba } from '../route/routes/namba';
 import { nambaSurfaceHighways } from './namba-highways';
@@ -952,7 +953,12 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const n0=northFrame?.mapS(110)??0,n1=northFrame?.mapS(9910)??0;
   const hakotsukuriBank=sectionFrame(izumisanoMisaki,route);
   const gardenFrame=southAtlas(ctx)&&hakotsukuriBank;
-  const neighbours=northNeighbours(ctx,buildings,!!gardenFrame);
+  const mappedGardens = DATASETS.flatMap(({base}) => {
+    const plots = (gardenPlots as Record<string,number[][]>)[base.id];
+    const frame = plots && sectionFrame(base, route);
+    return frame ? [{plots,frame}] : [];
+  });
+  const neighbours=northNeighbours(ctx,buildings,!!gardenFrame || !!mappedGardens.length);
   const aprons:{s:number,l:number,u:number,v:number}[]=[];
   const occupiedYard=(s:number,l:number,u:number,v:number)=>
     aprons.some(t=>Math.abs(s-t.s)<u+t.u&&Math.abs(l-t.l)<v+t.v);
@@ -1060,6 +1066,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
   }
   groveContacts(ctx,roots);
+  const beds:{s:number,l:number,half:number}[]=[];
   const senshu=midRange(ctx),haruki=northSection(kishiwada,route);
   const south=northSection(izumisano,route);
   if(senshu){
@@ -1086,7 +1093,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
           !forecourt(s,l,4.3,4.6,0)&&!roadBlocksFootprint(s,l,4.3,4.6,0)&&
           !viaducts.obstructs(s,l,4.3,4.6,0,3.5)&&
           ![-2,0,2].some(ds=>[-2.1,2.1].some(dl=>Math.abs(T.terrainY(s+ds,l+dl)-y)>.016));
-        northPart(ctx.scene,garden?'Garden':'Border',M(p.x,y,p.z,-track.trackAt(s).phi+(side>0?Math.PI:0),1,1,1));
+        if(northPart(ctx.scene,garden?'Garden':'Border',M(p.x,y,p.z,-track.trackAt(s).phi+(side>0?Math.PI:0),1,1,1))){
+          beds.push({s,l,half:garden?2.08:.585});
+        }
         break;
       }
     }
@@ -1263,6 +1272,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   // Residual strips by residential lots, from Hagurazaki to Hakotsukuri. Use
   // the Osaka parcel index and the same exclusions as the Minato yards.
   // The full crown fits inside a 6 m square. Do not consume town RNG.
+  const yardRoots:THREE.Matrix4[]=[];
   if(gardenFrame)for(let base=2380;base<13000;base+=11){
     if(!gardenFrame.inR(base))continue;
     const s=gardenFrame.mapS(base);
@@ -1281,13 +1291,18 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       if(!lots.has(group))lots.set(group,southFixtures(ctx,ctx.scene));
       const lot=lots.get(group)!;
       const p=track.at(s,l,0),y=T.terrainY(s,l);
-      lot.place(seed>.72?'Tree':'Spire',p.x,y,p.z,seed*9,1.12+.76*seed);
-      for(const ds of [-1.7,1.7]){
-        const q=track.at(s+ds,l,0);
-        lot.place('Bush',q.x,T.terrainY(s+ds,l),q.z,seed*6+ds,.77+.48*seed);
+      // Leave the ground around these trees open. Low shrubs belong in
+      // the mapped beds and hedges, not scattered over every spare lot.
+      const broad=hash(base,side)>.58;
+      const k=hash(base*3,side);
+      const scale=broad?1.4+.46*k:1.14+.52*k;
+      if(lot.place(broad?'Tree':'Spire',p.x,y,p.z,hash(base+17,side)*6.28,scale)){
+        const size=1.48*scale;
+        yardRoots.push(M(p.x,y+.073,p.z,0,size,size,1,-Math.PI/2).clone());
       }
     }
   }
+  groveContacts(ctx,yardRoots);
   for(const lot of lots.values())lot.build();
   // ================= 地面: 道路・公園・緑地・川 =================
   // 道路が川の溝（水面の多角形の内側と、橋の下の溝）にかかる所は橋にする: 溝の深さ 0 → 1.5m で路面を地面から 0.5m 持ち上げ、
@@ -1560,6 +1575,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
     return c;
   };
+  const mappedStart = trees.length;
   let nT = 0;
   const TREE_MAX = Math.min(TREE_CAP, Math.round((S1 - S0) / 1000 * TREE_PER_KM));
   const roadNear = buildRoadIndex(data);
@@ -1611,23 +1627,58 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
     if (import.meta.env?.DEV) console.info(`OSM 景観: 山あいの木 ${nM}/${MTN_MAX}`);
   }
-  // 線路際に一株ずつ撒かず、柵の奥の空き地にだけ高低をつけた庭木をまとめる。
-  // 建物・道路の配置に使う乱数とは分け、木の本数が変わっても街区は変えない。
-  const garden = createRng(874);
-  for (const side of [-1, 1]) for (let s = S0 + 30; s < S1 && nT < TREE_MAX; s += 44 + garden() * 54) {
-    if (fieldContains(ctx,s,2) || district?.within(s, 10) || route.noInfill?.some(z => s > z.from && s < z.to) || T.nearCrossing(s, 12) || T.nearStation(s, 14) || T.structureAt(s, 6)) continue;
-    const edge = span(s)[side < 0 ? 0 : 1];
-    const cluster: TreeSpot[] = [];
-    const center = edge + side * (10 + 11 * garden());
-    for (let i = 0; i < 4; i++) {
-      const q = s + (i - 1.5) * 2.6 + garden(), l = center + (garden() - .5) * 4.5;
-      if (occ.has(ck(q, l)) || roadNear(q, l) || underNear(q, l, 3) || underHill(q, l) || inSea(q, l, 3) ||
-          T.riverNear(clampS(q), l, 3) || gap(q, l) < 8.5 || blocked(q - 2, q + 2, l - 2, l + 2, gap(q, l)) ||
-          nearLine(q - 2, q + 2, l - 2, l + 2) || roadBlocksFootprint(q, l, 6, 6, 0) || inArea(q, l, NOFILL)) continue;
-      cluster.push({ s: q, lat: l, y: ground(q) + T.reliefY(q, l), k: 1, gardenHeight: 3.2 + garden() * 2.1 });
+  // Existing short-course garden groups, fitted in the original map frame.
+  // Each row is the site centre followed by triples of chainage, side and height.
+  // Revalidate against the actual route, including its junctions and crossings.
+  const gardens: TreeSpot[] = [];
+  for (const { plots,frame } of mappedGardens) {
+    for (const row of plots) {
+      if (!frame.inR(row[0])) continue;
+      const s = frame.mapS(row[0]);
+      if (fieldContains(ctx,s,2) || district?.within(s, 10) || route.noInfill?.some(z => s > z.from && s < z.to) || T.nearCrossing(s, 12) || T.nearStation(s, 14) || T.structureAt(s, 6)) continue;
+      const cluster: TreeSpot[] = [];
+      for (let i = 1; i < row.length; i += 3) {
+        const q = frame.mapS(row[i]), l = frame.mapL(row[i+1]), h = row[i+2];
+        if (roadNear(q, l) || underNear(q, l, 3) || underHill(q, l) || inSea(q, l, 3) ||
+            T.riverNear(clampS(q), l, 3) || gap(q, l) < 8.5 || blocked(q - 2, q + 2, l - 2, l + 2, gap(q, l)) ||
+            nearLine(q - 2, q + 2, l - 2, l + 2) || roadBlocksFootprint(q, l, 6, 6, 0) || inArea(q, l, NOFILL) ||
+            reservedAt(q,l) || viaducts.obstructs(q,l,4,4,0,h) || waterFootprint(q,l,2,2,polys)) continue;
+        // The trunk and exposed roots must not come through a curb or drain.
+        if (beds.some(b=>Math.abs(b.s-q)<2.4 && Math.abs(b.l-l)<b.half+.4)) continue;
+        // The 8 m infill grid shifts with the journey origin. Use the actual
+        // oriented parcel and its 0.75 m eaves instead. A tight corner can
+        // hold a smaller specimen at the same root, never through a house.
+        const fits = (r:number) => !neighbours([q,l,2*r+1.5,2*r+1.5,0]);
+        let crown = h*(.28+.10*hash(row[i],row[i+1]));
+        if (!fits(crown)) {
+          crown = fits(crown*.76) ? crown*.76 : .7;
+          if (!fits(crown)) continue;
+        }
+        cluster.push({ s:q, lat:l, y:ground(q) + T.reliefY(q,l), k:1, gardenHeight:h,
+          height:h, crown, pine:hash(h,row[i+1])<.15, gardenYaw:6.28*hash(row[i],i)+(frame.rev?Math.PI:0) });
+      }
+      if (gardens.length + cluster.length <= TREE_MAX) gardens.push(...cluster);
     }
-    if (cluster.length >= 2 && nT + cluster.length <= TREE_MAX) { trees.push(...cluster); nT += cluster.length; }
   }
+  // Preserve each group together. Only a saturated route needs to give back
+  // slots. Prefer thinning distant dense stands over a small park by the line.
+  const excess = nT + gardens.length - TREE_MAX;
+  if (excess > 0) {
+    const mapped = trees.slice(mappedStart, mappedStart+nT);
+    const counts = new Map<number,number>();
+    const rank = mapped.map(t => {
+      const cell = Math.floor(t.s/160);
+      counts.set(cell, (counts.get(cell) ?? 0)+1);
+      return {t,cell,d:gap(t.s,t.lat)};
+    });
+    const score = ({cell,d}:typeof rank[number]) => (d>66?1000:0)+Math.min(counts.get(cell)!,50)*3+d;
+    rank.sort((a,b) => score(b)-score(a));
+    const thin = new Set(rank.slice(0,excess).map(x=>x.t));
+    trees.splice(mappedStart,nT,...mapped.filter(t=>!thin.has(t)));
+    nT -= excess;
+  }
+  trees.push(...gardens);
+  nT += gardens.length;
 
   // 道路沿いの街路樹（幹線・主要道路、線路から 40m 以上）
   for (const r of data.roads) {
@@ -1635,9 +1686,10 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const w = r[1] as number, pts = r[3] as number[];
     for (let i = 0; i + 3 < pts.length && nT < TREE_MAX; i += 2) {
       const s0 = pts[i], l0 = pts[i + 1], s1 = pts[i + 2], l1 = pts[i + 3], L = Math.hypot(s1 - s0, l1 - l0);
-      for (let u = 8; u < L; u += 40) {
+      for (let u = 8; u < L && nT < TREE_MAX; u += 40) {
         const ss = s0 + (s1 - s0) * u / L, ll = l0 + (l1 - l0) * u / L, ns = -(l1 - l0) / L, nl = (s1 - s0) / L;
         for (const side of [-1, 1]) {
+          if (nT >= TREE_MAX) break;
           const ts = ss + ns * side * (w / 2 + 4), tl = ll + nl * side * (w / 2 + 4);
           if (guidedLot.length && waterFootprint(ts, tl, 3, 3, guidedLot)) continue;
           if (occ.has(ck(ts, tl)) || waterFootprint(ts, tl, 2, 2, parkingAreas) || reservedAt(ts, tl) || roadBlocksFootprint(ts, tl, 6.5, 6.5, 0)) continue;

@@ -1,4 +1,4 @@
-import { landscapeGroup } from '../field/vegetation';
+import { landscapeGroup, plantBeds } from '../field/vegetation';
 import {senshuBanks} from '../field/senshu-banks';
 import {platformClearance} from '../platform-clearance';
 import {stationFootMesh,type StationFoot} from '../station-finish';
@@ -103,6 +103,7 @@ export function finishNorth(ctx:GameContext){
     return m;
   }
   for(const {name,matrices,parent,byMinato} of kit.groups.values()){
+    if(name==='Garden'||name==='Border')plantBeds(ctx,parent,name,matrices);
     if(!matrices.length||landscapeGroup(ctx,parent,name,matrices,kit.meshes.get('Shell_'+name)))continue;
     for(const detail of [false,true]){
       const part=kit.meshes.get((detail?'Detail_':'Shell_')+name);
