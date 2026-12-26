@@ -9,6 +9,7 @@ const styles: Record<string, [number,number]> = {
   '淡輪': [0x536663, 0x9caba4],
   'みさき公園': [0x615e52, 0x918879],
   '孝子': [0x686658, 0x939182],
+  '紀ノ川': [0x524c47, 0x928879],
 };
 
 export function riverDetails(ctx: GameContext, batch: GeoBatch, from:number, to:number,
