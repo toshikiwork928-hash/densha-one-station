@@ -1,0 +1,20 @@
+{
+  "namba": {
+    "old": 1580,
+    "new": 1580,
+    "oldDigest": "0b986979cb680b0f824e24fb8e4af0d45d1c8366c9d2c8329eb5eff681ed39a8",
+    "newDigest": "0b986979cb680b0f824e24fb8e4af0d45d1c8366c9d2c8329eb5eff681ed39a8"
+  },
+  "namba-up": {
+    "old": 1490,
+    "new": 1490,
+    "oldDigest": "06d9207cb0e828c0ca96f12d8ff51808d295caa80ba8b0891c135d8eb6af2fc1",
+    "newDigest": "06d9207cb0e828c0ca96f12d8ff51808d295caa80ba8b0891c135d8eb6af2fc1"
+  },
+  "reports": [
+    "namba local: 違反 1580 群（三角形 3649674、標本 20188621、220630ms）",
+    "namba-up local: 違反 1490 群（三角形 3627749、標本 19117139、171500ms）",
+    "namba local: 違反 1580 群（三角形 3738694、標本 20414477、251422ms）",
+    "namba-up local: 違反 1490 群（三角形 3716785、標本 19342995、143789ms）"
+  ]
+}

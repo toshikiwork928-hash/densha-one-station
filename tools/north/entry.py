@@ -1,5 +1,5 @@
 """Exercise normal route migration and title selectors in Chromium. No inspector."""
-import sys,json
+import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 port,out=sys.argv[1:]

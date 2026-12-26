@@ -3,7 +3,6 @@ import sys, json, base64, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 port, folder, *indices = sys.argv[1:]
-points = [110,1710,3210,4210,4810,6010,6910,8510,9910]
 out = Path(folder)
 out.mkdir(exist_ok=True,parents=True)
 with sync_playwright() as p:
@@ -19,8 +18,8 @@ with sync_playwright() as p:
             window.q=[];window.requestAnimationFrame=f=>q.push(f);
             window.tick=()=>q.splice(0).forEach(f=>f(performance.now()));"""%json.dumps(cfg))
             start=time.monotonic()
-            t.goto(f'http://localhost:{port}/?inspect=1&route={route}',wait_until='domcontentloaded',timeout=180000)
-            t.wait_for_function("window.__densha?.assetsReady && document.querySelector('.scene-inspector')",polling=500,timeout=180000)
+            t.goto(f'http://localhost:{port}/?inspect=1&route={route}',wait_until='domcontentloaded',timeout=300000)
+            t.wait_for_function("window.__densha?.assetsReady && document.querySelector('.scene-inspector')",polling=500,timeout=300000)
             print(route,w,'ready',round(time.monotonic()-start,2),flush=True)
             for i in map(int,indices or range(8)):
                 for label,f in [('mid',.5),('arrival',.88 if route=='namba' else .12)]:

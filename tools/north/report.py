@@ -12,7 +12,7 @@ def parse(log):
 old,new=parse(before),parse(after)
 assert len(new)==len(old)==96
 with (out/'frames.csv').open('w') as f:
-    w=csv.writer(f)
+    w=csv.writer(f,lineterminator='\n')
     w.writerow(['frame','s','lat','baseCalls','calls','baseTriangles','triangles','baseReadMs','readMs'])
     for name,a in old.items():
         b=new[name]
