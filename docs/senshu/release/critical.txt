@@ -1,0 +1,124 @@
+> densha-one-station@0.2.0 verify:critical
+> npm run verify:vehicles && npm run verify:roof-seams && npm run verify:classic-cooler && npm run verify:cab-weather && npm run verify:intercar-gangways && npm run verify:door-motion && npm run verify:boarding && npm run verify:platform-door-sides && npm run verify:side-display-corners && npm run verify:stop-hud
+> densha-one-station@0.2.0 verify:vehicles
+> esbuild scripts/verify-vehicles.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-vehicles.mjs --log-level=warning && node node_modules/.cache/verify-vehicles.mjs
+8000系7編成・対向列車17本の組成、進行方向、車号、前面と屋上機器を確認しました。
+特急ラピートα・特急ラピートβの車両候補と妻面176点を確認しました。
+> densha-one-station@0.2.0 verify:roof-seams
+> esbuild scripts/verify-roof-seams.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-roof-seams.mjs --log-level=warning && node node_modules/.cache/verify-roof-seams.mjs --check
+{"results":[{"kind":"head","gaps":0,"maxMM":0,"sample":[]},{"kind":"mid","gaps":0,"maxMM":0,"sample":[]},{"kind":"pan","gaps":0,"maxMM":0,"sample":[]}],"floatingFlange":0,"tapered":[{"kind":"head","detached":0},{"kind":"mid","detached":0},{"kind":"pan","detached":0}]}
+> densha-one-station@0.2.0 verify:classic-cooler
+> esbuild scripts/verify-classic-cooler.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-classic-cooler.mjs --log-level=warning && node node_modules/.cache/verify-classic-cooler.mjs
+{
+  cars: 44,
+  coolers: 336,
+  templateVertices: 1578,
+  sharedWidth: 1.2558000087738037
+}
+> densha-one-station@0.2.0 verify:cab-weather
+> esbuild scripts/verify-cab-weather.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-cab-weather.mjs --log-level=warning && node node_modules/.cache/verify-cab-weather.mjs
+OK: 13 cab shells × three quality modes × rain/snow = 78 cases
+OK: 20 actual storage-size changes released old storage; same dimensions preserved
+> densha-one-station@0.2.0 verify:intercar-gangways
+> esbuild scripts/verify-intercar-gangways.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-intercar-gangways.mjs --log-level=warning && node node_modules/.cache/verify-intercar-gangways.mjs
+{
+  registered: 15,
+  representativeFormations: 36,
+  articulatedPairs: 166,
+  placementChecks: 498
+}
+> densha-one-station@0.2.0 verify:door-motion
+> esbuild scripts/verify-door-motion.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-door-motion.mjs --log-level=warning && node node_modules/.cache/verify-door-motion.mjs
+{
+  closeTimeline: [ 1, 0.84375, 0.5, 0.15624999999999956, 0 ],
+  headAndMidVariants: 32,
+  sideFacingTests: 128
+}
+> densha-one-station@0.2.0 verify:boarding
+> esbuild scripts/verify-scenery-pilot-boarding.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-boarding.mjs --log-level=warning && node node_modules/.cache/verify-boarding.mjs
+shiokaze {
+  cars: undefined,
+  served: [
+    '泉大津',   '松ノ浜',
+    '北助松',   '高石',
+    '羽衣',     '浜寺公園',
+    '諏訪ノ森', '石津川',
+    '湊',       '堺'
+  ],
+  skipped: []
+}
+shiokaze-up {
+  cars: undefined,
+  served: [
+    '堺',       '湊',
+    '石津川',   '諏訪ノ森',
+    '浜寺公園', '羽衣',
+    '高石',     '北助松',
+    '松ノ浜',   '泉大津'
+  ],
+  skipped: []
+}
+namba {
+  cars: undefined,
+  served: [
+    '堺',       '七道',
+    '住ノ江',   '住吉大社',
+    '粉浜',     '岸里玉出',
+    '天下茶屋', '新今宮',
+    'なんば'
+  ],
+  skipped: []
+}
+namba-up {
+  cars: undefined,
+  served: [
+    'なんば',   '新今宮',
+    '天下茶屋', '岸里玉出',
+    '粉浜',     '住吉大社',
+    '住ノ江',   '七道'
+  ],
+  skipped: [ '堺' ]
+}
+misaki-wakayamako { cars: undefined, served: [ '和歌山市' ], skipped: [] }
+misaki-wakayamako-up { cars: undefined, served: [ '和歌山市' ], skipped: [] }
+airport { cars: undefined, served: [ '泉佐野', 'りんくうタウン', '関西空港' ], skipped: [] }
+airport-up { cars: undefined, served: [ '関西空港', 'りんくうタウン', '泉佐野' ], skipped: [] }
+kishiwada-namba { cars: undefined, served: [ '泉大津' ], skipped: [] }
+mountain {
+  cars: undefined,
+  served: [ '橋本', '高野下', '紀伊神谷', '極楽橋' ],
+  skipped: [ '九度山' ]
+}
+mountain { cars: 2, served: [ '極楽橋' ], skipped: [] }
+mountain { cars: 4, served: [ '極楽橋' ], skipped: [] }
+mountain-up { cars: 2, served: [ '極楽橋' ], skipped: [] }
+mountain-up { cars: 4, served: [ '極楽橋' ], skipped: [] }
+painted door sill checks 146
+> densha-one-station@0.2.0 verify:platform-door-sides
+> esbuild scripts/verify-platform-door-sides.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-platform-door-sides.mjs --log-level=warning && node node_modules/.cache/verify-platform-door-sides.mjs
+{
+  routeDirections: 31,
+  variants: 460,
+  playerStops: 2884,
+  parkStops: 44,
+  playerDoorSidesDifferent: 0
+}
+{
+  counterLocal: 608,
+  counterSemi: 6,
+  counterDoorSidesDifferent: 289,
+  counterChanges: {
+    'namba-izumisano': 49,
+    'shiokaze-up': 38,
+    'nankai-through-up': 45,
+    'namba-kishiwada-up': 54,
+    'sakai-izumisano-up': 54,
+    'airport-namba': 49
+  }
+}
+> densha-one-station@0.2.0 verify:side-display-corners
+> esbuild scripts/verify-side-display-corners.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-side-display-corners.mjs --log-level=warning && node node_modules/.cache/verify-side-display-corners.mjs
+{ variants: 6, checks: 128, centerTextUV: 'unchanged' }
+> densha-one-station@0.2.0 verify:stop-hud
+> esbuild scripts/verify-stop-hud.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-stop-hud.mjs --log-level=warning && node node_modules/.cache/verify-stop-hud.mjs
+stop HUD: 14 visibility cases + scoring threshold/sign tests for all modes PASS

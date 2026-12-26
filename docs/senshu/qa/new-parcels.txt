@@ -1,0 +1,9 @@
+Fixtures: clear overpass, far junction blockage, low detail allowance, wall and pavement gap OK
+shells kishiwada 902
+{"id":"kishiwada","crossings":9,"linkedApproachSides":18,"checkedPaths":192,"pathProbes":69372,"pathBlocks":0,"medianProbes":1538,"strips":10351,"probes":105456,"colors":["626467","c8c7ba","d5d3c9","585b5d","606265","666764","888780","cac9bd"],"holes":0,"blocks":0,"firstHoles":[],"firstBlocks":[]}
+shells kishiwada-up 909
+{"id":"kishiwada-up","crossings":9,"linkedApproachSides":18,"checkedPaths":192,"pathProbes":69351,"pathBlocks":0,"medianProbes":1538,"strips":10346,"probes":105492,"colors":["626467","c8c7ba","d5d3c9","585b5d","606265","666764","888780","cac9bd"],"holes":0,"blocks":0,"firstHoles":[],"firstBlocks":[]}
+shells izumisano 1594
+{"id":"izumisano","crossings":11,"linkedApproachSides":22,"checkedPaths":104,"pathProbes":108228,"pathBlocks":0,"medianProbes":0,"strips":15132,"probes":135186,"colors":["666764","888780","606265","cac9bd"],"holes":0,"blocks":0,"firstHoles":[],"firstBlocks":[]}
+shells izumisano-up 1559
+{"id":"izumisano-up","crossings":11,"linkedApproachSides":22,"checkedPaths":104,"pathProbes":108021,"pathBlocks":0,"medianProbes":0,"strips":14728,"probes":131595,"colors":["666764","888780","606265","cac9bd"],"holes":0,"blocks":0,"firstHoles":[],"firstBlocks":[]}
