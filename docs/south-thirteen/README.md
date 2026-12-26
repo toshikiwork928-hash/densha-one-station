@@ -49,3 +49,7 @@ python tools/south/land-board.py BEFORE AFTER
 ## 泉佐野の外部視点
 
 [393pxの「前方斜め」](outside.jpg) の左は公開版の通常入口での記録、右は 3760c63。空港線普通の始発待機中、ホーム上屋が画面を覆っていた。前方26mを維持し、屋根下では線路中心から0.85m・高さ3.55mまで視点を移した。出発前の同じ車両・視点種別で、時計に3秒の差がある。運転台やHUD、操作の変更なし。開発サーバーで `QA_TIME=night bash tools/south/touch.sh PORT DIR airport`、[320/393pxのノッチ、ポーズ、視点切替](airport.json)。手動フレーム送りのテストであり実時間の操作応答の測定はしていない。
+
+## 南端4駅間の引継ぎ
+
+このブランチの実装 3760c63 は南側13駅間すべてを含む。ベースは 61ebe45。南端担当の確認用に [孝子と港の拡大](detail.jpg)、[測点](detail.json)、[みさき公園〜紀ノ川](pass-day.jpg)、[和歌山市〜和歌山港](port-day.jpg) を保存。旧新とも中画質の下り昼。4駅間の最終検収は中央担当へ引継ぎ。共通バイナリは公開済みの tools/south/south.blend、kit.py、quay.py、src/world/field/south*.glb.gz。港は station-landmark.ts、express-south.ts、osm-town.ts と field/south.ts、峠は cuttings.ts、structures.ts、south-portal.ts、wakayamadaigakumae.ts、town-jp.ts と field/south.ts。共通の駅名範囲と地表・住宅・植生・河川は field/south-scope.ts と south-*.ts。北9駅間の独立候補は別ブランチ scenery/south-nine。
