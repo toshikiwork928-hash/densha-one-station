@@ -21,10 +21,21 @@ for n in [asset,asset+'-lite']:
  assert j['materials'][0]['pbrMetallicRoughness']['baseColorTexture']
  if asset=='station-entries':
   names=['IshizuWest','IshizuEast','SuwaWest','SuwaEast']
-  assert set(m['name'] for m in j['meshes'])=={prefix+t for prefix in (['Shell_'] if n.endswith('lite') else ['Shell_','Detail_']) for t in names+['Court'+n for n in names]+['Verge0','Verge1']}
+  assert set(m['name'] for m in j['meshes'])=={prefix+t for prefix in (['Shell_'] if n.endswith('lite') else ['Shell_','Detail_']) for t in names+['Court'+n for n in names]+['Verge0','Verge1','Minato','RailRoof','RailEdge','RailWall','RailCoping']}
   for m in j['meshes']:
    prefix,name=m['name'].split('_')
    pos=a[m['primitives'][0]['attributes']['POSITION']]
+   if name in ('RailRoof','RailEdge','RailWall','RailCoping'):
+    offset,limit,low,high={'RailRoof':(306,3.101,-.35,.30),'RailEdge':(318,.201,-.001,1.511),'RailCoping':(336,5.001,-.001,.35),'RailWall':(324,.251,.019,1.151)}[name]
+    assert max(abs(pos[k][0]-offset) for k in ['min','max'])<=limit
+    assert low<=pos['min'][1] and pos['max'][1]<=high
+    assert pos['min'][2]>=-5.001 and pos['max'][2]<=5.001
+    continue
+   if name=='Minato':
+    assert pos['min'][0]-275>=-10 and pos['max'][0]-275<=10
+    assert pos['min'][1]>=-.001 and pos['max'][1]<6.01
+    assert pos['min'][2]>=-17.51 and pos['max'][2]<=17.51
+    continue
    if name.startswith('Verge'):
     off=230+10*int(name[-1])
     assert pos['min'][0]-off>=-3.01 and pos['max'][0]-off<=3.01

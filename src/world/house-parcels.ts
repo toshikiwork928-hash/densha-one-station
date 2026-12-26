@@ -1,3 +1,4 @@
+import { minatoFrame } from './field/minato-spans';
 // 地籍ではなく、描画した建物と生活道路から推定した敷地。走行中は再計算しない。
 // 近い隣棟との隙間を二分し、舗装の縁でも切る。塀や進入路は接道した辺にだけ作る。
 import { Color, IcosahedronGeometry } from 'three';
@@ -101,6 +102,7 @@ export function buildParcels(
   roadBlocksWall?: (x: number, z: number, len: number, wid: number, angle: number) => boolean,
 ) {
   const stats = { lots: 0, paths: 0, walls: 0, triangles: 0 };
+  const frame=minatoFrame(ctx.route);
   const quality=routeArchitecture(ctx), hedgeBudget=new Map<number,number>();
   const tone = new Color();
   const grid = new Map<number, Box[]>(), houses: Box[] = [];
@@ -144,6 +146,8 @@ export function buildParcels(
     const district = Math.floor(h.s / 105) * 37 + Math.floor(h.l / 55) * 13;
     const garden = h.kind === 'h' && (seed + Math.abs(district)) % 10 < 8;
     const large = h.kind === 'i' || h.kind === 'c' || h.kind === 'a' && h.u > 8;
+    const distanceAlong=frame?.physical(h.s)??0;
+    const viaduct=distanceAlong>=7810 && distanceAlong<=10600 && distance<77;
     const palette = garden ? lawn : large ? paving : gravel;
     const neighbors = index(h, false);
     const corner = (u: number, v: number) => ({ s: h.s + h.x * u - h.y * v, l: h.l + h.y * u + h.x * v });
@@ -176,9 +180,26 @@ export function buildParcels(
         tone.set(color);
         const colors: number[] = [], normals: number[] = [];
         const c = ctx.track.at(h.s, h.l, 0), height = ground(h.s) + y;
+        const along=viaduct?ctx.track.at(h.s+h.x,h.l+h.y,0).sub(c).normalize():c;
         for (let i = 0; i < verts.length; i++) {
           const a = verts[i], p = verts[(i + 1) % verts.length];
           if ((a[0] - c.x) * (p[2] - c.z) - (a[2] - c.z) * (p[0] - c.x) < .01) continue;
+          if(viaduct){
+            // Along each radial, find where the actual house meets the
+            // parcel. Concentrate occlusion in the base of the facade.
+            const inner=(v:number[])=>{
+              const ds=v[0]-c.x,dz=v[2]-c.z;
+              const t=Math.min(.91,1/Math.max(Math.abs((ds*along.x+dz*along.z)/h.u),
+                Math.abs((ds*along.z-dz*along.x)/h.v)));
+              return [c.x+ds*t,height+(v[1]-height)*t,c.z+dz*t];
+            };
+            const u=inner(a),v=inner(p);
+            tris.push(c.x,height,c.z,...v,...u,...u,...v,...p,...u,...p,...a);
+            for(const f of [.39,.5,.5,.5,.5,1,.5,1,1]){
+              normals.push(0,1,0);colors.push(tone.r*f,tone.g*f,tone.b*f);
+            }
+            continue;
+          }
           tris.push(c.x, height, c.z, ...p, ...a);
           normals.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
           colors.push(tone.r * .40, tone.g * .42, tone.b * .45, tone.r, tone.g, tone.b, tone.r, tone.g, tone.b);

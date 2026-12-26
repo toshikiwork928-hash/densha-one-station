@@ -2,6 +2,8 @@ import { namba as northBase } from '../route/routes/namba';
 import {sectionFrame as northSection} from './section-frame';
 import { groundRange, fitHome, northPart, northNeighbours } from './north/field';
 import { northPlant } from './north/corridor';
+import { minatoFrame } from './field/minato-spans';
+import { apartmentCopings } from './field/railside';
 import { buildTracksideMidrise, buildMidriseBase, markMidriseOrigin, midriseOrigin, midriseKind, chooseMidrises, priorBuildingModel, type MidriseEntry } from './shinimamiya-midrise';
 import { lineOf } from '../route';
 import { routeArchitecture, massTile, photoTile } from '../render/suwa-materials';
@@ -252,7 +254,11 @@ export function osmFor(route: Route): OsmData | null {
         ? [...rawLine.slice(0,4),5836,149.3,...rawLine.slice(4)] : rawLine;
       // 泉佐野岩出線・堺大和高田線交点の折り返し。一本の帯で約150°折ると
       // 内側がつぶれて芝が露出する。地図の交点で二本の端を合わせ、両方向とも本来の幅を保つ。
-      const fold = ds.base === izumisanoMisaki && r[2] === '泉佐野岩出線' &&
+      // The two carriageways of 堺阪南線 also meet at a shared node at
+      // 羽衣停車場線. End both ribbons there instead of mitring a U-turn.
+      const hagoromo = ds.base===shiokaze && r[2]==='堺阪南線' ? line.findIndex((s,i)=>
+        i%2===0 && s===5026 && line[i+1]===-196.3 && line[i-2]===5039.3 && line[i+2]===5040.9) : -1;
+      const fold = hagoromo>0 ? hagoromo : ds.base === izumisanoMisaki && r[2] === '泉佐野岩出線' &&
         line[4] === 115.3 && line[6] === -80.6 && line[7] === -89.8 && line[8] === 414.6 ? 6 :
         ds.base === namba && line[6] === 377.3 && line[8] === 519 && line[9] === 77.4 && line[10] === 503.9 ? 8 : 0;
       const ways = fold ? [line.slice(0,fold+2), line.slice(fold)] : [line];
@@ -262,7 +268,14 @@ export function osmFor(route: Route): OsmData | null {
     }
     for (const d of data.decks ?? []) {
       const pts = d[1] as number[], keep: number[] = [];
-      const flush = () => { if (keep.length >= 4) (out.decks ??= []).push([d[0], keep.slice()]); keep.length = 0; };
+      // This detached footbridge west of Ishizugawa crosses the rising
+      // ramp. Set its whole span in the source frame, before route reversal.
+      const overRamp = ds.base===shiokaze && pts.length===4 &&
+        pts[0]===7743.7 && pts[1]===-303.6 && pts[2]===7758.6 && pts[3]===-341.1;
+      const flush = () => {
+        if (keep.length >= 4) (out.decks ??= []).push(overRamp?[d[0],keep.slice(),8.9]:[d[0],keep.slice()]);
+        keep.length = 0;
+      };
       for (let i = 0; i < pts.length; i += 2) { if (inR(pts[i])) keep.push(mapS(pts[i]), mapL(pts[i + 1])); else flush(); }
       flush();
     }
@@ -271,7 +284,12 @@ export function osmFor(route: Route): OsmData | null {
       const pts = h[1] as number[], keep: number[] = [];
       // 綾園高架橋は上下の車道が近いが、取付部で分かれる。短い並走区間だけを
       // 一本にまとめると枝の片側が空中で切れるため、並走・分岐を元の線形で残す。
-      const separate = ds.id === 'sakai-izumiotsu' && (h[0] === 6.5 || h[0] === 10)
+      // Keep the two continuous 10 m coastal carriageways independent.
+      // Otherwise a spacing near 9.75 m flips the same viaduct from 10 m
+      // to almost 30 m wide and back, leaving the second deck discontinuous.
+      const coastalPair = ds.base===shiokaze && h[0]===10 &&
+        pts.some((s,i)=>i%3===0 && s>6800 && s<7450 && pts[i+1]<-400 && pts[i+2]===12);
+      const separate = coastalPair || ds.id === 'sakai-izumiotsu' && (h[0] === 6.5 || h[0] === 10)
         && pts.some((x, i) => i % 3 === 0 && x >= 2230 && x <= 2310 && Math.abs(pts[i + 1]) < 30 && pts[i + 2] >= 4);
       const flush = () => {
         if (keep.length >= 6) {
@@ -911,6 +929,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       midriseRows.push({row,origin,kind,gap:g});
     }
   }
+  const copings=apartmentCopings(ctx);
   const midrises=chooseMidrises(midriseRows);
   // Consume the exact same local furniture random sequence when the visual
   // building is replaced. Discard only its triangles, not subsequent seeds.
@@ -927,15 +946,41 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       const s=f.mapS(946),l=f.mapL(-26),p=track.at(s,l,0),y=T.terrainY(s,l);
       northPart(ctx.scene,'CourtBase',M(p.x,y,p.z,-track.trackAt(s).phi+25*Math.PI/180,1,1,1));
     }
+  }
+  const minato=minatoFrame(route);
+  // reserveRoad uses the widest end taper along an entire polyline and a
+  // miter multiplier capped at 1.25. Include that width for the new lots.
+  const shoulders=minato&&physicalStreetIndex(parcelLanes.filter(({pc})=>
+    pc.some((s,i)=>i%2===0&&Math.abs(minato.physical(s)-9205)<1650)
+  ).map(lane=>{
+    const w=Math.max(lane.w,lane.first,lane.last)*1.25;
+    return {...lane,w,first:w,last:w};
+  }),(s,l)=>track.at(s,l,0));
+  const besideRoad=(s:number,l:number,w:number,d:number,a:number)=>{
+    const p=track.at(s,l,0), axis=dirAt(s,a);
+    return shoulders?.intersectsBuilding(p.x,p.z,w,d,Math.atan2(axis.z,axis.x));
+  };
+  const yards=[];
+  if(northFrame)yards.push({
+    ranges:[[260,1475],[3295,5915]], rev:northFrame.rev, byMinato:false,
+    position:(base:number)=>northFrame.inR(base)&&groundRange(northFrame,northFrame.mapS(base))?northFrame.mapS(base):undefined,
+    lateral:(distance:number)=>northFrame.mapL(2+distance)
+  });
+  if(minato)yards.push({
+    ranges:[[7940,9150],[9460,10530]], rev:minato.dir<0, byMinato:true,
+    position:minato.routeS, lateral:(distance:number)=>2+distance*minato.dir
+  });
+  for(const f of yards){
     const previous=new Map<number,{x:number,z:number,phi:number}>();
-    for(const [a,b] of [[260,1475],[3295,5915]])for(let base=a;base<b;base+=7){
-      if(!f.inR(base))continue;
-      const s=f.mapS(base);
-      if(!groundRange(f,s)||!elevated(s)||underHill(s,2))continue;
+    for(const [a,b] of f.ranges)for(let base=a;base<b;base+=7){
+      const s=f.position(base);
+      if(s===undefined||!elevated(s)||underHill(s,2))continue;
       for(const side of [-1,1]){
         for(const dist of [17,24,31,38,45]){
-          const l=f.mapL(side*dist+2),g=gap(s,l);
+          const l=f.lateral(side*dist),g=gap(s,l);
           if(g<8||g>41||!occ.has(ck(s,l))&&!occ.has(ck(s,l+side*7))&&!occ.has(ck(s+7,l)))continue;
+          if(f.byMinato && (besideRoad(s,l,7.1,6.95,0)||
+             [-3.5,0,3.5].some(ds=>[-3.5,0,3.5].some(dl=>inArea(s+ds,l+dl)))))continue;
           if(inReserved(s-4,s+4,l-4,l+4)||nearLine(s-4,s+4,l-4,l+4)||underNear(s,l,4)||
              blocked(s-4,s+4,l-4,l+4,g-4)||inSea(s,l,4)||T.riverNear(s,l,4)||
              waterFootprint(s,l,3.3,3.2,polys)||forecourt(s,l,7.1,6.95,0)||
@@ -953,7 +998,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
             if(spacing<3.45*(1+Math.abs(Math.cos(d)))+3.35*Math.abs(Math.sin(d))+.015)continue;
           }
           previous.set(side,{x:p.x,z:p.z,phi});
-          northPart(ctx.scene,'Yard',M(p.x,y,p.z,-phi+(f.rev?Math.PI:0),1,1,1));
+          northPart(ctx.scene,'Yard',M(p.x,y,p.z,-phi+(f.rev?Math.PI:0),1,1,1),ctx.scene,f.byMinato);
           break;
         }
       }
@@ -993,18 +1038,20 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     b.parent = parent;
     const h = hash(Math.round(s * 7), Math.round(lat * 3));
     const existing=priorBuildingModel(near,type,w,d,lv);
-    if(northFrame&&(s-n0)*(s-n1)<=0 && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
+    const q=minato?.physical(s)??0, byMinato=q>=7810 && q<10600;
+    if((byMinato||northFrame&&(s-n0)*(s-n1)<=0) && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
       const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
       const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry);
       // Narrow yards between Suminoe and Kishinosato. Inset only where
       // the full oriented lot would cross another wall or the street.
-      const compact=g<58&&(s-northFrame.mapS(3210))*(s-northFrame.mapS(6010))<=0;
+      const compact=byMinato?g<74:!!northFrame&&g<58&&(s-northFrame.mapS(3210))*(s-northFrame.mapS(6010))<=0;
       const fits=(inset:number)=>{
         const u=w-inset*2,v=d-inset*2;
         return u>3&&v>3&&!neighbours(row,inset)&&!viaducts.obstructs(s,lat,u,v,a,Math.max(12,lv*3.1+4))&&
-          !roadBlocksFootprint(s,lat,u,v,a)&&fitHome(ctx.scene,parent,s,g,u,v,lv,type,face,h);
+          !(byMinato&&besideRoad(s,lat,u,v,a))&&!roadBlocksFootprint(s,lat,u,v,a)&&fitHome(ctx.scene,parent,s,g,u,v,lv,type,face,h,byMinato);
       };
       if(Math.abs(y-T.terrainY(s,lat))<.09&&(fits(0)||compact&&(fits(.55)||fits(1.05)||(lv>=4&&Math.min(w,d)>=18&&fits(2.5))))){
+        // Keep subsequent lighting and buildings on the original RNG stream.
         if(existing==='house')K.house(K.kit(discarded,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));
         else if(existing==='apartment')K.apartment(K.kit(discarded,rnd,s,type,g,reliefFace),w,d);
         else if(existing==='mansion')K.mansion(K.kit(discarded,rnd,s,type,g,reliefFace),w,d,lv);
@@ -1016,7 +1063,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     if(existing==='house') {K.house(K.kit(b,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));continue;}
     if(existing==='apartment') {K.apartment(K.kit(b,rnd,s,type,g,reliefFace),w,d);continue;}
     if(existing==='shop') {K.shop(K.kit(b,rnd,s,type,g,reliefFace),w,d);continue;}
-    if(existing==='mansion') {K.mansion(K.kit(b,rnd,s,type,g,reliefFace),w,d,lv);continue;}
+    if(existing==='mansion') {
+      copings?.add(s,g,parent,w+.1,d+.1,.4+lv*2.95+1);
+      K.mansion(K.kit(b,rnd,s,type,g,reliefFace),w,d,lv);continue;}
     // 箱と屋根だけ（遠景・大きな建物・工場・社寺・学校）
     const H = type === 'h' ? .35 + lv * 2.8 : type === 'i' ? 6 + lv * 1.5 : .4 + lv * 3.1;
     let wall = type === 'h' ? WALL[Math.floor(h * WALL.length)] : BLOCK[Math.floor(h * BLOCK.length)];
@@ -1066,6 +1115,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     } else {
       // 陸屋根: パラペットと塔屋
       b.add('body', P.boxB, M(0, H, 0, 0, w + .2, .7, d + .2), 0xa8a59d, undefined, finish ? 'wall' : undefined);
+      if (type==='a' && lv>=2)copings?.add(s,g,parent,w+.2,d+.2,H+.7);
       if (lv >= 4 && w > 10) b.add('body', P.boxB, M(w * .2, H + .7, 0, 0, Math.min(5, w * .3), 2.4, Math.min(5, d * .4)), 0xc8c8c4);
       const north=midriseOrigin(row);
       northPlant(b,north,w,d,H+.7);
@@ -1092,6 +1142,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
   }
 
+  copings?.mount();
   // ================= 地面: 道路・公園・緑地・川 =================
   // 道路が川の溝（水面の多角形の内側と、橋の下の溝）にかかる所は橋にする: 溝の深さ 0 → 1.5m で路面を地面から 0.5m 持ち上げ、
   // 持ち上げた所に橋桁・高欄、桁の下と地面の間に橋台（隙間が 2m 以下）または橋脚を作る。多角形の外では地面の高さに戻る
@@ -1198,15 +1249,17 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       // 路面は進行方向と直交する法線 (-tz,tx)、車のローカル +X はその逆。
       crossGrade[i] = -tilt / (Math.hypot(nx,nz) || 1);
       return tilt;
-    }, first, last, openings.get(lane),!!northFrame&&w>=7&&Math.abs(pc[0]-northFrame.mapS(5100))<5100);
+    }, first, last, openings.get(lane),w>=7&&(
+      !!northFrame&&Math.abs(pc[0]-northFrame.mapS(5100))<5100 ||
+      !!minato&&Math.abs(minato.physical(pc[0])-9205)<1395));
     reserveRoad(ctx, road, envelope);
     registerPilotRoad(ctx, road, sl, w, clearSpan, false, crossGrade);
     roadBridge(b, sl, w, road, dy, along, rises, joins);
     utilityPoles?.(pc, w);
   }
   // 駅のペデストリアンデッキ: 地面から 6.5m（駅の2階の改札の高さの概形）の床・手すり・柱。線路の帯の上は描かない（駅の通路は駅のモジュール）
-  const DECK_H = 6.5;
   for (const dk of data.decks ?? []) {
+    const DECK_H = typeof dk[2]==='number' ? dk[2] : 6.5;
     const w = dk[0] as number, pts = dk[1] as number[];
     let acc = 6;
     for (let i = 0; i + 3 < pts.length; i += 2) {
@@ -1290,7 +1343,10 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
     upFacing(out, true);
     const meadow = estuary && (Math.abs((s0+s1)/2-estuary.s)<425 || lawns.some(p=>s1>=p.from && s0<=p.to)) && ['grass','wood','park'].includes(type);
-    if (out.length) b.addTris(meadow?'grass-look':'road', out, meadow?new THREE.Color(col).multiplyScalar(.78):col);
+    const q=minato?.physical((s0+s1)/2)??0;
+    const surface=q>=7810 && q<10600 && type==='lot'?'minato-lot':
+      q>=7810 && q<10600 && (type==='school'||type==='pitch')?'minato-soil':meadow?'grass-look':'road';
+    if (out.length) b.addTris(surface, out, meadow?new THREE.Color(col).multiplyScalar(.78):col);
     if (type === 'lot' && pts !== wakayama?.lot) parking.lot(b, pts, out);
     if (type === 'wood' || type === 'park' || type === 'shrine' || type === 'grave') treeAreas.push({ type, pts });
   }
