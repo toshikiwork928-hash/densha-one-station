@@ -1,5 +1,6 @@
 import { southFixtures } from './field/south';
 import { kinoBanks } from './south-rivers';
+import { kyoshiRing } from './south-portal';
 import { riverDetails } from './south-rivers';
 import { namba as deckBase } from '../route/routes/namba';
 import { sectionFrame as deckSection } from './section-frame';
@@ -446,6 +447,10 @@ function buildPortal(ctx: GameContext, s: number, back: boolean, terrainY: (s: n
   face.holes.push(new THREE.Path(archProfile().map(([l, y]) => new THREE.Vector2(sx * l, y))));
   const fg = new THREE.ExtrudeGeometry(face, { depth: 1.0, bevelEnabled: false });
   const fm = new THREE.Mesh(fg, concrete); fm.position.z = -.2; grp.add(fm);
+  if (ctx.route.stations.some(st=>st.name==="孝子")) {
+    const bore=ctx.route.structures?.find(t=>t.kind==="tunnel" && (t.from===s || t.to===s));
+    if (bore) kyoshiRing(grp,c,TUNNEL_HALF,TUNNEL_WALL_H,bore.to-bore.from>500);
+  }
   // 笠石
   const coping = new THREE.Mesh(new THREE.BoxGeometry(W * 2 + .6, .5, 1.6), concrete); coping.position.set(c, H + .2, .3); grp.add(coping);
   // 坑口銘板（架空）

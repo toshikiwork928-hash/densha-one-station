@@ -8,6 +8,8 @@ import { southHomes } from '../../src/world/south-houses';
 import { litConcourse, releaseExtent } from '../../src/world/field/south-scope';
 
 const approved=['泉佐野 りんくうタウン','りんくうタウン 関西空港','紀ノ川 和歌山市'];
+const land='泉佐野 羽倉崎 吉見ノ里 岡田浦 樽井 尾崎 鳥取ノ荘 箱作 淡輪 みさき公園 孝子 和歌山大学前 紀ノ川 和歌山市 和歌山港'.split(' ');
+for(const [i,b] of land.slice(1).entries())if(land[i]!=='紀ノ川')approved.push(land[i]+' '+b);
 const included=new Set<string>();
 let checked=0, outside=0, rendered=0;
 for(const route of Object.values(ROUTES)){
@@ -20,7 +22,7 @@ for(const route of Object.values(ROUTES)){
     const a=stations[i];
     const pair=[a.name,b.name].join(' ');
     const index=approved.findIndex(x=>x===pair||x===b.name+' '+a.name);
-    if(!route.airportBridge)assert(!litConcourse(route,a.name)&&!litConcourse(route,b.name));
+    if(!bounds)assert(!litConcourse(route,a.name)&&!litConcourse(route,b.name));
     const mid=(a.platform.to+b.platform.from)/2;
     checked++;
     if(index>=0){
@@ -47,5 +49,5 @@ for(const route of Object.values(ROUTES)){
   assert.equal(!!bounds,matched,route.id);
 }
 console.log({routes:Object.keys(ROUTES).length,checked,outside,rendered,included});
-assert.equal(included.size,3);
+assert.equal(included.size,16);
 assert.equal(rendered,0);

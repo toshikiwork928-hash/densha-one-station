@@ -3,7 +3,14 @@ import { GeoBatch, M, P } from './batch';
 
 // Match physical spans in both directions by adjacent stations, never by route offset.
 const styles: Record<string, [number,number]> = {
+  '吉見ノ里': [0x596e76, 0x98aaa6],
+  '樽井': [0x4a5e6d, 0xa3afaf],
+  '箱作': [0x66716a, 0x9eaa9e],
+  '淡輪': [0x536663, 0x9caba4],
+  'みさき公園': [0x615e52, 0x918879],
+  '孝子': [0x686658, 0x939182],
   '紀ノ川': [0x524c47, 0x928879],
+  '和歌山市': [0x526574, 0x92a4ab],
 };
 
 export function riverDetails(ctx: GameContext, batch: GeoBatch, from:number, to:number,
@@ -14,7 +21,7 @@ export function riverDetails(ctx: GameContext, batch: GeoBatch, from:number, to:
   const mid=(from+to)/2;
   const i=stations.findIndex(st=>up?st.platform.to<mid:st.platform.from>mid);
   const style=styles[stations[i-1]?.name];
-  if (!style||stations[i]?.name!=='和歌山市') return;
+  if (!style) return;
   // High and low stringers beside the existing posts, narrow coping and expansion plates.
   const panels = Math.ceil((to-from)/5);
   for(let j=0;j<panels;j++)for(const side of [-1,1]){

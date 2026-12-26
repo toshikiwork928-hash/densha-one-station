@@ -68,7 +68,11 @@ function izumisanoCenterHotel(b: GeoBatch, site: LandmarkSite): void {
 
 function okuwaOzaki(b: GeoBatch, site: LandmarkSite): void {
   const w = site.width, d = site.depth;
-  box(b, 0, 0, 0, w, 10.5, d, 0xe4dcca);
+  // The diagonal approach clips the last metre of the +X,+Z corner.
+  // Recess that bay beneath the upper floor, retaining the roof and lot.
+  box(b, -1.65, 0, 0, w-3.3, 4.8, d, 0xe4dcca);
+  box(b, w/2-1.65, 0, -5.5, 3.3, 4.8, d-11, 0xe4dcca);
+  box(b, 0, 4.8, 0, w, 5.7, d, 0xe4dcca);
   for (const side of [-1, 1]) {
     box(b, side * (w / 2 + .05), 1.1, 0, .14, 3.4, d * .68, 0x6d8285);
     box(b, side * (w / 2 + .3), 4.6, 0, .9, .4, d * .73, 0xc9bdab);
@@ -91,6 +95,13 @@ function ferryHall(b: GeoBatch, { width, depth }: LandmarkSite): void {
   box(b, 0, 0, 0, width, 7.4, depth, 0xdad8ca);
   box(b, 0, 4.4, 0, width + .15, 1.9, depth + .15, 0x597783);
   box(b, 0, 7.4, 0, width + .8, .45, depth + .8, 0xc9cabc);
+  box(b, 0, -.16, 0, width+.14, .61, depth+.14, 0x8c918e);
+  for(const sign of [-1,1]){
+    const z=sign*(depth/2+.105);
+    for(let i=-4;i<=4;i++)box(b,i*width/9,4.35,z,.134,2.06,.115,0xd7d5c8);
+    box(b,0,4.22,z,width+.26,.17,.37,0x888e8e);
+    box(b,0,6.38,z,width+.26,.15,.58,0xb9bfb9);
+  }
 }
 
 function ferryWalkway(b: GeoBatch, { width, depth }: LandmarkSite): void {
@@ -98,10 +109,30 @@ function ferryWalkway(b: GeoBatch, { width, depth }: LandmarkSite): void {
   box(b, 0, 4.05, 0, width + .5, 1, depth, 0xc7c6ba);
   box(b, 0, 5.05, 0, width + .3, 1.8, depth - .25, 0x789297);
   box(b, 0, 6.85, 0, width + .8, .35, depth + .5, 0xdedccd);
-  const spans = Math.ceil(width / 15);
+  // World-space road probes projected onto the gallery's longitudinal axis.
+  // Keep posts off the quay's traffic lanes. Transfer the longest span to
+  // side trusses above the walking deck, without lowering its soffit.
+  const posts=width>90 ? [-36,9,16,32,46] : width>27 ? [-8,12] : [-7,7];
+  for(const x of posts){
+    box(b, x, -.12, 0, .85, 3.67, 1.4, 0xa2a59e);
+    box(b, x, 3.28, 0, 1.19, .28, depth-.12, 0x929894);
+  }
+  if(width>90)for(const side of [-1,1]){
+    const z=side*(depth/2+.047);
+    for(const y of [4.07,6.81])box(b,-13.5,y,z,45.3,.18,.17,0x748083);
+    for(let j=0;j<12;j++){
+      const angle=Math.atan2(2.74,3.75)*(j%2===0?1:-1);
+      b.add('body',P.box,M(-36+(j+.5)*3.75,5.53,z,0,Math.hypot(3.75,2.74),.145,.136,0,angle),0xa4b0ac);
+    }
+  }
+  const spans=Math.ceil(width/12);
   for (let i = 0; i < spans; i++) {
     const x = width * ((i + .5) / spans - .5);
-    box(b, x, 0, 0, .85, 3.55, 1.4, 0xa2a59e);
+    for(const sign of [-1,1]){
+      const z=sign*(depth/2-.043);
+      for(const u of [-.33,.33])box(b,x+u*width/spans,5.05,z,.106,1.8,.146,0xc2c4bb);
+      box(b,x,6.31,z,width/spans,.084,.15,0xbec2bd);
+    }
     box(b, x, 5.05, 0, .22, 1.8, depth, 0xc2c4bb);
   }
 }

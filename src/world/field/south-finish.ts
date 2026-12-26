@@ -1,4 +1,4 @@
-import { releaseExtent } from './south-scope';
+import { southName,releaseExtent } from './south-scope';
 import { rinkuMask } from './rinku-ground';
 import * as THREE from 'three';
 import type { GameContext } from '../../core/context';
@@ -13,7 +13,7 @@ export function fieldSkin(ctx:GameContext, material:THREE.Material, atlas:THREE.
   // Shared materials span the entire line. Clip at the two station limits
   // and fade inwards so no unreviewed segment inherits the new treatment.
   const bounds=releaseExtent(ctx.route);
-  const range=ctx.route.airportBridge&&ctx.route.stations.length===3?undefined:bounds;
+  const range=ctx.route.stations.every(s=>southName(s.name))?undefined:bounds;
   const dusk={value:0};
   const head=new THREE.Vector3(),axis=new THREE.Vector3();
   if(kind==='rail'||kind==='bed'||kind==='ties')

@@ -203,7 +203,8 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   // Keep the back wall and all furniture fixed. On the outside of a
   // turnout the end of a moving car can swing towards the platform.
   const edge = sta.layout === 'custom' || ctx.route.singleTrack ? TURNOUT_EDGE : 1.54;
-  const plat = new THREE.Mesh(new THREE.BoxGeometry(6.6 - edge, PLATFORM_TOP, len), releaseStation(ctx,sta.name)?southPlatform:platMat);
+  const wash=litConcourse(ctx.route,sta.name);
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(6.6 - edge, PLATFORM_TOP, len), wash?concourseLight(ctx,false,true):releaseStation(ctx,sta.name)?southPlatform:platMat);
   plat.position.set(X(-(6.6 + edge) / 2), PLATFORM_TOP / 2, 0); grp.add(plat);
   plat.userData.platformStation = sta.name;
   if(northStation(sta.name)) northSlab(ctx,plat,len*.7,false);
@@ -213,7 +214,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const feet: StationFoot[] = [];
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => { recordStationFoot(feet,X(x),y,z,w,h,d); b.add('body', P.box, M(X(x),y,z,0,w,h,d),col); };
   // 点字帯と白線は天端だけを描く。長さ220m・高さ1cmの側面は低解像度で手前の座席を透過する点を生む。
-  registerPlatformTrim(ctx, grp, len, [{ tactile: X(-2.3), white: X(-edge - .125) }]);
+  registerPlatformTrim(ctx, grp, len, [{ tactile: X(-2.3), white: X(-edge - .125) }],wash?false:undefined);
   registerDepartureBoard(ctx, grp, sta.name, sc, (opt.lat ?? 0) + X(-1.6), sx, X(-3.55), -len * .23);
   b.add('body', P.plane, M(X(-2.3), PLATFORM_TOP + .01, 0, 0, .3, len, 1, -Math.PI / 2), 0xf2c200);
   b.add('body', P.plane, M(X(-edge - .125), PLATFORM_TOP + .008, 0, 0, .25, len, 1, -Math.PI / 2), 0xf4f4f4);
@@ -341,7 +342,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
     box(-4.1, -.2, 0, 5, .5, len, 0xb9b5ac);
     for (let z = -len / 2 + 5; z < len / 2; z += 15) box(-5.4, gy / 2 - .2, z, .7, -gy, .7, 0xb9b5ac);
   }
-  b.build({ body: bodyMat }, grp);
+  b.build({ body: wash?concourseLight(ctx,false,false):bodyMat }, grp);
   const contact = stationFootMesh(feet, [{x:X(-4.1),z:0,w:5,d:len}]);
   if (contact) { grp.add(contact); contact.updateWorldMatrix(true,false); cullByDistance(ctx,contact,85); }
 

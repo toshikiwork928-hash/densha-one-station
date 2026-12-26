@@ -265,7 +265,12 @@ export function createCabCamera(ctx: GameContext): CabCamera {
           camLook.copy(at(s + 30, 0, 1.5));
         } else if (outsideVariant === 1) { // 顔と側面を見る。街側へ出ず、屋根の上から先頭車を撮る。
           setFov(45);
-          camPos.copy(at(s + 26, 7.5, 10));
+          // 泉佐野では複数の島式ホームの大屋根が視線を遮る。線路上から
+          // 先頭を見る。カメラと列車がともに上屋を離れてから街側へ戻す。
+          const terminal=route.stations.find(st=>st.name==='泉佐野');
+          const clear=terminal?THREE.MathUtils.smoothstep(
+            Math.max(terminal.platform.from-s-26,s-10-terminal.platform.to),10,46):1;
+          camPos.copy(at(s + 26, .85 + 6.65*clear, 3.55 + 6.45*clear));
           camLook.copy(at(s - 10, 0, 2.4));
         } else if (outsideVariant === 2) { // 先頭斜め上から編成全体。車両数に合わせて引き、駅の屋根より高く撮る。
           setFov(50);

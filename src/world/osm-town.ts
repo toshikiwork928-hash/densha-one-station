@@ -1,5 +1,5 @@
 import { buildAirportApproach } from './airport-terminal';
-import { southFixtures } from './field/south';
+import { southAtlas, southFixtures } from './field/south';
 import { southHomes } from './south-houses';
 import { namba as northBase } from '../route/routes/namba';
 import {sectionFrame as northSection} from './section-frame';
@@ -935,13 +935,15 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   }
   const copings=apartmentCopings(ctx);
   const midrises=chooseMidrises(midriseRows);
-  const southern=southHomes(route);
+  const southern=southHomes(route), portFrame=sectionFrame(misakiWakayamako,route);
   const lots=new Map<number,ReturnType<typeof southFixtures>>();
   // Consume the exact same local furniture random sequence when the visual
   // building is replaced. Discard only its triangles, not subsequent seeds.
   const northFrame=northSection(northBase,route);
   const n0=northFrame?.mapS(110)??0,n1=northFrame?.mapS(9910)??0;
-  const neighbours=northNeighbours(ctx,buildings);
+  const hakotsukuriBank=sectionFrame(izumisanoMisaki,route);
+  const gardenFrame=southAtlas(ctx)&&hakotsukuriBank;
+  const neighbours=northNeighbours(ctx,buildings,!!gardenFrame);
   // Preserve mapped land uses. Two-bay aprons in residual spaces only,
   // with the fence at the back and a clear access side.
   if(northFrame){
@@ -1086,6 +1088,14 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const H = type === 'h' ? .35 + lv * 2.8 : type === 'i' ? 6 + lv * 1.5 : .4 + lv * 3.1;
     let wall = type === 'h' ? WALL[Math.floor(h * WALL.length)] : BLOCK[Math.floor(h * BLOCK.length)];
     if (type === 'i') wall = 0xb7bcbd;
+    // Emboss only the surviving industrial lots on the port branch. Keep
+    // the existing box and gable dimensions; leave the access road clear.
+    if (type==='i' && portFrame && g>13 && g<140 && w>=6 && d>=6 && w<=56 && d<=56 &&
+        (s-portFrame.mapS(13800))*(s-portFrame.mapS(15240))<0) {
+      const group=Math.floor(s/240);
+      if(!lots.has(group))lots.set(group,southFixtures(ctx,ctx.scene));
+      lots.get(group)!.factory(parent,w,d,H);
+    }
     if (type === 'p') wall = 0xe3dfd2;
     if (type === 'r') wall = 0xd9cdb8;
     const finish = pilot && g < 100;
@@ -1159,6 +1169,34 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   }
 
   copings?.mount();
+  // Residual strips by residential lots, from Hagurazaki to Hakotsukuri. Use
+  // the Osaka parcel index and the same exclusions as the Minato yards.
+  // The full crown fits inside a 6 m square. Do not consume town RNG.
+  if(gardenFrame)for(let base=2380;base<13000;base+=11){
+    if(!gardenFrame.inR(base))continue;
+    const s=gardenFrame.mapS(base);
+    if(s<S0+6||s>S1-6||T.nearCrossing(s,16)||T.nearStation(s,8)||T.structureAt(s,8))continue;
+    for(const side of [-1,1]){
+      const seed=Math.abs(Math.sin(base*3.77+side)*8027)%1;
+      if(seed<.32)continue;
+      const l=gardenFrame.mapL(2+side*(11+Math.floor(seed*4)*3)),g=gap(s,l);
+      if(g<8||underHill(s,l)||underNear(s,l,3)||inSea(s,l,3)||T.riverNear(s,l,4)||
+         inReserved(s-3,s+3,l-3,l+3)||nearLine(s-3,s+3,l-3,l+3)||
+         blocked(s-3,s+3,l-3,l+3,g-3)||waterFootprint(s,l,3,3,polys)||
+         forecourt(s,l,6,6,0)||neighbours([s,l,6,6,0])||roadBlocksFootprint(s,l,6,6,0)||
+         viaducts.obstructs(s,l,6,6,0,5)||roadNear0(s,l)||
+         [-2,0,2].some(ds=>[-2,0,2].some(dl=>inArea(s+ds,l+dl,NOFILL))))continue;
+      const group=Math.floor(s/240);
+      if(!lots.has(group))lots.set(group,southFixtures(ctx,ctx.scene));
+      const lot=lots.get(group)!;
+      const p=track.at(s,l,0),y=T.terrainY(s,l);
+      lot.place(seed>.72?'Tree':'Spire',p.x,y,p.z,seed*9,1.12+.76*seed);
+      for(const ds of [-1.7,1.7]){
+        const q=track.at(s+ds,l,0);
+        lot.place('Bush',q.x,T.terrainY(s+ds,l),q.z,seed*6+ds,.77+.48*seed);
+      }
+    }
+  }
   for(const lot of lots.values())lot.build();
   // ================= 地面: 道路・公園・緑地・川 =================
   // 道路が川の溝（水面の多角形の内側と、橋の下の溝）にかかる所は橋にする: 溝の深さ 0 → 1.5m で路面を地面から 0.5m 持ち上げ、
@@ -1208,14 +1246,37 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       const yA = A.y - dy, yB = B.y - dy, y = (yA + yB) / 2;
       const yaw = Math.atan2(B.x - A.x, B.z - A.z), mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, cx = Math.cos(yaw), sx = Math.sin(yaw);
       const pitch = -Math.atan2(yB - yA, L), Ls = Math.hypot(L, yB - yA) + .2;
-      b.add('body', P.box, M(mx, y - .55, mz, yaw, w + .6, 1.2, Ls, pitch), 0xa5a49c); // 桁
+      // Two independent OSM ways meet at the steep Kyoshi return. The
+      // upslope rectangular end formerly cut into the descending surface.
+      // Step the bearing back towards the inside of the right angle only.
+      const returnJoint=(s:number,l:number)=>kyoshiBank && Math.abs(s-kyoshiBank.mapS(1753))<.1 &&
+        Math.abs(l-kyoshiBank.mapL(-64.9))<.1 && Math.abs(w-5)<.01;
+      if((returnJoint(sa,la)||returnJoint(sb,lb)) && Math.abs(la-lb)<1.1){
+        const strip=(w+.6)/12;
+        for(let j=0;j<12;j++){
+          const off=strip*(j-5.5);
+          const trim=Math.min(L,Math.max(0,off+strip/2)*1.42);
+          const u=returnJoint(sa,la)?trim:0,v=returnJoint(sb,lb)?L-trim:L;
+          if(v-u<.015)continue;
+          const t=(u+v)/(2*L);
+          b.add('body',P.box,M(A.x+(B.x-A.x)*t+cx*off,yA+(yB-yA)*t-.58,A.z+(B.z-A.z)*t-sx*off,
+            yaw,strip+.002,1.14,(v-u)/Math.cos(pitch)+.012,pitch),0xa5a49c);
+        }
+      }else b.add('body', P.box, M(mx, y - .55, mz, yaw, w + .6, 1.2, Ls, pitch), 0xa5a49c);
       if (r > .3 && len > 0) for (const sd of [-1, 1]) {
         // 箱の横軸は舗装帯の法線と逆。分割は橋の縁の各側で別々に行う。
         const a = along[i] + innerRailInset(road, i, -sd, w/2+.15) * len/L;
         const bEnd = along[i+1] - innerRailInset(road, i+1, -sd, w/2+.15) * len/L;
         for (const [left, right] of railPanels(a, bEnd, -sd, joins)) {
-          const t = ((left + right) / 2 - along[i]) / len;
-          const railLength = Math.hypot(L, yB - yA) * (right - left) / len;
+          // Inside edge at the oblique T-junction on the Hakotsukuri side.
+          // One arm terminates at the bank, before its centre reaches the other lane.
+          const isEnd=(s:number,l:number)=>hakotsukuriBank&&Math.abs(s-hakotsukuriBank.mapS(13068.4))<.1 &&
+            Math.abs(l-hakotsukuriBank.mapL(157.9))<.1;
+          const setback=sd*Math.sign(lb-la)>0 ? 1.17*len/L : 0;
+          const start=left+(isEnd(sb,lb)?setback:0),end=right-(isEnd(sa,la)?setback:0);
+          if(end<=start)continue;
+          const t = ((start + end) / 2 - along[i]) / len;
+          const railLength = Math.hypot(L, yB - yA) * (end - start) / len;
           const x = A.x + (B.x-A.x)*t + cx * sd * (w / 2 + .15);
           const z = A.z + (B.z-A.z)*t - sx * sd * (w / 2 + .15);
           // 勇橋のOSMは上下別の中心線。両車道の重なる側は共通の床で、外縁だけに高欄を置く。

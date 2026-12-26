@@ -58,7 +58,8 @@ async function inspect(){
  const samples=await (await import('/src/debug/clearance.ts')).checkClearance(ctx,{filter:/(South_|station-bench-)/,max:500});
  return {route:ctx.route.id,tested,instances,hits,result,samples};
 }
-(async()=>{
+module.exports=inspect;
+if(require.main===module)(async()=>{
  const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']});
  try{for(const id of routes){
   const page=await b.newPage({viewport:{width:393,height:852}});

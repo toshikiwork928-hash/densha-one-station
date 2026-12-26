@@ -1,4 +1,5 @@
-import { litConcourse, releaseExtent } from './south-scope';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { southName, releaseExtent } from './south-scope';
 import * as THREE from 'three';
 import { readFieldGlb } from './hamadera';
 import type { PreparedModel } from '../assets';
@@ -7,10 +8,10 @@ import type { GameContext } from '../../core/context';
 type Part='Rinku'|'Ticket'|'Industrial'|'Bank'|'Brick'|'Ashlar'|'Shoe'|'Quay'|'Spire'|'Node'|'Walk'|'Bush'|'Rib'|'Home0'|'Home1'|'Home2'|'Tree'|'Pier'|'Joint'|'Red'|'Blue';
 const regions=new WeakMap<THREE.Scene,Map<string,THREE.Mesh>>();
 export function releaseStation(ctx:GameContext,name:string){
-  return regions.has(ctx.scene) && (litConcourse(ctx.route,name)||name==='紀ノ川'||name==='和歌山市');
+  return regions.has(ctx.scene) && southName(name);
 }
-export function allAirport(ctx:GameContext){
-  return !!ctx.route.airportBridge && ctx.route.stations.every(s=>litConcourse(ctx.route,s.name));
+export function allSouth(ctx:GameContext){
+  return ctx.route.stations.every(s=>southName(s.name));
 }
 // Same GLB transport, atlas and shell/detail cutoffs as Hamadera.
 // Prototype positions are relative to the platform (or the bridge node).
@@ -64,6 +65,12 @@ export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:str
     poses.get(id)!.push(new THREE.Matrix4().makeRotationY(angle).scale(id==='Walk'||id==='Bank'?new THREE.Vector3(height,1,1):id==='Bush'||id==='Tree'||id==='Spire'?new THREE.Vector3().setScalar(height):new THREE.Vector3(1,height,1)).setPosition(x,y,z));
     return true;
   }
+  function factory(parent:THREE.Matrix4,w:number,d:number,h:number){
+    if(!parts?.has('Shell_Industrial'))return false;
+    if(!poses.has('Industrial'))poses.set('Industrial',[]);
+    poses.get('Industrial')!.push(parent.clone().scale(new THREE.Vector3(w/8,h/7.5,d/8)));
+    return true;
+  }
   function home(id:0|1|2,parent:THREE.Matrix4,w:number,d:number){
     const key:Part=`Home${id}`;
     if(!parts?.has('Shell_'+key))return false;
@@ -103,22 +110,30 @@ export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:str
       });
     }
   }
-  return {place,home,build};
+  return {place,home,factory,build};
 }
 
 // Keep UV and ray-baked vertex colours in a single batch. The shrub prototype
 // replaces individual branches beyond scenery-batch's existing LOD threshold.
 export function southLandscape(ctx:GameContext) {
-  if(!allAirport(ctx))return;
+  if(!allSouth(ctx))return;
   const parts=regions.get(ctx.scene);
   if(!parts)return;
   function model(id:string,tree=false):PreparedModel {
     const mesh=parts!.get('Shell_'+id)!;
     const shell=mesh.geometry as THREE.BufferGeometry;
-    const geo=shell;
+    const tips=tree&&parts!.get('Detail_'+id);
+    // Match the Ishizu garden batch. Restrict the additional leaf geometry
+    // to near views on the Kyoshi pass, keep the far crown in the same atlas.
+    const detailed=tips && ctx.route.stations.some(st=>st.name==='孝子');
+    const geo=detailed ? mergeGeometries([shell,tips.geometry]) : shell;
     const map=(mesh.material as THREE.MeshStandardMaterial).map!;
     geo.computeBoundingBox();
     const size=geo.boundingBox!.getSize(new THREE.Vector3());
+    if(detailed){
+      const b=geo.boundingBox!;
+      size.set(2*Math.max(-b.min.x,b.max.x),b.max.y,2*Math.max(-b.min.z,b.max.z));
+    }
     const lod=tree?(parts!.get('Shell_Low')!.geometry as THREE.BufferGeometry).clone()
       .scale(size.x/1.44,size.y/2.125,size.z/1.47):undefined;
     return {size,flat:null,textured:[{key:'south',map,geo,lod}]};

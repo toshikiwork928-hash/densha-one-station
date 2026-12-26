@@ -1,3 +1,4 @@
+import { southBay } from './south-bay';
 // 海の水面・砂浜・護岸・防波堤（OSM の海岸線 natural=coastline など。data は osm-town.ts の osmFor で走るコースの座標に写したもの）。
 // 水面は海岸線の多角形の形に張る（従来の「線路から一定距離の帯」は使わない）。色・材質は従来の海（scenery.ts の coastal-sea）と同じ。
 // 防波堤・桟橋は OSM に登録されているものだけ。実在の確認・高さ・形は不明（概形）。乱数は使わない。
@@ -43,6 +44,7 @@ export function buildCoast(ctx: GameContext): void {
     return [ex + (sx - ex) * w, ez + (sz - ez) * w];
   };
 
+  const level=southBay(ctx,T,coast,world);
   // ---------------- 水面 ----------------
   const seaPos: number[] = [], seaIdx: number[] = [];
   /** 辺を細かく分ける（線路の曲がりに沿わせる。遠い辺は粗く） */
@@ -104,7 +106,7 @@ export function buildCoast(ctx: GameContext): void {
       const ns = dl / L, nl = -ds / L;
       for (const p of profile) {
         const [x, z] = world(s + ns * p.o, l + nl * p.o);
-        pos.push(x, (p.ground ? T.dryY(clampS(s)) : 0) + p.y, z);
+        pos.push(x, (p.ground ? T.dryY(clampS(s)) : level(s)) + p.y, z);
         c3.setHex(p.c); col.push(c3.r, c3.g, c3.b);
       }
     });
@@ -154,11 +156,11 @@ export function buildCoast(ctx: GameContext): void {
       for (let i = 0; i < f.length; i += 2) pts.push([f[i], f[i + 1]]);
       const tri = THREE.ShapeUtils.triangulateShape(pts.map(p => new THREE.Vector2(p[0], p[1])), []);
       const base = pos.length / 3;
-      for (const [s, l] of pts) { const [x, z] = world(s, l); pos.push(x, h, z); c3.setHex(top); col.push(c3.r, c3.g, c3.b); }
+      for (const [s, l] of pts) { const [x, z] = world(s, l); pos.push(x, level(s)+h, z); c3.setHex(top); col.push(c3.r, c3.g, c3.b); }
       for (const [a, b, c] of tri) idx.push(base + a, base + b, base + c);
       for (let i = 0; i < pts.length; i++) {
         const q = pts[(i + 1) % pts.length], p = pts[i], [x0, z0] = world(p[0], p[1]), [x1, z1] = world(q[0], q[1]), b0 = pos.length / 3;
-        pos.push(x0, h, z0, x1, h, z1, x0, SEA_Y, z0, x1, SEA_Y, z1);
+        pos.push(x0, level(p[0])+h, z0, x1, level(q[0])+h, z1, x0, level(p[0])+SEA_Y, z0, x1, level(q[0])+SEA_Y, z1);
         c3.setHex(side); for (let k = 0; k < 4; k++) col.push(c3.r, c3.g, c3.b);
         idx.push(b0, b0 + 2, b0 + 1, b0 + 1, b0 + 2, b0 + 3);
       }
