@@ -1,5 +1,6 @@
 import { fieldSkin } from './field/south-finish';
-import { allAirport,southAtlas } from './field/south';
+import { passExtent } from './field/south-scope';
+import { allAirport,southAtlas,southLandscape } from './field/south';
 import { wakayamaRidgeFinish, forestRidgeShade } from '../render/wakayama-ridge-finish';
 // 沿線景観: 遠景の山・終端の構造物（同期生成）と、読込素材（木・市街地のビル）の配置
 // 住宅・商店などの近景は town-jp.ts（手続き生成）
@@ -332,9 +333,10 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
   }
   // 街並み側が決めた木（庭木・屋敷林・山林）
   const gardenTrees = M.trees.slice(0, 5);
+  const passTrees=passExtent(ctx.route)&&southLandscape(ctx,true)?.trees;
   for (const t of spots) {
     if(t.grove!==undefined){
-      put(M.trees[t.grove],t.s,t.lat,t.s*2.397,t.k,t.y);
+      put((passTrees??M.trees)[t.grove],t.s,t.lat,t.s*2.397,t.k,t.y);
       continue;
     }
     if (t.gardenHeight !== undefined) {

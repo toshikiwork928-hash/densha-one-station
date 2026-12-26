@@ -449,6 +449,8 @@ function buildPortal(ctx: GameContext, s: number, back: boolean, terrainY: (s: n
   face.holes.push(new THREE.Path(archProfile().map(([l, y]) => new THREE.Vector2(sx * l, y))));
   const fg = new THREE.ExtrudeGeometry(face, { depth: 1.0, bevelEnabled: false });
   const fm = new THREE.Mesh(fg, concrete); fm.position.z = -.2; grp.add(fm);
+  const framing=southFixtures(ctx,grp);
+  if(framing.place('Kyoshi',c,0,0,0))framing.build();
   // 笠石
   const coping = new THREE.Mesh(new THREE.BoxGeometry(W * 2 + .6, .5, 1.6), concrete); coping.position.set(c, H + .2, .3); grp.add(coping);
   // 坑口銘板（架空）

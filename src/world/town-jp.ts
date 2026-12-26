@@ -1,6 +1,7 @@
 import { groundFinish, applyGroundUv } from './ground-finish';
 import { minatoFrame } from './field/minato-spans';
 import { fieldSkin } from './field/south-finish';
+import { passExtent } from './field/south-scope';
 import { allAirport,southAtlas } from './field/south';
 import { rearJoinery, southHomes } from './south-houses';
 import { southVerge } from './south-verge';
@@ -557,7 +558,7 @@ export function buildTown(ctx: GameContext): TownResult {
     wireMesh: new THREE.MeshLambertMaterial({ map: meshMap, vertexColors: true, transparent: true, opacity: .48, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }),
     fence: new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .38, depthWrite: false, side: THREE.DoubleSide }),
   };
-  const atlasSouth=southAtlas(ctx);
+  const atlasSouth=southAtlas(ctx), pass=passExtent(ctx.route);
   if(atlasSouth)fieldSkin(ctx,mats.road,atlasSouth,'street');
   const platSide = (_sd: number, s: number, m: number) => route.stations.some(st => s > st.platform.from - m && s < st.platform.to + m); // ホームは両側（相対式・島式）
   /** 2面4線駅の待避線区間（両側。対向側ホーム・分岐器・門型架線柱の分） */
@@ -646,7 +647,7 @@ export function buildTown(ctx: GameContext): TownResult {
     if (T.riverNear(s, lat, 2 * k) || T.nearCrossing(s, radius + 1) || onPavement(ctx, track.at(s, lat, 0), radius)) return;
     const t = track.trackAt(s), b = chunks.at(s); b.parent = null;
     const x = t.x + t.rx * lat, z = t.z + t.rz * lat, h = (conifer ? 11 : 8) * k * (.85 + rnd() * .3);
-    if(atlasSouth&&allAirport(ctx)){
+    if(atlasSouth&&(allAirport(ctx)||pass&&s>=pass.from&&s<pass.to&&Math.abs(lat)<90)){
       // Keep exactly the same town RNG sequence for later buildings and furniture.
       if(conifer){for(let i=0;i<9;i++)rnd();}
       else {rnd();rnd();const count=5+Math.floor(rnd()*3);for(let i=0;i<count*6;i++)rnd();}
