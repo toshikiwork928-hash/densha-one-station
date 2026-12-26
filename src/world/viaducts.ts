@@ -14,6 +14,7 @@ import { viaductClearance } from './viaduct-clearance';
 import type { Street } from './street-network';
 
 type Limits = {
+  approachDecks?: ReturnType<typeof viaductClearance>;
   ground(s: number): number;
   gap(s: number, l: number): number;
   nearLine(s0: number, s1: number, l0: number, l1: number): boolean;
@@ -196,6 +197,10 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
       // Include vehicle headroom above lower ramp decks, in addition to the
       // physical slab. Keep searching along the same highway for a free support.
       if (bridge && occupancy.hits({ ...cap, bottom:y-5.35, top:y-2.8 })) continue;
+      // At the outer cut-off two airport carriageways meet on unequal
+      // grades. Check the underside of the lower one closer to the seat.
+      if (bridge && Math.abs(l-2)>320 && occupancy.hits({...column,top:y-2.24})) continue;
+      if (limits.approachDecks?.hits({...cap,bottom,top:y-1.82})) continue;
       occupancy.add(column);
       occupancy.add(cap);
       const batch = chunks.at(s), yaw = Math.atan2(-nz, nx);

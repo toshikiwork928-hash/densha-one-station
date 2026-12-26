@@ -714,8 +714,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const airportRoadCollision = bridge ? buildRoadCollisionIndex([
     ...airportHighwayRows(data, bridge).filter(r => airportZone((r[3] as number[])[0])), ...airportLinkRoads(route),
   ]) : null;
-  if (bridge) buildAirportApproach(ctx);
+  const approachDecks=bridge?buildAirportApproach(ctx):undefined;
   const viaducts = buildViaducts(ctx, port?.rows ?? data.highways ?? [], K.chunks, {
+    approachDecks,
     port,
     ground, gap, nearLine, inReserved, underNear, streets, surfaceStreets: lanes,
   });

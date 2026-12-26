@@ -1,3 +1,4 @@
+import { viaductClearance } from './viaduct-clearance';
 import { openRamp } from './rinku-ramps';
 import { reserveRoad } from './road-verge';
 import { southFixtures } from './field/south';
@@ -125,7 +126,7 @@ export function buildAirportTerminal(ctx: GameContext): void {
     }
     for (const side of [-1,1]) {
       const l = central ? 2+side*4 : roadAt(start,side);
-      const top = track.at(start,l,central ? -2.2 : 7.65), foot = top.clone(); foot.y = -2;
+      const top = track.at(start,l,central ? -2.2 : 7.7), foot = top.clone(); foot.y = -2;
       parts.span(foot,top,3.6,4.6,concrete);
       if (!central) {
         const p = track.at(start,2+side*3,-1.55), base=p.clone(); base.y=-2;
@@ -146,6 +147,7 @@ export function buildAirportApproach(ctx: GameContext) {
   const {track,scene}=base,{from,to}=bridge,span=(to-from)/30,concrete=0xabaea7;
   const roadAt=(s:number,side:number)=>airportLinkRoadLat(bridge,s,side);
   const terrain = getTerrain(base), supports = new AirportParts();
+  const envelope=viaductClearance(ctx.track,getTerrain(ctx));
   const approach = new THREE.Group();
   approach.name = 'airport-road-approach';
   const pavement = new GeoBatch();
@@ -198,9 +200,19 @@ export function buildAirportApproach(ctx: GameContext) {
     for (let i = 1; i < profile.length; i++) {
       const a = profile[i-1], b = profile[i], length = Math.hypot(a.x-b.x, a.z-b.z);
       sweepDeck(pavement, a, b, distance, length);
+      // Register the actual deck footprint including the splayed ends. The
+      // OSM ramp support planner must see these slabs on both running directions.
+      if(length>.05){
+        const nx=(b.z-a.z)/length,nz=(a.x-b.x)/length;
+        const corner=Math.max(...[a,b].map(p=>p.radius*Math.abs(p.nx*nz-p.nz*nx)));
+        envelope.add({x:(a.x+b.x)/2,z:(a.z+b.z)/2,nx,nz,rw:Math.max(a.radius,b.radius)+.12,
+          rl:length/2+corner+.1,bottom:Math.min(a.y,b.y)-1.8,top:Math.max(a.y,b.y)+1});
+      }
       if(a.s!==b.s)reserveRoad(ctx,[a,b],a.radius+b.radius);
       distance += length;
-      if (i % 6 === 0 && (a.l < -9 || a.l > 13)) {
+      // On the island, keep the last shaft off the split at the OSM joint.
+      const setback=inward>0 && side>0 && profile.length-i<=3;
+      if ((i+(setback?1:0)) % 6 === 0 && (a.l < -9 || a.l > 13)) {
         const top = new THREE.Vector3(a.x, a.y - 1.8, a.z), foot = top.clone();
         foot.y = Math.min(-2, terrain.groundY(a.s));
         supports.span(foot, top, 2.4, 2.8, concrete);
@@ -211,4 +223,5 @@ export function buildAirportApproach(ctx: GameContext) {
   scene.add(approach);
   supports.draw(scene,'airport-road-piers');
   if(ctx.env)attachAirportMaterialTrial(ctx);
+  return envelope;
 }

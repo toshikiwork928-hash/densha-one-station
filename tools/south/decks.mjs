@@ -8,13 +8,13 @@ await build({entryPoints:['scripts/verify-road-scene.ts'],outfile,format:'esm',p
  name:'sections',setup(api){
   api.onLoad({filter:/(verify-road-scene|viaducts|airport-terminal)\.ts$/},({path})=>{
    let contents=readFileSync(path,'utf8');
-   if(path.endsWith('verify-road-scene.ts'))contents="import {buildAirportTerminal} from '../src/world/airport-terminal';\n"+contents.replace('const route = structuredClone','globalThis.decks=[];const route = structuredClone').replace('// Query the exact crossing mesh',`
+   if(path.endsWith('verify-road-scene.ts'))contents="import {buildAirportTerminal} from '../src/world/airport-terminal';\n"+contents.replace('const route = structuredClone','globalThis.columns=[];globalThis.decks=[];const route = structuredClone').replace('// Query the exact crossing mesh',`
     if(route.airportBridge){ctx.state={train:{s:0}};buildAirportTerminal(ctx);}
     globalThis.checkDecks(id,track);
     return 0;
     // Query the exact crossing mesh`);
-   else if(path.endsWith('viaducts.ts'))contents=contents.replace('(pilot ? sweepTadaoka','globalThis.decks.push([a,b,"osm"]);(pilot ? sweepTadaoka');
-   else contents=contents.replace('attachAirportMaterialTrial(ctx);','{}').replace('buildAirportAircraft(base, ctx);','').replace('sweepDeck(pavement,','const f=ctx.route.airportBridge.islandAtStart?sectionFrame(airport,ctx.route):null;const pt=q=>f?{...q,s:f.mapS(q.s),l:f.mapL(q.l)}:q;globalThis.decks.push([pt(a),pt(b),"approach"]);sweepDeck(pavement,').replace('along(0,9.3',`
+   else if(path.endsWith('viaducts.ts'))contents=contents.replace('occupancy.add(column);','globalThis.columns.push({...column,rw:1.2,rl:1.2,s,l,cap:rx,ground:T.terrainY(s,l),type:"osm"});occupancy.add(column);').replace('(pilot ? sweepTadaoka','globalThis.decks.push([a,b,"osm"]);(pilot ? sweepTadaoka');
+   else contents=contents.replace('supports.span(foot, top,', 'globalThis.columns.push({x:a.x,z:a.z,s:a.s,l:a.l,nx:1,nz:0,rw:1.2,rl:1.4,bottom:foot.y,top:top.y,ground:terrain.terrainY(a.s,a.l),type:"approach"}); supports.span(foot, top,').replace('parts.span(foot,top,','globalThis.columns.push({x:top.x,z:top.z,s:start,l,nx:1,nz:0,rw:1.8,rl:2.3,bottom:foot.y,top:top.y,ground:-.59,type:central?"rail":"link",gap:(central?-2.225:7.7)+track.trackAt(start).y-top.y}); parts.span(foot,top,').replace('attachAirportMaterialTrial(ctx);','{}').replace('buildAirportAircraft(base, ctx);','').replace('sweepDeck(pavement,','const f=ctx.route.airportBridge.islandAtStart?sectionFrame(airport,ctx.route):null;const pt=q=>f?{...q,s:f.mapS(q.s),l:f.mapL(q.l)}:q;globalThis.decks.push([pt(a),pt(b),"approach"]);sweepDeck(pavement,').replace('parts.span(base,p,','globalThis.columns.push({x:p.x,z:p.z,s:start,l:2+side*3,nx:1,nz:0,rw:1.2,rl:1.6,bottom:base.y,top:p.y,ground:-.59,type:"rail-end"});parts.span(base,p,').replace('along(0,9.3',`
      const f=ctx.route.airportBridge.islandAtStart?sectionFrame(airport,ctx.route):null;
      const roadSection=q=>({...road(q,0,9.90),s:f?f.mapS(q):q,l:f?f.mapL(roadAt(q,side)):roadAt(q,side),radius:7.36});
      globalThis.decks.push([roadSection(s),roadSection(t),"link"]);
@@ -42,6 +42,27 @@ globalThis.checkDecks=(id,track)=>{
    cross.push({type,other,s:fix(mix(a.s,b.s,f)),l:fix(mix(a.l,b.l,f)),gap:fix(Math.abs(mix(a.y,b.y,f)-mix(c.y,d.y,g)))});
   }
  }
- console.log(JSON.stringify({id,count:spans.length,rail,cross}));
+ // Test the projected column footprint against all unrelated decks. Sample
+ // both edges and centre. Signed heights are compared in the same world frame.
+ const contacts=[],columns=globalThis.columns;
+ for(const p of columns){
+  for(const [a,b,type] of spans){
+   const dx=b.x-a.x,dz=b.z-a.z,r=Math.max(a.radius,b.radius)+p.rw+p.rl;
+   if(Math.abs(a.x-p.x)>Math.abs(dx)+r||Math.abs(a.z-p.z)>Math.abs(dz)+r)continue;
+   const len=Math.hypot(dx,dz);
+   if(len<.01)continue;
+   let intrusion=0;
+   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+    const x=p.x-a.x+(p.nx*i*p.rw-p.nz*j*p.rl)/2,z=p.z-a.z+(p.nz*i*p.rw+p.nx*j*p.rl)/2;
+    const u=(x*dx+z*dz)/(len*len);
+    if(u<0||u>1||Math.abs(x*dz-z*dx)>mix(a.radius,b.radius,u)*len)continue;
+    const y=mix(a.y,b.y,u),base=y-(type==='link'?1.2:1.8);
+    if(type===p.type&&Math.abs(y-p.top-(type==='link'?2.2:1.8))<.4)continue;
+    intrusion=Math.max(intrusion,Math.min(y+.06,p.top)-Math.max(base,p.bottom));
+   }
+   if(intrusion>.06)contacts.push({type,column:p.type,s:fix(p.s),l:fix(p.l),deck:fix(a.s),intrusion:fix(intrusion)});
+  }
+ }
+ console.log(JSON.stringify({id,count:spans.length,rail,cross,columns,contacts}));
 }
 await import(outfile);
