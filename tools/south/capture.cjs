@@ -12,6 +12,7 @@ const routes={
  for(const [line,points] of Object.entries(routes))for(const up of [false,true]){
  const id=line+(up?'-up':'');
  if(only&&!id.includes(only))continue;
+ const retry=process.argv[5]==='first';
  const p=await browser.newPage({viewport:{width:800,height:450}});
  p.on('pageerror',e=>console.error(e.message));
  await p.addInitScript(()=>{
@@ -30,8 +31,14 @@ const routes={
  });
  console.log(id,info);
  for(const [width,height,night] of [[800,450,false],[320,568,false],[393,852,true]]){
+ if(retry && width===800)continue;
  await p.setViewportSize({width,height});
+ await p.waitForFunction(({width,height})=>{
+   const el=window.__densha.renderer.domElement;
+   return el.width===width && el.height===height;
+ },{width,height},{timeout:30000});
  for(const [i,target] of points.entries()){
+ if(retry && i>0)break;
  const s=(up?info[0]-target:target)-55;
  const data=await p.evaluate(({s,night})=>{
  const c=__densha;

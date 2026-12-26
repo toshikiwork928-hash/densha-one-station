@@ -1,0 +1,15 @@
+[data-line=shiokaze] namba-izumisano
+[data-section=izumisano-wakayamako] namba-izumisano
+#go:enabled izumisano-wakayamako
+[ 'izumisano-wakayamako', 'dwell', 150, 0, 4, 'local' ]
+[data-line=shiokaze] namba-izumisano
+[data-section=izumisano-wakayamako] namba-izumisano
+#go:enabled izumisano-wakayamako
+[
+  'izumisano-wakayamako',
+  'run',
+  161.87620508545407,
+  3.90001555529768,
+  4,
+  'local'
+]
