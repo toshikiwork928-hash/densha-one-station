@@ -1,3 +1,4 @@
+import { rinkuMask } from './rinku-ground';
 import * as THREE from 'three';
 import type { GameContext } from '../../core/context';
 import { groundFinish } from '../ground-finish';
@@ -7,6 +8,7 @@ import { groundFinish } from '../ground-finish';
 export function fieldSkin(ctx:GameContext, material:THREE.Material, atlas:THREE.Texture,
                           kind:'earth'|'ridge'|'water'|'street'|'steel'|'render'|'rail'|'bed'|'ties') {
   const before=material.onBeforeCompile, key=material.customProgramCacheKey();
+  const mask=kind==='earth'?rinkuMask(ctx):undefined;
   const dusk={value:0};
   const head=new THREE.Vector3(),axis=new THREE.Vector3();
   if(kind==='rail'||kind==='bed'||kind==='ties')
@@ -17,7 +19,7 @@ export function fieldSkin(ctx:GameContext, material:THREE.Material, atlas:THREE.
       head.copy(ctx.track.pathAt(q,0,0));
       axis.copy(ctx.track.pathAt(q+22,0,0)).sub(head).normalize();
     });
-  material.customProgramCacheKey=()=>key+'-south-3-'+kind;
+  material.customProgramCacheKey=()=>key+'-south-4-'+kind+(mask?'-junction':'');
   material.onBeforeCompile=(s,r)=>{
     before.call(material,s,r);
     Object.assign(s.uniforms,{fieldAtlas:{value:atlas},fieldGrain:{value:groundFinish()},fieldNight:dusk});
@@ -40,6 +42,10 @@ export function fieldSkin(ctx:GameContext, material:THREE.Material, atlas:THREE.
         return textureGrad(fieldAtlas,uv,dFdx(q)*.229,dFdy(q)*.229).g;
       }
     `+s.fragmentShader;
+    if(mask){
+      Object.assign(s.uniforms,{deckCover:{value:mask.texture},deckOrigin:{value:mask.origin}});
+      s.fragmentShader='uniform sampler2D deckCover; uniform vec2 deckOrigin;\n'+s.fragmentShader;
+    }
     const terrain=`
       vec2 q=fieldPos.xz+fieldPos.y*vec2(.6,-.8);
       float largePatch=grainAt(q*.0061);
@@ -49,7 +55,17 @@ export function fieldSkin(ctx:GameContext, material:THREE.Material, atlas:THREE.
       diffuseColor.r+=diffuseColor.g*(largePatch+leaf)*.86;
     `;
     const finishes={
-      earth:terrain,
+      earth:terrain+(mask?`
+        vec2 coverUV=(fieldPos.xz-deckOrigin)/512.;
+        vec2 edgeUV=abs(coverUV-.5);
+        float fadeUV=1.-smoothstep(.39,.49,max(edgeUV.x,edgeUV.y));
+        vec2 deckRG=textureLod(deckCover,coverUV,1.45).rg;
+        vec2 feetRG=textureLod(deckCover,coverUV,0.).rg;
+        float contact=feetRG.r-feetRG.g;
+        float greenPatch=smoothstep(-.035,.044,largePatch+leaf*.7)*(1.-deckRG.r);
+        diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.93,.89,.82),vec3(.58,.82,.44),greenPatch),fadeUV);
+        diffuseColor.rgb*=1.-fadeUV*(.44*deckRG.r+.36*contact);
+      `:''),
       ridge:terrain+`
         diffuseColor.rgb*=vec3(.85,.91,.91)*clamp(.97+4.*grainAt(q*.02)+2.7*leaf,.62,1.35);
       `,

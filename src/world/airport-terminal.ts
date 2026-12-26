@@ -1,3 +1,4 @@
+import { shadeRoad, shadeFoot } from './field/rinku-ground';
 import { viaductClearance } from './viaduct-clearance';
 import { openRamp } from './rinku-ramps';
 import { reserveRoad } from './road-verge';
@@ -126,10 +127,10 @@ export function buildAirportTerminal(ctx: GameContext): void {
     }
     for (const side of [-1,1]) {
       const l = central ? 2+side*4 : roadAt(start,side);
-      const top = track.at(start,l,central ? -2.2 : 7.7), foot = top.clone(); foot.y = -2;
+      const top = track.at(start,l,central ? -2.225 : 7.7), foot = top.clone(); foot.y = -2;
       parts.span(foot,top,3.6,4.6,concrete);
       if (!central) {
-        const p = track.at(start,2+side*3,-1.55), base=p.clone(); base.y=-2;
+        const p = track.at(start,2+side*3,-2.225), base=p.clone(); base.y=-2;
         parts.span(base,p,2.4,3.2,concrete);
       }
     }
@@ -199,6 +200,7 @@ export function buildAirportApproach(ctx: GameContext) {
     }
     for (let i = 1; i < profile.length; i++) {
       const a = profile[i-1], b = profile[i], length = Math.hypot(a.x-b.x, a.z-b.z);
+      shadeRoad(ctx,a,b);
       sweepDeck(pavement, a, b, distance, length);
       // Register the actual deck footprint including the splayed ends. The
       // OSM ramp support planner must see these slabs on both running directions.
@@ -215,6 +217,7 @@ export function buildAirportApproach(ctx: GameContext) {
       if ((i+(setback?1:0)) % 6 === 0 && (a.l < -9 || a.l > 13)) {
         const top = new THREE.Vector3(a.x, a.y - 1.8, a.z), foot = top.clone();
         foot.y = Math.min(-2, terrain.groundY(a.s));
+        shadeFoot(ctx,foot.x,foot.z);
         supports.span(foot, top, 2.4, 2.8, concrete);
       }
     }

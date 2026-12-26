@@ -63,6 +63,7 @@ globalThis.checkDecks=(id,track)=>{
    if(intrusion>.06)contacts.push({type,column:p.type,s:fix(p.s),l:fix(p.l),deck:fix(a.s),intrusion:fix(intrusion)});
   }
  }
- console.log(JSON.stringify({id,count:spans.length,rail,cross,columns,contacts}));
+ console.log(JSON.stringify({id,spans:process.env.ISLAND_SECTIONS&&id.startsWith('airport')?
+   spans.filter(([q])=>Math.abs((id.endsWith('-up')?9510-q.s:q.s)-8399)<170):undefined,count:spans.length,rail,cross,columns,contacts}));
 }
 await import(outfile);

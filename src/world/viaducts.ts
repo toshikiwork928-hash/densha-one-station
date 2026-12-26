@@ -1,3 +1,4 @@
+import { shadeRoad, shadeFoot } from './field/rinku-ground';
 import { rinkuRamp } from './rinku-ramps';
 import type { GameContext } from '../core/context';
 import { M, P, type ChunkedBatch } from './batch';
@@ -40,6 +41,7 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
     batch.parent = null;
     (pilot ? sweepTadaoka : sweepDeck)(batch, a, b, d, length);
     const radius = Math.max(a.radius, b.radius);
+    if(bridge)shadeRoad(ctx,a,b);
     reserveRoad(ctx, [a, b], radius * 2);
     const nx = dz / length, nz = -dx / length;
     const corner = Math.max(...[a, b].map(p => p.radius * Math.abs(p.nx * nz - p.nz * nx)));
@@ -77,6 +79,23 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
     const P3: { s: number; l: number; h: number }[] = [];
     for (let i = 0; i < n; i++) P3.push({ s: pts[i * 3], l: pts[i * 3 + 1], h: pts[i * 3 + 2] });
     if (P3.length < 2) return;
+    // One elevated pedestrian way doubles back across itself beside
+    // Rinku. Replace the overlapping return by a rounded, level elbow.
+    if(bridge&&w===7){
+      const sign=bridge.islandAtStart?-1:1;
+      const origin=sign===1?bridge.from:bridge.to;
+      const i=P3.findIndex(p=>Math.abs((p.s-origin)*sign+716.3)<.1&&Math.abs(2+(p.l-2)*sign-111.9)<.1);
+      const first=sign>0?i:i-3;
+      if(i>=0&&first>0&&first+4<P3.length){
+        const path=P3.slice(first,first+4);
+        if(path.some(p=>Math.abs((p.s-origin)*sign+724.7)<.1&&Math.abs(2+(p.l-2)*sign-106.8)<.1)){
+          const turn=[{s:1985.3,l:106.0,h:6.9},{s:1987.5,l:107.0,h:6.1}].map(p=>({
+            s:origin+sign*(p.s-2700),l:2+sign*(p.l-2),h:p.h
+          }));
+          P3.splice(first,4,...(sign>0?turn:turn.reverse()));
+        }
+      }
+    }
     // 細かく分ける（線路の曲がりに沿わせる）
     const Q: { s: number; l: number; h: number; skip?: boolean; merged?: boolean; wide?: number }[] = [];
     for (let i = 0; i + 1 < P3.length; i++) {
@@ -201,6 +220,7 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
       // grades. Check the underside of the lower one closer to the seat.
       if (bridge && Math.abs(l-2)>320 && occupancy.hits({...column,top:y-2.24})) continue;
       if (limits.approachDecks?.hits({...cap,bottom,top:y-1.82})) continue;
+      if(bridge)shadeFoot(ctx,x,z);
       occupancy.add(column);
       occupancy.add(cap);
       const batch = chunks.at(s), yaw = Math.atan2(-nz, nx);

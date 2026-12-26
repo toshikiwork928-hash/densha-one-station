@@ -23,6 +23,18 @@ export function rinkuRamp(ctx:GameContext,profile:Section[],w:number) {
   const sign=bridge.islandAtStart?-1:1;
   const start=sign===1?bridge.from:bridge.to;
   const d=(s:number)=>(s-start)*sign;
+  // The airport loop and the lower access road share the same plan
+  // vertex. At the inside of the bend the previous 2.627 m total spacing
+  // left no room for the 1.80 m diaphragm plus the .92 m lower parapet.
+  const lat=(p:Section)=>2+sign*(p.l-2);
+  if(w===6.5 && profile.some(p=>Math.abs(d(p.s)-5698.9)<.1 && Math.abs(lat(p)-86.8)<.1 && p.h>9.9)){
+    for(const p of profile){
+      const dist=Math.hypot(d(p.s)-5698.9,lat(p)-86.8);
+      const lift=4.1*ease((148-dist)/116);
+      p.y+=lift;p.h+=lift;
+    }
+    return;
+  }
   const r=ramps.find(r=>w===r.w&&profile.some(p=>Math.abs(d(p.s)-r.x)<6 && Math.abs(2+(p.l-2)*sign-r.l)<2));
   if(!r)return;
   const canonical={from:0,to:bridge.to-bridge.from};
