@@ -244,7 +244,12 @@ export function osmFor(route: Route): OsmData | null {
       markMidriseOrigin(row,[ds.id,b[0],b[1]]);
     }
     for (const r of data.roads) {
-      const line = r[3] as number[];
+      const rawLine=r[3] as number[];
+      // 岸里玉出南東の接続路。枝道端を本線にも挿入して交点を共有する。
+      // 片方の端点が隣接敷地のマスクで消えても、双方を同じ交点でつなぐ。
+      const line=ds.base===namba&&rawLine[2]===5843.1&&rawLine[3]===123.3&&
+        rawLine[4]===5831.7&&rawLine[5]===169.1
+        ? [...rawLine.slice(0,4),5836,149.3,...rawLine.slice(4)] : rawLine;
       // 泉佐野岩出線・堺大和高田線交点の折り返し。一本の帯で約150°折ると
       // 内側がつぶれて芝が露出する。地図の交点で二本の端を合わせ、両方向とも本来の幅を保つ。
       const fold = ds.base === izumisanoMisaki && r[2] === '泉佐野岩出線' &&
@@ -625,10 +630,17 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       if (nearest) junctions.add(nearest);
     }
     const nearbyGates = [...junctions];
+    const nagai = shichido && r[2]==='長居公園通' ? shichido.mapS(3730) : undefined;
     const sample = (ps: number, pl: number) => {
       const g = gap(ps, pl);
       const atGate = g < 28 && nearbyGates.some(({ c, lo, hi }) => Math.abs(c.s - ps) < 58 && pl > lo - 10 && pl < hi + 10);
       if (tunnel && T.cutDepth(clampS(ps), pl) > 3.5) { cur.push(ps, pl); return; }
+      // The mapped road crosses below all four tracks, including the
+      // extra tracks which the generic tram mask treats as ground level.
+      if(nagai!==undefined&&Math.abs(ps-nagai)<32&&Math.abs(pl)<37&&
+         T.trackY(ps)-T.terrainY(ps,pl)>7.5&&!inReserved(ps-1,ps+1,pl-1,pl+1,true)){
+        cur.push(ps,pl);return;
+      }
       const bad = (fieldContains(ctx,ps,pl) && !atGate) || underHill(ps, pl) || inSea(ps, pl, 2) || (!elevated(ps) && (atGate || g < w / 2 + 3) && T.cutDepth(clampS(ps), pl) < 1) || blocked(ps - 1, ps + 1, pl - 1, pl + 1, Math.max(0, g - w / 2), true) || inReserved(ps - 1, ps + 1, pl - 1, pl + 1, true);
       if (bad) { if (cur.length >= 4) pieces.push(cur); cur = []; } else cur.push(ps, pl);
     };
@@ -936,9 +948,15 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     if(northFrame&&(s-n0)*(s-n1)<=0 && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
       const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
       const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry);
-      if(!neighbours(row) && !viaducts.obstructs(s,lat,w,d,a,Math.max(12,lv*3.1+4)) &&
-         !roadBlocksFootprint(s,lat,w,d,a) && Math.abs(y-T.terrainY(s,lat))<.09 &&
-         fitHome(ctx.scene,parent,s,g,w,d,lv,type,face,h)){
+      // Narrow yards between Suminoe and Kishinosato. Inset only where
+      // the full oriented lot would cross another wall or the street.
+      const compact=g<58&&(s-northFrame.mapS(3210))*(s-northFrame.mapS(6010))<=0;
+      const fits=(inset:number)=>{
+        const u=w-inset*2,v=d-inset*2;
+        return u>3&&v>3&&!neighbours(row,inset)&&!viaducts.obstructs(s,lat,u,v,a,Math.max(12,lv*3.1+4))&&
+          !roadBlocksFootprint(s,lat,u,v,a)&&fitHome(ctx.scene,parent,s,g,u,v,lv,type,face,h);
+      };
+      if(Math.abs(y-T.terrainY(s,lat))<.09&&(fits(0)||compact&&(fits(.55)||fits(1.05)||(lv>=4&&Math.min(w,d)>=18&&fits(2.5))))){
         if(existing==='house')K.house(K.kit(discarded,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));
         else if(existing==='apartment')K.apartment(K.kit(discarded,rnd,s,type,g,reliefFace),w,d);
         else if(existing==='mansion')K.mansion(K.kit(discarded,rnd,s,type,g,reliefFace),w,d,lv);

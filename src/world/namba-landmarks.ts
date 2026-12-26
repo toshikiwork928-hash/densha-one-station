@@ -213,11 +213,18 @@ function buildMall(ctx: GameContext): void {
   lotPlane(1740, 1935, -188, -154);
   lotPlane(2020, 2038, -188, -46);
   box(far, 'body', 1760, 2038, -46, -14, .0, .08, C.asphalt);                          // 前面道路・バス乗り場
-  box(near, 'body', 1760, 2038, -34.4, -34.0, .08, .1, 0xe6e2c2);                       // 中央線
-  box(near, 'body', 1760, 2038, -14.6, -14.2, .08, .1, 0xe6e2c2);
+  // Match the five paved chords of the bus loop including the slope.
+  const paving=(s:number,x:number,y:number)=>{
+    const centre=1760+(Math.floor((s-1760)/55.6)+.5)*55.6,p=pos(centre,-30,.08);
+    return M(p.x,p.y,p.z,yaw(centre)).clone().multiply(M(x,y,centre-s,0));
+  };
+  let paved=false;
+  for(let i=0;i<25;i++)paved=northPart(ctx.scene,'Plaza',paving(1760+(i+.5)*11.12,0,0));
+  if(!paved){
+    for(const l of [-34.2,-14.4])box(near,'body',1760,2038,l-.2,l+.2,.08,.1,0xe6e2c2);
+  }
   for (let s = 1770; s < 2025; s += 32) {
-    const v=pos(s,-20,.08);
-    if(!northPart(ctx.scene,'Shelter',M(v.x,v.y,v.z,yaw(s)))){
+    if(!northPart(ctx.scene,'Shelter',paving(s,10,.102))){
       box(near,'body',s-.1,s+.1,-22,-18,0,5.6,C.steel);
       box(near,'body',s-3,s+3,-22.4,-17.6,5.6,5.9,C.white);
     }
@@ -231,11 +238,14 @@ function buildMall(ctx: GameContext): void {
   }
   // 街路樹（前面道路の外側）
   for (let s = 1770; s < 2030; s += 22) {
-    const p = pos(s, -31, .08);
-    const v=p;
-    northPart(ctx.scene,'Terrace',M(v.x,v.y,v.z,yaw(s),1,.68,1));
-    near.add('body', P.boxB, M(p.x, p.y, p.z, 0, .3, 3.4, .3), 0x6d5640);
-    near.add('body', P.sphere, M(p.x, p.y + 4.6, p.z, 0, 3.8 + (s % 3), 3.6, 3.8 + (s % 3)), 0x5a8a4c);
+    const p=pos(s,-29,.202);
+    const base=paving(s,1,.122);
+    if(northPart(ctx.scene,'Tree',base.clone().multiply(M(0,.26,0,s*.23,.92,.81+s%3*.09,.92))))
+      northPart(ctx.scene,'Terrace',base.multiply(M(0,0,0,0,.91,.68,1)));
+    else{
+      near.add('body', P.boxB, M(p.x,p.y-.122,p.z,0,.3,3.4,.3),0x6d5640);
+      near.add('body', P.sphere,M(p.x,p.y+4.48,p.z,0,3.8,3.6,3.8),0x5a8a4c);
+    }
   }
 
   // ---- 駅前広場の立体横断施設（南→北に道路を跨ぎ、モール東側の2F入口へ）

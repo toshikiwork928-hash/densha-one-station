@@ -25,8 +25,8 @@ with sync_playwright() as p:
                 window.tick=()=>q.splice(0).forEach(f=>f(performance.now()));""")
         if '--assets' in sys.argv:
             t.add_init_script("localStorage.setItem('densha.env.v1',JSON.stringify({quality:'%s'}))"%('mid' if pc else 'low'))
-        t.goto(f'http://localhost:{port}/#line=shiokaze',wait_until='domcontentloaded',timeout=240000)
-        t.wait_for_function("window.__densha?.assetsReady && document.querySelector('#go:enabled')",polling=500,timeout=300000)
+        t.goto(f'http://localhost:{port}/#line=shiokaze',wait_until='domcontentloaded',timeout=480000)
+        t.wait_for_function("window.__densha?.assetsReady && document.querySelector('#go:enabled')",polling=500,timeout=600000)
         if '--assets' in sys.argv:
             counts=t.evaluate('''()=>{const rows={};__densha.scene.traverse(o=>{
               if(o.isInstancedMesh&&/^(North_Shell_|station-bench-Shell_Frame)/.test(o.name))rows[o.name]=(rows[o.name]||0)+o.count

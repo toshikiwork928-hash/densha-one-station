@@ -232,7 +232,18 @@ export function buildStructures(ctx: GameContext): void {
       }
       // 橋の川面は地形側（terrain.ts）。橋の下の溝と OSM の水面の形に沿って作る
       if (!bridge) {
+        // 長居公園通。両方向の車路をまとめて跨ぐ桁と橋脚。
+        const nagai=strip&&strip.inR(3730)?strip.mapS(3731.5):undefined;
+        if(nagai!==undefined&&nagai-22>st.from&&nagai+22<st.to){
+          for(const delta of [-22,22])pier(batch,ctx,nagai+delta,1.1,false,bounds(nagai+delta));
+          for(let k=0;k<11;k++){
+            const s=nagai+(k-5)*43/11,[l,r]=bounds(s),t=track.trackAt(s);
+            const v=track.at(s,(l+r)/2,-1.1);
+            northPart(scene,'Girder',M(v.x,v.y,v.z,-t.phi,(r-l-.4)/26,1,43/44));
+          }
+        }
         for (let s = st.from + 12; s < st.to - 4; s += 20) {
+          if(nagai!==undefined&&Math.abs(s-nagai)<28)continue;
           if (route.reserved?.some(z => z.noPiers && s > z.from && s < z.to)) continue;
           for (const deck of decks) pier(batch, ctx, s, 1.1, false, deck(s));
         }

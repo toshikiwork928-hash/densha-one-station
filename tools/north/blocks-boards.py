@@ -5,8 +5,10 @@ from pathlib import Path
 before,after,up0,up1,ref,down0,down1,out=map(Path,sys.argv[1:9])
 out.mkdir(parents=True,exist_ok=True)
 labels='堺 七道 住ノ江 住吉大社 粉浜 岸里玉出 天下茶屋 新今宮 なんば'.split()
-dest=Path('docs/north/blocks')
+districts='--districts' in sys.argv
+dest=Path('docs/north/districts' if districts else 'docs/north/blocks')
 def sheet(filename,title,items,w,h,cols=1,group='左  5a5a77f     /     右  地域候補'):
+    if districts:group=group.replace('5a5a77f','公開版 77af46f')
     col=w*2+26;pitch=h+73
     page=Image.new('RGB',(col*cols+14,pitch*((len(items)+cols-1)//cols)+109),'#eff3f4')
     draw=ImageDraw.Draw(page)
@@ -27,6 +29,24 @@ def pair(label,k):
     return label,before/(k+'.jpg'),after/(k+'.jpg')
 def seg(i):
     return labels[i]+' → '+labels[i+1]
+if districts:
+    if '--ground' in sys.argv:
+        before,after=down0,down1
+        sheet('Osaka-Ground','住ノ江〜岸里玉出　地上からの確認',
+              [pair(label,key) for key,label in [('nagao','長居公園通付近'),('west','住ノ江〜住吉大社　東側'),('sumiyoshi','住吉大社〜粉浜　西側'),('junction','住吉大社〜粉浜　東側'),('kohama','粉浜〜岸里玉出　西側'),('east','粉浜〜岸里玉出　東側')]],640,360,2)
+    elif '--sides' in sys.argv:
+        for side,name in [('L','左'),('R','右')]:
+            sheet('Osaka-Blocks-'+side,'中間の街区　堺 → なんば　'+name+'側',[pair(seg(i),str(i)+side) for i in range(8)],660,371,2)
+        sheet('Osaka-Crossings','道路の実座標　上下線の共有桁・折返しと橋脚',
+              [pair(label,key) for key,label in [('road','勇橋　中央側に出ていた高欄'),('pier','大和川北側　高速の合流部'),('approach','岸里玉出の南東　急角度の折り返し')]],880,495)
+        sheet('Osaka-Facades','七道となんば　街路と建物の端部',
+              [pair(label,key) for key,label in [('1L','七道　モール前の植栽と歩道'),('end','なんば　南側の段状の壁面')]],960,540)
+        sheet('Osaka-Field','浜寺の住宅と高架沿線　同じ注視方向・高さ',
+              [(seg(i)+'  '+name,ref/(side+'.jpg'),after/(str(i)+side+'.jpg')) for i,side,name in [(2,'L','左'),(3,'L','左'),(4,'R','右')]],870,489,group='左  浜寺公園〜諏訪ノ森    /    右  大阪北部')
+    else:
+        for width,w,h,cols,note in [(960,600,375,2,'PC　昼・晴天'),(320,240,517,4,'320px　昼・晴天'),(393,294,639,4,'393px　夜・雨')]:
+            sheet('Osaka-Check-'+str(width),'堺 → なんば　'+note,[(seg(i),up0/f'{i}-{width}.jpg',up1/f'{i}-{width}.jpg') for i in range(8)],w,h,cols)
+    sys.exit()
 sheet('Osaka-Streets','沿線と街区　堺 → なんば　昼・晴天',[pair(seg(i),str(i)) for i in range(8)],640,360,2)
 sheet('Osaka-Halls','覆屋・採光部と段状の屋上　昼・晴天',[pair(label,key) for label,key in [('天下茶屋','hallA'),('新今宮','hallB'),('なんば　天窓','sky'),('なんば　屋上緑化','garden')]],960,540)
 sheet('Osaka-Reference','浜寺の公開モデルと北部　960 × 540　昼・晴天',[(label,ref/(k+'.jpg'),after/(j+'.jpg')) for label,k,j in [('街区　同じ注視距離と高さ','residential','0'),('高架沿いの住宅','residential','5'),('ホーム　同じ注視距離と高さ','roof','hallA')]],900,506,group='左  浜寺公園〜諏訪ノ森     /     右  大阪北部')

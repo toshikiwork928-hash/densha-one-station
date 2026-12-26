@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type {GameContext} from '../../core/context';
 import {readFieldGlb, fieldMaterials} from '../field/hamadera';
 
-type Module='Store'|'Shelter'|Home|'Tenga'|'Shin'|'Terrace'|'Sky'|'Vending'|'Plate'|'Soffit'|'Wall'|'Bench'|'Bridge'|'Balcony'|'Bay';
+type Module='Girder'|'Tree'|'Plaza'|'End'|'Store'|'Shelter'|Home|'Tenga'|'Shin'|'Terrace'|'Sky'|'Vending'|'Plate'|'Soffit'|'Wall'|'Bench'|'Bridge'|'Balcony'|'Bay';
 type Group={name:Module; matrices:THREE.Matrix4[]; parent:THREE.Object3D};
 type Kit={low:boolean; meshes:Map<string,THREE.Mesh>; groups:Map<string,Group>};
 const kits=new WeakMap<THREE.Scene,Kit>();
@@ -40,6 +40,17 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
         `);
       };
       ctx.events.on('frame',()=>{night.value=ctx.light.night});
+    }
+    // Warm scattered roadway light beneath the crossing. Preserve the
+    // Hamadera window shader on houses and the station lights above.
+    for(const key of ['Shell_Soffit','Shell_Bridge','Shell_Plate','Shell_Plaza']){
+      const mesh=meshes.get(key); if(!mesh)continue;
+      const m=mesh.material=(mesh.material as THREE.MeshStandardMaterial).clone();
+      const steel=key==='Shell_Bridge'||key==='Shell_Plate';
+      m.emissive.setHex(steel?0x336152:key==='Shell_Plaza'?0x705d4a:0x6b695f);
+      m.emissiveMap=m.map;
+      m.emissiveIntensity=0;
+      ctx.events.on('frame',()=>{m.emissiveIntensity=(steel?.48:.39)*ctx.light.night;});
     }
     kits.set(ctx.scene,{low,meshes,groups:new Map()});
   } catch(e) {
@@ -146,12 +157,13 @@ export function northNeighbours(ctx:GameContext,rows:number[][]){
    bins.get(i)!.push(lot);
   }
  }
- return (row:number[])=>{
-  const a=lots.get(row);
-  if(!a)return true;
+ return (row:number[],inset=0)=>{
+  const lot=lots.get(row);
+  if(!lot)return true;
+  const a=inset?{...lot,a:lot.a-inset,b:lot.b-inset}:lot;
   const r=a.a+a.b;
   for(let i=Math.floor((a.z-r)/45);i<=Math.floor((a.z+r)/45);i++)
-   if(bins.get(i)?.some(b=>b!==a&&Math.abs(b.x-a.x)<r+b.a+b.b&&overlap(a,b)))return true;
+   if(bins.get(i)?.some(b=>b!==lot&&Math.abs(b.x-a.x)<r+b.a+b.b&&overlap(a,b)))return true;
   return false;
  };
 }

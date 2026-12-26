@@ -1,0 +1,5 @@
+Fixtures: clear overpass, far junction blockage, low detail allowance, wall and pavement gap OK
+shells namba 1155
+{"id":"namba","crossings":0,"linkedApproachSides":0,"checkedPaths":732,"pathProbes":211335,"pathBlocks":0,"medianProbes":0,"strips":18963,"probes":183648,"colors":["505357","d4d1c5","606265","888780","cac9bd","666764"],"holes":0,"blocks":0,"firstHoles":[],"firstBlocks":[]}
+shells namba-up 1141
+{"id":"namba-up","crossings":0,"linkedApproachSides":0,"checkedPaths":731,"pathProbes":211260,"pathBlocks":0,"medianProbes":0,"strips":19016,"probes":183933,"colors":["505357","d4d1c5","606265","888780","cac9bd","666764"],"holes":0,"blocks":0,"firstHoles":[],"firstBlocks":[]}

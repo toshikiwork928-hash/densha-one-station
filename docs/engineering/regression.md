@@ -49,3 +49,7 @@ F09 の堺〜なんばは[駅間別の調査・実装と比較検査](../north/R
 
 ### 北部8駅間の街区
 node tools/north/sites.mjs namba と namba-up を通常と LITE=1 で確認する。各駅間に置換棟があり、棟同士・天窓同士・植栽床同士・駅専用設備と固定物の干渉数および接地エラーがゼロであること。通常入口、観察用定点、0.4mの差分検査範囲は [地域記録](../north/blocks/README.md) に示す。
+
+### 北部の道路と主要近景
+npm run verify:road-scene -- --strict namba namba-up の穴・障害数は各0件を維持する。補助検査 tools/north/sites.mjs で七道の植え込み12基と上屋8棟、なんばの緑化床と端面の支持位置を確認する。[分布と実座標](../north/districts/roads.md)と[撮影記録](../north/districts/README.md)を参照。
+車道が生成されず標本から消える場合を検出するため、出力先を作って OUT=出力先 node tools/north/inspect-roads.mjs --strict namba namba-up を実行。上下とも長居公園通450点と玉出東123点の欠落・障害を0とする。

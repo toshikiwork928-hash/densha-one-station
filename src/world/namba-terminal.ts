@@ -258,7 +258,13 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
       bx(park, 'body', sc, lc, dy + H / 2 - .5, TW, H + 1, d, 0xd9d1c0);
       bx(park, 'body', sc, lc, dy + H + .3, TW - 2, .6, d - 1, 0x4f8f45);                  // 屋上緑化
       pl(park, 'terr', sc, l1 + .05, dy + (Hp + H) / 2, 'R', d, H - Hp, 4, 5.5);
-      if (s === PK0) pl(park, 'terr', sc - STEP / 2 - .05, lc, dy + H / 2, 'F', TW, H, 4, 5.5);
+      if(s===PK0||s+STEP===PK1){
+        const v=track.at(sc,lc,dy),dir=s===PK0?1:-1;
+        const origin=M(v.x,v.y,v.z,-phiAt(sc)).clone();
+        const rows=Math.round(H/3.5);
+        for(let j=0;j<rows;j++)northPart(active.scene,'End',
+          origin.clone().multiply(M(0,j*H/rows,dir*d/2,dir===1?0:Math.PI,.997,H/rows/3.5,1)));
+      }
       for(let q=0;q<2;q++){
         const along=sc+(rnd()-.5)*(d-4), lat=lc+(rnd()-.5)*(TW-6);
         const bed=track.at(sc,lc,dy+H+.6);
@@ -268,9 +274,11 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
       }
       if (((s - PK0) / STEP + k) % 2 === 0) {
         const x = sc + (rnd() - .5) * 2, y = lc + (rnd() - .5) * 2;
-        bx(park, 'body', x, y, dy + H + 1.6, .4, 2, .4, 0x6a4a2a);
-        const v = track.at(x, y, dy + H + 4.4);
-        park.add('body', P.sphere, M(v.x, v.y, v.z, 0, 3.6, 3.2, 3.6), 0x3f8a3f);
+        const v=track.at(x,y,dy+H+.6);
+        if(!northPart(active.scene,'Tree',M(v.x,v.y,v.z,x,.72,.69,.72))){
+          bx(park,'body',x,y,dy+H+1.6,.4,2,.4,0x6a4a2a);
+          park.add('body',P.sphere,M(v.x,v.y+3.8,v.z,0,3.6,3.2,3.6),0x3f8a3f);
+        }
       }
     }
   }

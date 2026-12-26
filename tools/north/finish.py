@@ -184,6 +184,14 @@ def site(name,slot,seed,w,d,f,style):
   local=lambda *unused:move(slot*48)
   begin=lambda unused:start(name)
   dwelling(seed,[6118,-36,w,d,f,style])
+  # A short side fence on the contact apron, clear of the front gate.
+  X=(w-.87)/2;Y=d*.5-.18
+  if not fine:
+   box(.2,Y,.196,w-.92,.15,.31,0x958d7d,3)
+   for k in range(5):box(.2+(k-2)*(w-.99)/4,Y,.732,.074,.075,.84,0x666861,10)
+   for z in [.48,1.126]:box(.2,Y,z,w-.92,.079,.073,0x767775,10)
+  else:
+   for k in range(21):box(.2+(k-10)*(w-1)/21,Y,.78,.035,.04,.58,0x777673,10)
  finally:
   local,begin=move,start
 
@@ -292,6 +300,75 @@ def shelter():
   for x in [-.52,.52]:box(x,0,3.219,.13,4.01,.171,0xfdf3de,7)
   for y in [-1.28,0,1.28]:box(-.94,y,1.66,.123,.078,2.81,0xa8adad)
 
+def girder():
+ # Under the four-track 44 m span. Upper flanges bear on the slab.
+ for i in range(8):
+  x=(i-3.5)*3.59
+  if not fine:
+   box(x,0,-.06,.78,4,.12,0x465751,10)
+   box(x,0,-.82,.106,4,1.4,0x688478,10)
+   box(x,0,-1.58,.69,4,.12,0x455d53,10)
+   box(x,0,-.82,.66,.095,1.4,0x586f66,10)
+  else:
+   for u in [-1.35,1.35]:box(x,u,-.82,.49,.067,1.4,0x667f74,10)
+  if i<7 and not fine:
+   box(x+1.795,0,-.53,3.46,.09,.77,0x61776e,10)
+
+def streetTree():
+ # Forked crown and exposed root flare. Origin is the planting soil.
+ rng=random.Random(219)
+ if not fine:
+  beam((0,0,0),(.1,0,3.5),.27,.29,0x645744,9)
+  for k in range(6):
+   a=2*pi*k/6+.15
+   end=(1.09*cos(a),1.08*sin(a),3.67+.41*rng.random())
+   beam((.06,0,1.79+.09*k),end,.122,.137,0x504831,9)
+   shrub(*end,1.11+.27*rng.random(),rng)
+  shrub(0,0,4.95,1.49,rng)
+  shrub(-.45,.14,5.95,.81,rng)
+ else:
+  for k in [-1,1]:
+   beam((.41*k,0,0),(.41*k,0,1.84),.09,.09,0x71674d,9)
+   beam((.41*k,0,1.7),(.03,0,1.92),.065,.065,0x484338,10)
+
+def plaza():
+ # A transverse section of the east bus loop. x=0 corresponds to l=-30.
+ if not fine:
+  for x,w,z,c,i in [(-11,10,.12,0xb5aa97,11),(-3.35,5.3,.018,0x666561,12),(1,3.4,.122,0x978d7a,11),
+                     (5,4.6,.018,0x585954,12),(10,5.4,.102,0xbeb6a2,11),(14.65,3.9,.021,0x73716f,12)]:
+   for j in [-1,1]:box(x,j*2.78,z-.09,w,5.56,.18,c,i,True)
+  for x in [-6,-.7,2.7,7.3,12.7]:box(x,0,.09,.21,11.12,.14,0xbcb9ae,11)
+  for x in [-5.58,-1.14,3.15,6.82]:
+   box(x,0,.027,.145,11.12,.016,0xf5ecce)
+  for j in [-2.78,2.78]:
+   box(-3.38,j,.029,.16,2.48,.018,0xf9ecbd)
+  for j in [-3.72,0,3.72]:
+   box(-8.75,j,.13,.38,3.71,.02,0xc7a051,10)
+ else:
+  for x in [-5.77,6.99]:
+   box(x,0,.033,.18,1.28,.025,0x31373c,8)
+   for j in range(11):box(x,(j-5)*.112,.051,.19,.022,.016,0x8e908a,10)
+  for j in [-4,0,4]:
+   box(-6.36,j,.49,.14,.14,.76,0x5c6164,10)
+   box(-6.36,j,.79,.147,.147,.095,0xf5d486)
+
+def endwall():
+ # 19 m return elevation. Positive Z in the exported GLB faces Sakai.
+ if not fine:
+  for k in range(6):
+   x=(k-2.5)*3.12
+   box(x,-.085,1.75,3.105,.17,3.49,0xc8b79a,2)
+   if k in [0,1,4,5]:
+    box(x,-.186,1.83,2.76,.06,1.87,0x424f58,8)
+    for s in [-1,1]:box(x+s*.68,-.223,1.83,1.28,.035,1.68,0x6e8891,7)
+   else:
+    for i in range(5):box(x,-.2,.82+i*.42,2.94,.096,.29,0xa59480,10)
+  box(0,-.28,3.25,18.85,.64,.21,0xe1d2b8,11)
+  box(0,-.191,.19,18.86,.39,.38,0x857d76,10)
+ else:
+  for k in range(7):box((k-3)*3.12,-.24,1.7,.083,.16,2.68,0xf1e7d8,10)
+  for k in [-2.5,-1.5,1.5,2.5]:box(k*3.12,-.26,.842,2.85,.29,.09,0xa9aeb0,10)
+
 for fine in [False,True]:
  for i,(name,func) in enumerate([('Bench',shell),('Bridge',warren),('Bay',beamBay),('Wall',parapet),('Balcony',facade),('Plate',plate),('Soffit',soffit),('Vending',vending),('Tenga',lambda:lining(False)),('Shin',lambda:lining(True))]):
   begin(name);local(i*48);func()
@@ -301,6 +378,10 @@ for fine in [False,True]:
  begin("Sky");local(21*48);skylight()
  begin("Store");local(22*48);shopfront()
  begin("Shelter");local(23*48);shelter()
+ begin("Tree");local(24*48);streetTree()
+ begin("Plaza");local(25*48);plaza()
+ begin("End");local(26*48);endwall()
+ begin("Girder");local(27*48);girder()
 # Restore local coordinates after baking unobstructed neighbourhoods.
 tail=source[source.index('# Ray-baked'):source.index('if not seats:',source.index('# Commit only'))]
 tail=tail.replace('print(k,len(f),flush=True)',"""offset=data[k][0][0][0]
