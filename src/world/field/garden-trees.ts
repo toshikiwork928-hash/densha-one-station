@@ -1,4 +1,4 @@
-import { minatoFrame } from './minato-spans';
+import { minatoFrame, senshuParcel } from './minato-spans';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GameContext } from '../../core/context';
@@ -43,7 +43,7 @@ export function gardenTree(ctx:GameContext,s:number,lat:number,old:PreparedModel
   const area=models.get(ctx);
   if(!area || Math.abs(lat)>98 || k*old.size.y<2.4)return;
   const q=area.frame?.physical(s)??0;
-  if((q<7810||q>10600) && Math.abs(area.s-s)>425 && !ctx.route.stations.some(st=>
+  if(!senshuParcel(q) && q!==10600 && Math.abs(area.s-s)>425 && !ctx.route.stations.some(st=>
     (st.name==='石津川'||st.name==='諏訪ノ森') && s>=st.platform.from && s<=st.platform.to))return;
   const model=area.trees[Math.abs(Math.floor(13*s+lat*7))%2];
   return {model,k:k*Math.min(old.size.y/model.size.y,
