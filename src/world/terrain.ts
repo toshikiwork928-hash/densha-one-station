@@ -481,7 +481,10 @@ export function buildTerrain(ctx: GameContext): Terrain {
   const span = ishizu && route.structures?.find(b => b.kind === 'bridge' && b.from < ishizu.s && b.to > ishizu.s);
   const joints = span ? [span.from, span.to].filter(s => route.structures?.some(v =>
     v.kind === 'viaduct' && (v.to === s || v.from === s))) : [];
-  embank(S0, S1, q => !joints.some(s => Math.abs(s-q) <= 2), bankSpan);
+  // The terminal concrete invert already supports the tracks through the cut.
+  const terminal = route.airportBridge && route.stations.find(st => st.name === '関西空港');
+  const terminalCenter = terminal ? (terminal.platform.from + terminal.platform.to) / 2 : 0;
+  embank(S0, S1, q => !(terminal&&Math.abs(terminalCenter-q)<948) && !joints.some(s => Math.abs(s-q) <= 2), bankSpan);
   // 線路をくぐる道路の床版・擁壁（掘り下げは terrainY）。地面の帯の色は線路から離れた所の地面の色
   if (T.underpasses) buildUnderpasses(ctx, T.underpasses, T.dryY);
   for (const x of bankX) {
