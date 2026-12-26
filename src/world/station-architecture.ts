@@ -52,6 +52,7 @@ const CANOPIES: Record<string, CanopyProfile> = {
   '樽井': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x7c817e, wallColor: 0xd6d4c9, supportColor: 0xacada2, roofShape: 'gable', braces: true },
   '尾崎': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x727c80, wallColor: 0xd6d4c9, supportColor: 0xc3c5bb, roofShape: 'gable', braces: true },
   '鳥取ノ荘': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x8a867d, wallColor: 0xd6d4c9, supportColor: 0xaaab9e, roofShape: 'gable', braces: true },
+  '箱作': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x727976, wallColor: 0xd6d4c9, supportColor: 0xbdbbb0, roofShape: 'gable', braces: true },
   '浜寺公園': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x796d60, wallColor: 0xb8b2a9, supportColor: 0x686860, roofShape: 'gable', braces: true },
   '諏訪ノ森': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x83817c, wallColor: 0xb8b2a9, supportColor: 0x706e66, roofShape: 'gable', braces: true },
   '岸里玉出': { kind: 'canopy', Yroof: 4.35, roofRatio: .8, supportSpacing: 10, roofColor: 0x79817d, wallColor: 0xdad9cf, supportColor: 0xdad9cf, roofShape: 'gable', braces: true },
