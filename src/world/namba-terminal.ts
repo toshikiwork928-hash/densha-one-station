@@ -1,3 +1,4 @@
+import { northPart } from './north/field';
 import { terminalPaving } from "./north/surface";
 import { planBench } from './field/seating';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE } from './platform-level';
@@ -180,6 +181,12 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   for (let i = 0; i + 1 < COLS.length; i++) {
     const mid = (COLS[i] + COLS[i + 1]) / 2, w = (COLS[i + 1] - COLS[i]) * .55;
     for (let s = SH0 + 3; s + 14 < SH1 - 2; s += 20) {
+      // Two frames sit on the underside of the luminous panel, with a
+      // 0.60 m break for the existing 0.50 m transverse beam.
+      for(const offset of [3.35,10.65]){
+        const sky=track.at(s+offset,mid,9.45);
+        northPart(active.scene,'Sky',M(sky.x,sky.y,sky.z,-phiAt(s+offset),w/6.6,1,6.7/14));
+      }
       solid(big, 'skyT', s, s + 14, mid - w / 2, mid + w / 2, 9.7, 10.8, 0x9fc4d8);       // 天窓
       solid(big, 'skyU', s, s + 14, mid - w / 2, mid + w / 2, 9.45, 9.49, 0xe4eef4);      // 天窓の下面（明かり）
     }
@@ -245,9 +252,15 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
       bx(park, 'body', sc, lc, dy + H + .3, TW - 2, .6, d - 1, 0x4f8f45);                  // 屋上緑化
       pl(park, 'terr', sc, l1 + .05, dy + (Hp + H) / 2, 'R', d, H - Hp, 4, 5.5);
       if (s === PK0) pl(park, 'terr', sc - STEP / 2 - .05, lc, dy + H / 2, 'F', TW, H, 4, 5.5);
-      for (let q = 0; q < 2; q++) bx(park, 'body', sc + (rnd() - .5) * (d - 4), lc + (rnd() - .5) * (TW - 6), dy + H + 1.1, 3, 1.4, 3, 0x2f6f3a); // 植え込み
+      for(let q=0;q<2;q++){
+        const along=sc+(rnd()-.5)*(d-4), lat=lc+(rnd()-.5)*(TW-6);
+        const bed=track.at(sc,lc,dy+H+.6);
+        const placement=M(bed.x,bed.y,bed.z,-phiAt(sc)).clone().multiply(M(q?4:-4,0,q?4:-4,0));
+        if(!northPart(active.scene,'Terrace',placement))
+          bx(park,'body',along,lat,dy+H+1.1,3,1.4,3,0x2f6f3a);
+      }
       if (((s - PK0) / STEP + k) % 2 === 0) {
-        const x = sc + (rnd() - .5) * (d - 6), y = lc + (rnd() - .5) * (TW - 8);
+        const x = sc + (rnd() - .5) * 2, y = lc + (rnd() - .5) * 2;
         bx(park, 'body', x, y, dy + H + 1.6, .4, 2, .4, 0x6a4a2a);
         const v = track.at(x, y, dy + H + 4.4);
         park.add('body', P.sphere, M(v.x, v.y, v.z, 0, 3.6, 3.2, 3.6), 0x3f8a3f);

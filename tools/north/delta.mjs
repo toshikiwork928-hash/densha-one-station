@@ -25,9 +25,9 @@ for (const tag of ['before','after']) {
         if (!path.endsWith('/src/debug/clearance.ts') && !path.endsWith('/scripts/check-clearance.ts')) return;
         let source=readFileSync(path,'utf8');
         if(tag==='after' && path.endsWith('/scripts/check-clearance.ts') && process.env.NORTH_ASSETS){
-          source="import {offline} from '../tools/north/offline';import {loadNorth,finishNorth} from '../src/world/north/field';\n"+
-            source.replace('  buildTerrain(ctx);', '  offline(); await loadNorth(ctx,process.env.NORTH_ASSETS==="lite"); buildTerrain(ctx);')
-              .replace('  placeScenery(ctx,','  finishNorth(ctx); if(!ctx.scene.getObjectByName("North_Shell_Bridge")) throw Error("missing GLB"); placeScenery(ctx,');
+          source="import {audit} from '../tools/north/block-audit';import {loadSeating,installSeating} from '../src/world/field/seating';import {offline} from '../tools/north/offline';import {loadNorth,finishNorth} from '../src/world/north/field';\n"+
+            source.replace('  buildTerrain(ctx);', '  offline(); await loadSeating(ctx,process.env.NORTH_ASSETS==="lite"); await loadNorth(ctx,process.env.NORTH_ASSETS==="lite"); buildTerrain(ctx);')
+              .replace('  placeScenery(ctx,','  installSeating(ctx);finishNorth(ctx);audit(ctx); if(!ctx.scene.getObjectByName("North_Shell_Bridge")) throw Error("missing GLB"); placeScenery(ctx,');
         }
         const contents=source.replace('createElement: () => canvas()', 'createElementNS: () => sink, createElement: () => canvas()')
           .replace('env: null!', 'env: {fog:{color:0}}')

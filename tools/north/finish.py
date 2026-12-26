@@ -171,12 +171,139 @@ def vending():
    for i in range(6):
     for j in range(3):box(.377*s,-.33+i*.132,.881+.282*j,.016,.054,.018,0x9db5c5)
 
+# Import the actual builders (including their lot/apron and shrub calls). Override
+# only the surveyed Hamadera block origin; parcels are fitted in osm-town.ts.
+exec(source[source.index('def taper('):source.index('# Measurements')])
+plots=[];north=[];parcels=[];shells=[]
+exec(source[source.index('def shrub('):source.index('tram=[]')])
+asset='north-city'
+def site(name,slot,seed,w,d,f,style):
+ global local,begin
+ move,start=local,begin
+ try:
+  local=lambda *unused:move(slot*48)
+  begin=lambda unused:start(name)
+  dwelling(seed,[6118,-36,w,d,f,style])
+ finally:
+  local,begin=move,start
+
+def lining(dark):
+ # Inside face +X. At 0.09 m it seats on the retained station wall.
+ tone=0x7b878c if dark else 0xdbcfc0
+ steel=0x485459 if dark else 0x8a8376
+ if not fine:
+  for bay in range(5):
+   y=(bay-2)*2.
+   box(.109,y,1.49,.038,1.981,1.72,tone,10)
+   box(.109,y,4.82,.038,1.981,3.5,tone,10)
+   box(.121,y,1.12,.038,1.97,.95,0x66716e if dark else 0xa0a79b,2)
+   box(.11,y,7.87,.04,1.98,2.58,steel,10)
+   box(.153,y,6.98,.05,1.86,.62,0x303c44,8)
+   for j in range(4):
+    box(.193,y,6.77+j*.14,.101,1.83,.036,tone,10)
+  for h in [.69,1.61,3.41,6.57,7.39,9.16]:
+   box(.182,0,h,.117,10,.064,steel,10)
+  for y in [-4.9,4.9]:
+   box(.212,y,4.9,.15,.142,8.55,steel,10)
+   box(.294,y,4.9,.021,.205,8.55,0xb1b4ad,10)
+  for y in [-3,-1,1,3]:
+   box(.155,y,4.91,.055,.062,8.48,0xc3c6bd,10)
+  # Deep return, an inspection cable tray and mounting brackets.
+  box(.352,0,5.07,.43,10,.13,steel,10)
+  box(.559,0,5.03,.053,10,.23,tone,10)
+  for y in [-3,3]:
+   beam((.218,y,4.61),(.51,y,5.),.055,.055,steel)
+   box(.189,y,4.75,.097,.19,.51,steel,10)
+  for y in [-2.4,2.4]:
+   box(.41,y,4.914,.207,3.41,.088,0x929699,10)
+   box(.41,y,4.856,.156,3.31,.029,0xffffff,7)
+ else:
+  for j in range(40):
+   box(.139,(j-19.5)*.246,4.98,.022,.025,2.96,0x6b7375,10)
+  for y in [-4.9,4.9]:
+   for h in [1.73,3.58,5.23,7.51,8.77]:
+    box(.317,y,h,.034,.075,.075,0x555f61)
+
+def terrace():
+ # Low stone planter, two steel rims, mixed hedge crowns.
+ if not fine:
+  box(0,0,.168,2.94,2.94,.336,0x999083,2)
+  box(0,0,.35,2.8,2.8,.085,0x635641,9)
+  rng=random.Random(410)
+  for x,y,r in [(-.7,-.6,.68),(.6,-.5,.83),(-.6,.59,.76),(.69,.72,.62),(0,0,.99)]:
+   shrub(x,y,.29+r*.77,r,rng)
+ else:
+  for s in [-1,1]:
+   box(s*1.417,0,.38,.099,2.94,.094,0xc8bfad)
+   box(0,s*1.417,.38,2.73,.099,.094,0xc8bfad)
+
+def skylight():
+ # Below the existing 14 m luminous sheet, clear of the transverse roof runners.
+ if not fine:
+  for x in [-3.23,3.23]:
+   box(x,0,-.13,.12,14,.26,0x75838a,10)
+   box(x,0,-.27,.21,14,.035,0xb3b4ad,10)
+  for y in [-6.94,-3.5,0,3.5,6.94]:
+   box(0,y,-.089,6.34,.092,.177,0x899596,10)
+   box(0,y,-.18,6.34,.158,.023,0xbdc1b9,10)
+ else:
+  for x in [-1.54,1.54]:box(x,0,-.036,.045,14,.069,0xa3a9a8)
+
+def shopfront():
+ # Eight metre retail bay. Existing day/night window glazing remains behind
+ # the deep reveals. Interrupt vertical jambs at both existing canopies.
+ if not fine:
+  for level in range(4):
+   z=level*5.5
+   base=z+[.09,.04,.35,.05][level]
+   top=z+[4.99,5.49,5.46,5.46][level]
+   for y in [-3.86,0,3.86]:
+    box(.205,y,(base+top)/2,.29,.245,top-base,0xb8a994,1)
+    box(.372,y,(base+top)/2,.049,.116,top-base,0xdcd8cb,10)
+   for y in [-2,2]:
+    box(.116,y,z+2.87,.111,.089,3.29,0x566673,10)
+    box(.19,y,z+1.16,.256,3.59,.16,0xaba9a1,10)
+    box(.477,y,z+4.62,.835,3.59,.19,0x777873,10)
+    box(.9,y,z+4.61,.048,3.59,.24,0xe4dace,10)
+    box(.167,y,z+4.82,.213,3.59,.2,0x967b61,1)
+  box(.198,0,.31,.271,7.98,.39,0x818075,11)
+ else:
+  for z in [0,5.5,11,16.5]:
+   for y in [-2,2]:
+    for j in [-1.13,1.13]:
+     box(.138,y+j,z+2.91,.155,.046,3.23,0xb2b7b5,10)
+     beam((.185,y+j,z+4.28),(.773,y+j,z+4.53),.043,.04,0x636758)
+    box(.268,y,z+4.475,.087,2.93,.1,0xfff7db,7)
+
+def shelter():
+ if not fine:
+  for y in [-2.12,2.12]:
+   for x in [-.95,.95]:
+    box(x,y,.083,.4,.37,.166,0x878577,11)
+    box(x,y,1.73,.145,.152,3.13,0xacb4b4,10)
+   box(0,y,3.25,3.79,.154,.184,0x696e6e,10)
+   for x in [-1,1]:beam((x*.94,y,2.63),(x*1.68,y,3.19),.081,.084,0x767f83)
+  for y in [-2.93,2.93]:box(0,y,3.45,3.92,.11,.287,0x6e7372,10)
+  for x in [-1.9,1.9]:box(x,0,3.45,.119,5.75,.284,0x616e73,10)
+  box(0,0,3.446,3.70,5.75,.256,0xa9b7b9,10)
+  box(0,0,.026,4.16,6.76,.052,0xa5a4a0,11)
+  box(-.95,0,1.54,.086,4.05,2.48,0x849fa5,8)
+ else:
+  for x in [-.52,.52]:box(x,0,3.219,.13,4.01,.171,0xfdf3de,7)
+  for y in [-1.28,0,1.28]:box(-.94,y,1.66,.123,.078,2.81,0xa8adad)
+
 for fine in [False,True]:
- for i,(name,func) in enumerate([('Bench',shell),('Bridge',warren),('Bay',beamBay),('Wall',parapet),('Balcony',facade),('Plate',plate),('Soffit',soffit),('Vending',vending)]):
-  begin(name);local(i*20);func()
-# Separate modules during the bake. Restore local coordinates at export.
-tail=source[source.index('# Ray-baked'):source.index("(out/'tram.json')")]
+ for i,(name,func) in enumerate([('Bench',shell),('Bridge',warren),('Bay',beamBay),('Wall',parapet),('Balcony',facade),('Plate',plate),('Soffit',soffit),('Vending',vending),('Tenga',lambda:lining(False)),('Shin',lambda:lining(True))]):
+  begin(name);local(i*48);func()
+ for j,row in enumerate([('Tile',120,8,8,2,'house'),('Hip',124,10,8,2,'villa'),('Flat',138,9,10,3,'flat'),('Court',141,11,17,3,'apt'),('Estate',153,13,22,5,'apt'),('Tower',159,15,20,8,'apt'),('Arcade',172,18,38,4,'flat'),('Office',181,14,20,6,'flat'),('High',184,19,22,11,'flat')]):
+  site(row[0],10+j,*row[1:])
+ begin("Terrace");local(20*48);terrace()
+ begin("Sky");local(21*48);skylight()
+ begin("Store");local(22*48);shopfront()
+ begin("Shelter");local(23*48);shelter()
+# Restore local coordinates after baking unobstructed neighbourhoods.
+tail=source[source.index('# Ray-baked'):source.index('if not seats:',source.index('# Commit only'))]
 tail=tail.replace('print(k,len(f),flush=True)',"""offset=data[k][0][0][0]
- for vert in me.vertices:vert.co.x-=20*round(offset/20)
- print(k,len(f),flush=True)""").replace('hamadera','north-city')
+ for vert in me.vertices:vert.co.x-=48*round(offset/48)
+ print(k,len(f),flush=True)""")
 exec(tail)

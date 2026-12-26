@@ -5,7 +5,7 @@ export function offline(){
   const cache=new Map<string,Buffer>();
   globalThis.fetch=async url=>{
     const file=String(url).split('/').at(-1)!;
-    if(!/^north-city(-lite)?\.glb\.gz$/.test(file))throw Error(file);
+    if(!/^(north-city|platform-bench)(-lite)?\.glb\.gz$/.test(file))throw Error(file);
     if(!cache.has(file)){
       const bytes=gunzipSync(readFileSync('src/world/field/'+file));
       const off=20+bytes.readUInt32LE(12);

@@ -1,4 +1,6 @@
-import { northPart } from './north/field';
+import { namba as northBase } from '../route/routes/namba';
+import {sectionFrame as northSection} from './section-frame';
+import { fitHome, northPart, northNeighbours } from './north/field';
 import { northPlant } from './north/corridor';
 import { buildTracksideMidrise, buildMidriseBase, markMidriseOrigin, midriseOrigin, midriseKind, chooseMidrises, priorBuildingModel, type MidriseEntry } from './shinimamiya-midrise';
 import { lineOf } from '../route';
@@ -892,6 +894,13 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
   }
   const midrises=chooseMidrises(midriseRows);
+  // Consume the exact same local furniture random sequence when the visual
+  // building is replaced. Discard only its triangles, not subsequent seeds.
+  const northFrame=northSection(northBase,route);
+  const n0=northFrame?.mapS(110)??0,n1=northFrame?.mapS(9910)??0;
+  const neighbours=northNeighbours(ctx,buildings);
+  const discarded=new GeoBatch();
+  discarded.add=()=>{};
   for (const row of buildings) {
     const [s, lat, len, wid, angDeg, lv0, tc] = row;
     const a = angDeg * Math.PI / 180;
@@ -924,6 +933,20 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     b.parent = parent;
     const h = hash(Math.round(s * 7), Math.round(lat * 3));
     const existing=priorBuildingModel(near,type,w,d,lv);
+    if(northFrame&&(s-n0)*(s-n1)<=0 && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
+      const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
+      const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry);
+      if(!neighbours(row) && !viaducts.obstructs(s,lat,w,d,a,Math.max(12,lv*3.1+4)) &&
+         !roadBlocksFootprint(s,lat,w,d,a) && Math.abs(y-T.terrainY(s,lat))<.09 &&
+         fitHome(ctx.scene,parent,s,g,w,d,lv,type,face,h)){
+        if(existing==='house')K.house(K.kit(discarded,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));
+        else if(existing==='apartment')K.apartment(K.kit(discarded,rnd,s,type,g,reliefFace),w,d);
+        else if(existing==='mansion')K.mansion(K.kit(discarded,rnd,s,type,g,reliefFace),w,d,lv);
+        else if(existing==='shop')K.shop(K.kit(discarded,rnd,s,type,g,reliefFace),w,d);
+        else if((type==='a'||type==='c')&&midrises.get(row)?.kind!=='neutral')for(let j=1;j<Math.min(lv,14);j++)rnd();
+        continue;
+      }
+    }
     if(existing==='house') {K.house(K.kit(b,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));continue;}
     if(existing==='apartment') {K.apartment(K.kit(b,rnd,s,type,g,reliefFace),w,d);continue;}
     if(existing==='shop') {K.shop(K.kit(b,rnd,s,type,g,reliefFace),w,d);continue;}

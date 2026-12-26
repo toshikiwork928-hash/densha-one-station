@@ -1,3 +1,4 @@
+import {northPart} from './north/field';
 // 南海本線 堺〜難波（route.id = 'namba'）専用の景観（描画専用・静的）。実在の名称・ロゴは持たない概形。
 //   1. 七道駅の北西にある大型商業施設と、駅前広場から道路を跨いで2階へ至る歩行者デッキ
 //   2. 新今宮の下をくぐる JR 高架（4線・s≈8530 で約78°に交差）と JR の島式でない相対ホーム2面
@@ -138,6 +139,17 @@ function buildMall(ctx: GameContext): void {
   faceZ(far, 'mall', a0, aL1, aL0, 0, LH, 1, LT, LH);
   faceZ(far, 'mall', a1, aL1, aL0, 0, LH, -1, LT, LH);
   box(far, 'body', a0 - .4, a1 + .4, aL1 - .4, aL0 + .4, LH, LH + 1.1, C.white);        // パラペット
+  // Follow exactly the five chord transforms of faceX. Leave the deck
+  // entrance and sign bays unobstructed, retain the original lit glazing.
+  for(let start=a0;start<a1;start+=56){
+    const centre=start+28;
+    for(let q=4;q<56;q+=8){
+      const s=start+q;
+      if(s<1755||Math.abs(s-1775)<20||Math.abs(s-1950)<20)continue;
+      const v=pos(centre,aL0,0);
+      northPart(ctx.scene,'Store',M(v.x,v.y,v.z,yaw(centre)).clone().multiply(M(0,0,centre-s,0)));
+    }
+  }
   // 1階の庇と低い基壇（店舗の連続ガラスの上）
   box(near, 'body', a0, a1, aL0, aL0 + 2.4, 5.0, 5.35, C.steel);
   box(near, 'body', a0, a1, aL0, aL0 + .5, 11.0, 11.3, C.white);                         // 3階床の帯
@@ -204,8 +216,11 @@ function buildMall(ctx: GameContext): void {
   box(near, 'body', 1760, 2038, -34.4, -34.0, .08, .1, 0xe6e2c2);                       // 中央線
   box(near, 'body', 1760, 2038, -14.6, -14.2, .08, .1, 0xe6e2c2);
   for (let s = 1770; s < 2025; s += 32) {
-    box(near, 'body', s - .1, s + .1, -22, -18, 0, 5.6, C.steel);
-    box(near, 'body', s - 3, s + 3, -22.4, -17.6, 5.6, 5.9, C.white);                   // バス停風の屋根
+    const v=pos(s,-20,.08);
+    if(!northPart(ctx.scene,'Shelter',M(v.x,v.y,v.z,yaw(s)))){
+      box(near,'body',s-.1,s+.1,-22,-18,0,5.6,C.steel);
+      box(near,'body',s-3,s+3,-22.4,-17.6,5.6,5.9,C.white);
+    }
   }
   const poleLots: [number, number][] = [];
   for (let s = 1760; s < 1935; s += 38) for (const l of [-70, -120, -170]) if (!(s > 1740 && l > -150 && s < 1935 && l < -46)) poleLots.push([s, l]);
@@ -216,7 +231,9 @@ function buildMall(ctx: GameContext): void {
   }
   // 街路樹（前面道路の外側）
   for (let s = 1770; s < 2030; s += 22) {
-    const p = pos(s, -31, 0);
+    const p = pos(s, -31, .08);
+    const v=p;
+    northPart(ctx.scene,'Terrace',M(v.x,v.y,v.z,yaw(s),1,.68,1));
     near.add('body', P.boxB, M(p.x, p.y, p.z, 0, .3, 3.4, .3), 0x6d5640);
     near.add('body', P.sphere, M(p.x, p.y + 4.6, p.z, 0, 3.8 + (s % 3), 3.6, 3.8 + (s % 3)), 0x5a8a4c);
   }

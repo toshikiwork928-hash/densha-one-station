@@ -11,14 +11,29 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
     for route in ['namba','namba-up']:
         t=browser.new_page(viewport={'width':1024,'height':640} if pc else {'width':393,'height':820},is_mobile=not pc,has_touch=not pc)
+        assets=[]
+        def loaded(response):
+            file=response.url.split('/')[-1].split('?')[0]
+            if file.startswith(('north-city','platform-bench')) and '.glb.gz' in file:
+                assets.append((file,response.status))
+        t.on('response',loaded)
         t.on('pageerror',lambda e: print('err',str(e)[:160],flush=True))
         t.route('https://**',lambda r:r.abort())
         t.add_init_script("""localStorage.setItem('densha.selection.v1',JSON.stringify({routeId:'%s',service:'local',stageId:'1-2',mode:'normal',vehicles:{}}))"""%route)
         if '--step' in sys.argv:
             t.add_init_script("""window.q=[];window.requestAnimationFrame=f=>q.push(f);
                 window.tick=()=>q.splice(0).forEach(f=>f(performance.now()));""")
+        if '--assets' in sys.argv:
+            t.add_init_script("localStorage.setItem('densha.env.v1',JSON.stringify({quality:'%s'}))"%('mid' if pc else 'low'))
         t.goto(f'http://localhost:{port}/#line=shiokaze',wait_until='domcontentloaded',timeout=240000)
         t.wait_for_function("window.__densha?.assetsReady && document.querySelector('#go:enabled')",polling=500,timeout=300000)
+        if '--assets' in sys.argv:
+            counts=t.evaluate('''()=>{const rows={};__densha.scene.traverse(o=>{
+              if(o.isInstancedMesh&&/^(North_Shell_|station-bench-Shell_Frame)/.test(o.name))rows[o.name]=(rows[o.name]||0)+o.count
+            });return rows}''')
+            print(route,assets,counts,flush=True)
+            assert all(counts.get(k,0)>0 for k in ['North_Shell_Tenga','North_Shell_Shin','North_Shell_Bench','North_Shell_Sky','North_Shell_Terrace','station-bench-Shell_Frame'])
+            assert len(assets)>=2 and all(code==200 for file,code in assets)
         for i in range(8):
             a,b=stations[i:i+2]
             if route=='namba-up': a,b=b,a

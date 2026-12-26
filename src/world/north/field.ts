@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type {GameContext} from '../../core/context';
 import {readFieldGlb, fieldMaterials} from '../field/hamadera';
 
-type Module='Vending'|'Plate'|'Soffit'|'Wall'|'Bench'|'Bridge'|'Balcony'|'Bay';
+type Module='Store'|'Shelter'|Home|'Tenga'|'Shin'|'Terrace'|'Sky'|'Vending'|'Plate'|'Soffit'|'Wall'|'Bench'|'Bridge'|'Balcony'|'Bay';
 type Group={name:Module; matrices:THREE.Matrix4[]; parent:THREE.Object3D};
 type Kit={low:boolean; meshes:Map<string,THREE.Mesh>; groups:Map<string,Group>};
 const kits=new WeakMap<THREE.Scene,Kit>();
@@ -17,6 +17,26 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
       if(o instanceof THREE.Mesh){meshes.set(o.name,o);materials.add(o.material);}
     });
     fieldMaterials(ctx,low,materials);
+    // Separate night light from the window shader. Only the milk-glass
+    // strip on the cable tray uses cell 7 in these two meshes.
+    for(const key of ['Shell_Tenga','Shell_Shin']){
+      const part=meshes.get(key); if(!part)continue;
+      const mat=part.material=(part.material as THREE.MeshStandardMaterial).clone();
+      const night={value:0};
+      mat.customProgramCacheKey=()=> 'north-hall';
+      mat.onBeforeCompile=shader=>{
+        shader.uniforms.northDusk=night;
+        shader.fragmentShader='uniform float northDusk;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+          #include <emissivemap_fragment>
+          #ifdef USE_MAP
+          totalEmissiveRadiance += diffuseColor.rgb*.12*northDusk;
+          if(vMapUv.x>.75 && vMapUv.y>.5 && vMapUv.y<.75)
+            totalEmissiveRadiance+=vec3(.92,.89,.72)*(.4+1.7*northDusk);
+          #endif
+        `);
+      };
+      ctx.events.on('frame',()=>{night.value=ctx.light.night});
+    }
     kits.set(ctx.scene,{low,meshes,groups:new Map()});
   } catch(e) {
     console.warn('大阪の近景を読み込めないため標準の景観を使用',e);
@@ -26,7 +46,7 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
 export function northPart(scene:THREE.Scene,name:Module,m:THREE.Matrix4,parent:THREE.Object3D=scene){
   const kit=kits.get(scene);
   if(!kit?.meshes.has('Shell_'+name))return false;
-  const size=name==='Balcony'?125:240;
+  const size=houses.includes(name as Home)?155:name==='Balcony'?125:240;
   const key=[parent.id,name,Math.floor(m.elements[12]/size),Math.floor(m.elements[14]/size)].join('/');
   let g=kit.groups.get(key);
   if(!g)kit.groups.set(key,g={name,matrices:[],parent});
@@ -51,11 +71,81 @@ export function finishNorth(ctx:GameContext){
       if(parent!==ctx.scene)o.userData.boardingReference=true;
       parent.add(o);o.updateWorldMatrix(true,false);
       const {center,radius}=o.boundingSphere!.clone().applyMatrix4(o.matrixWorld);
-      chunks.push({o,center,limit:radius+(detail?112:name==='Bridge'?800:name==='Balcony'?280:185)});
+      chunks.push({o,center,limit:radius+(detail?94:houses.includes(name as Home)?630:name==='Bridge'?800:name==='Balcony'?280:185)});
     }
   }
   ctx.events.on('frame',()=>{
     for(const {o,center,limit} of chunks)o.visible=ctx.camera.position.distanceTo(center)<limit+(o.visible?14:0);
   });
   kits.delete(ctx.scene);
+}
+
+const houses=['Tile','Hip','Flat','Court','Estate','Tower','Arcade','Office','High'] as const;
+type Home=typeof houses[number];
+const districts=new WeakMap<THREE.Scene,Map<number,number>>();
+
+// Preserve the accepted OSM rectangle, including eaves, step, shrub and yard.
+// Local +X is the front. Scale only within the supported range of each type.
+export function fitHome(scene:THREE.Scene,parent:THREE.Matrix4,s:number,g:number,w:number,d:number,
+                        floors:number,type:string,face:number,variant:number){
+ const kit=kits.get(scene);
+ if(!kit||g<9||g>123||floors>14||!['a','h','c'].includes(type))return false;
+ const small=type==='h'&&floors<=2;
+ const name:Home=type==='c'?(floors>8?'High':Math.max(w,d)>32||floors<5?'Arcade':'Office'):small?(variant>.48?'Hip':'Tile'):floors<4?(Math.max(w,d)>13?'Court':'Flat'):floors<=6?'Estate':'Tower';
+ const mesh=kit.meshes.get('Shell_'+name);
+ if(!mesh)return false;
+ let area=districts.get(scene);
+ if(!area){area=new Map();districts.set(scene,area);}
+ const key=Math.floor(s/100),used=area.get(key)??0;
+ if(used>=23||small&&(used>=14||g>64))return false;
+ const geometry=mesh.geometry;
+ if(!geometry.boundingBox)geometry.computeBoundingBox();
+ const bounds=geometry.boundingBox!,size=bounds.getSize(new THREE.Vector3());
+ // Long blocks front on their long side. Never rotate the map footprint.
+ const along=small||name==='Flat'?(Math.max(w,d)/Math.min(w,d)>1.4?w<=d:face%2===1):w<=d;
+ const x=((along?w:d)-.18)/size.x, z=((along?d:w)-.18)/size.z;
+ if(x<(small?.43:.47)||x>1.69||z<(type==='c'?.43:.51)||z>2.04)return false;
+ const sy=small?1:Math.max(.8,Math.min(1.23,(floors*3.05+1.24)/bounds.max.y));
+ const angle=along?(face<2?Math.PI:0):(face<2?Math.PI/2:-Math.PI/2);
+ const offset=bounds.getCenter(new THREE.Vector3());
+ const m=parent.clone().multiply(new THREE.Matrix4().makeRotationY(angle))
+  .scale(new THREE.Vector3(x,sy,z)).multiply(new THREE.Matrix4().makeTranslation(-offset.x,0,-offset.z));
+ area.set(key,used+1);
+ return northPart(scene,name,m);
+}
+
+// Keep replacement lots disjoint even where two OSM bounding rectangles
+// overlap on a diagonal street. Test both local axes of both properties.
+type Parcel={x:number,z:number,c:number,s:number,a:number,b:number};
+function overlap(a:Parcel,b:Parcel){
+ const x=b.x-a.x,z=b.z-a.z;
+ const c=Math.abs(a.c*b.c+a.s*b.s),s=Math.abs(a.c*b.s-a.s*b.c);
+ return Math.abs(x*a.c+z*a.s)<a.a+c*b.a+s*b.b &&
+        Math.abs(z*a.c-x*a.s)<a.b+s*b.a+c*b.b &&
+        Math.abs(x*b.c+z*b.s)<b.a+c*a.a+s*a.b &&
+        Math.abs(z*b.c-x*b.s)<b.b+s*a.a+c*a.b;
+}
+export function northNeighbours(ctx:GameContext,rows:number[][]){
+ const bins=new Map<number,Parcel[]>(),lots=new Map<number[],Parcel>();
+ if(!kits.has(ctx.scene))return ()=>false;
+ for(const row of rows){
+  const [s,l,w,d,deg]=row;
+  if(Math.abs(l)>190)continue;
+  const p=ctx.track.at(s,l,0),theta=ctx.track.trackAt(s).phi+deg*Math.PI/180;
+  const lot={x:p.x,z:p.z,c:Math.sin(theta),s:-Math.cos(theta),a:Math.max(3,w)*.5,b:Math.max(3,d)*.5};
+  lots.set(row,lot);
+  const r=lot.a+lot.b;
+  for(let i=Math.floor((p.z-r)/45);i<=Math.floor((p.z+r)/45);i++){
+   if(!bins.has(i))bins.set(i,[]);
+   bins.get(i)!.push(lot);
+  }
+ }
+ return (row:number[])=>{
+  const a=lots.get(row);
+  if(!a)return true;
+  const r=a.a+a.b;
+  for(let i=Math.floor((a.z-r)/45);i<=Math.floor((a.z+r)/45);i++)
+   if(bins.get(i)?.some(b=>b!==a&&Math.abs(b.x-a.x)<r+b.a+b.b&&overlap(a,b)))return true;
+  return false;
+ };
 }

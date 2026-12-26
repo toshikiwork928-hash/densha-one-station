@@ -111,7 +111,7 @@ export function hallBounds(route: Route, sta: Station): HallBounds {
 }
 
 /** groundDy = 地面から線路面までの高さの符号反転（地面の高さ − 線路の高さ、負）。split-roof の駅舎が使う */
-export function addHallArchitecture(b: GeoBatch, bounds: HallBounds, profile: HallProfile, groundDy = 0): void {
+export function addHallArchitecture(b: GeoBatch, bounds: HallBounds, profile: HallProfile, groundDy = 0, lined = false): void {
   if (profile.style === 'split-roof') { addSplitRoofHall(b, bounds, profile, groundDy); return; }
   const len = bounds.to - bounds.from, z = (bounds.from + bounds.to) / 2;
   const width = bounds.right - bounds.left;
@@ -133,7 +133,7 @@ export function addHallArchitecture(b: GeoBatch, bounds: HallBounds, profile: Ha
     b.add('body', P.box, M(x, 1.925, z, 0, .18, 1.65, len), profile.wallColor);
     b.add('body', P.box, M(x, 6.55, z, 0, .18, 6.3, len), profile.wallColor);
     for (let zz = bounds.from + 4; zz <= bounds.to - 4; zz += 10) {
-      b.add('body', P.box, M(x, 5.5, zz, 0, .24, 8.8, .24), profile.roofColor);
+      b.add('body', P.box, M(x, 5.5, zz, 0, lined ? .18 : .24, 8.8, .24), profile.roofColor);
     }
   }
   // Steel edges to the long open roof slots at Tengachaya.
