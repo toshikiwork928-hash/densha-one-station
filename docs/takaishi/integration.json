@@ -1,0 +1,2122 @@
+{
+  "origin": "61ebe45faca2d4f58870e362839c21ed9f19fbd1",
+  "candidate": "2d1e6595ca822cecec433a6b36580555ca52fa06",
+  "candidateOnly": {
+    "routes": 383,
+    "periods": 4,
+    "stages": 2589,
+    "routeLog": "1f39fdb7dd2e18099d6e088074ef38cdc642d598afcb1c77279b15279fa2043b"
+  },
+  "combinedTests": [
+    "build",
+    "critical",
+    "field",
+    "ishizu",
+    "joined-phone",
+    "minato",
+    "otherBaseline",
+    "prod",
+    "railside",
+    "roadBaseline",
+    "south",
+    "strict"
+  ],
+  "strictRoadScene": [
+    {
+      "id": "shiokaze",
+      "crossings": 4,
+      "linkedApproachSides": 8,
+      "checkedPaths": 1120,
+      "pathProbes": 230136,
+      "pathBlocks": 0,
+      "medianProbes": 0,
+      "strips": 26099,
+      "probes": 254268,
+      "colors": [
+        "505357",
+        "d4d1c5",
+        "606265",
+        "888780",
+        "cac9bd",
+        "666764"
+      ],
+      "holes": 0,
+      "blocks": 0,
+      "firstHoles": [],
+      "firstBlocks": []
+    },
+    {
+      "id": "shiokaze-up",
+      "crossings": 5,
+      "linkedApproachSides": 10,
+      "checkedPaths": 1122,
+      "pathProbes": 231588,
+      "pathBlocks": 0,
+      "medianProbes": 0,
+      "strips": 25005,
+      "probes": 244518,
+      "colors": [
+        "505357",
+        "d4d1c5",
+        "606265",
+        "888780",
+        "cac9bd",
+        "666764"
+      ],
+      "holes": 0,
+      "blocks": 0,
+      "firstHoles": [],
+      "firstBlocks": []
+    },
+    {
+      "id": "namba",
+      "crossings": 0,
+      "linkedApproachSides": 0,
+      "checkedPaths": 732,
+      "pathProbes": 211335,
+      "pathBlocks": 0,
+      "medianProbes": 0,
+      "strips": 19217,
+      "probes": 185961,
+      "colors": [
+        "505357",
+        "d4d1c5",
+        "606265",
+        "888780",
+        "cac9bd",
+        "666764"
+      ],
+      "holes": 0,
+      "blocks": 0,
+      "firstHoles": [],
+      "firstBlocks": []
+    },
+    {
+      "id": "namba-up",
+      "crossings": 0,
+      "linkedApproachSides": 0,
+      "checkedPaths": 731,
+      "pathProbes": 211260,
+      "pathBlocks": 0,
+      "medianProbes": 0,
+      "strips": 19270,
+      "probes": 186246,
+      "colors": [
+        "505357",
+        "d4d1c5",
+        "606265",
+        "888780",
+        "cac9bd",
+        "666764"
+      ],
+      "holes": 0,
+      "blocks": 0,
+      "firstHoles": [],
+      "firstBlocks": []
+    }
+  ],
+  "cityGeometry": [
+    {
+      "id": "shiokaze",
+      "low": true,
+      "samples": [
+        180,
+        176,
+        144,
+        122
+      ],
+      "across": [
+        87,
+        87,
+        107,
+        112,
+        110,
+        72,
+        140,
+        120,
+        56,
+        56
+      ],
+      "intervals": [
+        43,
+        38,
+        55,
+        53,
+        50,
+        55,
+        40,
+        36,
+        49,
+        30,
+        50,
+        46,
+        39,
+        38
+      ],
+      "classes": {
+        "Paving": 457,
+        "Tree": 179,
+        "Yard": 159,
+        "Court": 363,
+        "Tile": 399,
+        "Flat": 15,
+        "Arcade": 33,
+        "Estate": 72,
+        "Hip": 346,
+        "High": 1,
+        "Tower": 2
+      },
+      "overlap": 0,
+      "gap": 0,
+      "street": 0,
+      "triangles": 1811260,
+      "hits": 0
+    },
+    {
+      "id": "shiokaze",
+      "low": false,
+      "samples": [
+        180,
+        176,
+        144,
+        122
+      ],
+      "across": [
+        87,
+        87,
+        107,
+        112,
+        110,
+        72,
+        140,
+        120,
+        56,
+        56
+      ],
+      "intervals": [
+        43,
+        38,
+        55,
+        53,
+        50,
+        55,
+        40,
+        36,
+        49,
+        30,
+        50,
+        46,
+        39,
+        38
+      ],
+      "classes": {
+        "Paving": 457,
+        "Tree": 179,
+        "Yard": 159,
+        "Court": 363,
+        "Tile": 399,
+        "Flat": 15,
+        "Arcade": 33,
+        "Estate": 72,
+        "Hip": 346,
+        "High": 1,
+        "Tower": 2
+      },
+      "overlap": 0,
+      "gap": 0,
+      "street": 0,
+      "triangles": 3456196,
+      "hits": 0
+    },
+    {
+      "id": "shiokaze-up",
+      "low": true,
+      "samples": [
+        191,
+        167,
+        142,
+        109
+      ],
+      "across": [
+        76,
+        81,
+        104,
+        102,
+        85,
+        88,
+        109,
+        135,
+        42,
+        65
+      ],
+      "intervals": [
+        46,
+        35,
+        57,
+        58,
+        57,
+        46,
+        43,
+        34,
+        46,
+        26,
+        41,
+        44,
+        32,
+        44
+      ],
+      "classes": {
+        "Paving": 457,
+        "Tree": 129,
+        "Yard": 145,
+        "Court": 355,
+        "Estate": 72,
+        "Tile": 356,
+        "Hip": 391,
+        "Tower": 2,
+        "Flat": 15,
+        "Arcade": 30,
+        "High": 1
+      },
+      "overlap": 0,
+      "gap": 0,
+      "street": 0,
+      "triangles": 1767030,
+      "hits": 0
+    },
+    {
+      "id": "shiokaze-up",
+      "low": false,
+      "samples": [
+        191,
+        167,
+        142,
+        109
+      ],
+      "across": [
+        76,
+        81,
+        104,
+        102,
+        85,
+        88,
+        109,
+        135,
+        42,
+        65
+      ],
+      "intervals": [
+        46,
+        35,
+        57,
+        58,
+        57,
+        46,
+        43,
+        34,
+        46,
+        26,
+        41,
+        44,
+        32,
+        44
+      ],
+      "classes": {
+        "Paving": 457,
+        "Tree": 129,
+        "Yard": 145,
+        "Court": 355,
+        "Estate": 72,
+        "Tile": 356,
+        "Hip": 391,
+        "Tower": 2,
+        "Flat": 15,
+        "Arcade": 30,
+        "High": 1
+      },
+      "overlap": 0,
+      "gap": 0,
+      "street": 0,
+      "triangles": 3381690,
+      "hits": 0
+    }
+  ],
+  "mobile": {
+    "widths": [
+      393,
+      320
+    ],
+    "dpr": 0.75,
+    "device": "Chromium SwiftShader",
+    "journeySHA256": "e740c8c03e175c8595e5af55eed58a23056cbe17108803396b929e09dc9fd0ca",
+    "samples": 168,
+    "baseline": "2d1e659",
+    "views": [
+      {
+        "name": "driver5420",
+        "s": 15382.305258607408,
+        "changed": false,
+        "calls": [
+          145,
+          145
+        ],
+        "triangles": [
+          400490,
+          400490
+        ]
+      },
+      {
+        "name": "driver5180",
+        "s": 15622.669677525186,
+        "changed": false,
+        "calls": [
+          254,
+          254
+        ],
+        "triangles": [
+          436029,
+          436029
+        ]
+      },
+      {
+        "name": "driver5040",
+        "s": 15762.0259445003,
+        "changed": false,
+        "calls": [
+          346,
+          346
+        ],
+        "triangles": [
+          1222828,
+          1222828
+        ]
+      },
+      {
+        "name": "Of",
+        "s": 19922.36705314169,
+        "changed": false,
+        "calls": [
+          304,
+          304
+        ],
+        "triangles": [
+          1125976,
+          1125976
+        ]
+      },
+      {
+        "name": "Or",
+        "s": 20230.158,
+        "changed": false,
+        "calls": [
+          323,
+          323
+        ],
+        "triangles": [
+          1284731,
+          1284731
+        ]
+      },
+      {
+        "name": "Ow",
+        "s": 20290.158,
+        "changed": false,
+        "calls": [
+          85,
+          85
+        ],
+        "triangles": [
+          688978,
+          688978
+        ]
+      },
+      {
+        "name": "Oe",
+        "s": 20150.158,
+        "changed": false,
+        "calls": [
+          71,
+          71
+        ],
+        "triangles": [
+          541453,
+          541453
+        ]
+      },
+      {
+        "name": "Mf",
+        "s": 19086.158,
+        "changed": false,
+        "calls": [
+          335,
+          335
+        ],
+        "triangles": [
+          1316453,
+          1316453
+        ]
+      },
+      {
+        "name": "Mr",
+        "s": 19397.158,
+        "changed": false,
+        "calls": [
+          353,
+          353
+        ],
+        "triangles": [
+          1274939,
+          1274939
+        ]
+      },
+      {
+        "name": "Mw",
+        "s": 19457.158,
+        "changed": false,
+        "calls": [
+          83,
+          83
+        ],
+        "triangles": [
+          655885,
+          655885
+        ]
+      },
+      {
+        "name": "Me",
+        "s": 19317.158,
+        "changed": false,
+        "calls": [
+          76,
+          76
+        ],
+        "triangles": [
+          601123,
+          601123
+        ]
+      },
+      {
+        "name": "Kf",
+        "s": 17877.158,
+        "changed": false,
+        "calls": [
+          296,
+          296
+        ],
+        "triangles": [
+          1144799,
+          1144799
+        ]
+      },
+      {
+        "name": "Kr",
+        "s": 18562.158,
+        "changed": false,
+        "calls": [
+          323,
+          323
+        ],
+        "triangles": [
+          1134482,
+          1134482
+        ]
+      },
+      {
+        "name": "Kw",
+        "s": 18622.158,
+        "changed": false,
+        "calls": [
+          73,
+          73
+        ],
+        "triangles": [
+          625144,
+          625144
+        ]
+      },
+      {
+        "name": "Ke",
+        "s": 18482.158,
+        "changed": false,
+        "calls": [
+          75,
+          75
+        ],
+        "triangles": [
+          601138,
+          601138
+        ]
+      },
+      {
+        "name": "Tf",
+        "s": 16177.158,
+        "changed": false,
+        "calls": [
+          238,
+          238
+        ],
+        "triangles": [
+          1027600,
+          1027600
+        ]
+      },
+      {
+        "name": "Tr",
+        "s": 16912.158,
+        "changed": false,
+        "calls": [
+          256,
+          256
+        ],
+        "triangles": [
+          1082408,
+          1082408
+        ]
+      },
+      {
+        "name": "Tw",
+        "s": 16972.158,
+        "changed": false,
+        "calls": [
+          71,
+          71
+        ],
+        "triangles": [
+          629051,
+          629051
+        ]
+      },
+      {
+        "name": "Te",
+        "s": 16832.158,
+        "changed": false,
+        "calls": [
+          70,
+          70
+        ],
+        "triangles": [
+          630172,
+          630172
+        ]
+      },
+      {
+        "name": "Hf",
+        "s": 15362.158,
+        "changed": false,
+        "calls": [
+          220,
+          220
+        ],
+        "triangles": [
+          1013059,
+          1013059
+        ]
+      },
+      {
+        "name": "Hr",
+        "s": 15627.158,
+        "changed": false,
+        "calls": [
+          346,
+          346
+        ],
+        "triangles": [
+          1315563,
+          1315563
+        ]
+      },
+      {
+        "name": "Hw",
+        "s": 15687.158,
+        "changed": false,
+        "calls": [
+          68,
+          68
+        ],
+        "triangles": [
+          584715,
+          584715
+        ]
+      },
+      {
+        "name": "He",
+        "s": 15547.158,
+        "changed": false,
+        "calls": [
+          91,
+          91
+        ],
+        "triangles": [
+          718271,
+          718271
+        ]
+      },
+      {
+        "name": "hamadera",
+        "s": 14693.158,
+        "changed": false,
+        "calls": [
+          404,
+          404
+        ],
+        "triangles": [
+          1209215,
+          1209215
+        ]
+      },
+      {
+        "name": "darkO",
+        "s": 20272.158,
+        "changed": true,
+        "calls": [
+          279,
+          279
+        ],
+        "triangles": [
+          1057385,
+          1057385
+        ]
+      },
+      {
+        "name": "darkM",
+        "s": 19439.158,
+        "changed": true,
+        "calls": [
+          329,
+          329
+        ],
+        "triangles": [
+          1235973,
+          1235973
+        ]
+      },
+      {
+        "name": "darkK",
+        "s": 18604.158,
+        "changed": true,
+        "calls": [
+          305,
+          305
+        ],
+        "triangles": [
+          1260068,
+          1260068
+        ]
+      },
+      {
+        "name": "darkT",
+        "s": 16954.158,
+        "changed": true,
+        "calls": [
+          312,
+          312
+        ],
+        "triangles": [
+          1110226,
+          1110226
+        ]
+      },
+      {
+        "name": "darkH",
+        "s": 15669.158,
+        "changed": true,
+        "calls": [
+          313,
+          313
+        ],
+        "triangles": [
+          1210872,
+          1210872
+        ]
+      }
+    ]
+  },
+  "dist": {
+    "assets/airport-f4lkYvjn.js": "1adc93d45061173f81d20a1c243d520d24a14e16ff3c434d5b01635acd7e171c",
+    "assets/announcements-Ca5sWz_F.mp3": "91bb5049c58c9f4678462c650cb27a61b58c3070f396e7bc15e44d2b4c95706a",
+    "assets/architecture-normal-v8-CH8a1nH8.webp": "7c18d4c0ead37fc40b662fcda677b210409464ea339a1f86af4f72c43e380187",
+    "assets/architecture-photo-v5-BtedDe-u.webp": "801f66c18eda59162cc6a78c417e5505e936d67c1f24404bab11fb80dd3f0871",
+    "assets/building-mass-normal-v8-H5OGugzx.webp": "98096ec48a8914b3515f76ca9c9da471b1bb28815d62d83f8a3bef1f79b65e8b",
+    "assets/building-mass-original-C2E2u_Zp.webp": "8af8679baaf311c5cec4426d5459eaedb5ff8478f88798c8cd48575f89248944",
+    "assets/garden-trees-lite.glb-Dc4ed1ry.gz": "1d658904073373793620fd9e63810abb069ad9b74dd275f3fa245e559381bfdb",
+    "assets/garden-trees.glb--o3cwQZ9.gz": "3907edfb7af2d60c65df973f74afdfef31886f315fe46a6cd29b055b41c11f7f",
+    "assets/hamadera-lite.glb-C9pDONQd.gz": "cfdee5a8628a244b82e1befc1929877129d0de96f84b59539afe983533c1ee92",
+    "assets/hamadera.glb-DIV3gt_o.gz": "20df496954f1f2e87def5650eef6be351fa1dc0b9c60f8f1eca147fe19c0d86a",
+    "assets/illustrated-BIRlj4bp.js": "1782b9604a5b79bd9ea44b52612a267b79bcd24c4b1a80b222ef6c6c9ae679a8",
+    "assets/index-Di9EqJhW.css": "53c6abfd094a2c473ef17555dad213b0328d929002dc308734bee20fbd7d9572",
+    "assets/index-oWSpJIBg.js": "06fd2533cf73005d8e5e599b8eae2fe937a6612a7b0e719a3ed2c64d9479dfc4",
+    "assets/ishizu-bridge-lite.glb-D1hLN3tv.gz": "dfb35f4fb4eafd238a4c0eef1394417545a55f9027247316f61fa5bcfd5a4bf9",
+    "assets/ishizu-bridge.glb-CjgBlArJ.gz": "f02d7721170f2ea5a909b311c3851fe842eed1cce928d6f405a3779f6b343c13",
+    "assets/ishizu-shore-lite.glb-kQbHRTk5.gz": "9e42ae6cab71308a606bd3ce49eef5e9b7f60e9562d01befe5d98986b785ffcb",
+    "assets/ishizu-shore.glb-DOqLEob-.gz": "e152f73ef770257f80d6b7811af259b530b23a042633918abd592407e9697b04",
+    "assets/izumiotsu-kishiwada-DDWWCxMJ.js": "a85be042e176e91b88ab79cad759166d6947c9332494fdc8a67ae34dc0a6ba9b",
+    "assets/izumisano-misaki-DeDSJ12i.js": "75b5156eab32cc1d377decae149549ad3dba4128bf1bb1a7d39f3d55e526c8ba",
+    "assets/kishiwada-izumisano-Cyh5mllL.js": "15637815135722bb4ef097726ccf95e83bde6904da72cc76f01c649dba52f2fe",
+    "assets/mei-cab-BDfU355n.mp3": "b41f53255fe1c7b0a82569c3c0768a30d169a2e45e6646d4d26a614f77fdd20e",
+    "assets/mei-cab-extra-rtGx-6If.mp3": "734ff7fcf4cd6a3744592251e286c79c7a90dc1fbb2d9b690282da2572dccdbb",
+    "assets/mei-platform-CvqodJL5.mp3": "f46b4f947eb5631fa18aa68d0e47c546085f9bb0a55da725ef000597f47e917f",
+    "assets/mei-platform-extra-MkMYC8GG.mp3": "8f34c5635d90e08a1f4de3a9d95470265eab784242faadc466c284dad602a3fb",
+    "assets/misaki-wakayamako-dhkTtfft.js": "5ad918dcd8d525858887f7afdb306e4424ac1bcc939ceff0f9731998a7d8c563",
+    "assets/namba-Bpek1A9z.js": "b948eb8a8f02b7195a404cdad263317ef9da147f2b4b5485bd9e7020c23a7d14",
+    "assets/north-city-lite.glb-BeeTV2xq.gz": "c8811ca3abad5dfca67547fcefaa8663732733af389f64233141eb67a29a3ea9",
+    "assets/north-city.glb-7hFax8C5.gz": "9a3a2da38c3673abc6783c39d13baa13a72df777abf40456f348d959e19b2836",
+    "assets/numbered-departures-CI_i1OpD.mp3": "9fcc2c300527a2b578cf3813cc6e7d068b3540087a4b804dd5a733aaa3c3c895",
+    "assets/platform-bench-lite.glb-Chjplr2g.gz": "2101640297f0823482e848820336b9fd9870c63982a24fdee717f78d607f969d",
+    "assets/platform-bench.glb-DJB6KBOx.gz": "efc299f4aedbf3bdf73927039c52b5507cd9e7f2a7478fe45bbb32d6d618e9d2",
+    "assets/running-DfNsz_ic.js": "3811974900e9cb13f1251f5170d3af20e3c086e6335b791973b9783f8091b538",
+    "assets/sakai-izumiotsu-D2EYiQ5b.js": "40ea8091be1e6a76aacea9db0db2d6f113d75cf3efb3d0141bc8d95384076461",
+    "assets/sound-lab-BsBVrhYP.css": "e3acae1c90f548bbc6355629ae30b4255ff95bb658a8083bc0b90528e92e36af",
+    "assets/sound-lab-DXOa-RxX.js": "1c59715e444f2e796e5d8949c75685f3b970d6fc61d8b9abc9bef43107d785a6",
+    "assets/south-lite.glb-BQvBjLOT.gz": "e2b7f95a1b4288078c2d6124d2f5fc2d17b5033fab1ff58865d7994e8da3d96d",
+    "assets/south.glb-C8DeUVHn.gz": "d0e0a614814ae9da13186b720f35072c2b7c43041537e0621a07d0001e457b37",
+    "assets/station-entries-lite.glb-IAADGgbA.gz": "21d6f48bcbfe765be4452f822f076d25e4e7c3e9d2be4ae13e20a8f7e5d0980a",
+    "assets/station-entries.glb-Dx97Q_3D.gz": "e13df0765b6ea8ea538e03095941f4c7b28858263ece70d1052b4c55bb2c12fb",
+    "index.html": "fae9189dc1d540e773799af55bb7ef9ae9e6c9cb3f5531d9d235bf0258b2f5bd",
+    "sound-lab.html": "60c77271fb1777c0ff7a5992d78c286c0ea376e60fdb2e449e269ff04114bccb"
+  },
+  "strictRoadSceneWithField": [
+    {
+      "id": "shiokaze",
+      "crossings": 3,
+      "linkedApproachSides": 6,
+      "checkedPaths": 1117,
+      "pathProbes": 230889,
+      "pathBlocks": 0,
+      "medianProbes": 0,
+      "strips": 25967,
+      "probes": 252210,
+      "colors": [
+        "505357",
+        "d4d1c5",
+        "606265",
+        "888780",
+        "cac9bd",
+        "666764"
+      ],
+      "holes": 0,
+      "blocks": 0,
+      "firstHoles": [],
+      "firstBlocks": []
+    },
+    {
+      "id": "shiokaze-up",
+      "crossings": 4,
+      "linkedApproachSides": 8,
+      "checkedPaths": 1119,
+      "pathProbes": 232341,
+      "pathBlocks": 0,
+      "medianProbes": 0,
+      "strips": 24873,
+      "probes": 242460,
+      "colors": [
+        "505357",
+        "d4d1c5",
+        "606265",
+        "888780",
+        "cac9bd",
+        "666764"
+      ],
+      "holes": 0,
+      "blocks": 0,
+      "firstHoles": [],
+      "firstBlocks": []
+    }
+  ],
+  "throughRoadSamples": [
+    {
+      "baseline": {
+        "id": "namba-izumisano",
+        "crossings": 25,
+        "linkedApproachSides": 50,
+        "checkedPaths": 2102,
+        "pathProbes": 577944,
+        "pathBlocks": 7,
+        "medianProbes": 1538,
+        "strips": 62047,
+        "probes": 606504,
+        "colors": [
+          "626467",
+          "c8c7ba",
+          "d5d3c9",
+          "585b5d",
+          "505357",
+          "d4d1c5",
+          "606265",
+          "888780",
+          "cac9bd",
+          "666764"
+        ],
+        "holes": 3,
+        "blocks": 33,
+        "firstHoles": [
+          {
+            "x": 28953.228837140647,
+            "y": 0.11399999999999999,
+            "z": -8167.579390236039,
+            "label": "major/bridge path"
+          },
+          {
+            "x": 28953.709331407324,
+            "y": 0.11399999999999999,
+            "z": -8168.263513952694,
+            "label": "major/bridge path"
+          },
+          {
+            "x": 28953.873231199665,
+            "y": 0.11399999999999999,
+            "z": -8168.3886733288755,
+            "label": "major/bridge path"
+          }
+        ],
+        "firstBlocks": [
+          {
+            "point": {
+              "x": 26678.062626117044,
+              "y": 0.6019999980926514,
+              "z": -8053.918855245585,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 26677.661050778497,
+              "y": 0.6019999980926514,
+              "z": -8056.146829259728,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 26597.093642591346,
+              "y": 0.5899999737739563,
+              "z": -8276.768470653285,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 26594.554082059793,
+              "y": 0.5899999737739563,
+              "z": -8299.514188590423,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 26505.85618222246,
+              "y": 0.6019999980926514,
+              "z": -8340.112622641953,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          }
+        ]
+      },
+      "integrated": {
+        "id": "namba-izumisano",
+        "crossings": 25,
+        "linkedApproachSides": 50,
+        "checkedPaths": 2102,
+        "pathProbes": 577944,
+        "pathBlocks": 7,
+        "medianProbes": 1538,
+        "strips": 62054,
+        "probes": 606564,
+        "colors": [
+          "626467",
+          "c8c7ba",
+          "d5d3c9",
+          "585b5d",
+          "505357",
+          "d4d1c5",
+          "606265",
+          "888780",
+          "cac9bd",
+          "666764"
+        ],
+        "holes": 3,
+        "blocks": 33,
+        "firstHoles": [
+          {
+            "x": 28953.228837140647,
+            "y": 0.11399999999999999,
+            "z": -8167.579390236039,
+            "label": "major/bridge path"
+          },
+          {
+            "x": 28953.709331407324,
+            "y": 0.11399999999999999,
+            "z": -8168.263513952694,
+            "label": "major/bridge path"
+          },
+          {
+            "x": 28953.873231199665,
+            "y": 0.11399999999999999,
+            "z": -8168.3886733288755,
+            "label": "major/bridge path"
+          }
+        ],
+        "firstBlocks": [
+          {
+            "point": {
+              "x": 26678.062626117044,
+              "y": 0.6019999980926514,
+              "z": -8053.918855245585,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 26677.661050778497,
+              "y": 0.6019999980926514,
+              "z": -8056.146829259728,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 26597.093642591346,
+              "y": 0.5899999737739563,
+              "z": -8276.768470653285,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 26594.554082059793,
+              "y": 0.5899999737739563,
+              "z": -8299.514188590423,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 26505.85618222246,
+              "y": 0.6019999980926514,
+              "z": -8340.112622641953,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          }
+        ]
+      }
+    },
+    {
+      "baseline": {
+        "id": "izumisano-namba",
+        "crossings": 24,
+        "linkedApproachSides": 48,
+        "checkedPaths": 2100,
+        "pathProbes": 576213,
+        "pathBlocks": 6,
+        "medianProbes": 1538,
+        "strips": 62025,
+        "probes": 606516,
+        "colors": [
+          "626467",
+          "c8c7ba",
+          "d5d3c9",
+          "585b5d",
+          "505357",
+          "d4d1c5",
+          "606265",
+          "888780",
+          "cac9bd",
+          "666764"
+        ],
+        "holes": 3,
+        "blocks": 31,
+        "firstHoles": [
+          {
+            "x": -296.92121332024186,
+            "y": 0.11399999999999999,
+            "z": -2357.0495291003845,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -296.16938858142555,
+            "y": 0.11399999999999999,
+            "z": -2356.683934294481,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -296.01975922469126,
+            "y": 0.11399999999999999,
+            "z": -2356.5420221139643,
+            "label": "major/bridge path"
+          }
+        ],
+        "firstBlocks": [
+          {
+            "point": {
+              "x": -771.7003595898825,
+              "y": 0.6019999980926514,
+              "z": -4586.911528623148,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -769.5640295911455,
+              "y": 0.6019999980926514,
+              "z": -4587.659941381068,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -564.6504428189639,
+              "y": 0.5899999737739563,
+              "z": -4702.400697694427,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -542.6709472569607,
+              "y": 0.5899999737739563,
+              "z": -4708.615226694781,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -516.4918585014397,
+              "y": 0.6019999980926514,
+              "z": -4802.38288651791,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          }
+        ]
+      },
+      "integrated": {
+        "id": "izumisano-namba",
+        "crossings": 24,
+        "linkedApproachSides": 48,
+        "checkedPaths": 2100,
+        "pathProbes": 576213,
+        "pathBlocks": 6,
+        "medianProbes": 1538,
+        "strips": 62032,
+        "probes": 606576,
+        "colors": [
+          "626467",
+          "c8c7ba",
+          "d5d3c9",
+          "585b5d",
+          "505357",
+          "d4d1c5",
+          "606265",
+          "888780",
+          "cac9bd",
+          "666764"
+        ],
+        "holes": 3,
+        "blocks": 31,
+        "firstHoles": [
+          {
+            "x": -296.92121332024186,
+            "y": 0.11399999999999999,
+            "z": -2357.0495291003845,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -296.16938858142555,
+            "y": 0.11399999999999999,
+            "z": -2356.683934294481,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -296.01975922469126,
+            "y": 0.11399999999999999,
+            "z": -2356.5420221139643,
+            "label": "major/bridge path"
+          }
+        ],
+        "firstBlocks": [
+          {
+            "point": {
+              "x": -771.7003595898825,
+              "y": 0.6019999980926514,
+              "z": -4586.911528623148,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -769.5640295911455,
+              "y": 0.6019999980926514,
+              "z": -4587.659941381068,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -564.6504428189639,
+              "y": 0.5899999737739563,
+              "z": -4702.400697694427,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -542.6709472569607,
+              "y": 0.5899999737739563,
+              "z": -4708.615226694781,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -516.4918585014397,
+              "y": 0.6019999980926514,
+              "z": -4802.38288651791,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          }
+        ]
+      }
+    },
+    {
+      "baseline": {
+        "id": "izumisano",
+        "crossings": 11,
+        "linkedApproachSides": 22,
+        "checkedPaths": 104,
+        "pathProbes": 108228,
+        "pathBlocks": 7,
+        "medianProbes": 0,
+        "strips": 15131,
+        "probes": 135177,
+        "colors": [
+          "666764",
+          "888780",
+          "606265",
+          "cac9bd"
+        ],
+        "holes": 3,
+        "blocks": 34,
+        "firstHoles": [
+          {
+            "x": -1644.1270365280784,
+            "y": 0.11399999999999999,
+            "z": -6076.494679729787,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -1644.9266581184959,
+            "y": 0.11399999999999999,
+            "z": -6076.738616836718,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -1645.0965788330823,
+            "y": 0.11399999999999999,
+            "z": -6076.855471285201,
+            "label": "major/bridge path"
+          }
+        ],
+        "firstBlocks": [
+          {
+            "point": {
+              "x": -828.6142103419614,
+              "y": 0.6019999980926514,
+              "z": -3949.4688605814235,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -830.6068534352021,
+              "y": 0.6019999980926514,
+              "z": -3948.3943818877383,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -1015.2373882953439,
+              "y": 0.5899999737739563,
+              "z": -3803.216623569046,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -1036.065733091513,
+              "y": 0.5899999737739563,
+              "z": -3793.729943158015,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -1047.0698487932673,
+              "y": 0.6019999980926514,
+              "z": -3696.804922030279,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          }
+        ]
+      },
+      "integrated": {
+        "id": "izumisano",
+        "crossings": 11,
+        "linkedApproachSides": 22,
+        "checkedPaths": 104,
+        "pathProbes": 108228,
+        "pathBlocks": 7,
+        "medianProbes": 0,
+        "strips": 15131,
+        "probes": 135177,
+        "colors": [
+          "666764",
+          "888780",
+          "606265",
+          "cac9bd"
+        ],
+        "holes": 3,
+        "blocks": 34,
+        "firstHoles": [
+          {
+            "x": -1644.1270365280784,
+            "y": 0.11399999999999999,
+            "z": -6076.494679729787,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -1644.9266581184959,
+            "y": 0.11399999999999999,
+            "z": -6076.738616836718,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -1645.0965788330823,
+            "y": 0.11399999999999999,
+            "z": -6076.855471285201,
+            "label": "major/bridge path"
+          }
+        ],
+        "firstBlocks": [
+          {
+            "point": {
+              "x": -828.6142103419614,
+              "y": 0.6019999980926514,
+              "z": -3949.4688605814235,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -830.6068534352021,
+              "y": 0.6019999980926514,
+              "z": -3948.3943818877383,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -1015.2373882953439,
+              "y": 0.5899999737739563,
+              "z": -3803.216623569046,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -1036.065733091513,
+              "y": 0.5899999737739563,
+              "z": -3793.729943158015,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -1047.0698487932673,
+              "y": 0.6019999980926514,
+              "z": -3696.804922030279,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          }
+        ]
+      }
+    },
+    {
+      "baseline": {
+        "id": "izumisano-up",
+        "crossings": 11,
+        "linkedApproachSides": 22,
+        "checkedPaths": 104,
+        "pathProbes": 108021,
+        "pathBlocks": 6,
+        "medianProbes": 0,
+        "strips": 14727,
+        "probes": 131586,
+        "colors": [
+          "666764",
+          "888780",
+          "606265",
+          "cac9bd"
+        ],
+        "holes": 3,
+        "blocks": 31,
+        "firstHoles": [
+          {
+            "x": -296.92121332024186,
+            "y": 0.11399999999999999,
+            "z": -2357.0495291003845,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -296.16938858142555,
+            "y": 0.11399999999999999,
+            "z": -2356.683934294481,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -296.01975922469126,
+            "y": 0.11399999999999999,
+            "z": -2356.5420221139643,
+            "label": "major/bridge path"
+          }
+        ],
+        "firstBlocks": [
+          {
+            "point": {
+              "x": -771.7003595898825,
+              "y": 0.6019999980926514,
+              "z": -4586.911528623148,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -769.5640295911455,
+              "y": 0.6019999980926514,
+              "z": -4587.659941381068,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -564.6504428189639,
+              "y": 0.5899999737739563,
+              "z": -4702.400697694427,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -542.6709472569607,
+              "y": 0.5899999737739563,
+              "z": -4708.615226694781,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -516.4918585014397,
+              "y": 0.6019999980926514,
+              "z": -4802.38288651791,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          }
+        ]
+      },
+      "integrated": {
+        "id": "izumisano-up",
+        "crossings": 11,
+        "linkedApproachSides": 22,
+        "checkedPaths": 104,
+        "pathProbes": 108021,
+        "pathBlocks": 6,
+        "medianProbes": 0,
+        "strips": 14727,
+        "probes": 131586,
+        "colors": [
+          "666764",
+          "888780",
+          "606265",
+          "cac9bd"
+        ],
+        "holes": 3,
+        "blocks": 31,
+        "firstHoles": [
+          {
+            "x": -296.92121332024186,
+            "y": 0.11399999999999999,
+            "z": -2357.0495291003845,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -296.16938858142555,
+            "y": 0.11399999999999999,
+            "z": -2356.683934294481,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -296.01975922469126,
+            "y": 0.11399999999999999,
+            "z": -2356.5420221139643,
+            "label": "major/bridge path"
+          }
+        ],
+        "firstBlocks": [
+          {
+            "point": {
+              "x": -771.7003595898825,
+              "y": 0.6019999980926514,
+              "z": -4586.911528623148,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -769.5640295911455,
+              "y": 0.6019999980926514,
+              "z": -4587.659941381068,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -564.6504428189639,
+              "y": 0.5899999737739563,
+              "z": -4702.400697694427,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -542.6709472569607,
+              "y": 0.5899999737739563,
+              "z": -4708.615226694781,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -516.4918585014397,
+              "y": 0.6019999980926514,
+              "z": -4802.38288651791,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          }
+        ]
+      }
+    },
+    {
+      "baseline": {
+        "id": "sakai-izumisano-up",
+        "crossings": 25,
+        "linkedApproachSides": 50,
+        "checkedPaths": 1399,
+        "pathProbes": 388908,
+        "pathBlocks": 7,
+        "medianProbes": 1538,
+        "strips": 45580,
+        "probes": 443913,
+        "colors": [
+          "626467",
+          "c8c7ba",
+          "d5d3c9",
+          "585b5d",
+          "505357",
+          "d4d1c5",
+          "606265",
+          "888780",
+          "cac9bd",
+          "666764"
+        ],
+        "holes": 3,
+        "blocks": 33,
+        "firstHoles": [
+          {
+            "x": 3621.2614727007112,
+            "y": 0.11399999999999999,
+            "z": -22024.43778981881,
+            "label": "major/bridge path"
+          },
+          {
+            "x": 3620.714829190514,
+            "y": 0.11399999999999999,
+            "z": -22025.070309283143,
+            "label": "major/bridge path"
+          },
+          {
+            "x": 3620.6333131604842,
+            "y": 0.11399999999999999,
+            "z": -22025.259737761,
+            "label": "major/bridge path"
+          }
+        ],
+        "firstBlocks": [
+          {
+            "point": {
+              "x": 3177.8923605017044,
+              "y": 0.6019999980926514,
+              "z": -19789.997404544298,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 3175.633635936224,
+              "y": 0.6019999980926514,
+              "z": -19790.150029239278,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 2942.0386584752832,
+              "y": 0.5899999737739563,
+              "z": -19765.687764049708,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 2919.3586407441667,
+              "y": 0.5899999737739563,
+              "z": -19768.7592210143,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 2858.397685765833,
+              "y": 0.6019999980926514,
+              "z": -19692.60600538214,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          }
+        ]
+      },
+      "integrated": {
+        "id": "sakai-izumisano-up",
+        "crossings": 25,
+        "linkedApproachSides": 50,
+        "checkedPaths": 1399,
+        "pathProbes": 388908,
+        "pathBlocks": 7,
+        "medianProbes": 1538,
+        "strips": 45587,
+        "probes": 443973,
+        "colors": [
+          "626467",
+          "c8c7ba",
+          "d5d3c9",
+          "585b5d",
+          "505357",
+          "d4d1c5",
+          "606265",
+          "888780",
+          "cac9bd",
+          "666764"
+        ],
+        "holes": 3,
+        "blocks": 33,
+        "firstHoles": [
+          {
+            "x": 3621.2614727007112,
+            "y": 0.11399999999999999,
+            "z": -22024.43778981881,
+            "label": "major/bridge path"
+          },
+          {
+            "x": 3620.714829190514,
+            "y": 0.11399999999999999,
+            "z": -22025.070309283143,
+            "label": "major/bridge path"
+          },
+          {
+            "x": 3620.6333131604842,
+            "y": 0.11399999999999999,
+            "z": -22025.259737761,
+            "label": "major/bridge path"
+          }
+        ],
+        "firstBlocks": [
+          {
+            "point": {
+              "x": 3177.8923605017044,
+              "y": 0.6019999980926514,
+              "z": -19789.997404544298,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 3175.633635936224,
+              "y": 0.6019999980926514,
+              "z": -19790.150029239278,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 2942.0386584752832,
+              "y": 0.5899999737739563,
+              "z": -19765.687764049708,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 2919.3586407441667,
+              "y": 0.5899999737739563,
+              "z": -19768.7592210143,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": 2858.397685765833,
+              "y": 0.6019999980926514,
+              "z": -19692.60600538214,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          }
+        ]
+      }
+    },
+    {
+      "baseline": {
+        "id": "izumisano-sakai",
+        "crossings": 24,
+        "linkedApproachSides": 48,
+        "checkedPaths": 1396,
+        "pathProbes": 387108,
+        "pathBlocks": 6,
+        "medianProbes": 1538,
+        "strips": 45610,
+        "probes": 444273,
+        "colors": [
+          "626467",
+          "c8c7ba",
+          "d5d3c9",
+          "585b5d",
+          "505357",
+          "d4d1c5",
+          "606265",
+          "888780",
+          "cac9bd",
+          "666764"
+        ],
+        "holes": 3,
+        "blocks": 31,
+        "firstHoles": [
+          {
+            "x": -296.92121332024186,
+            "y": 0.11399999999999999,
+            "z": -2357.0495291003845,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -296.16938858142555,
+            "y": 0.11399999999999999,
+            "z": -2356.683934294481,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -296.01975922469126,
+            "y": 0.11399999999999999,
+            "z": -2356.5420221139643,
+            "label": "major/bridge path"
+          }
+        ],
+        "firstBlocks": [
+          {
+            "point": {
+              "x": -771.7003595898825,
+              "y": 0.6019999980926514,
+              "z": -4586.911528623148,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -769.5640295911455,
+              "y": 0.6019999980926514,
+              "z": -4587.659941381068,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -564.6504428189639,
+              "y": 0.5899999737739563,
+              "z": -4702.400697694427,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -542.6709472569607,
+              "y": 0.5899999737739563,
+              "z": -4708.615226694781,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -516.4918585014397,
+              "y": 0.6019999980926514,
+              "z": -4802.38288651791,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          }
+        ]
+      },
+      "integrated": {
+        "id": "izumisano-sakai",
+        "crossings": 24,
+        "linkedApproachSides": 48,
+        "checkedPaths": 1396,
+        "pathProbes": 387108,
+        "pathBlocks": 6,
+        "medianProbes": 1538,
+        "strips": 45617,
+        "probes": 444333,
+        "colors": [
+          "626467",
+          "c8c7ba",
+          "d5d3c9",
+          "585b5d",
+          "505357",
+          "d4d1c5",
+          "606265",
+          "888780",
+          "cac9bd",
+          "666764"
+        ],
+        "holes": 3,
+        "blocks": 31,
+        "firstHoles": [
+          {
+            "x": -296.92121332024186,
+            "y": 0.11399999999999999,
+            "z": -2357.0495291003845,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -296.16938858142555,
+            "y": 0.11399999999999999,
+            "z": -2356.683934294481,
+            "label": "major/bridge path"
+          },
+          {
+            "x": -296.01975922469126,
+            "y": 0.11399999999999999,
+            "z": -2356.5420221139643,
+            "label": "major/bridge path"
+          }
+        ],
+        "firstBlocks": [
+          {
+            "point": {
+              "x": -771.7003595898825,
+              "y": 0.6019999980926514,
+              "z": -4586.911528623148,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -769.5640295911455,
+              "y": 0.6019999980926514,
+              "z": -4587.659941381068,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -564.6504428189639,
+              "y": 0.5899999737739563,
+              "z": -4702.400697694427,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -542.6709472569607,
+              "y": 0.5899999737739563,
+              "z": -4708.615226694781,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          },
+          {
+            "point": {
+              "x": -516.4918585014397,
+              "y": 0.6019999980926514,
+              "z": -4802.38288651791,
+              "label": "major/bridge path"
+            },
+            "blocker": "town/c9c8c0"
+          }
+        ]
+      }
+    }
+  ],
+  "sampleNearestStation": [
+    {
+      "id": "namba-izumisano",
+      "firstHoles": [
+        [
+          -11779,
+          182,
+          "井原里"
+        ],
+        [
+          -11779,
+          181,
+          "井原里"
+        ],
+        [
+          -11779,
+          181,
+          "井原里"
+        ]
+      ],
+      "firstBlocks": [
+        [
+          -9429,
+          107,
+          "二色浜"
+        ],
+        [
+          -9429,
+          105,
+          "二色浜"
+        ],
+        [
+          -9474,
+          126,
+          "二色浜"
+        ],
+        [
+          -9484,
+          147,
+          "二色浜"
+        ],
+        [
+          -9414,
+          226,
+          "二色浜"
+        ]
+      ]
+    },
+    {
+      "id": "izumisano-namba",
+      "firstHoles": [
+        [
+          -11780,
+          178,
+          "井原里"
+        ],
+        [
+          -11780,
+          177,
+          "井原里"
+        ],
+        [
+          -11780,
+          177,
+          "井原里"
+        ]
+      ],
+      "firstBlocks": [
+        [
+          -9430,
+          103,
+          "二色浜"
+        ],
+        [
+          -9430,
+          101,
+          "二色浜"
+        ],
+        [
+          -9470,
+          130,
+          "二色浜"
+        ],
+        [
+          -9480,
+          151,
+          "二色浜"
+        ],
+        [
+          -9415,
+          230,
+          "二色浜"
+        ]
+      ]
+    },
+    {
+      "id": "kishiwada-namba",
+      "firstHoles": [
+        [
+          18371,
+          12,
+          "天下茶屋"
+        ]
+      ],
+      "firstBlocks": []
+    },
+    {
+      "id": "sakai-izumisano-up",
+      "firstHoles": [
+        [
+          -11780,
+          182,
+          "井原里"
+        ],
+        [
+          -11780,
+          181,
+          "井原里"
+        ],
+        [
+          -11780,
+          181,
+          "井原里"
+        ]
+      ],
+      "firstBlocks": [
+        [
+          -9430,
+          107,
+          "二色浜"
+        ],
+        [
+          -9430,
+          105,
+          "二色浜"
+        ],
+        [
+          -9470,
+          126,
+          "二色浜"
+        ],
+        [
+          -9480,
+          147,
+          "二色浜"
+        ],
+        [
+          -9415,
+          226,
+          "二色浜"
+        ]
+      ]
+    },
+    {
+      "id": "izumisano-sakai",
+      "firstHoles": [
+        [
+          -11780,
+          178,
+          "井原里"
+        ],
+        [
+          -11780,
+          177,
+          "井原里"
+        ],
+        [
+          -11780,
+          177,
+          "井原里"
+        ]
+      ],
+      "firstBlocks": [
+        [
+          -9430,
+          103,
+          "二色浜"
+        ],
+        [
+          -9430,
+          101,
+          "二色浜"
+        ],
+        [
+          -9470,
+          130,
+          "二色浜"
+        ],
+        [
+          -9480,
+          151,
+          "二色浜"
+        ],
+        [
+          -9415,
+          230,
+          "二色浜"
+        ]
+      ]
+    }
+  ],
+  "sampleLegend": "[q in m, track distance in m, closest station by chainage] at 5 m resolution, rounded. Only first reported cases.",
+  "sampleOnly": true
+}
