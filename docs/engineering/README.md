@@ -4,3 +4,5 @@
 2. [ソフトウェア設計書](software-design.md)：どこが決めて、どこで表示・再生するか。
 3. [回帰確認と更新手順](regression.md)：変更ごとに守る条件、確認手順。
 既存の詳細資料: [ホーム乗車](../platform-boarding.md)、[待避・終着放送](../waiting-announcements.md)、[音源・ライセンス](../mei-announcements.md)、[車両](../playable-trains-reference.md)、[道路の検証](../road-scene-verification.md)、[旧引継ぎ](../handover.md)。旧引継ぎの構成や対象リポジトリは当時の記録。現行の動作は基準コミットで判断する。
+
+景観制作資料　[地域別の素材見本と駅間照合候補](../region-kit.md)
