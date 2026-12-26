@@ -1,3 +1,4 @@
+import { riverDetails } from './south-rivers';
 // 構造物（route.structures）: トンネル（坑口・覆工・照明）、高架橋、橋梁＋川。トンネル出入りを tunnel イベントで通知
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -176,6 +177,7 @@ export function buildStructures(ctx: GameContext): void {
         if (y - g > .5 && !list.some(o => o !== st && (Math.abs(o.to - s) < 1 || Math.abs(o.from - s) < 1))) batch.add('concrete', P.boxB, M(p.x, g - .5, p.z, -t.phi, L1 - L0 + 1, y - g + .3, 3), 0xffffff);
       }
       if (bridge) {
+        riverDetails(ctx, batch, st.from, st.to, bounds);
         // 鋼桁（主桁）と手すり
         const style = st.bridgeStyle ?? route.bridgeStyle;
         const steel = new THREE.MeshLambertMaterial({ color: style?.color ?? 0x5f7488, side: THREE.DoubleSide });
