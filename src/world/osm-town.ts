@@ -1096,7 +1096,16 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     utilityPoles?.(pc, w);
   }
   // 駅のペデストリアンデッキ: 地面から 6.5m（駅の2階の改札の高さの概形）の床・手すり・柱。線路の帯の上は描かない（駅の通路は駅のモジュール）
-  const DECK_H = 6.5;
+  const rinku=bridge && route.stations.find(st=>st.name==='りんくうタウン');
+  const deckLevel=(s:number,l:number)=>{
+    const y=ground(s)+6.5;
+    if(!rinku)return y;
+    // The coastal expressway ramps rise above grade at both sides of Rinku.
+    // Resolve the same height for each shared deck endpoint, including reverse.
+    const ds=Math.abs(s-(rinku.platform.from+rinku.platform.to)/2), x=Math.abs(l-2);
+    const rise=Math.max(0,Math.min(1,(x-9)/36,(170-x)/65,(520-ds)/80));
+    return y+3.6*rise;
+  };
   for (const dk of data.decks ?? []) {
     const w = dk[0] as number, pts = dk[1] as number[];
     let acc = 6;
@@ -1107,13 +1116,17 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
         if (sa < S0 || sa > S1 || gap(sa, la) < 2 || gap(sb, lb) < 2) { acc = 6; continue; }
         const A = track.at(sa, la, 0), B = track.at(sb, lb, 0), L = Math.hypot(B.x - A.x, B.z - A.z);
         if (L < .05) continue;
-        const y = ground((sa + sb) / 2) + DECK_H, yaw = Math.atan2(B.x - A.x, B.z - A.z), mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, cx = Math.cos(yaw), sx = Math.sin(yaw);
+        const ya=deckLevel(sa,la), yb=deckLevel(sb,lb);
+        const y=rinku ? (ya+yb)/2 : ground((sa+sb)/2)+6.5;
+        const pitch=rinku ? -Math.atan2(yb-ya,L) : 0;
+        const length=rinku ? Math.hypot(L,yb-ya)+.09 : L+.05;
+        const yaw = Math.atan2(B.x - A.x, B.z - A.z), mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, cx = Math.cos(yaw), sx = Math.sin(yaw);
         const b = K.chunks.at(sa); b.parent = null;
-        b.add('body', P.box, M(mx, y - .35, mz, yaw, w, .7, L + .05), 0xb9b7b0);         // 床版
-        b.add('body', P.box, M(mx, y + .01, mz, yaw, w - .3, .04, L + .05), 0x8f8d86);   // 舗装
-        for (const sd of [-1, 1]) b.add('body', P.box, M(mx + cx * sd * (w / 2 - .1), y + .55, mz - sx * sd * (w / 2 - .1), yaw, .12, 1.1, L + .05), 0xd6d8d4); // 手すり
+        b.add('body', P.box, M(mx, y - .35, mz, yaw, w, .7, length,pitch), 0xb9b7b0);         // 床版
+        b.add('body', P.box, M(mx, y + .01, mz, yaw, w - .3, .04, length,pitch), 0x8f8d86);   // 舗装
+        for (const sd of [-1, 1]) b.add('body', P.box, M(mx + cx * sd * (w / 2 - .1), y + .55, mz - sx * sd * (w / 2 - .1), yaw, .12, 1.1, length,pitch), 0xd6d8d4); // 手すり
         acc += L;
-        if (acc >= 12 && !nearLine(sa - 1, sa + 1, la - 1, la + 1) && !onPavement(ctx, A, .55)) { acc = 0; b.add('body', P.boxB, M(A.x, ground(sa), A.z, yaw, .7, DECK_H - .7, .7), 0xb0aea7); } // 柱
+        if (acc >= 12 && !nearLine(sa - 1, sa + 1, la - 1, la + 1) && !onPavement(ctx, A, .55)) { acc = 0; b.add('body', P.boxB, M(A.x, ground(sa), A.z, yaw, .7, ya-ground(sa)-.7, .7), 0xb0aea7); } // 柱
       }
     }
   }

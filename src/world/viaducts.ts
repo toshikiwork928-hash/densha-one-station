@@ -191,6 +191,9 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
       const cap = { x, z, nx, nz, rw: rx, rl: 1.3, bottom: y - 3, top: y - 1.8 };
       if (occupancy.hits({ ...column, top: y - 3.1 }) || occupancy.hits({ ...cap, top: y - 2.8 })) continue;
       if (y - ground(s) < 7.6 && streets.intersectsBuilding(s, l, 2 * rx, 3.2, Math.atan2(nx, -nz) - p.phi)) continue;
+      // Include vehicle headroom above lower ramp decks, in addition to the
+      // physical slab. Keep searching along the same highway for a free support.
+      if (bridge && occupancy.hits({ ...cap, bottom:y-5.35, top:y-2.8 })) continue;
       occupancy.add(column);
       occupancy.add(cap);
       const batch = chunks.at(s), yaw = Math.atan2(-nz, nx);

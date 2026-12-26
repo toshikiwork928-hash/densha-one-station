@@ -91,6 +91,20 @@ export function buildAirportTerminal(ctx: GameContext): void {
           parts.span(walk(s,.05),walk(t,.05),.89,.18,concrete);
           parts.span(walk(s,.14),walk(s,1.21),.083,.083,steel);
           parts.span(walk(s,1.2),walk(t,1.2),.086,.086,steel);
+          parts.span(walk(s,.69),walk(t,.69),.059,.059,steel);
+          for (let n=1;n<5;n++) {
+            const u=s+n*(t-s)/5;
+            parts.span(walk(u,.13),walk(u,1.2),.065,.065,steel);
+          }
+          // End the maintenance rail and upper chord at the final central bay.
+          if(i===count-5 && k===5){
+            parts.span(walk(t,.13),walk(t,1.2),.083,.083,steel);
+            parts.span(truss(t,-1.45),truss(t,8.65),.52,.52,steel);
+          }
+          // Longitudinal beam and flange under each road deck.
+          const joist=(q:number,h:number)=>track.at(q,2+side*2.85,h);
+          parts.span(joist(s,8.46),joist(t,8.46),.21,.51,steel);
+          parts.span(joist(s,8.21),joist(t,8.21),.54,.084,steel);
           parts.span(truss(s,k%2 ? 8.45 : -1.45),truss(t,k%2 ? -1.45 : 8.45),.45,.45,steel);
         } else along(0,8.3,3,1.2,steel);
       }

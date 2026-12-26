@@ -1,7 +1,7 @@
 // 空港連絡橋の素材試作。既存の海面・インスタンス・照明だけを使い、形状と運転系は変更しない。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
-import { mobileDisplay } from '../env/settings';
+import { loadSettings, mobileDisplay } from '../env/settings';
 
 type Appearance = 'water'|'steel'|'slab'|'concrete';
 const vary = 'varying vec3 vAirportWorld; varying vec3 vAirportNormal; varying vec3 vAirportBox;';
@@ -76,8 +76,8 @@ const bridge = (appearance: Exclude<Appearance,'water'>) => `
 `;
 
 export function attachAirportMaterialTrial(ctx: GameContext): void {
-  if(!ctx.route.airportBridge || typeof location==='undefined' || new URLSearchParams(location.search).get('airport-surface-trial')!=='1')return;
-  const simple=mobileDisplay(), phase={value:0}, daylight={value:1};
+  if(!ctx.route.airportBridge || typeof location==='undefined' || new URLSearchParams(location.search).get('airport-surface-trial')==='0')return;
+  const simple=mobileDisplay()||loadSettings().quality==='low', phase={value:0}, daylight={value:1};
   const sky={value:ctx.env.hemi.color}, horizon={value:ctx.env.fog.color};
   const stats:Record<Appearance,number>={water:0,steel:0,slab:0,concrete:0};
   const seen=new Set<THREE.Material>();

@@ -2,6 +2,7 @@
 // 壁は最も外側の線路から offset の位置に立て、s 方向に 3m ごとの継ぎ目と、水抜きの穴の列を描く（色の濃淡と小さな箱）。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
+import { applyGroundUv, groundFinish } from './ground-finish';
 import { trackSpan } from '../route/service';
 import { GeoBatch, M, P } from './batch';
 import { cullByDistance } from './cull';
@@ -17,6 +18,9 @@ export function buildCuttings(ctx: GameContext): void {
   const T = getTerrain(ctx);
   const wallMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const bankMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const valley=route.stations.some(st=>st.name==='孝子');
+  const shade=new THREE.Color(0x435335), fern=new THREE.Color(0x6c7945);
+  if(valley){ wallMat.map=groundFinish(); bankMat.map=groundFinish(); }
   for (const c of list) {
     const off = c.offset ?? 6.5, h = c.height ?? 4.5;
     const latOf = (s: number) => { const [lo, hi] = trackSpan(route, s, 30); return c.side < 0 ? lo - off : hi + off; };
@@ -44,9 +48,36 @@ export function buildCuttings(ctx: GameContext): void {
         });
       }, bankMat,
       (s, j, out) => out.copy(GRASS).multiplyScalar(.85 + ((Math.floor(s / 6) * 7 + j * 3) % 5) * .05));
+    if(valley){
+      applyGroundUv(bank.geometry);
+      const colors=bank.geometry.getAttribute('color');
+      const uv:number[]=[];
+      for(let i=0;i<colors.count;i++){
+        const j=i%5,s=c.from+Math.floor(i/5)*1.5;
+        const t=.43+.24*Math.sin(s*.106+j)+.22*Math.cos(s*.39-j*1.6);
+        const color=shade.clone().lerp(fern,t).multiplyScalar(j===0?.66:j===3?.82:1);
+        colors.setXYZ(i,color.r,color.g,color.b);
+      }
+      const wp=wall.geometry.getAttribute('position');
+      for(let i=0;i<wp.count;i++)uv.push(Math.floor(i/4)*.26,wp.getY(i)*.23);
+      wall.geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    }
     grp.add(wall, bank);
     // 水抜きの穴（小さな暗い箱を 9m ごと・2段）
     const b = new GeoBatch();
+    if(valley){
+      // Follow the same grid and end taper as the retaining wall.
+      for(let s=c.from+1.5;s+1.5<c.to;s+=1.5){
+        const a=track.at(s,latOf(s),0), q=track.at(s+1.5,latOf(s+1.5),0);
+        a.y=crest(s); q.y=crest(s+1.5);
+        const vec=q.clone().sub(a), mid=a.clone().lerp(q,.5);
+        b.add('hole',P.box,M(mid.x,mid.y,mid.z,Math.atan2(vec.x,vec.z),.42,.18,vec.length()+.024,
+          -Math.asin(vec.y/vec.length())),0x928f84);
+        const hh=a.y-base(s);
+        if(hh>1 && Math.floor((s-c.from)/1.5)%3===0)
+          b.add('hole',P.box,M(a.x,a.y-hh/2,a.z,-track.trackAt(s).phi,.064,hh,.062),0x777771);
+      }
+    }
     for (let s = c.from + 4; s < c.to - 4; s += 9) {
       const l = latOf(s), y0 = T.trackY(s), hh = crest(s) - y0;
       for (const yy of [.9, 2.3]) {

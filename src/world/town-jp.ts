@@ -1,3 +1,4 @@
+import { rearJoinery, southHomes } from './south-houses';
 import { southVerge } from './south-verge';
 import { addSenshuBounce, houseFinish, ridgeDetail, senshuRange } from './field/senshu';
 import { houseJamb, houseSiding, houseTrim, houseLower, houseUpper } from './house-relief';
@@ -125,7 +126,7 @@ function buildAtlas(): Atlas {
 
 // ---- 部品ヘルパ（ローカル座標: 正面 = -Z、幅 = X、底面 = y0） ----
 export class Kit {
-  constructor(public b: GeoBatch, public rnd: Rng, public atlas: Atlas, readonly sillDetail = false, readonly photoDetail = false, readonly residentialBalcony = false, readonly reliefFace = -1, readonly deepWindow = false, readonly senshu = false, readonly rearBays = false) {}
+  constructor(public b: GeoBatch, public rnd: Rng, public atlas: Atlas, readonly sillDetail = false, readonly photoDetail = false, readonly residentialBalcony = false, readonly reliefFace = -1, readonly deepWindow = false, readonly senshu = false, readonly rearBays = false, readonly southTone?: number) {}
   pick<T>(a: readonly T[]): T { return a[Math.floor(this.rnd() * a.length)]; }
   box(x: number, y: number, z: number, w: number, h: number, d: number, col: number, ry = 0) { this.b.add('body', P.box, M(x, y, z, ry, w, h, d), col); }
   /** 近景だけ、外壁・屋根とその他の部品を区別する。結合先・面数・元の色は不変。 */
@@ -265,6 +266,7 @@ function house(k: Kit, w: number, d: number): void {
       }
     }
     houseTrim(k.b,w,d,wall,floors===2,k.rearBays);
+    if(k.southTone) rearJoinery(k.b,w,d,floors,k.southTone,k.deepWindow);
     // 実際の屋根裏位置に沿う樋。元の雨樋は後で重複を避ける。
     if (ridgeX || rt >= .5) {
       k.box(0,H-.067,d/2+.32,w+.47,.11,.12,0x363b3a);
@@ -662,7 +664,7 @@ export function buildTown(ctx: GameContext): TownResult {
   // OpenStreetMap の沿線データがあるコースは、建物・道路・緑地をデータから作る（osm-town.ts）
   const architecture = routeArchitecture(ctx);
   const depth=architecture && !mobileDisplay();
-  const inSenshu = senshuRange(route);
+  const inSenshu = senshuRange(route), southernTone = southHomes(route);
   const osmDetail = new ChunkedBatch(300, new Set(['sign','photoFacade','photoRoof','buildingMass']));
   const osm = osmSceneryFor(route);
   let approaches: RoadApproaches = new Map();
@@ -674,8 +676,10 @@ export function buildTown(ctx: GameContext): TownResult {
         const residential = rich && form==='a';
         const rearBays=form==='tadaoka-house';
         const detached=form==='h' || rearBays;
+        const nearHouse = rich && detached && _s != null;
+        const tone = nearHouse ? southernTone(_s) : undefined;
         return new Kit(b,r,atlas,false,rich,residential,reliefFace,depth && rich && detached && (offset??Infinity)<30,
-          rich && detached && _s != null && inSenshu(_s),rearBays);
+          nearHouse && (inSenshu(_s) || tone !== undefined),rearBays,tone);
       },
       house: (k, w, d) => house(k as Kit, w, d), apartment: (k, w, d) => apartment(k as Kit, w, d),
       mansion: (k, w, d, f) => mansion(k as Kit, w, d, f), shop: (k, w, d) => shop(k as Kit, w, d),
