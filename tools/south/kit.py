@@ -264,7 +264,7 @@ for fine in (False,True):
  for k,x in [('ticket',180),('industrial',210)]:
   begin(k.title());local(x)
   quay[k](face,box,fine)
-bake=source[source.index('# Ray-baked'):source.index("if not seats:",source.index("# Ray-baked"))]
+bake=source[source.index('# Ray-baked'):source.index("if not seats and",source.index("# Ray-baked"))]
 # Recenter the separated prototypes after baking to prevent mutual occlusion.
 bake=bake.replace('# Secondary export',"""for ob in bpy.context.scene.objects:
  ob.data.transform(__import__('mathutils').Matrix.Translation((-180 if ob.name.endswith("_Ticket") else -10*round(ob.data.vertices[0].co.x/10),0,0)))

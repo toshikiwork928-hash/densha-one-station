@@ -10,8 +10,12 @@ bpy.context.preferences.filepaths.save_version=0
 R=random.Random(714)
 import sys,runpy
 seats='--seating' in sys.argv
-asset='platform-bench' if seats else 'hamadera'
-N=96 if seats else 192
+ishizu='--ishizu' in sys.argv
+shore='--shore' in sys.argv
+grove='--grove' in sys.argv
+entries='--entries' in sys.argv
+asset='station-entries' if entries else 'garden-trees' if grove else 'ishizu-shore' if shore else 'platform-bench' if seats else 'ishizu-bridge' if ishizu else 'hamadera'
+N=96 if seats or ishizu or shore or grove or entries else 192
 y,x=np.mgrid[:N,:N]/N
 noise=np.random.default_rng(510)
 def grain(n):
@@ -21,17 +25,21 @@ def lines(a,f,w):
  return (np.minimum((a*f)%1,1-(a*f)%1)<w)*1.
 tex=np.zeros((N*4,N*4,4),np.float32);tex[:,:,3]=1
 nrm=tex.copy()
-if seats:
+if seats or shore or grove or entries:
  # Neutral gutters even in the last mips. Unused atlas cells must not
  # darken narrow edges or tilt the normal towards a black texel.
  tex[:,:,:3]=.97
  nrm[:,:,:3]=(.5,.5,1)
-for i in ([10,15] if seats else range(16)):
+for i in ([0,1,3,5,6,7,8,9,10,11,12,13,14,15] if entries else [3,9,13,15] if shore or grove else [10,15] if seats else [1,10,15] if ishizu else range(16)):
  grit=grain(N);dust=grain(24)*.008+grit*.026+grain(12)*.012
  v=1+dust;h=grit*.03
  if i in (0,1,2,3): # lime render, fibre cement, clinker, masonry
   n=(4,28,36,7)[i];d=(lines(y,n,.065)+lines(x+(np.floor(y*n)%2)*.5/(n//2),n//2,.035)*(i!=1)).clip(0,1)
   v-=d*(.04,.1,.18,.16)[i]+.12*np.exp(-11*y)+.045*np.exp(-17*(1-y));h-=.32*d
+  if shore and i==3:
+   # Fade into the submerged course, no thin overlaid geometry.
+   stain=(.185+.048*grain(12)+.013*grit-y).clip(0,.17)/.17
+   v=np.stack([v*(1-.32*stain),v*(1-.26*stain),v*(1-.37*stain)],axis=-1)
  elif i in (4,5): # glazed roof, standing seams
   d=lines(x,22,.11);v+=.11*np.sin(x*2*pi*22)-.15*d;h+=.54*np.sin(x*2*pi*22)-d*.25
   if i==4:v-=.24*lines(y,16,.075);h+=.9*((y*16)%1)
@@ -49,7 +57,7 @@ for i in ([10,15] if seats else range(16)):
  elif i==11:
   d=lines(x,4,.029)+lines(y,3,.019);v-=.15*d+.24*np.exp(-8*y);h-=.25*d
  elif i==12: # gravel
-  v=.87+grit*.11+grain(64)*.08;h=grit*.22
+  v=.87+(grit*.07+grain(48)*.034 if entries else grit*.11+grain(64)*.08);h=grit*(.08 if entries else .22)
  elif i==13: # reed
   v=.54+.5*y+dust
  elif i==14: # tinted panel
@@ -458,9 +466,35 @@ def station_edges():
     col=rng.choice([0x697347,0x869253,0xafa15a])
     face(pts,col,13);face(pts[::-1],col,13)
 
+if entries:
+ build_courts=runpy.run_path(str(root/'forecourt.py'))['forecourts']
+ build_entries=runpy.run_path(str(root/'entries.py'))['entries']
+if grove or entries:
+ build_grove=runpy.run_path(str(root/'grove.py'))['grove']
+if shore:
+ build_shore=runpy.run_path(str(root/'shore.py'))['shore']
+if ishizu:
+ build_bridge=runpy.run_path(str(root/'ishizu.py'))['bridge']
 if seats:
  build_seating=runpy.run_path(str(root/'seating.py'))['seating']
 for fine in [False,True]:
+ if entries:
+  build_entries(begin,local,face,box,fine)
+  build_courts(begin,local,face,box,shrub,build_grove,fine)
+  # The road curves into the south corner of the old west station hall.
+  # Set the west facade back 0.94 m, taking depth only from the solid rear bay.
+  verts=data[('Detail_' if fine else 'Shell_')+'IshizuWest'][0]
+  verts[:]=[(xx+.94*max(0,min(1,(10-xx)/6.96)),yy,zz) for xx,yy,zz in verts]
+  continue
+ if grove:
+  build_grove(begin,local,face,shrub,fine)
+  continue
+ if shore:
+  build_shore(begin,local,face,box,shrub,fine)
+  continue
+ if ishizu:
+  build_bridge(begin,local,face,box,fine)
+  continue
  if seats:
   build_seating(begin,local,face,box,fine)
   continue
@@ -479,7 +513,7 @@ def occ(p,n):
   d=u.dot(n)
   if d<.18:continue
   total+=d
-  if u.z<-.1 and p.z<-.92*u.z:hit+=d;continue
+  if u.z<-.1 and p.z<(-15 if shore else -9 if ishizu else 0)-.92*u.z:hit+=d;continue
   t=bvh.ray_cast(p,u,3.6)[3]
   if t!=None:hit+=d*(1-t/4)
  return 1-.76*hit/max(total,.1)
@@ -533,7 +567,7 @@ bpy.ops.export_scene.gltf(filepath=str(root/(asset+'.glb')),export_format='GLB',
 out = root.parent.parent / 'src/world/field'
 for name in (asset+'.glb', asset+'-lite.glb'):
  (out/(name+'.gz')).write_bytes(gzip.compress((root/name).read_bytes(),compresslevel=7,mtime=0))
-if not seats:
+if not seats and not ishizu and not shore and not grove and not entries:
  (out/'tram.json').write_text(json.dumps(tram,separators=(',',':'))+'\n')
 
  (out/'approach.json').write_text(json.dumps(parcels,separators=(',',':'))+'\n')

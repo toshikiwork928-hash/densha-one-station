@@ -130,7 +130,7 @@ export function southLandscape(ctx:GameContext) {
     }
     const lod=tree?(parts!.get('Shell_Low')!.geometry as THREE.BufferGeometry).clone()
       .scale(size.x/1.44,size.y/2.125,size.z/1.47):undefined;
-    return {size,flat:null,textured:[{key:'south',map,geo}],lod};
+    return {size,flat:null,textured:[{key:'south',map,geo,lod}]};
   }
   const city=[model('Office')];
   return {city,far:city,mid:city,trees:[model('Tree',true),model('Spire',true)],bushes:[model('Bush')]};
