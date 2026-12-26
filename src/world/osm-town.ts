@@ -893,7 +893,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
   }
   const midrises=chooseMidrises(midriseRows);
-  const southern=southHomes(route);
+  const southern=southHomes(route), portFrame=sectionFrame(misakiWakayamako,route);
   const lots=new Map<number,ReturnType<typeof southFixtures>>();
   for (const row of buildings) {
     const [s, lat, len, wid, angDeg, lv0, tc] = row;
@@ -945,6 +945,14 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const H = type === 'h' ? .35 + lv * 2.8 : type === 'i' ? 6 + lv * 1.5 : .4 + lv * 3.1;
     let wall = type === 'h' ? WALL[Math.floor(h * WALL.length)] : BLOCK[Math.floor(h * BLOCK.length)];
     if (type === 'i') wall = 0xb7bcbd;
+    // Emboss only the surviving industrial lots on the port branch. Keep
+    // the existing box and gable dimensions; leave the access road clear.
+    if (type==='i' && portFrame && g>13 && g<140 && w>=6 && d>=6 && w<=56 && d<=56 &&
+        (s-portFrame.mapS(13800))*(s-portFrame.mapS(15240))<0) {
+      const group=Math.floor(s/240);
+      if(!lots.has(group))lots.set(group,southFixtures(ctx,ctx.scene));
+      lots.get(group)!.factory(parent,w,d,H);
+    }
     if (type === 'p') wall = 0xe3dfd2;
     if (type === 'r') wall = 0xd9cdb8;
     const finish = pilot && g < 100;

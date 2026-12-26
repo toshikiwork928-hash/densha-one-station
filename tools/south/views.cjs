@@ -1,7 +1,8 @@
 // Inspect using the game's own scene inspector, fixed track-space points, no HUD.
 const {chromium}=require('playwright'),fs=require('node:fs');
 const [port,out,scope]=process.argv.slice(2);
-const kino=process.argv[5]==='kino';
+const quay=process.argv[5]==='quay';
+const kino=process.argv[5]==='kino'||quay;
 const field=process.argv[5]==='field';
 const focus=process.argv[5]==='focus';
 const detail=kino||process.argv[5]==='detail'||focus;
@@ -35,6 +36,7 @@ if(focus){
  views.airport=[[8977.45,1.83,-.05,2.91,1.55,2.02],[4447.3,-1.35,-3.7,6.58,2.7,7.66],[8979,4.2,7,3.7,13,3.75]];
 }
 if(kino)views['misaki-wakayamako']=[[11190,1,-9,4.1,28],[11280,1,3,3,13,1.25],[11217,30,4,1,34,-3.5],[10995,-39,2,7,87,-2],[11415,26,-1,.6,42,-4.2],[11161,1,2,3.7,30,2.1]];
+if(quay)views['misaki-wakayamako']=[[4950],[7556],[15134,12,95,16,42],[15147,36,39,1,27,-1],[14250,1,35,4,37,3],[15152,19,45,7,24,1],[15030,0,1,3.4,55,2.15],[4740,1,1,4,44,3]];
 (async()=>{
  const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']});
  try{

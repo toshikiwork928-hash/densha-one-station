@@ -75,6 +75,9 @@ export function buildStationLandmarks(ctx: GameContext): void {
     const ground = terrain.groundY(site.s) + terrain.reliefY(site.s, site.lat);
     const batch = new GeoBatch();
     batch.parent = M(point.x, ground, point.z, -ctx.track.trackAt(site.s).phi - site.rotation).clone();
+    // Recess at the gallery return is in the Blender shell. Do not fill
+    // that opening with the fallback hall when loading succeeds.
+    if(site.kind==='port-ticket-hall'&&gallery.place('Ticket',point.x,ground,point.z,-ctx.track.trackAt(site.s).phi-site.rotation))continue;
     if(site.kind==='port-walk'){
       const n=Math.round(site.width/3), dx=site.width/n;
       for(let i=0;i<n;i++){

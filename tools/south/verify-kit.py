@@ -2,13 +2,16 @@
 from pathlib import Path
 template=Path('tools/hamadera/verify.py').read_text()
 exec(template[:template.index(' # Structural bounds')].replace('hamadera','south')+"""
- assert len(j['meshes'])==(20 if n.endswith('lite') else 35)
+ assert len(j['meshes'])==(22 if n.endswith('lite') else 41)
  for m in j['meshes']:
   name=m['name'].split('_')[1]
   p=a[m['primitives'][0]['attributes']['POSITION']]
   x,y,z=p['min'];X,Y,Z=p['max']
   if name.startswith('Home'):
    assert -.01<=x+4 and X<=5.18 and -4<=z<Z<=4 and y>=-.12 and Y*.96<7.4
+  elif name=='Ticket':assert -13.26<x<X<13.26 and -8.8<z<Z<8.8 and -.41<y<Y<8.1
+  elif name=='Industrial':assert -4.028<x<X<4.028 and -4.028<z<Z<4.028 and 0<=y<Y<=7.51
+  elif name in ('Spire','Tree') and m['name'].startswith('Detail_'):assert -.97<x<X<.97 and -.97<z<Z<.97 and y>.3 and Y<2.4
   elif name=='Bank':assert -4.1<x<X<4.1 and -5.1<z<Z<5.1 and -5.7<y<Y<.5
   elif name=='Shoe':assert -2.41<x<X<2.41 and -1.11<z<Z<1.11 and -.67<y<Y<=.001
   elif name in ('Brick','Ashlar'):assert -2.11<x<X<2.11 and -.86<z<Z<.86 and 0<=y<Y<=1.001

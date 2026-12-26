@@ -22,14 +22,6 @@ def grove(kind):
  if kind==2:
   for x,y,z,r in [(-.22,0,.24,.29),(.19,.06,.28,.33),(.02,-.21,.21,.23)]:shrub(x,y,z,r,rng)
   return
- tube((0,0,0),(.025,0,1.36),.058,0x634e3d,6)
- for j in range(7):
-  a=j*2.4+kind;z=.98+j*.143
-  d=(.42-.032*j)*(.75 if kind else 1)
-  x,y=d*cos(a),d*sin(a)
-  tube((0,0,z-.42),(x,y,z),.022,0x64543e,4)
-  shrub(x,y,z,(.355-.014*j)*(.81 if kind else 1),rng)
-
 # Adapted from tools/hamadera/shore.py, fad65e9. Two 4 m panels,
 # dry datum at the back of the waterline and 3.6 m to the water.
 def kinoBank():
@@ -259,14 +251,23 @@ exec(house)
 for fine in (False,True):
  for i,kind in enumerate(['house','villa','flat']):
   dwelling(100+i,(6118,-5,8,8,2,kind))
- for j,(key,fn,args) in enumerate([('Quay',quayColumn,[]),('Node',node,[]),('Rib',rib,[]),('Walk',walk,[]),('Low',lowtree,[]),('Tree',grove,[0]),('Spire',grove,[1]),('Bush',grove,[2]),('Office',background,[]),('Pier',pier,[]),('Joint',joint,[]),('Red',vendor,[0xb9302e]),('Blue',vendor,[0x28518a]),('Bank',kinoBank,[]),('Brick',kinoShaft,[True]),('Ashlar',kinoShaft,[False]),('Shoe',kinoSeat,[])]):
+ for j,(key,fn,args) in enumerate([('Quay',quayColumn,[]),('Node',node,[]),('Rib',rib,[]),('Walk',walk,[]),('Low',lowtree,[]),('Tree',None,[]),('Spire',None,[]),('Bush',grove,[2]),('Office',background,[]),('Pier',pier,[]),('Joint',joint,[]),('Red',vendor,[0xb9302e]),('Blue',vendor,[0x28518a]),('Bank',kinoBank,[]),('Brick',kinoShaft,[True]),('Ashlar',kinoShaft,[False]),('Shoe',kinoSeat,[])]):
+  if fn is None:continue
   if fine and fn in (grove,background,lowtree):continue
   begin(key);local((j-8 if j<13 else j-3)*10)
   fn(*args)
+ # Exact central Hamadera grove from fad65e9. Preserve the grove origin
+ # spacing during AO. Near leaves are loaded only for instanced tall trees.
+ plants=runpy.run_path(str(root.parent/'hamadera/grove.py'))['grove']
+ plants(lambda k:begin('Tree' if k=='Tree0' else 'Spire'),lambda x:local(-30+x*10/6),face,shrub,fine)
+ quay=runpy.run_path(str(root/'quay.py'))
+ for k,x in [('ticket',180),('industrial',210)]:
+  begin(k.title());local(x)
+  quay[k](face,box,fine)
 bake=source[source.index('# Ray-baked'):source.index("if not seats:",source.index("# Ray-baked"))]
 # Recenter the separated prototypes after baking to prevent mutual occlusion.
 bake=bake.replace('# Secondary export',"""for ob in bpy.context.scene.objects:
- ob.data.transform(__import__('mathutils').Matrix.Translation((-10*round(ob.data.vertices[0].co.x/10),0,0)))
+ ob.data.transform(__import__('mathutils').Matrix.Translation((-180 if ob.name.endswith("_Ticket") else -10*round(ob.data.vertices[0].co.x/10),0,0)))
 # Secondary export""")
 asset='south'
 exec(bake)
