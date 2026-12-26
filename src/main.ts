@@ -21,6 +21,7 @@ import { createCabCamera } from './render/camera';
 import { createEnvironment } from './env/environment';
 import { attachEnvSystem } from './env';
 import { loadNorth, finishNorth } from './world/north/field';
+import { loadSeating, installSeating } from './world/field/seating';
 import { loadHamadera } from './world/field/hamadera';
 import { buildWorld } from './world';
 import { setHeadSignViewTime } from './world/trains/front-headsign';
@@ -75,8 +76,9 @@ const ctx: GameContext = {
 };
 ctx.state.sel.routeId = route.id; // 選択の保存（路線ごと）に使う
 
-await Promise.all([loadHamadera(ctx,settings.quality==='low'),loadNorth(ctx,settings.quality==='low')]);
+await Promise.all([loadHamadera(ctx,settings.quality==='low'),loadNorth(ctx,settings.quality==='low'),loadSeating(ctx,settings.quality==='low')]);
 const world = buildWorld(ctx);
+installSeating(ctx);
 finishNorth(ctx);
 const game = createGame(ctx, selection => {
   if (lineFromHash()?.id !== lineOf(route.id)?.id) return false;

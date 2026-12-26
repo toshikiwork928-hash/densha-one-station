@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type {GameContext} from '../../core/context';
-import {fieldGLB, fieldMaterials} from '../field/hamadera';
+import {readFieldGlb, fieldMaterials} from '../field/hamadera';
 
 type Module='Vending'|'Plate'|'Soffit'|'Wall'|'Bench'|'Bridge'|'Balcony'|'Bay';
 type Group={name:Module; matrices:THREE.Matrix4[]; parent:THREE.Object3D};
@@ -10,7 +10,7 @@ const kits=new WeakMap<THREE.Scene,Kit>();
 export async function loadNorth(ctx:GameContext,low:boolean) {
   if(!ctx.route.coastalLandmarks?.some(m=>m.label==='大和川橋梁'))return;
   try {
-    const root=await fieldGLB(low ? new URL('../field/north-city-lite.glb.gz',import.meta.url)
+    const root=await readFieldGlb(low ? new URL('../field/north-city-lite.glb.gz',import.meta.url)
                                   : new URL('../field/north-city.glb.gz',import.meta.url));
     const meshes=new Map<string,THREE.Mesh>(),materials=new Set<THREE.MeshStandardMaterial>();
     root.traverse(o=>{

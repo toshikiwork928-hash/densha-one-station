@@ -165,7 +165,9 @@ export function makeTadaokaBlocks(ctx:GameContext,plan:TadaokaPlan,streets:Tadao
         }
         b.parent=base.clone().multiply(new THREE.Matrix4().makeTranslation(0,0,z));
         if (close) {
-          const kit=K.kit(b,rnd);
+          // The curb and parcels here are local to this district, outside
+          // the OSM house loop. Mark the two existing rear window bays.
+          const kit=service||apartment ? K.kit(b,rnd) : K.kit(b,rnd,s,'tadaoka-house',dist);
           if (tall) K.mansion(kit,width,depth,4+Math.floor(rnd()*3));
           else if (service) K.shop(kit,width,depth);
           else if (apartment) K.apartment(kit,width,depth);

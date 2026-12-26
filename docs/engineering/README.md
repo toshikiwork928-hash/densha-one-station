@@ -10,3 +10,13 @@
 ## F01 区間選択
 
 `feature/section-picker` の `5cfce6d7df19a76c79be7bcea1ef9734d1ae2679` を統合。本線・空港線の選び方、北側の通し運転、旧設定移行を各資料のF01に記載。統合時に `index.html` 内でサイトアイコンを指定し、ブラウザーによるルート直下の `favicon.ico` への自動リクエストを解消した。
+
+F09　[石津川橋梁の時期と配置](../ishizugawa-survey.md)（比較元 fae752a）
+
+F09 の地域別改修は[泉州の住宅と参照地点](../senshu-houses.md)と[駅間の実施表](../scenery-coverage.md)を参照。比較画像の検証方法は [field-checks.md](../../.agents/skills/train-sim-look/references/field-checks.md) に記載。
+
+F09 の忠岡専用街区の比較は[住宅の検査記録](../senshu-houses.md#忠岡の専用街区)を参照。
+
+F09 の戸建ての夜間補正は[夕方と夜雨の比較](../senshu-houses.md#夕方と夜雨の比較)を参照。
+
+F09 の共通座席は[浜寺の Blender 部材を使うホームベンチ](../platform-seating.md)を参照。

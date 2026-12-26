@@ -1,5 +1,6 @@
 import { northSlab, northStation } from './north/surface';
 import { northPart } from './north/field';
+import { planBench } from './field/seating';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE, TURNOUT_EDGE } from './platform-level';
 import { cullByDistance } from './cull';
 import { recordStationFoot, stationFinish, stationFootMesh, type StationFoot } from './station-finish';
@@ -251,9 +252,9 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   // ベンチ・自販機・ごみ箱・時計
   const fixture: FixtureBox = (x,y,z,w,h,d,col) => box(x,y + PLATFORM_RISE,z,w,h,d,col);
   for (let z = -rl / 2 + 8; z <= rl / 2 - 8; z += 16) {
-    if(!northStation(sta.name)||!northPart(ctx.scene,'Bench',M(X(-5.4),PLATFORM_TOP,z,sx>0?0:Math.PI),grp))
-      benchSeats(fixture, -5.4, z, 1, 0x2a6aa8);
-    else { footprint(grp,X(-5.4),z); for(const end of [-.52,.52])feet.push({x:X(-5.4),z:z+end,w:.39,d:.11}); }
+    if(sta.name==='七道'&&northPart(ctx.scene,'Bench',M(X(-5.4),PLATFORM_TOP,z,sx>0?0:Math.PI),grp)) {
+      footprint(grp,X(-5.4),z); for(const end of [-.52,.52])feet.push({x:X(-5.4),z:z+end,w:.39,d:.11});
+    } else if (!planBench(ctx,[plat],X(-5.4),z,sx,0x2a6aa8)) benchSeats(fixture, -5.4, z, 1, 0x2a6aa8);
   }
   for (const z of [-rl / 2 + 3, rl / 2 - 14])
     if(!northStation(sta.name)||!northPart(ctx.scene,'Vending',M(X(-6),PLATFORM_TOP,z,0),grp)) vendingMachine(fixture, -6, z, 1);
@@ -469,9 +470,9 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     if (access(z) || (sakai && sakaiOpenings.some(o => Math.abs(z - o.z) < o.depth / 2 + 1))) continue;
     if (below && Math.abs(z - (Math.round((z + 78) / 12) * 12 - 78)) < 1.5) continue;
     const bench = above ? 0xe78043 : below ? 0xc8beb0 : 0x2a6aa8;
-    if(!northStation(sta.name)||!northPart(ctx.scene,'Bench',M(sx*.55,PLATFORM_TOP,z,sx>0?0:Math.PI),grp))
-      benchSeats(fixture, sx * .55, z, sx, bench);
-    else { footprint(grp,sx*.55,z); for(const end of [-.52,.52])feet.push({x:sx*.55,z:z+end,w:.39,d:.11}); }
+    if(sta.name==='七道'&&northPart(ctx.scene,'Bench',M(sx*.55,PLATFORM_TOP,z,sx>0?0:Math.PI),grp)) {
+      footprint(grp,sx*.55,z); for(const end of [-.52,.52])feet.push({x:sx*.55,z:z+end,w:.39,d:.11});
+    } else if (!planBench(ctx,floors,sx*.55,z,sx,bench)) benchSeats(fixture, sx * .55, z, sx, bench);
   }
   for (const z of [-rl / 2 + 3, rl / 2 - 14])
     if(!northStation(sta.name)||!northPart(ctx.scene,'Vending',M(0,PLATFORM_TOP,z,0),grp)) vendingMachine(fixture, 0, z, z < 0 ? -1 : 1);

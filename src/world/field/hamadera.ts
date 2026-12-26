@@ -9,7 +9,7 @@ export async function loadHamadera(ctx:GameContext, low:boolean) {
   const mark=fieldAnchor(ctx.route);
   if (!mark) return;
   try {
-    const root=await fieldGLB(low ? new URL('./hamadera-lite.glb.gz',import.meta.url)
+    const root=await readFieldGlb(low ? new URL('./hamadera-lite.glb.gz',import.meta.url)
                     : new URL('./hamadera.glb.gz',import.meta.url));
     const {sign}=mark;
     const t = ctx.track.trackAt(mark.s);
@@ -45,7 +45,7 @@ export async function loadHamadera(ctx:GameContext, low:boolean) {
   }
 }
 
-export async function fieldGLB(asset:URL) {
+export async function readFieldGlb(asset:URL) {
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),12000);
   try {
