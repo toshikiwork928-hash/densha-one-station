@@ -7,7 +7,7 @@ import type { MidriseOrigin } from '../shinimamiya-midrise';
 import parts from './parts.json';
 
 // Distances are in the Sakai → Namba frame, measured at platform centres.
-const limits = [110, 4810];
+const limits = [110, 6010];
 const panelZones = [
   // Vermilion upper and lower members on the shrine station parapets.
   { from: 4110, to: 4310, tint: 0x963f31, bays: 0 },
@@ -56,15 +56,15 @@ export function northEdge(ctx: GameContext, batch: (s: number) => GeoBatch) {
   };
 }
 
-function part(b: GeoBatch, key: keyof typeof parts, x: number, y: number, z: number, tint?: number) {
+function part(b: GeoBatch, key: keyof typeof parts, x: number, y: number, z: number, tint?: number, scale = 1) {
   const compact = mobileDisplay();
   for (const [dx,dy,dz,w,h,d,angle,col,fine] of parts[key]) {
-    if (!compact || !fine) b.add('body', P.box, M(x+dx,y+dy,z+dz,0,w,h,d,0,angle), tint ?? col);
+    if (!compact || !fine) b.add('body', P.box, M(x+dx*scale,y+dy,z+dz,0,w*scale,h,d,0,Math.atan(Math.tan(angle)/scale)), tint ?? col);
   }
 }
 
-export function shichidoRib(b: GeoBatch, z: number, y: number, tint?: number) {
-  part(b,'rib',0,y,z,tint);
+export function shichidoRib(b: GeoBatch, z: number, y: number, tint?: number, scale = 1) {
+  part(b,'rib',0,y,z,tint,scale);
 }
 
 export function northPlant(b: GeoBatch, origin: MidriseOrigin | undefined, w: number, d: number, y: number) {

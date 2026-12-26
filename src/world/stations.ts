@@ -438,8 +438,8 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     for (let z = -rl / 2 + 4; z <= rl / 2 - 4; z += arch ? arch.supportSpacing : 10) {
       if (access(z) || (sakai && sakaiOpenings.some(o => Math.abs(z - o.z) < o.depth / 2 + 1))) continue;
       box(0, roofY - 1.7 + PLATFORM_RISE / 2, z, .22, 3.1 - PLATFORM_RISE, .22, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
-      if (arch?.roofShape === 'butterfly' && sta.layout === 'custom' && PW === 6)
-        shichidoRib(b, z, roofY, sta.name === '住吉大社' ? arch?.supportColor : undefined);
+      if (arch?.roofShape === 'butterfly' && sta.layout === 'custom' && (PW === 6 || sta.name === '岸里玉出'))
+        shichidoRib(b, z, roofY, sta.name === '住吉大社' ? arch.supportColor : undefined, (PW - .8) / 5.2);
       else box(0, roofY - .25, z, PW - 1.2, .16, .14, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
     }
   }
