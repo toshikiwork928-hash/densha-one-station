@@ -9,6 +9,16 @@ import { createState, departureTime, stagesOf } from '../src/game/state';
 const registry = Object.keys(ROUTES);
 assert.equal(registry.length, 31); // 旧29（非メニューの桜ヶ丘を含む）+ 北側上下
 assert.ok(ROUTES.sakuragaoka);
+// 堺〜泉大津を含むコースでは、浜寺の橋と踏切の相対位置・向きが同じ。
+for (const route of Object.values(ROUTES)) {
+  const names = route.stations.map(s => s.name);
+  if (!names.includes('諏訪ノ森') || !names.includes('浜寺公園')) continue;
+  const mark = route.coastalLandmarks?.find(m => m.kind === 'tram-overpass');
+  const crossing = route.crossings?.find(c => c.id.endsWith('hamadera-road'));
+  assert(mark && crossing, route.id);
+  assert.equal(!!mark.reversed, names.indexOf('諏訪ノ森') < names.indexOf('浜寺公園'), route.id);
+  assert.equal(Math.round((crossing.s - mark.s) * (mark.reversed ? -1 : 1)), 157, route.id);
+}
 let oldPairs = 0, pairs = 0, choices = 0;
 for (const line of LINES) for (const time of ['morning', 'noon', 'evening', 'night'] as const) {
   const covered = new Set<string>();
