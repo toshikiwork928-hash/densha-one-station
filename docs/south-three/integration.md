@@ -1,6 +1,6 @@
 # 空港線と紀ノ川の3駅間　統合記録
 
-中央・大阪を含む main `a77c88ec92106d309b7fec3ec96e9e54e6c3c829` に、[比較済みの地域版](README.md) `cc788a45fa6bbbefa16d3fc8c6c66cf9f4dc23a9` を取り込んだ。統合用ブランチは `scenery/south-three-integration`。今回の候補は未配信。残り13駅間の作業は `scenery/izumisano-south` の `b9df1e2` に保持した。
+中央・大阪を含む main `a77c88ec92106d309b7fec3ec96e9e54e6c3c829` に、[比較済みの地域版](README.md) `cc788a45fa6bbbefa16d3fc8c6c66cf9f4dc23a9` を取り込んだ。統合用ブランチは `scenery/south-three-integration`。統合後の公開結果を末尾に追記した。残り13駅間の作業は `scenery/izumisano-south` の `b9df1e2` に保持した。
 
 ## 更新範囲
 
@@ -61,4 +61,8 @@ QA_DIST=1 QA_TIME=night bash tools/south/touch.sh 8888 entry airport
 
 ## 最終結果
 
-統合コミット `feeccf1904cee2083f9b8ceef8d76fd9006ba163` のソースで、ビルド、型検査、車両とドア等の回帰、区間選択、公式ダイヤと駅の時刻、全2,589ステージの開始・発着・通過順序、全4時間帯の383運行を確認した。石津川のGLB検査は植栽範囲の期待値の修正後、12経路×通常・軽量で通過。検査ログは修正前の失敗と修正後の結果を区別して収録した。湊の橋脚と道路の検査は泉大津〜堺と泉佐野〜なんばの上下4経路で干渉0。統合候補のビルドで生成したゲーム本体は `index-QyEQNGn3.js`。Viteのチャンクサイズ警告は残る。配信確認は公開承認後に別途行う。
+統合コミット `feeccf1904cee2083f9b8ceef8d76fd9006ba163` のソースで、ビルド、型検査、車両とドア等の回帰、区間選択、公式ダイヤと駅の時刻、全2,589ステージの開始・発着・通過順序、全4時間帯の383運行を確認した。石津川のGLB検査は植栽範囲の期待値の修正後、12経路×通常・軽量で通過。検査ログは修正前の失敗と修正後の結果を区別して収録した。湊の橋脚と道路の検査は泉大津〜堺と泉佐野〜なんばの上下4経路で干渉0。統合候補のビルドで生成したゲーム本体は `index-QyEQNGn3.js`。Viteのチャンクサイズ警告は残る。
+
+## 配信結果
+
+本番 `61ebe45faca2d4f58870e362839c21ed9f19fbd1` は [Actions 51967466928](https://github.com/toshikiwork928-hash/densha-one-station/actions/runs/51967466928) で配信成功。[公開ファイルの照合結果](pages-61ebe45.json)は41件すべてがローカルビルドと一致。ゲーム本体の SHA-256 は `0418085ef8272acb92e065f40ed509a8e5761c0bcd79e32efe7f40234cc83bc8`。
