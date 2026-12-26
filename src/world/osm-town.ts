@@ -1005,14 +1005,19 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       }
     }
   }
-  const senshu=midRange(ctx);
+  const senshu=midRange(ctx),haruki=northSection(kishiwada,route);
+  const south=northSection(izumisano,route);
   if(senshu){
     // Short drainage channels beside developed parcels. Skip river banks,
     // crossing approaches, station forecourts, fields and sloping ground.
     for(let s=senshu.from+4;s<senshu.to-4;s+=4.35)for(const side of [-1,1]){
-      for(const dist of [8,13,19,25]){
+      // Sparse OSM footprints at the Haruki approach and north of Tsuda.
+      // Retain open plots. Use only the edge adjoining the railway.
+      const strip=!!(haruki&&Math.abs(s-haruki.mapS(2640))<83||
+                     south&&Math.abs(s-south.mapS(1600))<89);
+      for(const dist of strip?[10,15,21]:[8,13,19,25]){
         const l=span(s)[side<0?0:1]+side*dist,g=gap(s,l);
-        if(!occ.has(ck(s,l+side*6))||g<7||inReserved(s-3,s+3,l-1,l+1)||
+        if(!strip&&!occ.has(ck(s,l+side*6))||g<7||inReserved(s-3,s+3,l-1,l+1)||
            nearLine(s-3,s+3,l-1,l+1)||underNear(s,l,3)||blocked(s-3,s+3,l-1,l+1,g-1)||
            inSea(s,l,3)||T.riverNear(s,l,3)||waterFootprint(s,l,2.3,1,polys)||
            forecourt(s,l,4.25,1.7,0)||neighbours([s,l,4.25,1.7,0])||
@@ -1020,7 +1025,13 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
         const y=T.terrainY(s,l);
         if([-2,0,2].some(ds=>[-.6,.6].some(dl=>Math.abs(T.terrainY(s+ds,l+dl)-y)>.01)))continue;
         const p=track.at(s,l,0);
-        northPart(ctx.scene,'Border',M(p.x,y,p.z,-track.trackAt(s).phi+(side>0?Math.PI:0),1,1,1));
+        const garden=dist>8&&Math.floor(s/4.35)%(strip?3:4)===0&&!inReserved(s-3,s+3,l-3,l+3)&&
+          !nearLine(s-3,s+3,l-3,l+3)&&!blocked(s-3,s+3,l-3,l+3,g-3)&&
+          !waterFootprint(s,l,2.4,2.4,polys)&&!neighbours([s,l,4.3,4.6,0])&&
+          !forecourt(s,l,4.3,4.6,0)&&!roadBlocksFootprint(s,l,4.3,4.6,0)&&
+          !viaducts.obstructs(s,l,4.3,4.6,0,3.5)&&
+          ![-2,0,2].some(ds=>[-2.1,2.1].some(dl=>Math.abs(T.terrainY(s+ds,l+dl)-y)>.016));
+        northPart(ctx.scene,garden?'Garden':'Border',M(p.x,y,p.z,-track.trackAt(s).phi+(side>0?Math.PI:0),1,1,1));
         break;
       }
     }
@@ -1246,7 +1257,6 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const openings = streetOpenings(lanes, (s, l) => !underNear(s, l, 2) && !T.riverNear(s, l, 3));
   // 河岸の道路は近景の白線を描く範囲より先でも橋の高欄と干渉しうる。
   // 立体交差・河川上の別桁には丁字路を作らない。
-  const south=northSection(izumisano,route);
   // 近木川の河岸。川の溝は河岸の平面交差にも広がるため、深さだけで
   // 街路の合流を棄却しない。実際に中心線が交差する側に限って高欄を分割。
   const kogi=(s:number)=>south&&Math.abs(s-south.mapS(4033))<110;
@@ -1348,6 +1358,10 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   for (const { type, pts, s0, s1 } of polys) {
     const col = AREA_COL[type];
     if (!col || pts.length < 6) continue;
+    // 津田川の西側に重複する5頂点の水域。広い三角形が河床の上を
+    // 横断していたため、既存の連続する70頂点の河道・水面を優先する。
+    if(type==='water'&&south&&pts.length===10&&
+       pts.some((s,i)=>i%2===0&&Math.abs(s-south.mapS(1697.5))<.1&&Math.abs(pts[i+1]-south.mapL(11.8))<.1))continue;
     if (type === 'water' && riverKeys.has(areaKey(pts))) continue; // 川の水面は地形側（terrain.ts）で、溝の形に沿って作る
     const poly: [number, number][] = [];
     for (let i = 0; i < pts.length; i += 2) poly.push([pts[i], pts[i + 1]]);
@@ -1376,10 +1390,11 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       }
     }
     upFacing(out, true);
-    const meadow = estuary && (Math.abs((s0+s1)/2-estuary.s)<425 || lawns.some(p=>s1>=p.from && s0<=p.to)) && ['grass','wood','park'].includes(type);
+    const midLot=senshu&&(s0+s1)/2>senshu.from&&(s0+s1)/2<senshu.to;
+    const meadow = midLot&&['grass','wood','park'].includes(type)||estuary && (Math.abs((s0+s1)/2-estuary.s)<425 || lawns.some(p=>s1>=p.from && s0<=p.to)) && ['grass','wood','park'].includes(type);
     const q=minato?.physical((s0+s1)/2)??0;
-    const surface=q>=7810 && q<10600 && type==='lot'?'minato-lot':
-      q>=7810 && q<10600 && (type==='school'||type==='pitch')?'minato-soil':meadow?'grass-look':'road';
+    const surface=(midLot||q>=7810 && q<10600) && type==='lot'?'minato-lot':
+      (midLot||q>=7810 && q<10600) && (type==='school'||type==='pitch')?'minato-soil':meadow?'grass-look':'road';
     if (out.length) b.addTris(surface, out, meadow?new THREE.Color(col).multiplyScalar(.78):col);
     if (type === 'lot' && pts !== wakayama?.lot) parking.lot(b, pts, out);
     if (type === 'wood' || type === 'park' || type === 'shrine' || type === 'grave') treeAreas.push({ type, pts });

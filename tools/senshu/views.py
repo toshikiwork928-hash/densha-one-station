@@ -12,10 +12,10 @@ sites={'kishiwada':[(1112,3),(2600,-19),(3650,3),(5240,14)],
        'izumisano':[(535,-16),(1637,2),(3950,4),(5004,3),(5910,18),(7380,-18)]}
 if region=='shiokaze':sites[region]=[(6240,-16),(6510,-3.6)]
 extra='--bridge' in sys.argv
-if extra:
+if extra or '--all' in sys.argv:
     details={'izumisano':[(1692,2.1,2.1,1710,6.5,.53),(4010,2.1,2.1,4028,6.5,.53),(5055,2.1,2.1,5073,6.5,.53),(4020,-215,12,4037,-227,-1),(6378,167,19,6401,175,0),(7310,0,3.35,7338,22,1.3)],
              'kishiwada':[(1168,2.1,2.1,1186,6.5,.53),(3695,2.1,2.1,3713,6.5,.53),(2650,0,3.35,2678,22,1.3)]}
-    sites[region]=[(a,b) for a,b,*_ in details[region]]
+    if extra:sites[region]=[(a,b) for a,b,*_ in details[region]]
 offset=0 if region=='kishiwada' else 4
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path='/usr/bin/chromium',
@@ -35,8 +35,16 @@ with sync_playwright() as pw:
             window.tick=()=>q.splice(0).forEach(f=>f(performance.now()));""" % json.dumps(cfg))
         tab.goto(f'http://localhost:{port}/?inspect=1&route={route}',wait_until='domcontentloaded',timeout=600000)
         tab.wait_for_function("window.__densha?.assetsReady && document.querySelector('.scene-inspector')",polling=500,timeout=600000)
-        for i,(mid,side) in enumerate(sites[region]):
-          for view in ['way'] if extra else (['way'] if i==0 else ['roof']) if region=='shiokaze' else (['way','platform'] if w==960 and i+offset!=9 else ['way'] if w==320 or i+offset==9 else ['platform']):
+        if '--all' in sys.argv:
+            print('BANK',tab.evaluate('''()=>{const result=[];__densha.scene.traverse(o=>{
+              if(o.name==='Shell_SenshuBank')result.push(o.userData.banks);
+              if(o.name==='river'&&o.material.name==='Senshu-Estuary')result.push('water')
+            });return result}'''),flush=True)
+        sequence=[(i,a,b,extra) for i,(a,b) in enumerate(sites[region])]
+        if '--all' in sys.argv and w==960:
+            sequence=[(i,v[0],v[1],True) for i,v in enumerate(details[region])]+sequence
+        for i,mid,side,detail in sequence:
+          for view in ['way'] if detail else (['way'] if i==0 else ['roof']) if region=='shiokaze' else (['way','platform'] if w==960 and i+offset!=9 else ['way'] if w==320 or i+offset==9 else ['platform']):
             row = tab.evaluate('''([i,mid,side,w,view,override])=>{
               const c=__densha,r=c.renderer,st=c.route.stations.map(x=>(x.platform.from+x.platform.to)/2);
               if(c.route.id.includes('-up'))st.reverse();
@@ -51,11 +59,12 @@ with sync_playwright() as pw:
                 const [s,lat,y,ls,llat,ly]=override;
                 window.__inspectCam={s,lat,y,ls,llat,ly};
               }
-              tick();tick();
+              // Advance culling to the new camera before rendering the measured frame.
+              const draw=r.render;r.render=()=>{};tick();r.render=draw;tick();
               return {s:window.__inspectCam.s,l:window.__inspectCam.lat,ls:window.__inspectCam.ls,ll:window.__inspectCam.llat,calls:r.info.render.calls,tri:r.info.render.triangles,url:r.domElement.toDataURL('image/jpeg',.95)};
-            }''', [i,mid,side,w,view,details[region][i] if extra else None])
+            }''', [i,mid,side,w,view,details[region][i] if detail else None])
             name=f'{offset+i}-{w}-{view}' if region!='shiokaze' else 'hamadera-'+view
-            if extra:name=region+'-detail-'+str(i)
+            if detail:name=region+'-detail-'+str(i)
             (dest/(name+'.jpg')).write_bytes(base64.b64decode(row.pop('url').split(',')[1]))
             print(name,json.dumps(row),flush=True)
         tab.close()

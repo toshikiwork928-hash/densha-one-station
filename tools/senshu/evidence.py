@@ -3,14 +3,18 @@ from pathlib import Path
 import sys
 from PIL import Image,ImageDraw,ImageFont
 before,after,pc,phone,out=map(Path,sys.argv[1:6])
-dest=Path('docs/senshu')
+banks='--banks' in sys.argv
+if banks:sys.argv.remove('--banks')
+dest=Path('docs/senshu/banks' if banks else 'docs/senshu')
+dest.mkdir(exist_ok=True)
 def sheet(name,rows,w,h):
+    if banks:name=name.replace('Senshu-','Senshu-Final-')
     im=Image.new('RGB',(2*w+36,len(rows)*(h+61)+10),'#eff3f4')
     draw=ImageDraw.Draw(im)
     font=ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',22)
     for i,(title,a,b) in enumerate(rows):
         y=10+(h+61)*i
-        draw.text((12,y+8),title,font=font,anchor='lt',fill='#123244')
+        draw.text((12,y+8),title.replace("7db8067","2ed626d") if banks else title,font=font,anchor='lt',fill='#123244')
         for j,path in enumerate([a,b]):
             photo=Image.open(path)
             photo.thumbnail((w,h),Image.Resampling.LANCZOS)

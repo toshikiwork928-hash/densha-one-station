@@ -5,8 +5,14 @@ from pathlib import Path
 before,after,ref,out=map(Path,sys.argv[1:5])
 out.mkdir(parents=True,exist_ok=True)
 labels='泉大津 忠岡 春木 和泉大宮 岸和田 蛸地蔵 貝塚 二色浜 鶴原 井原里 泉佐野'.split()
-dest=Path('docs/senshu')
+banks='--banks' in sys.argv
+if banks:sys.argv.remove('--banks')
+dest=Path('docs/senshu/banks' if banks else 'docs/senshu')
+dest.mkdir(exist_ok=True)
 def sheet(filename,title,items,w,h,cols=1,group='左  7db8067     /     右  地域候補'):
+    if banks:
+        filename=filename.replace('Senshu-','Senshu-Final-')
+        group=group.replace('7db8067','2ed626d')
     col=w*2+26;pitch=h+73
     page=Image.new('RGB',(col*cols+14,pitch*((len(items)+cols-1)//cols)+109),'#eff3f4')
     draw=ImageDraw.Draw(page)

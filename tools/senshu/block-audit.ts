@@ -6,6 +6,10 @@ import type {GameContext} from '../../src/core/context';
 
 export function audit(ctx:GameContext){
  const {scene,route,track}=ctx,t=getTerrain(ctx);
+ const banks=scene.children.filter(o=>o.name==='Shell_SenshuBank');
+ console.log('bank panels',banks.map(o=>[o.userData.chainage,...o.userData.banks]));
+ console.log('water',scene.children.filter((o:any)=>o.name==='river'&&o.material.name==='Senshu-Estuary').length);
+ assert(banks.length===(route.id.startsWith('kishiwada')?2:3)&&banks.every(o=>Math.min(...o.userData.banks)>0));
  const edges=route.stations.map(x=>(x.platform.from+x.platform.to)/2);
  const counts=Array.from({length:edges.length-1},()=>({land:0,river:0,deck:0,station:0}));
  const parcels:OBB[]=[],spans:OBB[]=[],stations:OBB[]=[];

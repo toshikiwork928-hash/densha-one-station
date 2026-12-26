@@ -1,3 +1,4 @@
+import {senshuBanks} from '../field/senshu-banks';
 import {platformClearance} from '../platform-clearance';
 import {stationFootMesh,type StationFoot} from '../station-finish';
 import {PLATFORM_TOP} from '../platform-level';
@@ -6,7 +7,7 @@ import * as THREE from 'three';
 import type {GameContext} from '../../core/context';
 import {readFieldGlb, fieldMaterials} from '../field/hamadera';
 
-type Module='Ash'|'Ivory'|'Enamel'|'River'|'Border'|'CourtBase'|'Paving'|'Plinth'|'Yard'|'Girder'|'Tree'|'Plaza'|'End'|'Store'|'Shelter'|Home|'Tenga'|'Shin'|'Terrace'|'Sky'|'Vending'|'Plate'|'Soffit'|'Wall'|'Bench'|'Bridge'|'Balcony'|'Bay';
+type Module='Garden'|'Ash'|'Ivory'|'Enamel'|'River'|'Border'|'CourtBase'|'Paving'|'Plinth'|'Yard'|'Girder'|'Tree'|'Plaza'|'End'|'Store'|'Shelter'|Home|'Tenga'|'Shin'|'Terrace'|'Sky'|'Vending'|'Plate'|'Soffit'|'Wall'|'Bench'|'Bridge'|'Balcony'|'Bay';
 type Group={byMinato:boolean;name:Module; matrices:THREE.Matrix4[]; parent:THREE.Object3D};
 type Kit={low:boolean; meshes:Map<string,THREE.Mesh>; groups:Map<string,Group>};
 const kits=new WeakMap<THREE.Scene,Kit>();
@@ -18,6 +19,7 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
   try {
     const urls=[];
     if(mid)urls.push(low?new URL('../field/senshu-mid-lite.glb.gz',import.meta.url):new URL('../field/senshu-mid.glb.gz',import.meta.url));
+    if(mid)urls.push(low?new URL('../field/senshu-bank-lite.glb.gz',import.meta.url):new URL('../field/senshu-bank.glb.gz',import.meta.url));
     if(north)urls.push(low ? new URL('../field/north-city-lite.glb.gz',import.meta.url)
                                   : new URL('../field/north-city.glb.gz',import.meta.url));
     const meshes=new Map<string,THREE.Mesh>(),materials=new Set<THREE.MeshStandardMaterial>();
@@ -76,6 +78,7 @@ export function northPart(scene:THREE.Scene,name:Module,m:THREE.Matrix4,parent:T
 export function finishNorth(ctx:GameContext){
   const kit=kits.get(ctx.scene);
   if(!kit)return;
+  senshuBanks(ctx,kit.low,kit.meshes);
   fitFixtures(ctx,kit);
   const chunks:{o:THREE.InstancedMesh;center:THREE.Vector3;limit:number}[]=[];
   // Soft, cool return from the street. Use the baked atlas for occlusion

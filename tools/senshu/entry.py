@@ -14,7 +14,7 @@ with sync_playwright() as p:
         assets=[]
         def loaded(response):
             file=response.url.split('/')[-1].split('?')[0]
-            if file.startswith(('senshu-mid','platform-bench')) and '.glb.gz' in file:
+            if file.startswith(('senshu-mid','senshu-bank','platform-bench')) and '.glb.gz' in file:
                 assets.append((file,response.status))
         t.on('response',loaded)
         t.on('pageerror',lambda e: print('err',str(e)[:160],flush=True))
@@ -33,7 +33,7 @@ with sync_playwright() as p:
             });return rows}''')
             print(route,assets,counts,flush=True)
             assert all(counts.get(k,0)>0 for k in ['North_Shell_River','North_Shell_Border','North_Shell_Ash','station-bench-Shell_Frame'])
-            assert len(assets)>=2 and all(code==200 for file,code in assets)
+            assert len(assets)>=3 and all(code==200 for file,code in assets)
         for i in range(10):
             a,b=stations[i:i+2]
             if route.endswith('-up'): a,b=b,a
@@ -54,7 +54,7 @@ with sync_playwright() as p:
             if '--step' in sys.argv:
                 if i==0:
                     import base64
-                    img=t.evaluate("()=>{tick();tick();return __densha.renderer.domElement.toDataURL('image/jpeg',.93)}")
+                    img=t.evaluate("()=>{const r=__densha.renderer,draw=r.render;r.render=()=>{};tick();r.render=draw;tick();return __densha.renderer.domElement.toDataURL('image/jpeg',.93)}")
                     (folder/(route+'.jpg')).write_bytes(base64.b64decode(img.split(',')[1]))
             elif i==0:
                 t.wait_for_timeout(1200)

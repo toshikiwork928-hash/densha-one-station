@@ -2,7 +2,7 @@
 import json,struct,gzip
 from pathlib import Path
 P=Path('tools/senshu')
-for n in ['senshu-mid','senshu-mid-lite']:
+for n in ['senshu-mid','senshu-mid-lite','senshu-bank','senshu-bank-lite']:
  glb=gzip.decompress(Path('src/world/field/'+n+'.glb.gz').read_bytes())
  if (P/(n+'.glb')).exists():assert (P/(n+'.glb')).read_bytes()==glb
  assert glb[:4]==b'glTF'
@@ -16,7 +16,7 @@ for n in ['senshu-mid','senshu-mid-lite']:
   u=a[p['attributes']['TEXCOORD_0']]
   bv=j['bufferViews'][u['bufferView']];uvbase=20+struct.unpack('<I',glb[12:16])[0]+8+bv.get('byteOffset',0)+u.get('byteOffset',0)
   assert all(0<=k<=1 for k, in struct.iter_unpack('<f',glb[uvbase:uvbase+u['count']*8]))
- assert ('normalTexture' in j['materials'][0])==(n=='senshu-mid')
+ assert ('normalTexture' in j['materials'][0])==(not n.endswith('lite'))
  assert j['materials'][0]['pbrMetallicRoughness']['baseColorTexture']
  for mesh in j['meshes']:
   pos=a[mesh['primitives'][0]['attributes']['POSITION']];b=j['bufferViews'][pos['bufferView']]

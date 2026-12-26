@@ -6,6 +6,7 @@ def read(prefix):
     rows={}
     for route in ('kishiwada','izumisano'):
         for line in Path(prefix+'-'+route).read_text().splitlines():
+            if line.startswith('BANK ') or '-detail-' in line:continue
             key,row=line.split(' ',1)
             rows[key]=json.loads(row)
     assert len(rows)==39
