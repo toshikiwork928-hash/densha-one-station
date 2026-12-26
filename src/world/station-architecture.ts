@@ -134,6 +134,18 @@ export function addHallArchitecture(b: GeoBatch, bounds: HallBounds, profile: Ha
       b.add('body', P.box, M(x, 5.5, zz, 0, .24, 8.8, .24), profile.roofColor);
     }
   }
+  // Steel edges to the long open roof slots at Tengachaya.
+  for (const [left,right] of gaps) {
+    for (const x of [left,right]) {
+      b.add('body', P.box, M(x, roofAt(x)-.25,z,0,.16,.54,len),0xafb3a7);
+      b.add('body', P.box, M(x, roofAt(x)-.51,z,0,.29,.06,len),0xe5ddc0);
+    }
+    for (let q=bounds.from+4; q<=bounds.to-4; q+=10) {
+      const dy=roofAt(right)-roofAt(left);
+      b.add('body',P.box,M((left+right)/2,roofAt((left+right)/2)-.4,q,0,
+        Math.hypot(right-left,dy),.11,.14,0,Math.atan2(dy,right-left)),0xd5d6c6);
+    }
+  }
   // 線路上の柱を避け、両外周の柱から三角形の鉄骨を渡す。
   for (let zz = bounds.from + 4; zz <= bounds.to - 4; zz += 10) {
     b.add('body', P.box, M(mid, 9.4, zz, 0, width, .18, .18), 0xbfc3c3);

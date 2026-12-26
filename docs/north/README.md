@@ -13,7 +13,7 @@
 |住ノ江〜[住吉大社](https://maps.gsi.go.jp/#16/34.612/135.4904/&base=std&ls=std%7Cnendophoto2017&disp=11) 3210–4210|西の車庫が収束、公園の緑の東を通る。神社側は東|検修庫の換気棟・窓方立、住吉大社の朱色鋼材。検査中|
 |住吉大社〜[粉浜](https://maps.gsi.go.jp/#16/34.6179/135.492/&base=std&ls=std%7Cnendophoto2017&disp=11) 4210–4810|東に別の軌道。公園の北から密集街区に入る|住吉大社の赤い外縁と粉浜の上屋。検査中|
 |粉浜〜[岸里玉出](https://maps.gsi.go.jp/#16/34.628/135.4949/&base=std&ls=std%7Cnendophoto2017&disp=11) 4810–6010|東西の幹線道路を跨ぎ、東から高野線、西に支線|岸里玉出のホーム幅に合わせた中央谷屋根。検査中|
-|岸里玉出〜[天下茶屋](https://maps.gsi.go.jp/#16/34.6365/135.4967/&base=std&ls=std%7Cnendophoto2017&disp=11) 6010–6910|西の支線が離れ、駅西に大きな屋根の街区|調査|
+|岸里玉出〜[天下茶屋](https://maps.gsi.go.jp/#16/34.6365/135.4967/&base=std&ls=std%7Cnendophoto2017&disp=11) 6010–6910|西の支線が離れ、駅西に大きな屋根の街区|天下茶屋の連続した採光開口の見付け梁。検査中|
 |天下茶屋〜[新今宮](https://maps.gsi.go.jp/#16/34.651/135.5005/&base=std&ls=std%7Cnendophoto2017&disp=11) 6910–8510|東側に萩ノ茶屋、北端でJRと交差|調査|
 |新今宮〜[なんば](https://maps.gsi.go.jp/#16/34.6635/135.5017/&base=std&ls=std%7Cnendophoto2017&disp=11) 8510–9910|今宮戎と道路高架の先でホームが扇状に開き、西側に段状の緑地|調査|
 
@@ -36,3 +36,5 @@
 [粉浜の駅写真](https://niaszs2007-hatst.blog.jp/archives/41717171.html)と[南海構内図](https://www.nankai.co.jp/traffic/station/kohama.html)で2面の島式と低彩度の骨組みを確認。住吉大社側の外縁はホーム写真で見える赤色を腰と上端に限定し、短い駅間で次駅の灰色と区別。
 
 [岸里玉出の地上写真](https://niaszs2007-hatst.blog.jp/archives/41717167.html)と[南海構内図](https://www.nankai.co.jp/traffic/station/kishinosatotamade.html)で本線島式と汐見橋線側の片面を照合。島式の既存幅6.6mに合わせ、梁の半幅を拡張し棟の高低を反転。既存の支線の停車位置と柱位置を維持。
+
+[天下茶屋のホーム写真](https://niaszs2007-hatst.blog.jp/archives/41717164.html)では長い採光開口が進行方向に伸び、開口を鉄骨が横断する。既存の幅3.5mの2列を塞がず、乳白の縁桁と10m間隔の横つなぎを勾配に合わせた。位置・ピッチは既存の鉄骨に合わせた近似。

@@ -7,7 +7,7 @@ import type { MidriseOrigin } from '../shinimamiya-midrise';
 import parts from './parts.json';
 
 // Distances are in the Sakai → Namba frame, measured at platform centres.
-const limits = [110, 6010];
+const limits = [110, 6910];
 const panelZones = [
   // Vermilion upper and lower members on the shrine station parapets.
   { from: 4110, to: 4310, tint: 0x963f31, bays: 0 },
