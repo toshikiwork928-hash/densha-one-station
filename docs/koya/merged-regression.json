@@ -1,0 +1,336 @@
+{
+  "branch": "8c709713146d13e42b850d8fef253e376b6e2e24",
+  "verification": [
+    "build OK",
+    "verify:gokurakubashi OK",
+    "verify:critical OK",
+    "verify:stages OK",
+    "verify:real-diagram OK",
+    "verify:crossing-approach OK",
+    "verify:scenery OK",
+    "verify:road-collision OK",
+    "roads OK"
+  ],
+  "coverage": "{ unique: 48, coursePairs: 357 }",
+  "preserved": {
+    "includedMain": "4cf9be909d24cd4b64359df08443949fafa07b00",
+    "koya": "c5194fe996de66c7664f4f2317bdec512f5bcca6",
+    "common": [
+      "docs/engineering/functional-spec.md",
+      "docs/engineering/regression.md",
+      "docs/engineering/software-design.md",
+      "docs/scenery-coverage.md",
+      "src/world/index.ts",
+      "src/world/scenery.ts",
+      "src/world/structures.ts",
+      "src/world/town-jp.ts"
+    ],
+    "fromMainUnchanged": 68,
+    "assetsUnchanged": 288,
+    "retainedRows": 44,
+    "koyaRows": 4
+  },
+  "sakura": {
+    "result": "result",
+    "log": [
+      "-19.5 banner 桜ヶ丘 発車待ち。戸閉め後、出発信号を確認して力行 @190",
+      "0.1 banner 戸閉め よし。出発信号を確認して力行で発車 @190",
+      "0.1 banner 出発進行！ @190",
+      "0.1 depart 桜ヶ丘 @190",
+      "37.6 banner この先 曲線制限 65km/h（あと 469m） @631",
+      "95.9 banner 制限解除 @1650",
+      "104.1 banner 次は みなと川、みなと川です @1800",
+      "162.9 arrive みなと川 @2598"
+    ],
+    "error": [],
+    "vertices": 1787606,
+    "directHits": 0,
+    "roads": 152,
+    "roadHits": 0,
+    "broadClearance": {
+      "env-sky": 4,
+      "pilot-platform-trim": 34,
+      "Mesh": 34,
+      "body": 34
+    }
+  },
+  "koyaIntegration": [
+    {
+      "name": "drive120",
+      "s": 232.48306070689335,
+      "changed": false,
+      "calls": [
+        133,
+        133
+      ],
+      "triangles": [
+        580153,
+        580153
+      ]
+    },
+    {
+      "name": "drive310",
+      "s": 420.2093545896755,
+      "changed": false,
+      "calls": [
+        198,
+        198
+      ],
+      "triangles": [
+        535415,
+        535415
+      ]
+    },
+    {
+      "name": "drive515",
+      "s": 625.717380461032,
+      "changed": false,
+      "calls": [
+        166,
+        166
+      ],
+      "triangles": [
+        500983,
+        500983
+      ]
+    },
+    {
+      "name": "Aa",
+      "s": 2311.7992513397626,
+      "changed": false,
+      "calls": [
+        195,
+        195
+      ],
+      "triangles": [
+        378240,
+        378240
+      ]
+    },
+    {
+      "name": "Ar",
+      "s": 2176.7986333288372,
+      "changed": false,
+      "calls": [
+        59,
+        59
+      ],
+      "triangles": [
+        240285,
+        240285
+      ]
+    },
+    {
+      "name": "Bb",
+      "s": 2651.398555187317,
+      "changed": false,
+      "calls": [
+        163,
+        163
+      ],
+      "triangles": [
+        331230,
+        331230
+      ]
+    },
+    {
+      "name": "Br",
+      "s": 4186,
+      "changed": false,
+      "calls": [
+        43,
+        43
+      ],
+      "triangles": [
+        151448,
+        151448
+      ]
+    },
+    {
+      "name": "Cb",
+      "s": 5101,
+      "changed": false,
+      "calls": [
+        111,
+        111
+      ],
+      "triangles": [
+        277158,
+        277158
+      ]
+    },
+    {
+      "name": "Cr",
+      "s": 6436,
+      "changed": false,
+      "calls": [
+        92,
+        92
+      ],
+      "triangles": [
+        228967,
+        228967
+      ]
+    },
+    {
+      "name": "Db",
+      "s": 6936,
+      "changed": false,
+      "calls": [
+        62,
+        62
+      ],
+      "triangles": [
+        181949,
+        181949
+      ]
+    },
+    {
+      "name": "Dl",
+      "s": 7526,
+      "changed": false,
+      "calls": [
+        108,
+        108
+      ],
+      "triangles": [
+        287097,
+        287097
+      ]
+    },
+    {
+      "name": "portal",
+      "s": 2655,
+      "changed": false,
+      "calls": [
+        149,
+        149
+      ],
+      "triangles": [
+        326504,
+        326504
+      ]
+    },
+    {
+      "name": "terminal",
+      "s": 8486,
+      "changed": false,
+      "calls": [
+        93,
+        93
+      ],
+      "triangles": [
+        170077,
+        170077
+      ]
+    },
+    {
+      "name": "kamiya",
+      "s": 6742,
+      "changed": false,
+      "calls": [
+        96,
+        96
+      ],
+      "triangles": [
+        203101,
+        203101
+      ]
+    },
+    {
+      "name": "kudo",
+      "s": 2416,
+      "changed": false,
+      "calls": [
+        52,
+        52
+      ],
+      "triangles": [
+        175731,
+        175731
+      ]
+    },
+    {
+      "name": "Anight",
+      "s": 2302,
+      "changed": false,
+      "calls": [
+        201,
+        201
+      ],
+      "triangles": [
+        411063,
+        411063
+      ]
+    },
+    {
+      "name": "Bnight",
+      "s": 4647,
+      "changed": false,
+      "calls": [
+        178,
+        178
+      ],
+      "triangles": [
+        381081,
+        381081
+      ]
+    },
+    {
+      "name": "Cnight",
+      "s": 6667,
+      "changed": false,
+      "calls": [
+        107,
+        107
+      ],
+      "triangles": [
+        235664,
+        235664
+      ]
+    },
+    {
+      "name": "Dnight",
+      "s": 8377,
+      "changed": false,
+      "calls": [
+        100,
+        100
+      ],
+      "triangles": [
+        220278,
+        220278
+      ]
+    },
+    {
+      "name": "rainportal",
+      "s": 2655,
+      "changed": false,
+      "calls": [
+        154,
+        154
+      ],
+      "triangles": [
+        330632,
+        330632
+      ]
+    }
+  ],
+  "counterTraffic": {
+    "all": "8bcef68",
+    "lines": [
+      "朝の一般車（列車番号単位）8300系・1000系・7100系・9000系: 54・43・6・2本",
+      "対向列車検証: 185282373 件成功（実行 112 コース・時間帯、候補 28方向×4時間帯、0.1秒刻み、昼の湊停車普通直後の急行 2303 フレーム）"
+    ],
+    "elapsed": "41m43.838s",
+    "mergedMountain": "8c70971",
+    "mountain": [
+      "朝の一般車（列車番号単位）8300系・1000系・7100系・9000系: 54・43・6・2本",
+      "対向列車検証: 50644 件成功（実行 0 コース・時間帯、候補 28方向×4時間帯、0.1秒刻み、昼の湊停車普通直後の急行 0 フレーム）"
+    ],
+    "bundles": [
+      "8ef644ed01a64db322c3aa3f501ecc11f22098be3d3764aae5fbf3fef60f7883  node_modules/.cache/verify-oncoming.mjs",
+      "f08a34bb0a238efa7b000c991031d6860ead0b2d157bfdd214c4192cf942a008  node_modules/.cache/verify-oncoming-koya-merged.mjs"
+    ]
+  }
+}
