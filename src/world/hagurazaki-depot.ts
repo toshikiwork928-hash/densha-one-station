@@ -97,8 +97,13 @@ export function buildHagurazakiDepot(ctx: GameContext): void {
       const s1 = Math.min(DEPOT.shedS1, s0 + 18), sc = (s0 + s1) / 2, len = s1 - s0 + .5;
       boxAt('c', sc, SHED_L0, 0, .3, WALL_H, len, wallC);
       boxAt('c', sc, SHED_L1, 0, .3, WALL_H, len, wallC);
-      boxAt('s', sc, SHED_L0 + .05, 4.4, .1, 1.2, len - 1.2, 0x39485a);
-      boxAt('s', sc, SHED_L1 - .05, 4.4, .1, 1.2, len - 1.2, 0x39485a);
+      boxAt('s', sc, SHED_L0 + .17, 4.4, .1, 1.2, len - 1.2, 0x39485a);
+      boxAt('s', sc, SHED_L1 - .17, 4.4, .1, 1.2, len - 1.2, 0x39485a);
+      for (const [edge, side] of [[SHED_L0,1],[SHED_L1,-1]]) {
+        boxAt("c",sc,edge+side*.18,0,.14,.68,len-.5,0x85887c);
+        boxAt("s",sc,edge+side*.22,5.6,.32,.12,len-.5,0x6f7779);
+        for (let q=s0+1.4;q<s1-.5;q+=2.8) boxAt("c",q,edge+side*.23,4.38,.08,1.24,.09,0xbfc2b8);
+      }
       boxAt('r', sc, shedC, WALL_H, shedW + 1.4, 3.4, len, roofC);
       boxAt('c', sc, SHED_L0 + .6, 0, .5, WALL_H, .5, 0xb0ada3);
       boxAt('c', sc, SHED_L1 - .6, 0, .5, WALL_H, .5, 0xb0ada3);

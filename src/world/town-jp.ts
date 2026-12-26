@@ -1,10 +1,11 @@
+import { southVerge } from './south-verge';
 import { houseJamb, houseSiding, houseTrim, houseLower, houseUpper } from './house-relief';
 import { routeArchitecture, massTile, photoTile } from '../render/suwa-materials';
 // 日本の街並み（手続き生成）: 住宅・アパート・マンション・商店・コンビニ・自販機・ブロック塀・電柱と電線・
 // 線路沿いの道路・田畑・竹林・農家。チャンク単位でジオメトリを結合して描画コールを抑える
 import * as THREE from 'three';
 import { FONT } from '../core/config';
-import { mobileDisplay } from '../env/settings';
+import { mobileDisplay, loadSettings } from '../env/settings';
 import { onPavement, reserveRoad } from './road-verge';
 import type { GameContext } from '../core/context';
 import { createRng, type Rng } from '../core/rng';
@@ -654,6 +655,7 @@ export function buildTown(ctx: GameContext): TownResult {
       mansion: (k, w, d, f) => mansion(k as Kit, w, d, f), shop: (k, w, d) => shop(k as Kit, w, d),
     }, trees).approaches;
   }
+  const verge = southVerge(route, mobileDisplay() || loadSettings().quality === 'low');
   // 線路境界の金網と上桟。パネルの両端で地表を取り、坂でも支柱の足元を地面に合わせる。
   for (const sd of [-1, 1]) for (let from = S0; from + 6 <= S1; from += 6) {
     const to = from + 6, s = from + 3, lat = fenceLat(sd, s, osm ? 3.8 : 7.8);
@@ -671,6 +673,7 @@ export function buildTown(ctx: GameContext): TownResult {
     const len = Math.hypot(dx, dy, dz), x = (x0 + x1) / 2, y = (y0 + y1) / 2, z = (z0 + z1) / 2;
     const b = chunks.at(s); b.parent = null;
     b.add('body', P.box, M(x, y + .07, z, yaw, len, .19, .16, 0, tilt), 0x99998e);
+    verge?.(b, s, sd, x, y, z, yaw, tilt, len);
     b.add('wireMesh', P.plane, M(x, y + .83, z, yaw, len, 1.38, 1, 0, tilt), 0x84928b);
     b.add('body', P.box, M(x, y + 1.54, z, yaw, len, .060, .060, 0, tilt), 0x788880);
     for (const t of [0, .5]) {
