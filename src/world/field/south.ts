@@ -109,7 +109,10 @@ export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:str
 // Keep UV and ray-baked vertex colours in a single batch. The shrub prototype
 // replaces individual branches beyond scenery-batch's existing LOD threshold.
 export function southLandscape(ctx:GameContext) {
-  if(!allSouth(ctx))return;
+  // The normal dispatch menu resolves the coastal course to the through
+  // route. It has one shared model palette. Reuse the embedded GLB there
+  // too, without switching unrelated standalone routes to this palette.
+  if(!allSouth(ctx)&&!ctx.route.stations.some(st=>st.name==='羽倉崎'))return;
   const parts=regions.get(ctx.scene);
   if(!parts)return;
   function model(id:string,tree=false):PreparedModel {

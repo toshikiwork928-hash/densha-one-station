@@ -145,11 +145,24 @@ function jrBridge(ctx: GameContext, b: GeoBatch, pts: AirPt[]): void {
   // 橋脚（経路 30m ごと。本線の高架の左右の外に 1 組ずつ置く）
   let acc = 30;
   const pierAt = (i: number) => {
-    const d = dir(i), bottom = W[i].y - 1.5 - 1.1;
-    const h = bottom - GROUND;
-    if (h < 4) return;
-    for (const off of [-3, 3]) b.add('air', P.boxB, M(W[i].x + d.nx * off, GROUND, W[i].z + d.nz * off, Math.atan2(d.nx, d.nz), 2, h, 2), COLOR.concrete);
-    b.add('air', P.box, M(W[i].x, bottom + .3, W[i].z, Math.atan2(d.nx, d.nz), 2.2, 1.2, JR_HALF_WIDTH * 2 + .6), COLOR.concrete);
+    // Cap the pier below the actual soffit. The steel stringers reach
+    // 3.02 m below datum, whereas concrete approach slabs reach 1.49 m.
+    const d=dir(i), yaw=Math.atan2(d.nx,d.nz);
+    const steel=over(i-1)||over(i)||over(i+1);
+    const seat=W[i].y-(steel?3.02:1.49), cap=seat-.24;
+    const h=cap-1.2-GROUND;
+    if(h<4)return;
+    for(const off of [-3,3]){
+      const p=at(i,off);
+      b.add('air',P.boxB,M(p.x,GROUND,p.z,yaw,2,h,2),COLOR.concrete);
+    }
+    b.add('air',P.boxB,M(W[i].x,cap-1.2,W[i].z,yaw,2.2,1.2,JR_HALF_WIDTH*2+.6),COLOR.concrete);
+    for(const off of [-4,-1.4,1.4,4]){
+      const p=at(i,off);
+      // Shift the end bearings towards the steel side of the joint.
+      if(steel&&!over(i))p.lerp(at(over(i+1)?i+1:i-1,off),.04);
+      b.add('air',P.boxB,M(p.x,cap,p.z,yaw,.68,.24,.54),0x464d50);
+    }
   };
   const iL = pts.findIndex(p => p.lat >= pierL - 1), iR = pts.findIndex(p => p.lat >= pierR - 1);
   if (iL > 0) pierAt(iL - 1);

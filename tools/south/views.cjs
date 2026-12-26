@@ -53,16 +53,18 @@ if(outside){
 }
 if(land){
  for(const k of Object.keys(views))delete views[k];
- views['izumisano-misaki'+(process.env.PHONE?'-up':'')]=[];
+ views[(process.env.THROUGH?'izumisano-wakayamako':'izumisano-misaki')+(process.env.PHONE?'-up':'')]=[];
  if(scope==='shiokaze')views.shiokaze=[];
+ if(scope==='girder')views.girder=[[1154.75,0,0,3.35,38,2.57],[1162,-9,-22,4.4,28,8.8],[1174,7,14,4.7,16,8.5]];
 }
 (async()=>{
  const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']});
  try{
- for(const [id,points] of Object.entries(views)){
+ for(const [name,points] of Object.entries(views)){
+ const id=name==='girder'?'izumisano-misaki':name;
  if(process.env.RELEASE==='mobile'&&id!=='airport')continue;
  if(process.env.RELEASE==='pc'&&id==='misaki-wakayamako-up')continue;
- if(scope && scope!=='all'&&!id.includes(scope))continue;
+ if(scope && scope!=='all'&&!name.includes(scope))continue;
  if(process.env.FIRST_WET&&quay)points.push([11190,1,-9,4.1,28]);
  const p=await b.newPage({viewport:pc?{width:1152,height:648}:{width:800,height:450}});
  if(process.env.LOCAL_ONLY)await p.route('https://**/*',route=>route.abort('blockedbyclient'));
@@ -102,8 +104,10 @@ if(land){
  }
  if(land&&id==='shiokaze'){
    points.push(...await p.evaluate(()=>[6070,5958].map(s=>[s,__densha.track.pathLat(s),__densha.track.pathLat(s+38),3.35,38,2.57])));
- }else if(land)points.push(...await p.evaluate(()=>{
-   const c=__densha,st=c.route.stations,mid=t=>(t.platform.from+t.platform.to)/2;
+ }else if(land&&scope!=='girder')points.push(...await p.evaluate(()=>{
+   const c=__densha,all=c.route.stations;
+   const first=all.findIndex(x=>x.name==='泉佐野'),last=all.findIndex(x=>x.name==='みさき公園');
+   const st=all.slice(Math.min(first,last),Math.max(first,last)+1),mid=t=>(t.platform.from+t.platform.to)/2;
    return st.slice(1).flatMap((b,i)=>{
      const a=st[i];
      return [(mid(a)+mid(b))/2,mid(b)-54].map(s=>[s,c.track.pathLat(s),c.track.pathLat(s+38),3.35,38,2.57]);

@@ -1,4 +1,4 @@
-"""python tools/south/land-detail.py /path/to/survey [ref|touch]"""
+"""python tools/south/land-detail.py /path/to/survey [ref|touch|girder|live]"""
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 import json,sys
@@ -33,3 +33,26 @@ if which=='ref':
 if which=='touch':
  name='airport-393-control.jpg'
  cells('outside',['公開版','泉佐野の上屋下'],['前方斜め'],[[Path('docs/south-three')/name,root/'touch'/name]],393,852)
+if which=='girder':
+ left,right=data('jrOld'),data('jrNew')
+ assert left.keys()==right.keys() and len(left)==3
+ for key in left:
+  for k in ['cam','fov','v','trainS','light']:assert left[key][k]==right[key][k]
+ cells('jr',['3760c63','支承調整後'],['本線から','左の柱頭','右の柱頭'],[[path('jrOld',k),path('jrNew',k)] for k in left],800,450)
+ (dest/'jr.json').write_text(json.dumps([left,right],indent=1))
+if which=='live':
+ run=data('live')
+ assert len(run)==8
+ rows=[]
+ for i in [0,6,12,17]:
+  rows.append([path('live',f'izumisano-wakayamako-{i}-1152'),path('live',f'izumisano-wakayamako-up-{i}-393-rain')])
+ im=Image.new('RGB',(1090,4*481+6),'#16252a')
+ draw=ImageDraw.Draw(im)
+ for i,pair in enumerate(rows):
+  y=481*i
+  for x,fn,size in [(8,pair[0],(800,450)),(870,pair[1],(207,450))]:
+   r=run[fn.stem]
+   draw.text((x,y),('下り昼　' if x==8 else '上り夜雨　')+str(round(r['v']['s']))+' m',font=font,fill='white')
+   im.paste(Image.open(fn).resize(size,Image.Resampling.LANCZOS),(x,y+28))
+ im.save(dest/'through.jpg',quality=92)
+ (dest/'through.json').write_text(json.dumps(run,indent=1))

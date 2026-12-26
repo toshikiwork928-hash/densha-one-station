@@ -47,9 +47,9 @@ python tools/south/land-board.py BEFORE AFTER
 ## 9駅間の切り出しと検査
 
 * [浜寺との比較](hamadera.jpg)は浜寺側の6070mと5958mを左に置き、右に岡田浦〜樽井と鳥取ノ荘〜箱作を置いた。場所は異なる。高さ・注視距離・画角と昼晴条件を揃えた。[比較元のカメラ](hamadera.json)。再生成は `python tools/south/land-detail.py ROOT ref`。ROOT に ref と after を置く。
-* 元の比較は 3760c63 と 61ebe45。9駅間単独の候補は全区間の実装から孝子以南の編集を除外した。既に公開した3駅間を含む12駅間が有効。紀ノ川〜和歌山市と泉佐野〜みさき公園の離れた二つの範囲を通し経路上で区別した。通常・軽量とも JR の桁以外は既配信の GLB で、追加のダウンロードは9駅間の単独経路を初めて開くときに発生する。
-* [CPU上の形状の照合](geometry.jsonl)。各版で `python tools/south/integration-geometry.py izumisano-misaki izumisano-misaki-up`。切り出し前後で下り2,564メッシュと上り2,524メッシュの位置、索引、行列、検査対象フラグのハッシュがそれぞれ一致。材質・ブラウザーでの後読みは別途検査。
-* [建築限界](clearance.json.gz)。公開版と同じ普通・全測点で `scripts/check-clearance.ts --route=経路ID --service=local --all`。既存の下り960群・上り896群が残るため厳格検査自体は不合格。色だけの変化が下り240・上り224群。色以外の測点、側、最小離隔、高さ、個数、対象の変化は0群。`python tools/south/release-clearance.py --land BASE END` で経路別ログを照合する。
+* 旧新の比較は 3760c63 と 61ebe45。9駅間単独の候補は全区間の実装から孝子以南の編集を除外した。既に公開した3駅間を含む12駅間が有効。紀ノ川〜和歌山市と泉佐野〜みさき公園の離れた二つの範囲を通し経路上で区別した。通常・軽量とも JR の桁以外は既配信の GLB で、9駅間の専用データを初めて開くときも同梱ファイルを読む。
+* [CPU上の形状の照合](geometry.jsonl)。各版で `python tools/south/integration-geometry.py izumisano-misaki izumisano-misaki-up`。切り出し直後の f4063e4 と 3760c63 で下り2,564メッシュと上り2,524メッシュの位置、索引、行列、検査対象フラグのハッシュがそれぞれ一致。材質・ブラウザーでの後読みは別途検査。
+* [建築限界](clearance.json.gz)。JR橋の支承変更前に公開版と同じ普通・全測点で `scripts/check-clearance.ts --route=経路ID --service=local --all`。既存の下り960群・上り896群が残るため厳格検査自体は不合格。色だけの変化が下り240・上り224群。色以外の測点、側、最小離隔、高さ、個数、対象の変化は0群。`python tools/south/release-clearance.py --land BASE END` で経路別ログを照合する。
 * [ブラウザーの初期配置](instances.json.gz)は上下×中・低画質。南部モデル、共通ベンチ、scenery-tex の計25,669配置、26,381,716頂点をワールド座標で検査。南部モデルと共通ベンチは7,555,032三角形も標本検査し、ともに新規の限界内検出0。切り出し後の上り中画質と、同じ地物を配置した切り出し前の3条件を使用。全LODの組合せや全地物相互の交差を網羅する検査ではない。再検査は `node tools/south/instance-check.cjs PORT OUT low izumisano-misaki izumisano-misaki-up` と mid。
 * [道路](roads.json.gz)は道路464,475点、歩道等449,088点。支障は下り1件・上り4件から両方向0。予約帯で未舗装と判定した下り43・上り44点は同じ位置に残り、新規0。桁幅外60、街路外26、高さ違い1。実際の道路の中心と左右を桁32,793点・街路46,587点で調べると高さの不一致0。厳格検査は未合格で、すべての路肩の舗装を保証しない。
 
@@ -59,6 +59,13 @@ ROAD_LOG=road node tools/south/surface.mjs izumisano-misaki izumisano-misaki-up 
 python tools/south/land-roads.py .
 ```
 
-### 通し経路の扱い
+### 通常入口と検査用経路
 
-専用経路では軽量・通常の南部 GLB を使う。南端4駅間の適用を変えないため、泉佐野〜和歌山港の通し経路では広域の植生と遠景は従来の取得方法を維持。[通しの通常入口](izumisano-wakayamako.json)で320・393pxの操作は完了したが、外部配信素材の証明書エラーが残り、テスト全体は失敗。この環境では代替モデルが使われた。南端統合時には一体の適用範囲とローカル素材で再確認する。先行して13駅間を一緒に有効にした 3760c63 では通しの[同じ試験](through-combined.json)もエラーなし。
+[保存された短区間を通常入口で開くテスト](selection.json)では既存の dispatchMenu が izumisano-misaki を izumisano-wakayamako に読み替えた。短区間名をそのまま期待した検査は失敗。既存の経路選択仕様を保持し、通常入口の検証はこの通し経路で行った。
+
+* [初回検査](izumisano-wakayamako.json)は外部モデル配信元の証明書エラーで失敗。通し経路の共用モデルに、空港線と同じようにローカルの南部 GLB を使用。通常入口が全区間で一つのモデル一覧を使うため、通し運転の遠景と植生の一部はみさき公園より先でも素材が変わる。地表、追加の近景樹木、住宅、上屋の範囲とは別。南端4駅間の専用経路や港・孝子の固有モデルには適用しない。
+* [再試験](entry.json)は `QA_TIME=noon bash tools/south/touch.sh PORT DIR izumisano-wakayamako` で通常入口から普通を選択。320・393pxのノッチ往復、一時停止・再開、[視点切替](entry.jpg)に成功。外部素材の読込エラー0。UI試験は開発サーバー上の手動フレーム送り。
+* 9駅間の比較表は専用経路で試験し、分離後 f4063e4 で上下各4地点を[同カメラで再検査](recheck.json)。RGB各チャンネルの平均絶対差は最大0.353階調。時計や雨の粒子が動くため画素一致を条件にはしない。
+* [道路桁の交差](spans.json.gz)は `node tools/south/decks.mjs izumisano-misaki izumisano-misaki-up >cross` と `python tools/south/land-spans.py cross`。道路と線路の基準軸0/4mとの交点は上下各12点、路面と軌道の高低差は最小10m。柱脚65・64本に5cmを超える浮き0、別の桁への6cmを超える食い込み0。下り16717.46m・横−511.28m（逆方向の同位置も）に同高の交点がある。OSMの高架道路の幅6.5mと10mの終端部がともに高さ12mで接続。高架同士の立体交差として扱っていない。遠方の合流部の高欄形状までは確認していない。
+
+泉佐野中心から約1.1km南の JR 関西空港線横断は [既存の位置調査](../south-scenery-research-1.md)と下り s=1190m の線形を維持した。現地の寸法は推定。線路基準から12m上の桁で、補強した縦桁下面はそこから3.02m下、コンクリート側の床版下面は1.49m下。従来同じ高さだった柱頭をそれぞれの下面から0.24m下に合わせて4点の支承を追加した。高さ関係は平坦部の設計値。線路直上の桁下面は本線基準から8.98m。始終端の傾斜断面までの実測値ではない。
