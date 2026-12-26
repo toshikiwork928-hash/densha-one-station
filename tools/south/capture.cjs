@@ -13,6 +13,7 @@ const routes={
  const id=line+(up?'-up':'');
  if(only&&!id.includes(only))continue;
  const retry=process.argv[5]==='first';
+ const rinku=process.argv[5]==='rinku';
  const p=await browser.newPage({viewport:{width:800,height:450}});
  p.on('pageerror',e=>console.error(e.message));
  await p.addInitScript(()=>{
@@ -31,7 +32,7 @@ const routes={
  });
  console.log(id,info);
  for(const [width,height,night] of [[800,450,false],[320,568,false],[393,852,true]]){
- if(retry && width===800)continue;
+ if((retry && width===800)||(rinku && width!==800))continue;
  await p.setViewportSize({width,height});
  await p.waitForFunction(({width,height})=>{
    const el=window.__densha.renderer.domElement;
@@ -39,7 +40,11 @@ const routes={
  },{width,height},{timeout:30000});
  for(const [i,target] of points.entries()){
  if(retry && i>0)break;
- const s=(up?info[0]-target:target)-55;
+ if(rinku && i>0)break;
+ const s=rinku?await p.evaluate(()=>{
+   const {from,to}=__densha.route.stations.find(t=>t.name==='りんくうタウン').platform;
+   return (from+to)/2-55;
+ }):(up?info[0]-target:target)-55;
  const data=await p.evaluate(({s,night})=>{
  const c=__densha;
  c.state.train.s=s;
@@ -59,7 +64,7 @@ const routes={
  const {calls,triangles}=c.renderer.info.render;
  return {jpg,calls,triangles,ms:Math.round(performance.now()-t),light:Math.round(c.light.night*1000)/1000,cam:c.camera.position.toArray()};
  },{s,night});
- const {jpg,...stats}=data,key=id+'-'+i+'-'+width;
+ const {jpg,...stats}=data,key=id+'-'+(rinku?'rinku':i)+'-'+width;
  fs.writeFileSync(out+'/'+key+'.jpg',Buffer.from(jpg,'base64'));
  fs.appendFileSync(out+'/stats.jsonl',JSON.stringify({key,s,...stats})+'\n');
  console.log(key,stats.ms,stats.light);

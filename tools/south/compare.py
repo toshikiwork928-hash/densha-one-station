@@ -48,3 +48,16 @@ for w in [800,320,393]:
         vals=[statistics.median(r[k] for r in scope) for k in ['calls','triangles','ms']]
         matrix.append('|'+ '|'.join(map(str,[w,side,*vals,sorted(r['ms'] for r in scope)[math.ceil(.95*len(scope))-1]]))+'|')
 (dest/'README.md').write_text('\n'.join(matrix)+'\n')
+
+# Optional, independent check for canopy visibility on the reverse airport run.
+key='airport-up-rinku-800'
+if all(key in indices[d] for d in (old,new)):
+    a,b=[indices[d][key] for d in (old,new)]
+    assert a['s']==b['s'] and a['cam']==b['cam'] and a['light']==b['light']==0
+    left,right=[Image.open(d/(key+'.jpg')) for d in (old,new)]
+    assert left.size==right.size==(800,450)
+    img=Image.new('RGB',(1600,450))
+    img.paste(left,(0,0)); img.paste(right,(800,0))
+    img.save(dest/(key+'.jpg'),quality=90,subsampling=0)
+    change=sum(ImageChops.difference(left,right).convert('L').histogram()[12:])
+    (dest/(key+'.json')).write_text(json.dumps(dict(before=a,after=b,pixels_delta_ge12=change),indent=1)+'\n')
