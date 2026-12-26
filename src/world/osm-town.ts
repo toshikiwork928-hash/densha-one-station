@@ -1035,6 +1035,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     return [ds / L, dl / L];
   };
   /** 川の溝にかかる道路の橋桁・高欄・橋台・橋脚（路面は中心線に沿って持ち上げている） */
+  const kyoshiBank=sectionFrame(misakiWakayamako,route);
+  const hakotsukuriBank=sectionFrame(izumisanoMisaki,route);
   const roadBridge = (
     b: GeoBatch, P2: [number,number][], w: number, road: THREE.Vector3[], dy: number,
     along: number[], rises: number[], joins?: Opening[],
@@ -1049,14 +1051,37 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       const yA = A.y - dy, yB = B.y - dy, y = (yA + yB) / 2;
       const yaw = Math.atan2(B.x - A.x, B.z - A.z), mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, cx = Math.cos(yaw), sx = Math.sin(yaw);
       const pitch = -Math.atan2(yB - yA, L), Ls = Math.hypot(L, yB - yA) + .2;
-      b.add('body', P.box, M(mx, y - .55, mz, yaw, w + .6, 1.2, Ls, pitch), 0xa5a49c); // 桁
+      // Two independent OSM ways meet at the steep Kyoshi return. The
+      // upslope rectangular end formerly cut into the descending surface.
+      // Step the bearing back towards the inside of the right angle only.
+      const returnJoint=(s:number,l:number)=>kyoshiBank && Math.abs(s-kyoshiBank.mapS(1753))<.1 &&
+        Math.abs(l-kyoshiBank.mapL(-64.9))<.1 && Math.abs(w-5)<.01;
+      if((returnJoint(sa,la)||returnJoint(sb,lb)) && Math.abs(la-lb)<1.1){
+        const strip=(w+.6)/12;
+        for(let j=0;j<12;j++){
+          const off=strip*(j-5.5);
+          const trim=Math.min(L,Math.max(0,off+strip/2)*1.42);
+          const u=returnJoint(sa,la)?trim:0,v=returnJoint(sb,lb)?L-trim:L;
+          if(v-u<.015)continue;
+          const t=(u+v)/(2*L);
+          b.add('body',P.box,M(A.x+(B.x-A.x)*t+cx*off,yA+(yB-yA)*t-.58,A.z+(B.z-A.z)*t-sx*off,
+            yaw,strip+.002,1.14,(v-u)/Math.cos(pitch)+.012,pitch),0xa5a49c);
+        }
+      }else b.add('body', P.box, M(mx, y - .55, mz, yaw, w + .6, 1.2, Ls, pitch), 0xa5a49c);
       if (r > .3 && len > 0) for (const sd of [-1, 1]) {
         // 箱の横軸は舗装帯の法線と逆。分割は橋の縁の各側で別々に行う。
         const a = along[i] + innerRailInset(road, i, -sd, w/2+.15) * len/L;
         const bEnd = along[i+1] - innerRailInset(road, i+1, -sd, w/2+.15) * len/L;
         for (const [left, right] of railPanels(a, bEnd, -sd, joins)) {
-          const t = ((left + right) / 2 - along[i]) / len;
-          const railLength = Math.hypot(L, yB - yA) * (right - left) / len;
+          // Inside edge at the oblique T-junction on the Hakotsukuri side.
+          // One arm terminates at the bank, before its centre reaches the other lane.
+          const isEnd=(s:number,l:number)=>hakotsukuriBank&&Math.abs(s-hakotsukuriBank.mapS(13068.4))<.1 &&
+            Math.abs(l-hakotsukuriBank.mapL(157.9))<.1;
+          const setback=sd*Math.sign(lb-la)>0 ? 1.17*len/L : 0;
+          const start=left+(isEnd(sb,lb)?setback:0),end=right-(isEnd(sa,la)?setback:0);
+          if(end<=start)continue;
+          const t = ((start + end) / 2 - along[i]) / len;
+          const railLength = Math.hypot(L, yB - yA) * (end - start) / len;
           const x = A.x + (B.x-A.x)*t + cx * sd * (w / 2 + .15);
           const z = A.z + (B.z-A.z)*t - sx * sd * (w / 2 + .15);
           b.add('body', P.box, M(x, yA + (yB-yA)*t + .55, z, yaw, .3, 1.0, railLength+.05, pitch), 0xc9c8c0);
