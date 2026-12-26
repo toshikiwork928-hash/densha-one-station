@@ -14,7 +14,7 @@ await build({entryPoints:['scripts/verify-road-scene.ts'],outfile,format:'esm',p
     return 0;
     // Query the exact crossing mesh`);
    else if(path.endsWith('viaducts.ts'))contents=contents.replace('(pilot ? sweepTadaoka','globalThis.decks.push([a,b,"osm"]);(pilot ? sweepTadaoka');
-   else contents=contents.replace('attachAirportMaterialTrial(ctx);','').replace('buildAirportAircraft(base, ctx);','').replace('sweepDeck(pavement,','const f=ctx.route.airportBridge.islandAtStart?sectionFrame(airport,ctx.route):null;const pt=q=>f?{...q,s:f.mapS(q.s),l:f.mapL(q.l)}:q;globalThis.decks.push([pt(a),pt(b),"approach"]);sweepDeck(pavement,').replace('along(0,9.3',`
+   else contents=contents.replace('attachAirportMaterialTrial(ctx);','{}').replace('buildAirportAircraft(base, ctx);','').replace('sweepDeck(pavement,','const f=ctx.route.airportBridge.islandAtStart?sectionFrame(airport,ctx.route):null;const pt=q=>f?{...q,s:f.mapS(q.s),l:f.mapL(q.l)}:q;globalThis.decks.push([pt(a),pt(b),"approach"]);sweepDeck(pavement,').replace('along(0,9.3',`
      const f=ctx.route.airportBridge.islandAtStart?sectionFrame(airport,ctx.route):null;
      const roadSection=q=>({...road(q,0,9.90),s:f?f.mapS(q):q,l:f?f.mapL(roadAt(q,side)):roadAt(q,side),radius:7.36});
      globalThis.decks.push([roadSection(s),roadSection(t),"link"]);
