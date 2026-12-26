@@ -243,7 +243,7 @@ function guards(ctx:GameContext) {
   scene.updateMatrixWorld(true);
   let count=0, minimum=Infinity;
   // Locate the upper rails in the emitted batch, independent of floor metadata.
-  const rails = new Set<THREE.Vector3>();
+  const rails = new Map<THREE.Vector3,THREE.Vector3[]>();
   scene.traverse(mesh=>{
     if (!(mesh instanceof THREE.Mesh)) return;
     const vertices = mesh.geometry.attributes.position;
@@ -251,11 +251,12 @@ function guards(ctx:GameContext) {
     for(const first of mesh.geometry.userData.platformRails ?? []) {
       assert(!mesh.geometry.userData.partRanges,'platform must not use facade UVs');
       const count=P.box.count;
-      const box = new THREE.Box3();
-      for(let i=first;i<first+count;i++) box.expandByPoint(v.fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld));
+      const points = Array.from({ length: count }, (_, i) =>
+        new THREE.Vector3().fromBufferAttribute(vertices,first+i).applyMatrix4(mesh.matrixWorld));
+      const box = new THREE.Box3().setFromPoints(points);
       const size = box.getSize(v);
       if(size.y>.058 && size.y<.09 && Math.hypot(size.x,size.z)>1)
-        rails.add(box.getCenter(new THREE.Vector3()));
+        rails.set(box.getCenter(new THREE.Vector3()),points);
     }
   });
   const lines = trackLines(route);
@@ -277,8 +278,11 @@ function guards(ctx:GameContext) {
       count++;
       const center = new THREE.Vector3(0,height/2,z).applyMatrix4(o.matrixWorld);
       const top = new THREE.Vector3(0,height/2+1.17,z).applyMatrix4(o.matrixWorld);
-      const match = [...rails].find(p=>p.distanceTo(top)<.02);
+      const match = [...rails.keys()].find(p=>p.distanceTo(top)<.02);
       assert(match,route.id+' '+station.name+' missing rail '+end+' '+top.toArray());
+      // The shoe extends 30 mm past the top bar at either end.
+      const outer = Math.max(...rails.get(match)!.map(v => Math.abs(v.applyMatrix4(inv).x))) + .03;
+      assert(outer <= width/2-.46, 'keep even the widest foot within the slab');
       rails.delete(match);
       let s0 = (station.platform.from+station.platform.to)/2;
       for(let n=0;n<5;n++){
@@ -290,9 +294,9 @@ function guards(ctx:GameContext) {
       for(const l of active) {
         point.copy(track.at(s0,l.lat(s0),0)).applyMatrix4(inv);
         if(Math.abs(point.z-z)>.8) continue;
-        const gap=Math.abs(point.x)-width/2+.335;
+        const gap=Math.abs(point.x)-outer;
         minimum=Math.min(minimum,gap);
-        assert(gap>=1.55,route.id+' '+station.name+' track clearance '+gap);
+        assert(gap>=1.9,route.id+' '+station.name+' track clearance '+gap);
       }
     }
   });

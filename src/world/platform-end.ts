@@ -11,7 +11,9 @@ export function platformEnd(batch: GeoBatch, floor: BoardingSlab, end: -1 | 1,
   ends.push(end);
   if (access) return;
   const {width, height, depth} = floor.geometry.parameters;
-  const span = width - .82, z = end * (depth / 2 - .32);
+  // At the height of the upper rail the clearance envelope is 1.90 m.
+  // Keep the entire 15 cm foot inside as well (1.51 + .55 - .075 = 1.985 m).
+  const span = width - 1.10, z = end * (depth / 2 - .32);
   const bays = Math.ceil(span / 1.6), pitch = span / bays;
   const previous = batch.parent;
   floor.updateWorldMatrix(true, false);
