@@ -1,3 +1,4 @@
+import {northPart} from './north/field';
 import { PLATFORM_TOP } from './platform-level';
 import { stationFinish } from './station-finish';
 // 屋内式の駅（Station.indoor）: ホーム全体（待避線を含む全線の幅）を屋根と側壁で覆った高架の大屋根。ホームに入ると外は見えず、開口は駅の前後端だけ。
@@ -114,6 +115,16 @@ function buildHall(ctx: GameContext, sta: Station, box: HallBox): void {
   const centers = [lo + lp / 2, hi - lp / 2].filter((v, i, a) => lp !== 0 && a.indexOf(v) === i);
   const lampRows = [lo + lp, lo + lp / 2, lo, hi, hi - lp / 2, hi - lp].filter((v, i, a) => a.indexOf(v) === i);
   const PITCH = 15;
+  if(sta.name==='岸和田'){
+    for(let s=sc+Math.ceil((from-sc)/PITCH)*PITCH+7.5;s<=to-7.5;s+=PITCH){
+      for(const x of [left,right]){
+        const p=ctx.track.at(s,x,4.42);
+        const m=new THREE.Matrix4().makeRotationY(-ctx.track.trackAt(s).phi+(x===right?Math.PI:0));
+        m.scale(new THREE.Vector3(.72,.49,1.4)).setPosition(p);
+        northPart(ctx.scene,'Shin',m);
+      }
+    }
+  }
   // 梁（アーチ状の横桁）と壁の柱型。ホーム中央を基準に 15m ごと
   for (let k = Math.ceil((from - sc) / PITCH); sc + k * PITCH <= to; k++) {
     const s = sc + k * PITCH;

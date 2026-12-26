@@ -1,0 +1,28 @@
+before baseline
+検査開始 izumisano-up local
+izumisano-up local: 違反 0 群（三角形 0、標本 0、29485ms）
+建築限界の違反なし
+{ matched: 2202240, tested: 0 }
+after candidate
+検査開始 izumisano-up local
+bank panels [ [ 3730, 11, 11 ], [ 4767, 17, 9 ], [ 7092.5, 20, 20 ] ]
+water 4
+[
+  { land: 307, river: 0, deck: 280, station: 38 },
+  { land: 199, river: 0, deck: 0, station: 80 },
+  { land: 173, river: 48, deck: 0, station: 80 },
+  { land: 370, river: 72, deck: 658, station: 88 },
+  { land: 348, river: 52, deck: 0, station: 84 },
+  { land: 200, river: 0, deck: 330, station: 78 }
+] {
+  max: 0,
+  contacts: 0,
+  misses: 0,
+  parcels: 1597,
+  spans: 1440,
+  stations: 448
+}
+izumisano-up local: 違反 0 群（三角形 1346187、標本 470136、54341ms）
+建築限界の違反なし
+{ matched: 2126186, tested: 1346187 }
+0

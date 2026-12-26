@@ -1,0 +1,7 @@
+Fixtures: clear overpass, far junction blockage, low detail allowance, wall and pavement gap OK
+izumisano s=1704 15 river Senshu-Estuary -3.600
+izumisano s=1704 23 river Senshu-Estuary -3.600
+izumisano s=1704 32 river Senshu-Estuary -3.600
+izumisano-up s=1704 15 river Senshu-Estuary -3.600
+izumisano-up s=1704 23 river Senshu-Estuary -3.600
+izumisano-up s=1704 32 river Senshu-Estuary -3.600
