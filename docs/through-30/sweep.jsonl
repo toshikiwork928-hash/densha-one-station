@@ -1,0 +1,6 @@
+{"route":"namba-izumisano","start":331.15799999999945,"end":34331.157999999996,"sections":34001,"meshes":6087,"batched":1,"triangles":16765776,"hits":[]}
+{"route":"izumisano-namba","start":730,"end":34730,"sections":34001,"meshes":6083,"batched":1,"triangles":16899241,"hits":[]}
+{"route":"airport","start":150,"end":8950,"sections":8801,"meshes":1157,"batched":1,"triangles":2702160,"hits":[]}
+{"route":"airport-up","start":640,"end":9440,"sections":8801,"meshes":1094,"batched":1,"triangles":2353456,"hits":[]}
+{"route":"izumisano-wakayamako","start":27750,"end":30350,"sections":2601,"meshes":3953,"batched":1,"triangles":8465141,"hits":[]}
+{"route":"izumisano-wakayamako-up","start":3008.1920499999997,"end":5608.19205,"sections":2601,"meshes":3973,"batched":1,"triangles":8484040,"hits":[]}
