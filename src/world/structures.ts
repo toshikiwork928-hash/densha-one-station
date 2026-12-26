@@ -271,7 +271,7 @@ export function buildStructures(ctx: GameContext): void {
           if(T.trackY(s)-y<5||T.riverNear(s,mid,13)||
              [l-1,mid,r+1].some(x=>[-2.5,2.5].some(d=>Math.abs(T.terrainY(s+d,x)-y)>.018)))continue;
           const p=track.at(s,mid,0);
-          northPart(scene,'Paving',M(p.x,y,p.z,-track.trackAt(s).phi,(r-l+1)/20,1,1));
+          northPart(scene,'Paving',M(p.x,y,p.z,-track.trackAt(s).phi,(r-l+1)/20,1,1),scene,true);
         }
         // Paired drainage channels and the shaded floor follow the deck.
         // The road surface is above the highest part of this flush apron.

@@ -1,3 +1,5 @@
+import { minatoGround } from './north/field';
+import { minatoFrame } from './field/minato-spans';
 import { addSenshuBounce, houseFinish, ridgeDetail, senshuRange } from './field/senshu';
 import { houseJamb, houseSiding, houseTrim, houseLower, houseUpper } from './house-relief';
 import { routeArchitecture, massTile, photoTile } from '../render/suwa-materials';
@@ -888,6 +890,10 @@ export function buildTown(ctx: GameContext): TownResult {
   if (MT) buildMountainScenery(ctx, MT, approaches, { chunks, trees, kit: (b, r) => new Kit(b, r, atlas), house, farmhouse });
   const group = new THREE.Group(); group.name = 'town'; scene.add(group);
   // 遠方のチャンクは距離で非表示（家屋は 1.6km 先でほぼ点、電線は 900m 先で見えない）
+  if(minatoFrame(route)){
+    mats['minato-lot']=minatoGround(ctx,true);
+    mats['minato-soil']=minatoGround(ctx,false);
+  }
   for (const g of chunks.build(mats, group)) cullByDistance(ctx, g, 1600);
   // OSM の近景の建物（窓・ベランダ・看板つき）は 550m まで
   for (const g of osmDetail.build(mats, group)) cullByDistance(ctx, g, 550);

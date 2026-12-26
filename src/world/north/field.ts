@@ -7,7 +7,7 @@ import type {GameContext} from '../../core/context';
 import {readFieldGlb, fieldMaterials} from '../field/hamadera';
 
 type Module='CourtBase'|'Paving'|'Plinth'|'Yard'|'Girder'|'Tree'|'Plaza'|'End'|'Store'|'Shelter'|Home|'Tenga'|'Shin'|'Terrace'|'Sky'|'Vending'|'Plate'|'Soffit'|'Wall'|'Bench'|'Bridge'|'Balcony'|'Bay';
-type Group={name:Module; matrices:THREE.Matrix4[]; parent:THREE.Object3D};
+type Group={byMinato:boolean;name:Module; matrices:THREE.Matrix4[]; parent:THREE.Object3D};
 type Kit={low:boolean; meshes:Map<string,THREE.Mesh>; groups:Map<string,Group>};
 const kits=new WeakMap<THREE.Scene,Kit>();
 
@@ -59,13 +59,13 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
   }
 }
 
-export function northPart(scene:THREE.Scene,name:Module,m:THREE.Matrix4,parent:THREE.Object3D=scene){
+export function northPart(scene:THREE.Scene,name:Module,m:THREE.Matrix4,parent:THREE.Object3D=scene,byMinato=false){
   const kit=kits.get(scene);
   if(!kit?.meshes.has('Shell_'+name))return false;
   const size=houses.includes(name as Home)?155:name==='Balcony'?125:240;
-  const key=[parent.id,name,Math.floor(m.elements[12]/size),Math.floor(m.elements[14]/size)].join('/');
+  const key=[parent.id,name,byMinato,Math.floor(m.elements[12]/size),Math.floor(m.elements[14]/size)].join('/');
   let g=kit.groups.get(key);
-  if(!g)kit.groups.set(key,g={name,matrices:[],parent});
+  if(!g)kit.groups.set(key,g={name,matrices:[],parent,byMinato});
   g.matrices.push(m.clone());
   return true;
 }
@@ -75,13 +75,34 @@ export function finishNorth(ctx:GameContext){
   if(!kit)return;
   fitFixtures(ctx,kit);
   const chunks:{o:THREE.InstancedMesh;center:THREE.Vector3;limit:number}[]=[];
-  for(const {name,matrices,parent} of kit.groups.values()){
+  // Soft, cool return from the street. Use the baked atlas for occlusion
+  // and albedo; the standard curtain shader still lights individual rooms.
+  // Split only the Minato batches so Osaka retains its published exposure.
+  const bounce=new Map<THREE.Material,THREE.MeshStandardMaterial>();
+  function street(source:THREE.MeshStandardMaterial){
+    let m=bounce.get(source);
+    if(m)return m;
+    m=source.clone();
+    m.onBeforeCompile=source.onBeforeCompile;
+    m.emissive.setRGB(.038,.048,.067);
+    m.emissiveMap=m.map;
+    m.emissiveIntensity=0;
+    const lit=m;
+    ctx.events.on('frame',()=>{
+      lit.emissiveIntensity=ctx.light.night;
+      lit.roughness=source.roughness;
+    });
+    bounce.set(source,m);
+    return m;
+  }
+  for(const {name,matrices,parent,byMinato} of kit.groups.values()){
     if(!matrices.length)continue;
     for(const detail of [false,true]){
       const part=kit.meshes.get((detail?'Detail_':'Shell_')+name);
       if(!part)continue;
-      const o=new THREE.InstancedMesh(part.geometry,part.material,matrices.length);
+      const o=new THREE.InstancedMesh(part.geometry,byMinato?street(part.material as THREE.MeshStandardMaterial):part.material,matrices.length);
       o.name='North_'+part.name;
+      if(byMinato)o.userData.minatoLot=true;
       matrices.forEach((m,i)=>o.setMatrixAt(i,m));
       o.computeBoundingSphere();o.receiveShadow=!kit.low;o.castShadow=!kit.low&&!detail;
       // The passenger walk map reads ordinary meshes, not instance matrices.
@@ -105,7 +126,7 @@ const districts=new WeakMap<THREE.Scene,Map<number,number>>();
 // Preserve the accepted OSM rectangle, including eaves, step, shrub and yard.
 // Local +X is the front. Scale only within the supported range of each type.
 export function fitHome(scene:THREE.Scene,parent:THREE.Matrix4,s:number,g:number,w:number,d:number,
-                        floors:number,type:string,face:number,variant:number){
+                        floors:number,type:string,face:number,variant:number,byMinato=false){
  const kit=kits.get(scene);
  if(!kit||g<9||g>123||floors>14||!['a','h','c'].includes(type))return false;
  const small=type==='h'&&floors<=2;
@@ -129,7 +150,7 @@ export function fitHome(scene:THREE.Scene,parent:THREE.Matrix4,s:number,g:number
  const m=parent.clone().multiply(new THREE.Matrix4().makeRotationY(angle))
   .scale(new THREE.Vector3(x,sy,z)).multiply(new THREE.Matrix4().makeTranslation(-offset.x,0,-offset.z));
  area.set(key,used+1);
- return northPart(scene,name,m);
+ return northPart(scene,name,m,scene,byMinato);
 }
 
 // Keep replacement lots disjoint even where two OSM bounding rectangles
@@ -257,4 +278,36 @@ function fitFixtures(ctx:GameContext,kit:Kit){
 export function groundRange(f:{mapS:(s:number)=>number}|null|undefined,s:number){
  return !!f&&((s-f.mapS(255))*(s-f.mapS(1480))<0 ||
               (s-f.mapS(3290))*(s-f.mapS(5920))<0);
+}
+
+// Preserve the exact triangulation of mapped parcels. Sample Hamadera atlas
+// 9 (school ground) and 12 (aggregate) in metres, without a second overlay.
+export function minatoGround(ctx:GameContext,aggregate:boolean){
+  const piece=kits.get(ctx.scene)?.meshes.get('Shell_Wall');
+  const map=(piece?.material as THREE.MeshStandardMaterial|undefined)?.map;
+  const m=new THREE.MeshLambertMaterial({vertexColors:true,name:aggregate?'minato-lot':'minato-soil'});
+  if(!map)return m;
+  const light={value:0};
+  ctx.events.on('frame',()=>{light.value=ctx.light.night;});
+  m.customProgramCacheKey=()=> 'minato-ground-v1';
+  m.onBeforeCompile=shader=>{
+    shader.uniforms.aggregateAtlas={value:map};
+    shader.uniforms.tile={value:aggregate?new THREE.Vector2(0,0):new THREE.Vector2(1,1)};
+    shader.uniforms.bounce={value:light};
+    shader.vertexShader='varying vec2 yardST;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\n yardST=position.xz;');
+    shader.fragmentShader='uniform sampler2D aggregateAtlas; uniform vec2 tile; uniform float bounce; varying vec2 yardST;\n'+
+      shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec2 uv=yardST/vec2(8.2,9.6);
+        vec2 tap=(tile+.04+.92*fract(uv))*.25;
+        vec3 grit=textureGrad(aggregateAtlas,tap,dFdx(uv)*.23,dFdy(uv)*.23).rgb;
+        float wash=sin(uv.x*2.8+sin(uv.y))*cos(uv.y*3.1);
+        diffuseColor.rgb*=clamp(.48+grit*.80+.082*wash,.52,1.13);
+      `).replace('#include <emissivemap_fragment>',`
+        #include <emissivemap_fragment>
+        totalEmissiveRadiance += bounce * diffuseColor.rgb * vec3(.029,.037,.051);
+      `);
+  };
+  return m;
 }

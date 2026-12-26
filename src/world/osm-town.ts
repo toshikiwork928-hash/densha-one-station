@@ -948,14 +948,26 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
   }
   const minato=minatoFrame(route);
+  // reserveRoad uses the widest end taper along an entire polyline and a
+  // miter multiplier capped at 1.25. Include that width for the new lots.
+  const shoulders=minato&&physicalStreetIndex(parcelLanes.filter(({pc})=>
+    pc.some((s,i)=>i%2===0&&Math.abs(minato.physical(s)-9205)<1650)
+  ).map(lane=>{
+    const w=Math.max(lane.w,lane.first,lane.last)*1.25;
+    return {...lane,w,first:w,last:w};
+  }),(s,l)=>track.at(s,l,0));
+  const besideRoad=(s:number,l:number,w:number,d:number,a:number)=>{
+    const p=track.at(s,l,0), axis=dirAt(s,a);
+    return shoulders?.intersectsBuilding(p.x,p.z,w,d,Math.atan2(axis.z,axis.x));
+  };
   const yards=[];
   if(northFrame)yards.push({
-    ranges:[[260,1475],[3295,5915]], rev:northFrame.rev,
+    ranges:[[260,1475],[3295,5915]], rev:northFrame.rev, byMinato:false,
     position:(base:number)=>northFrame.inR(base)&&groundRange(northFrame,northFrame.mapS(base))?northFrame.mapS(base):undefined,
     lateral:(distance:number)=>northFrame.mapL(2+distance)
   });
   if(minato)yards.push({
-    ranges:[[7940,9150],[9460,10530]], rev:minato.dir<0,
+    ranges:[[7940,9150],[9460,10530]], rev:minato.dir<0, byMinato:true,
     position:minato.routeS, lateral:(distance:number)=>2+distance*minato.dir
   });
   for(const f of yards){
@@ -967,6 +979,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
         for(const dist of [17,24,31,38,45]){
           const l=f.lateral(side*dist),g=gap(s,l);
           if(g<8||g>41||!occ.has(ck(s,l))&&!occ.has(ck(s,l+side*7))&&!occ.has(ck(s+7,l)))continue;
+          if(f.byMinato && (besideRoad(s,l,7.1,6.95,0)||
+             [-3.5,0,3.5].some(ds=>[-3.5,0,3.5].some(dl=>inArea(s+ds,l+dl)))))continue;
           if(inReserved(s-4,s+4,l-4,l+4)||nearLine(s-4,s+4,l-4,l+4)||underNear(s,l,4)||
              blocked(s-4,s+4,l-4,l+4,g-4)||inSea(s,l,4)||T.riverNear(s,l,4)||
              waterFootprint(s,l,3.3,3.2,polys)||forecourt(s,l,7.1,6.95,0)||
@@ -984,7 +998,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
             if(spacing<3.45*(1+Math.abs(Math.cos(d)))+3.35*Math.abs(Math.sin(d))+.015)continue;
           }
           previous.set(side,{x:p.x,z:p.z,phi});
-          northPart(ctx.scene,'Yard',M(p.x,y,p.z,-phi+(f.rev?Math.PI:0),1,1,1));
+          northPart(ctx.scene,'Yard',M(p.x,y,p.z,-phi+(f.rev?Math.PI:0),1,1,1),ctx.scene,f.byMinato);
           break;
         }
       }
@@ -1034,7 +1048,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       const fits=(inset:number)=>{
         const u=w-inset*2,v=d-inset*2;
         return u>3&&v>3&&!neighbours(row,inset)&&!viaducts.obstructs(s,lat,u,v,a,Math.max(12,lv*3.1+4))&&
-          !roadBlocksFootprint(s,lat,u,v,a)&&fitHome(ctx.scene,parent,s,g,u,v,lv,type,face,h);
+          !(byMinato&&besideRoad(s,lat,u,v,a))&&!roadBlocksFootprint(s,lat,u,v,a)&&fitHome(ctx.scene,parent,s,g,u,v,lv,type,face,h,byMinato);
       };
       if(Math.abs(y-T.terrainY(s,lat))<.09&&(fits(0)||compact&&(fits(.55)||fits(1.05)||(lv>=4&&Math.min(w,d)>=18&&fits(2.5))))){
         // Keep subsequent lighting and buildings on the original RNG stream.
@@ -1235,7 +1249,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       // 路面は進行方向と直交する法線 (-tz,tx)、車のローカル +X はその逆。
       crossGrade[i] = -tilt / (Math.hypot(nx,nz) || 1);
       return tilt;
-    }, first, last, openings.get(lane),!!northFrame&&w>=7&&Math.abs(pc[0]-northFrame.mapS(5100))<5100);
+    }, first, last, openings.get(lane),w>=7&&(
+      !!northFrame&&Math.abs(pc[0]-northFrame.mapS(5100))<5100 ||
+      !!minato&&Math.abs(minato.physical(pc[0])-9205)<1395));
     reserveRoad(ctx, road, envelope);
     registerPilotRoad(ctx, road, sl, w, clearSpan, false, crossGrade);
     roadBridge(b, sl, w, road, dy, along, rises, joins);
@@ -1327,7 +1343,10 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
     upFacing(out, true);
     const meadow = estuary && (Math.abs((s0+s1)/2-estuary.s)<425 || lawns.some(p=>s1>=p.from && s0<=p.to)) && ['grass','wood','park'].includes(type);
-    if (out.length) b.addTris(meadow?'grass-look':'road', out, meadow?new THREE.Color(col).multiplyScalar(.78):col);
+    const q=minato?.physical((s0+s1)/2)??0;
+    const surface=q>=7810 && q<10600 && type==='lot'?'minato-lot':
+      q>=7810 && q<10600 && (type==='school'||type==='pitch')?'minato-soil':meadow?'grass-look':'road';
+    if (out.length) b.addTris(surface, out, meadow?new THREE.Color(col).multiplyScalar(.78):col);
     if (type === 'lot' && pts !== wakayama?.lot) parking.lot(b, pts, out);
     if (type === 'wood' || type === 'park' || type === 'shrine' || type === 'grave') treeAreas.push({ type, pts });
   }

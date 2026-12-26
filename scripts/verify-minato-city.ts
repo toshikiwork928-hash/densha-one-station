@@ -6,7 +6,7 @@ import {buildStationLandmarks} from '../src/world/station-landmark';
 import {buildTown} from '../src/world/town-jp';
 import {loadOsmFor,releaseOsmData} from '../src/world/osm-town';
 import {getTerrain} from '../src/world/terrain';
-import {releaseRoadVerge} from '../src/world/road-verge';
+import {observeReservedRoad,releaseRoadVerge} from '../src/world/road-verge';
 import { checkClearance } from '../src/debug/clearance';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -44,18 +44,24 @@ async function probe(id:string,low:boolean) {
   const field=fieldAnchor(route);if(field)hamaderaFrame.set(route,field);
   const f=minatoFrame(route)!,T=getTerrain(ctx);
   await Promise.all([loadNorth(ctx,low),loadEntries(ctx,low)]);
+  type Segment={a:{x:number;z:number;y?:number};b:Segment['a'];w:number};
+  const roads:Segment[]=[];
+  const detach=observeReservedRoad(ctx,(path,w)=>{
+    for(let i=1;i<path.length;i++)roads.push({a:path[i-1],b:path[i],w});
+  });
   buildStructures(ctx);buildStations(ctx);
   buildCoastalLandmarks(ctx);buildStationLandmarks(ctx);
   buildTown(ctx);finishNorth(ctx);scene.updateMatrixWorld(true);
+  detach();
   const classes:Record<string,number>={},samples=[0,0,0,0],intervals=Array(14).fill(0);
   const positions=[];
   for(let q=7800;q<=10620;q+=2)positions.push(track.at(f.routeS(q),2,0));
   type Rect={p:THREE.Vector3;u:THREE.Vector3;v:THREE.Vector3;x:number;z:number;q:number;name:string};
   const lots:Rect[]=[];
-  let overlap=0,gap=0;
+  let overlap=0,gap=0,street=0;
   const radius=(b:Rect,n:THREE.Vector3)=>Math.abs(n.dot(b.u))*b.x+Math.abs(n.dot(b.v))*b.z;
   scene.traverse(o=>{
-    if(!(o instanceof THREE.InstancedMesh)||!o.name.startsWith('North_Shell_'))return;
+    if(!(o instanceof THREE.InstancedMesh)||!o.userData.minatoLot||!o.name.startsWith('North_Shell_'))return;
     const name=o.name.slice('North_Shell_'.length);
     classes[name]=(classes[name]??0)+o.count;
     if(name==='Paving')return;
@@ -86,14 +92,32 @@ async function probe(id:string,low:boolean) {
           if(++overlap<4)console.log('conflict',a.q,a.name,q,name);
         }
       }
+      // The reserved path includes curbs. Check the full projected
+      // footprint, then reject vertically separated levels.
+      const r=Math.hypot(x,z);
+      for(const {a,b,w} of roads){
+        if(p.x<Math.min(a.x,b.x)-w-r||p.x>Math.max(a.x,b.x)+w+r||
+           p.z<Math.min(a.z,b.z)-w-r||p.z>Math.max(a.z,b.z)+w+r)continue;
+        const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+        if(len<.001)continue;
+        const t=new THREE.Vector3(dx/len,0,dz/len),n=new THREE.Vector3(-t.z,0,t.x);
+        const delta=new THREE.Vector3(p.x-a.x-dx/2,0,p.z-a.z-dz/2);
+        if([u,v,t,n].some(axis=>Math.abs(delta.dot(axis))+.002>=radius(lot,axis)+
+              .5*(len*Math.abs(t.dot(axis))+w*Math.abs(n.dot(axis)))))continue;
+        const level=THREE.MathUtils.lerp(a.y??0,b.y??0,THREE.MathUtils.clamp(.5+delta.dot(t)/len,0,1));
+        if(level<y-.15||level>2*p.y-y)continue;
+        if(++street<8)console.log('road',name,q,lat,w,level,y);
+      }
       lots.push(lot);
     }
   });
   const hits=await checkClearance(ctx,{filter:/North_/});
-  console.log(JSON.stringify({id,low,samples,intervals,classes,overlap,gap,triangles:hits.tris,hits:hits.hits.length}));
+  console.log(JSON.stringify({id,low,samples,intervals,classes,overlap,gap,street,triangles:hits.tris,hits:hits.hits.length}));
   assert(hits.tris>0 && samples.every(n=>n>0) && classes.Paving>0);
   assert.equal(hits.hits.length,0);
   assert.equal(overlap,0);
+  assert.equal(street,0);
+  assert(gap<.09 && intervals.every(n=>n>0));
   releaseOsmData();releaseRoadVerge(ctx);
 }
 const ids=process.argv.slice(2);
