@@ -1,3 +1,5 @@
+import { southFixtures } from './field/south';
+import { kinoBanks } from './south-rivers';
 import { kyoshiRing } from './south-portal';
 import { riverDetails } from './south-rivers';
 // 構造物（route.structures）: トンネル（坑口・覆工・照明）、高架橋、橋梁＋川。トンネル出入りを tunnel イベントで通知
@@ -210,7 +212,12 @@ export function buildStructures(ctx: GameContext): void {
           batch.add('steel', P.box, M(p.x, p.y + .3, p.z, -t.phi, .06, .6, .06), 0xffffff);
         }
         // 橋脚（川の中は小判形）。piers があれば、その位置に線路ごとの小判形の橋脚（材質は pierStyle。川底から立てる）
-        if (st.piers) for (const s of st.piers) slimPier(batch, ctx, s, bounds(s), st.pierStyle?.[di] ?? 'concrete');
+        if (st.piers) {
+          const seats = st.piers.length === 21 && st.split && st.drop === 4 ? southFixtures(ctx,scene) : undefined;
+          if (seats && !di) kinoBanks(ctx,T,st.from,st.to,seats);
+          for (const s of st.piers) slimPier(batch, ctx, s, bounds(s), st.pierStyle?.[di] ?? 'concrete', seats);
+          seats?.build();
+        }
         else for (let s = st.from + 40; s < st.to - 20; s += 45) pier(batch, ctx, s, 2.9, true, bounds(s));
       }
       }
@@ -277,10 +284,14 @@ function buildExtraDecks(ctx: GameContext, bounds: (s: number) => [number, numbe
 }
 
 /** 単線の橋（split）の橋脚: 小判形の胴（煉瓦積み 'brick' または 'concrete'）と笠石。胴は川底（OSM の水面の溝を含む地面）から桁の下まで */
-function slimPier(b: GeoBatch, ctx: GameContext, s: number, edges: [number, number], style: 'brick' | 'concrete'): void {
+function slimPier(b: GeoBatch, ctx: GameContext, s: number, edges: [number, number], style: 'brick' | 'concrete', seats?: ReturnType<typeof southFixtures>): void {
   const T = getTerrain(ctx), t = ctx.track.trackAt(s), c = (edges[0] + edges[1]) / 2, p = ctx.track.at(s, c, 0);
   const g = Math.min(T.groundY(s), T.terrainY(s, c)) - .5, top = T.trackY(s) - 2.9, h = top - g;
   if (h <= .2) return;
+  if (h > .9 && seats?.place(style==='brick'?'Brick':'Ashlar',p.x,g,p.z,-t.phi,h-.65)) {
+    seats.place('Shoe',p.x,top,p.z,-t.phi);
+    return;
+  }
   b.add(style, P.cyl, M(p.x, g + h / 2, p.z, -t.phi, 4.2, h, 1.7), 0xffffff);
   b.add('concrete', P.box, M(p.x, top - .15, p.z, -t.phi, 4.8, .3, 2.2), 0xffffff);
 }

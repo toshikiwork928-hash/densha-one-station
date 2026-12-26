@@ -39,3 +39,34 @@ export function riverDetails(ctx: GameContext, batch: GeoBatch, from:number, to:
     batch.add('mbody',P.box,M(p.x,p.y,p.z,-track.trackAt(a).phi,.15,1.08,.12),style[1]);
   }
 }
+
+// Follow each bank of the loaded Kinokawa water polygon, independently
+// of train direction. Stop a row at a tributary or an abrupt change of level.
+export function kinoBanks(ctx:GameContext,T:ReturnType<typeof import('./terrain').getTerrain>,
+  a:number,b:number,kit:ReturnType<typeof import('./field/south').southFixtures>){
+  const mid=(a+b)*.5;
+  for(const sign of [-1,1]) {
+    function edge(lat:number){
+      if(T.riverDepth(mid,lat)<3.6)return;
+      let wet=mid,dry=sign<0?a:b;
+      if(T.riverDepth(dry,lat)>3.6)return;
+      for(let i=0;i<13;i++){
+        const s=(wet+dry)*.5;
+        if(T.riverDepth(s,lat)>3.6)wet=s;else dry=s;
+      }
+      // In the baked cross-section the waterline lies 3.6 m in front of the kerb.
+      const s=wet+sign*3.58;
+      if(Math.abs(T.trackY(s)-T.dryY(s)-4)>.12)return;
+      return ctx.track.at(s,lat,T.dryY(s)-T.trackY(s));
+    }
+    let last=edge(-96*sign);
+    for(let j=-11;j<=12;j++){
+      const next=edge(j*8*sign);
+      if(last&&next&&last.distanceTo(next)<11&&Math.abs(next.y-last.y)<.2){
+        const mid=next.clone().lerp(last,.5);
+        kit.place('Bank',mid.x,mid.y,mid.z,Math.atan2(last.z-next.z,next.x-last.x),(last.distanceTo(next)+.012)/8);
+      }
+      last=next;
+    }
+  }
+}

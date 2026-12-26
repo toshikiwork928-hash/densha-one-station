@@ -8,8 +8,15 @@ export function fieldSkin(ctx:GameContext, material:THREE.Material, atlas:THREE.
                           kind:'earth'|'ridge'|'water'|'street'|'steel'|'render'|'rail'|'bed'|'ties') {
   const before=material.onBeforeCompile, key=material.customProgramCacheKey();
   const dusk={value:0};
+  const head=new THREE.Vector3(),axis=new THREE.Vector3();
   if(kind==='rail'||kind==='bed'||kind==='ties')
-    ctx.events.on('frame',()=>{dusk.value=ctx.light.night});
+    ctx.events.on('frame',({titleHead})=>{
+      dusk.value=ctx.light.night;
+      if(!dusk.value)return;
+      const q=titleHead??ctx.state.train.s;
+      head.copy(ctx.track.pathAt(q,0,0));
+      axis.copy(ctx.track.pathAt(q+22,0,0)).sub(head).normalize();
+    });
   material.customProgramCacheKey=()=>key+'-south-3-'+kind;
   material.onBeforeCompile=(s,r)=>{
     before.call(material,s,r);
@@ -71,12 +78,20 @@ export function fieldSkin(ctx:GameContext, material:THREE.Material, atlas:THREE.
     };
     s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+finishes[kind]);
     if(kind==='rail'||kind==='bed'||kind==='ties'){
-      // Low-beam reflected light on the existing surfaces, fading in camera space.
+      // Low beam follows the train nose. Camera pans cannot illuminate another line.
+      Object.assign(s.uniforms,{southHead:{value:head},southAxis:{value:axis}});
+      s.fragmentShader='uniform vec3 southHead,southAxis;\n'+s.fragmentShader;
       const strength=kind==='rail'?'(.057+.54*smoothstep(.18,.69,vRailHead))':kind==='bed'?'.19':'.134';
       s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',`
         #include <emissivemap_fragment>
-        float dist=distance(cameraPosition,fieldPos);
-        totalEmissiveRadiance+=fieldNight*vec3(.91,.96,1.)*diffuseColor.rgb*${strength}*(1.-smoothstep(13.,110.,dist));
+        vec3 offsetHead=fieldPos-southHead;
+        float forwardHead=dot(offsetHead,southAxis);
+        float crossHead=length(offsetHead-southAxis*forwardHead);
+        float spread=2.2+.108*max(0.,forwardHead);
+        float beam=smoothstep(-3.,2.,forwardHead)*(1.-smoothstep(.36*spread,spread,crossHead));
+        beam*=1.-smoothstep(15.,104.,forwardHead);
+        float ambient=.025*(1.-smoothstep(15.,90.,length(offsetHead)));
+        totalEmissiveRadiance+=fieldNight*vec3(.91,.96,1.)*diffuseColor.rgb*${strength}*(ambient+beam*.94);
       `);
     }
   };

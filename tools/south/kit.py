@@ -30,6 +30,93 @@ def grove(kind):
   tube((0,0,z-.42),(x,y,z),.022,0x64543e,4)
   shrub(x,y,z,(.355-.014*j)*(.81 if kind else 1),rng)
 
+# Adapted from tools/hamadera/shore.py, fad65e9. Two 4 m panels,
+# dry datum at the back of the waterline and 3.6 m to the water.
+def kinoBank():
+        side=1
+        rng=random.Random(7216)
+        line=[(-4,0),(0,0),(4,0)]
+        for j,((x,y),(u,v)) in enumerate(zip(line,line[1:])):
+            # Keep the stone apron buried at both ends, including the opposite route grid.
+            def point(t,b,h):
+                return (x+(u-x)*t,y+(v-y)*t+b-3.4,h*1.24)
+            def strip(a,b,c,d,tone,i=15,l=0,r=1):
+                q=[point(l,a,b),point(r,a,b),point(r,c,d),point(l,c,d)]
+                face(q if side>0 else [q[1],q[0],q[3],q[2]],tone,i)
+            if not fine:
+                strip(-1.6,-4.55,-.62,-3.25,0x38453a,9)
+                strip(-.62,-3.25,.18,-2.67,0x636a58,3)
+                strip(.18,-2.67,3.60,-.215,rng.choice((0xaca899,0xa19e92,0xa29d90,0xb4ad9d)),3)
+                strip(3.6,-.215,3.79,-.215,0x7c7668)
+                strip(3.79,-.215,3.79,-.072,0x77776f)
+                strip(3.79,-.072,3.69,-.072,0x686c61)
+                strip(3.69,-.072,3.69,.036,0xa5a195)
+                strip(3.69,.036,3.77,.076,0xc3beae)
+                strip(3.77,.076,4.5,.076,0xbcb8aa)
+                strip(4.5,.076,4.5,-.13,0x888577)
+                strip(4.5,-.13,5.12,-.20,0x858066,9)
+                strip(5.12,-.20,6.65,-.63,0x736c51,9)
+                if j in (0,len(line)-2):
+                    k=0 if not j else 1
+                    q=[point(k,b,h) for b,h in ((-1.6,-4.55),(3.69,.036),(4.5,.076),(6.65,-.63),(6.65,-4.55))]
+                    for a in range(1,4):
+                        f=[q[0],q[a],q[a+1]]
+                        face(f if side*(k-.5)<0 else f[::-1],0x767365,3)
+            else:
+                # Expansion joints. Tide stains are part of the masonry atlas.
+                if j%3==1:
+                    strip(.175,-2.654,3.595,-.199,0x6a675e,15,.48,.51)
+                    strip(3.8,.082,4.48,.082,0x777367,15,.48,.51)
+            # Small tufts only on the embankment seam. No new freestanding trees.
+            if j%5 in (1,2,3) :
+                if not fine:
+                    shrub(*point(.45,3.67,-.137),.16+rng.random()*.122,rng)
+                else:
+                    for k in range(24):
+                        t=rng.uniform(.07,.91);h=rng.uniform(.14,.40)
+                        w=rng.uniform(.008,.021);a=rng.uniform(3.61,3.73)
+                        p=point(t-w,a,-.238);q=point(t+w,a,-.238)
+                        r=point(t+rng.uniform(-.06,.06),a+rng.uniform(-.21,.15),h-.23)
+                        # Each blade has a folded profile rather than coplanar mirrored faces.
+                        mid=point(t,a-.052,-.18)
+                        col=rng.choice((0x78833e,0x91944a,0x767e37,0xafa267))
+                        face([p,mid,r],col,13);face([mid,q,r],col,13);face([q,p,r],0x67703a,13)
+
+def kinoShaft(brick):
+ # Rounded upstream cutwater with a slight batter. Original cap envelope.
+ ring=[(1.25+cos(k*pi/8)*.85,sin(k*pi/8)*.85) for k in range(-4,5)]
+ ring+=[(-x,-y) for x,y in ring]
+ if fine:
+  for z in ([.25,.50,.75,.90] if brick else [.52,.84]):
+   for i,(x,y) in enumerate(ring):
+    X,Y=ring[(i+1)%len(ring)]
+    def pt(a,b,h):
+     k=1.004-.072*h
+     return (a*k,b*k,h)
+    face([pt(x,y,z),pt(X,Y,z),pt(X,Y,z+.005),pt(x,y,z+.005)],0x635b50,15)
+  return
+ for i,(x,y) in enumerate(ring):
+  X,Y=ring[(i+1)%len(ring)]
+  for j in range(6):
+   a=j/6;b=(j+1)/6
+   def pt(a,b,h):return (a*(1-.072*h),b*(1-.072*h),h)
+   color=[0x55463f,0x685048,0x71473b,0x875449,0x925d4a,0x825041] if brick else [0x59594e,0x65675c,0x818179,0x999689,0xa3a093,0x99958b]
+   face([pt(x,y,a),pt(X,Y,a),pt(X,Y,b),pt(x,y,b)],color[j],2 if brick else 3)
+
+def kinoSeat():
+ # Pair of bearing shoes, cap ledge and drip rebate. Datum is the girder soffit.
+ if not fine:
+  for z,w,d,h,c in [(-.58,4.17,1.65,.16,0x716c62),(-.417,4.53,1.95,.17,0xb2a99a),(-.316,4.8,2.2,.061,0xd2cbb9)]:
+   box(0,0,z,w,d,h,c,3)
+ for x in (-.81,.81):
+  if not fine:
+   for z,w,h,c in [(-.248,.53,.077,0x514b43),(-.118,.34,.184,0x3b4344),(-.026,.51,.052,0x484a49)]:
+    box(x,0,z,w,.85,h,c,10)
+  else:
+   for side in (-1,1):
+    tube((x,side*.42,-.124),(x,side*.469,-.124),.083,0x727779,10)
+    for edge in (-1,1):tube((x+edge*.21,side*.3,-.256),(x+edge*.21,side*.3,-.166),.026,0x676a65,6)
+
 def background():
  if fine:return
  box(0,0,.91,1,1,1.82,0xbdbbbc,1,True)
@@ -172,9 +259,9 @@ exec(house)
 for fine in (False,True):
  for i,kind in enumerate(['house','villa','flat']):
   dwelling(100+i,(6118,-5,8,8,2,kind))
- for j,(key,fn,args) in enumerate([('Quay',quayColumn,[]),('Node',node,[]),('Rib',rib,[]),('Walk',walk,[]),('Low',lowtree,[]),('Tree',grove,[0]),('Spire',grove,[1]),('Bush',grove,[2]),('Office',background,[]),('Pier',pier,[]),('Joint',joint,[]),('Red',vendor,[0xb9302e]),('Blue',vendor,[0x28518a])]):
+ for j,(key,fn,args) in enumerate([('Quay',quayColumn,[]),('Node',node,[]),('Rib',rib,[]),('Walk',walk,[]),('Low',lowtree,[]),('Tree',grove,[0]),('Spire',grove,[1]),('Bush',grove,[2]),('Office',background,[]),('Pier',pier,[]),('Joint',joint,[]),('Red',vendor,[0xb9302e]),('Blue',vendor,[0x28518a]),('Bank',kinoBank,[]),('Brick',kinoShaft,[True]),('Ashlar',kinoShaft,[False]),('Shoe',kinoSeat,[])]):
   if fine and fn in (grove,background,lowtree):continue
-  begin(key);local((j-8)*10)
+  begin(key);local((j-8 if j<13 else j-3)*10)
   fn(*args)
 bake=source[source.index('# Ray-baked'):source.index("if not seats:",source.index("# Ray-baked"))]
 # Recenter the separated prototypes after baking to prevent mutual occlusion.

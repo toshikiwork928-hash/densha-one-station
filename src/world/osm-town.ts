@@ -196,7 +196,7 @@ export function releaseOsmData(): void {
  * OSM で地下の区間だけが別の道になっていて、続きの道が取れていない所がある（岸和田〜泉佐野 s 5182 の歩道など）。
  * 延ばす長さは、線路の外 12m と、地面へ戻る坂（world/underpass.ts の深さ・勾配）の分。延ばした線は路面として返す
  */
-function throughTrack(flat: number[], foot: boolean): { pts: number[]; ext: number[][] } {
+function throughTrack(flat: number[], foot: boolean, headExtra = 0): { pts: number[]; ext: number[][] } {
   const n = flat.length / 2;
   if (n < 2) return { pts: flat, ext: [] };
   const reach = 12 + (foot ? 3.6 / .12 : 4.7 / .08);
@@ -210,7 +210,7 @@ function throughTrack(flat: number[], foot: boolean): { pts: number[]; ext: numb
     // 線路の下で終わる道は、線路に沿う向きなら直角に渡す
     if (Math.abs(l) > 6) { if (Math.abs(dl) < .3 || Math.sign(dl) !== Math.sign(l)) { ds = 0; dl = Math.sign(l); } }
     else if (Math.abs(dl) < .3) { const sg = Math.sign(dl) || -Math.sign(flat[prev * 2 + 1]) || 1; ds = 0; dl = sg; }
-    const t = (Math.sign(dl) * reach - l) / dl;
+    const t = (Math.sign(dl) * (reach + (ix === 0 ? headExtra : 0)) - l) / dl;
     return [s, l, s + ds * t, l + dl * t];
   };
   const tail = extend(n - 1, n - 2), head = extend(0, 1);
@@ -326,7 +326,10 @@ export function osmFor(route: Route): OsmData | null {
     // くぐる道路: 位置と道路の中心線を写す（線の点の順は変えない。どちらの向きにたどっても同じ）
     for (const u of data.underpasses ?? []) {
       if (!inR(u[0] as number)) continue;
-      const { pts: p, ext } = throughTrack(u[4] as number[], u[3] === 4), q: number[] = [];
+      // The pedestrian tunnel ends below the 9 m street beside Kinokawa.
+      // Carry its cover under the entire bend, then retain the 12% walk out.
+      const covered = ds.base === misakiWakayamako && u[0] === 10269.6 && u[3] === 4;
+      const { pts: p, ext } = throughTrack(u[4] as number[], u[3] === 4, covered ? 16 : 0), q: number[] = [];
       // 和歌山市北のJR・南海をくぐる一本は、簡略化された別々の道路に代え、
       // 東口の本町通りまで掘割の中心線をそのまま舗装に使う。
       const shared = data.tunnelRoad === u[4] && p.every((s,i) => i % 2 !== 0 || inR(s));
@@ -337,7 +340,7 @@ export function osmFor(route: Route): OsmData | null {
         if (e.length >= 4) out.roads.push([u[3] as number, u[2] as number, '', e]);
       }
       for (let i = 0; i < p.length; i += 2) q.push(mapS(p[i]), mapL(p[i + 1]));
-      (out.underpasses ??= []).push([mapS(u[0] as number), mapL(u[1] as number), u[2], u[3], q]);
+      (out.underpasses ??= []).push([mapS(u[0] as number), mapL(u[1] as number), u[2], u[3], q, ...(covered ? [30] : [])]);
       if (shared) {
         out.roads.push([u[3] as number, u[2] as number, '', q]);
         out.tunnelRoad = q;
@@ -1111,12 +1114,14 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const sl = resample(pc, w).map(k => pointAt(pc, k));
     const dy = .09 + (3 - cls) * .012;
     const along: number[] = [], rises: number[] = [], joins = riverJoins.get(lane);
+    const aboveWalk = cls !== 4 && kyoshiBank && sl.some(([s,l]) =>
+      Math.abs(s-kyoshiBank.mapS(10271.6))<.1 && Math.abs(l-kyoshiBank.mapL(18.9))<.1);
     const road = sl.map(([s, l], i) => {
       const [ds, dl] = dirOf(sl, i), v = track.at(s, l, 0);
       along[i] = i ? along[i-1] + Math.hypot(s - sl[i-1][0], l - sl[i-1][1]) : 0;
       rises[i] = riseAt(s, l, ds, dl, w);
       const lift = DECK * rises[i] * junctionRise(along[i], joins);
-      v.y = ground(s) + T.reliefY(s, l) + lift - T.cutDepth(clampS(s), l) + dy;
+      v.y = ground(s) + T.reliefY(s, l) + lift - (aboveWalk && Math.abs(l-kyoshiBank!.mapL(18.9))<10 ? 0 : T.cutDepth(clampS(s), l)) + dy;
       return v;
     });
     // 勾配のある区間を横切る場合は、道路の両縁も地面に沿わせる。
