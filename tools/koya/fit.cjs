@@ -17,6 +17,18 @@ module.exports=async function fit(){
    (groups[id]??=[]).push({m,p:pos().setFromMatrixPosition(m),geo:o.geometry});
   }
  });
+ for(const [stem,fan] of [['Tree','Leaves'],['Spire','Needle']]){
+  test('crown count',groups[stem].length===groups[fan].length,stem);
+  for(let j=0;j<groups[stem].length;j++){
+   test('branch origin',groups[stem][j].m.equals(groups[fan][j].m),[stem,j]);
+  }
+ }
+ test('hamadera homes',[0,1,2].every(i=>groups['Home'+i]?.length>0),route.id);
+ test('cable ends',groups.Cable?.length===1,route.id);
+ const service=groups.Cable[0];
+ const station=groups.Eave[0];
+ const offset=service.p.clone().applyMatrix4(station.m.clone().invert());
+ test('cable gap',Math.abs(offset.x)-7.54-18.25>.19&&Math.abs(offset.z)<.01,offset);
  const structures=route.structures;
  const max={seat:0,abut:0,tunnel:0};
  const nearest=(key,p)=>groups[key].reduce((a,b)=>a.p.distanceTo(p)<b.p.distanceTo(p)?a:b);

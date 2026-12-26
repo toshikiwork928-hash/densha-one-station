@@ -1,4 +1,4 @@
-import { koyaAtlas } from './field/koya';
+import { koyaAtlas,koyaHomes } from './field/koya';
 import {midRange} from './field/senshu-mid';
 import { groundFinish, applyGroundUv } from './ground-finish';
 import { minatoFrame } from './field/minato-spans';
@@ -36,7 +36,7 @@ import { collectPanes } from './scenery-pilot-static-windows';
 import { paveRoad } from './road-profile';
 
 /** 木を置く位置（素材読込後に scenery.ts が配置） */
-export interface TreeSpot { s: number; lat: number; y: number; k: number; small?: boolean; gardenHeight?: number; grove?: 0|1 }
+export interface TreeSpot { s: number; lat: number; y: number; k: number; small?: boolean; fieldPlanted?: boolean; gardenHeight?: number; grove?: 0|1 }
 export interface TownResult { trees: TreeSpot[]; approaches: RoadApproaches }
 
 const WALLS = [0xe9e2cf, 0xf0efe9, 0xd9c9a8, 0xcfcfca, 0xb39673, 0xbfc6cc, 0xe3d3bb, 0xd8d0c4, 0xa7aeb3, 0xeee6d6];
@@ -832,10 +832,15 @@ export function buildTown(ctx: GameContext): TownResult {
         const sb = shadowChunks.at(sc); sb.parent = parentAt(sc, lat, sd);
         sb.add('shadow', P.plane, M(0, .025, 0, 0, w + 5, dep + 5, 1, -Math.PI / 2));
         occ.push({ sd, a: s - 2, b: s + lotW + 2, d: d0 + setback + dep + 3 });
+        // Keep the original RNG calls for the remaining lots and streets.
+        // The limited valley floor around Kudoyama is mostly low-rise.
+        const small=kudoyama&&sc>kudoyama.from-425&&sc<kudoyama.to+310&&
+          (type==='apt'||type==='mansion')&&koyaHomes(ctx,sc,k.b.parent!,w,dep);
+        const parcel=small?new Kit(new GeoBatch(),rnd,atlas):k;
         switch (type) {
           case 'house': house(k, w, dep); break;
-          case 'apt': apartment(k, w, dep); break;
-          case 'mansion': mansion(k, w, dep, ri === 0 ? 4 + Math.floor(rnd() * 3) : 5 + Math.floor(rnd() * 5)); break;
+          case 'apt': apartment(parcel, w, dep); break;
+          case 'mansion': mansion(parcel, w, dep, ri === 0 ? 4 + Math.floor(rnd() * 3) : 5 + Math.floor(rnd() * 5)); break;
           case 'shop': shop(k, w, dep); break;
           case 'conbini': conbini(k, w, dep); break;
           case 'farm': farmhouse(k, w, dep); break;

@@ -254,6 +254,8 @@ function terminalStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: 
   // ケーブルカーのりば（山側）と、斜面を上る軌道
   const cl = side * (BW / 2 + 9), cs = bs;
   P3.box(cs, cl, y0 + 4, 14, 8, 12, 0xd8d0bc);
+  const cable=P3.pos(cs,cl);
+  koyaPiece(ctx,'Cable',cs,cable.x,y0,cable.z,P3.yaw(cs));
   P3.gable(cs, cl, y0 + 8, 15, 2.4, 13, ROOF, false);
   P3.box(cs, cl - side * 7.05, y0 + 2.4, .06, 3.6, 5, 0x2b343d);
   nameBoard(ctx, 'ケーブルカーのりば', cs, cl - side * 7.12, y0 + 6.2, 7, -side * Math.PI / 2, '#7a1e14', '#fff');

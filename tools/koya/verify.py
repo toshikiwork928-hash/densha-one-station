@@ -5,7 +5,7 @@ template=Path('tools/hamadera/verify.py').read_text()
 values=Path('tools/south/verify-kit.py').read_text()
 checks=values[values.index('  # Inspect actual binary'):values.index("  if name.startswith('Home')")]
 exec(template[:template.index(' # Structural bounds')].replace('hamadera','koya')+"""
- assert len(j['meshes'])==(11 if n.endswith('lite') else 20)
+ assert len(j['meshes'])==(17 if n.endswith('lite') else 27)
  for m in j['meshes']:
 """+checks+"""
   print(n,m['name'],len(indices)//3,[round(a,3) for a in (x,y,z,X,Y,Z)])
@@ -29,5 +29,12 @@ exec(template[:template.index(' # Structural bounds')].replace('hamadera','koya'
   elif name=='Corbel':assert -1.01<x<X<.56 and -.59<y<Y<.04 and -.51<z<Z<.51
   elif name=='Pad':assert -.62<x<X<.62 and -1.001<y<Y<.001 and -.62<z<Z<.62
   elif name in ('Fir','Oak'):assert -.41<x<X<.41 and y<0 and Y<=1.01 and -.41<z<Z<.41
+  elif name=='Cable':
+   assert -7.6<x<X<7.6 and y>=-.001 and Y<10.53 and -6.83<z<Z<6.83
+   assert all(abs(w)>=5.99 for u,v,w in points)
+  elif name in ('Tree','Spire','Bush','Leaves','Needle'):
+   assert -.95<x<X<.95 and -.18<y<Y<2.31 and -.95<z<Z<.95
   else:raise AssertionError(name)
+  if name in ('Fir','Oak','Bush','Leaves','Needle'):
+   assert set(values(prim['attributes']['TEXCOORD_0'],'<ff'))=={(0,0),(1,0),(1,1),(0,1)}
 """)

@@ -114,23 +114,58 @@ south=(root.parent/'south/kit.py').read_text()
 exec(south[south.index('def tube'):south.index('# Use identical shrub')])
 exec(south[south.index('def kinoSeat'):south.index('def background')].replace('kinoSeat()', 'kinoSeat(gauge)').replace('(-.81,.81)','(-gauge,gauge)'))
 
-def canopy(round_top):
- rng=random.Random(278+round_top)
- # Irregular layers with tinted tips and a buried stem. Mid-distance only.
- for i in range(4):
-  k=i*pi/2
-  face([(.035*cos(a),.035*sin(a),h) for a,h in [(k,-.18),(k+pi/2,-.18),(k+pi/2,.45),(k,.45)]],0x4c3f32)
- for j in range(3):
-  dark,light=[(0x32452a,0x506631),(0x394f2e,0x58713a),(0x455931,0x657e46)][j] if round_top else [(0x1f3825,0x325336),(0x29462f,0x3a5a37),(0x314e35,0x47673d)][j]
-  n=7
-  outline=[]
-  for i in range(n):
-   a=i*2*pi/n+j*1.28
-   r=([.31,.33,.235] if round_top else [.193,.159,.109])[j]*rng.uniform(.8,1.22)
-   outline.append((r*cos(a),r*sin(a),.22+j*.186+rng.uniform(-.09,.06)))
-  for i in range(n):
-   face([outline[i-1],outline[i],(.05*sin(j*4),.04*cos(j),.62+j*.19)],light if i%3 else dark,10)
-   face([outline[i],outline[i-1],(0,0,.184+j*.168)],dark,10)
+def cable():
+ # Recessed bays on the two gable ends only. Keep the cable throat and
+ # signed entrance on the sides unobstructed.
+ for s in [-1,1]:
+  if not fine:
+   box(0,s*6.072,.355,14.08,.14,.71,0x746e65,10)
+   for z in [.8,3.89,5.08,7.14,7.85]:
+    box(0,s*6.103,z,14.15,.178,.146,oak)
+   for j in range(-3,4):
+    box(2.24*j,s*6.115,4.33,.175,.218,7.12,0x453328)
+   for j in range(6):
+    x=2.24*j-5.6
+    for z,h in [(2.65,2.2),(6.09,1.87)]:
+     box(x,s*6.038,z,2.045,.074,h,glass)
+     box(x,s*6.109,z,.077,.126,h,oak)
+     box(x,s*6.128,z-.51*h,2.075,.237,.114,oak)
+   for j in [-1,1]:
+    rafter(0,10.35,j*7.5,7.96,s*6.53,.22,.18,0x362a23)
+   box(0,s*6.403,4.47,14.52,.784,.136,slate)
+   box(0,s*6.755,4.37,14.54,.13,.136,0x382c22)
+  else:
+   for j in range(-25,26):
+    x=j*.26
+    box(x,s*6.037,1.16,.027,.059,.622,0x976f54)
+    box(x,s*6.351,4.292,.088,.677,.14,oak)
+   for j in range(6):
+    x=2.24*j-5.6
+    for z in [3.23,6.38]:
+     box(x,s*6.115,z,2.01,.079,.062,0x342923)
+     for dx in [-.54,.54]:box(x+dx,s*6.11,z+.245,.046,.07,.47,oak)
+   for x in [-6.94,6.94]:
+    tube((x,s*6.243,.176),(x,s*6.243,7.9),.062,0x555a5c,7)
+
+def leaves(key,num,rad,z0,z1):
+ # Angled crown planes rooted in the Hamadera stem. Short secondary
+ # fans break up the outer silhouette. Only near views need the extra fans.
+ rng=random.Random(392+num)
+ for j in range(num):
+  a=j*pi/num
+  r=rad*rng.uniform(.89,1)
+  dx,dy=cos(a)*r,sin(a)*r
+  t=rng.uniform(-.123,.123)*rad
+  z=z1 if j==0 else z1-rng.uniform(.05,.18)*(z1-z0)
+  ox,oy=sin(a)*t,-cos(a)*t
+  face([(-dx,-dy,z0),(dx,dy,z0),(dx+ox,dy+oy,z),(-dx+ox,-dy+oy,z)],0xffffff)
+ if key in ('Needle','Leaves','Bush'):
+  for i in range(5):
+   a=i*2.4;dx=cos(a)*rad;dy=sin(a)*rad
+   t=.25+i*.061 if key!='Bush' else .04
+   z=z0+t*(z1-z0);top=z+rng.uniform(.29,.47)*(z1-z0)
+   face([(dx*.11-dy*.4,dy*.11+dx*.4,z),(dx*.11+dy*.4,dy*.11-dx*.4,z),
+         (dx*.77+dy*.43,dy*.77-dx*.43,top),(dx*.77-dy*.43,dy*.77+dx*.43,top)],0xe1e4d6)
 
 def corbel():
  # Local x=-1 buried in the deck edge, x=0 directly below the mast.
@@ -153,13 +188,25 @@ def pad():
   for z in [-.28,-.58]:box(0,0,z,.804,.804,.012,0x635e58)
 
 for fine in [False,True]:
- for n,(key,func) in enumerate([('Sill',bridge),('Hut',lambda:shelter(False)),('Kudo',lambda:shelter(True)),('Hall',hall),('Eave',eave),('Large',lambda:kinoSeat(2)),('Small',lambda:kinoSeat(1.05/.89)),('Corbel',corbel),('Pad',pad)]):
+ for n,(key,func) in enumerate([('Sill',bridge),('Hut',lambda:shelter(False)),('Kudo',lambda:shelter(True)),('Hall',hall),('Eave',eave),('Large',lambda:kinoSeat(2)),('Small',lambda:kinoSeat(1.05/.89)),('Corbel',corbel),('Pad',pad),('Cable',cable)]):
   local(n*40);begin(key);func()
  if not fine:
-  for n,kind in enumerate(['Fir','Oak']):
-   local(360+40*n);begin(kind);canopy(n)
+  from runpy import run_path
+  grove=run_path(str(root.parent/'hamadera/grove.py'))['grove']
+  grove(lambda k:begin(['Tree','Spire'][int(k[-1])]),lambda x:local(400+40*(x//6)),
+        face,lambda *args:None,False)
+  for n,spec in enumerate([('Fir',2,.225,-.11,1),('Oak',2,.39,-.09,1),
+       ('Bush',3,.657,-.16,.93),('Needle',4,.665,.278,2.29),('Leaves',3,.812,.31,2.15)]):
+   local(480+40*n);begin(spec[0]);leaves(*spec)
 bake=source[source.index('# Ray-baked'):source.index("if not seats and",source.index("# Ray-baked"))]
 bake=bake.replace('# Secondary export',"""for ob in bpy.context.scene.objects:
+ if ob.name.split('_')[1] in ['Fir','Oak','Bush','Leaves','Needle']:
+  for poly in ob.data.polygons:
+   for loop,uv in zip(poly.loop_indices,[(0,0),(1,0),(1,1),(0,1)]):
+    ob.data.uv_layers.active.data[loop].uv=uv
+    # Opacity is determined by the leaf mask. Do not bake the card as a wall.
+    shade=.76+.24*uv[1]
+    ob.data.color_attributes['Occluded'].data[loop].color=(shade,shade,shade,1)
  ob.data.transform(__import__('mathutils').Matrix.Translation((-40*round(ob.data.vertices[0].co.x/40),0,0)))
 # Secondary export""")
 exec(bake)

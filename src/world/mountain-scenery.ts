@@ -1,6 +1,6 @@
 import { koyaPiece } from './field/koya';
 // 山岳線の沿線: 杉・檜の針葉樹林と広葉樹、谷川の岩、切土法面（法枠・落石防護網・落石防護柵）、山の集落。
-// town-jp.ts の buildTown から呼ばれ、同じチャンク（300m、材質ごとに結合・距離カリング）へ積む。木は軽い低ポリ形状
+// 近中景は浜寺の樹木骨格と葉のマスクを使う。低ポリ形状は遠景と読込失敗時の代替。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import { createRng, type Rng } from '../core/rng';
@@ -78,9 +78,9 @@ export function buildMountainScenery(ctx: GameContext, T: MountainTerrain, appro
     const h = (far ? 15 : 13) * (.8 + rnd() * .45);
     if (onPavement(ctx, p, h * .36 + .25)) return;
     if (far) {
-      // Opposite bank. Use a light ringed crown, keeping distant ridges batched.
+      // Opposite bank. Use crossed foliage, keeping distant ridges batched.
       const pine=plant||rnd()<.4;
-      if(Math.abs(lat)<105 && Math.abs(lat*T.curvature(s))<.78
+      if(Math.abs(lat)<170 && Math.abs(lat*T.curvature(s))<.78
         && koyaPiece(ctx,pine?'Fir':'Oak',s,p.x,y,p.z,hash(cs,lat*T.latSign)*6,h,h,h)){
         rnd();rnd();return;
       }
@@ -94,12 +94,16 @@ export function buildMountainScenery(ctx: GameContext, T: MountainTerrain, appro
     const close=Math.abs(lat)<24 && !T.structureAt(s,6);
     const yaw=hash(cs,lat*T.latSign)*6;
     const oak=species===broad;
-    if(Math.abs(lat)>4+width*.75 && (close
-       ? koyaPiece(ctx,oak?'Tree':'Spire',s,p.x,y-.51,p.z,yaw,width,height/(oak?2.15:2.29),width)
+    // Retain the narrow safety envelope even at the inside of a bend.
+    // Do not substitute a *wider* solid crown at those sites.
+    const span=Math.min(width,Math.max(0,(Math.abs(lat)-4)/.85));
+    if(span>.2 && (close
+       ? koyaPiece(ctx,oak?'Tree':'Spire',s,p.x,y-.51,p.z,yaw,span,height/(oak?2.15:2.29),span)
        : koyaPiece(ctx,oak?'Oak':'Fir',s,p.x,y,p.z,yaw,height,height,height))){
       // Preserve the exact downstream RNG sequence, including fallback trees.
       for(let j=0;j<(species===hinoki?3:4);j++)rnd();
-    } else species(b,rnd,p.x,y-.3,p.z,height);
+    } else if(span>.2) species(b,rnd,p.x,y-.3,p.z,height);
+    else for(let j=0;j<(species===hinoki?3:4);j++)rnd();
   };
   for (let s = S0; s < S1; s += 4.5 + rnd() * 3) {
     for (const sd of [-1, 1]) {
@@ -119,7 +123,12 @@ export function buildMountainScenery(ctx: GameContext, T: MountainTerrain, appro
     const y = T.sample(s, lat, tag);
     if (tag.tag !== Tag.Forest && tag.tag !== Tag.Hill && tag.tag !== Tag.Fill) continue;
     if (T.flat(s) > .6 || yardAt(s, lat, 4) || portalNear(s, lat) || (T.bridgeW(s) > 0 && Math.abs(lat) < 10)) continue;
-    H.trees.push({ s, lat, y: y - .2, k: .9 + rnd() * .5 });
+    // The sparse second pass formerly put a solid imported crown over
+    // the new treeline at the portal. Use the same forked tree at its root.
+    const k=.9+rnd()*.5,p=world(s,lat),r=Math.min(3.3*k,Math.abs(lat)-4);
+    const fieldPlanted=r>1&&!T.nearCrossing(s,8)&&!onPavement(ctx,p,r+.5)&&
+      koyaPiece(ctx,'Tree',s,p.x,y-.37,p.z,hash(T.canon(s),lat*T.latSign)*6,r,k*4.8,r);
+    H.trees.push({s,lat,y:y-.2,k,fieldPlanted});
   }
 
   // ---- 谷川の岩 ----
@@ -131,6 +140,7 @@ export function buildMountainScenery(ctx: GameContext, T: MountainTerrain, appro
     b.add('body', BLOB, M(p.x, y - sz * .15, p.z, rnd() * 6, sz * 1.4, sz * .8, sz * 1.2), [0x8d8a80, 0x7a776e, 0x9a968a, 0x6e6c66][Math.floor(rnd() * 4)]);
   }
 
+  const shrubTag={tag:Tag.Forest};
   // Broken belts of understory, excluded from railway fixtures and road approaches.
   for(let s=S0;s<S1;s+=3.6)for(const side of [-1,1]){
     if(T.nearStation(s,30)||T.structureAt(s,14)||T.nearCrossing(s,17)||T.bridgeW(s)>0)continue;
@@ -140,13 +150,16 @@ export function buildMountainScenery(ctx: GameContext, T: MountainTerrain, appro
     const p=world(s,lat),y=T.sample(s,lat,tag);
     if(onPavement(ctx,p,2.4)||tag.tag===Tag.RiverBed||tag.tag===Tag.Shelf||yardAt(s,lat,4))continue;
     if(Math.abs(T.sample(s,lat+.6)-T.sample(s,lat-.6))>1.2)continue;
-    const k=.9+seed*.96;
+    const k=1.1+seed*.94;
     // Break up the edge without repeating a single row of equal intervals.
     for(let j=0;j<1+Math.floor(seed*3);j++){
-      const q=s+j*(.68+seed*.35),l=lat+side*.28*j;
-      const a=world(q,l),level=T.sample(q,l),size=k*(1-j*.14);
+      const q=s+(hash(cs,j+9)-.5)*2.05+j*.67,l=lat+side*(hash(cs,j+14)-.25)*1.74;
+      if(T.structureAt(q,14)||T.nearCrossing(q,17)||yardAt(q,l,4))continue;
+      const a=world(q,l),level=T.sample(q,l,shrubTag),size=k*(1-j*.14);
+      if(shrubTag.tag===Tag.Cut||shrubTag.tag===Tag.Shelf||shrubTag.tag===Tag.RiverBed||
+         Math.abs(l)<5.35+.74*size||Math.abs(T.sample(q,l+.5)-T.sample(q,l-.5))>.73)continue;
       if(Math.abs(level-y)<.48&&!onPavement(ctx,a,1.3))
-        koyaPiece(ctx,'Bush',q,a.x,level-.14,a.z,hash(cs,j+5)*6,size,size,size);
+        koyaPiece(ctx,'Bush',q,a.x,level-.14,a.z,hash(cs,j+5)*6,size*1.16,size*(.65+.46*hash(cs,j+2)),size);
     }
   }
   buildSlopeWorks(ctx, T, H.chunks);

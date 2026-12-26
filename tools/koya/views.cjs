@@ -72,6 +72,30 @@ const size=async (d,w=393)=>{
  await p.evaluate(d=>{ren.setPixelRatio(d);ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()},d)
 };
 await size(mobile?.75:1);
+// Serial renderer-only comparison. Same train and scene at each viewpoint.
+// The readback forces completion. Exclude warmup, PNG encoding and travel.
+if(process.env.QA_PROFILE){
+ assert(mobile&&!rev);
+ const profile=[];
+ await advance(meta.s+120);await settle();
+ for(const q of [2315,5105,6940,7530]){
+  const side=q===7530;
+  await capture('profile'+q,[[q,0,side?4.5:3.28],[q+(side?24:50),side?-20:0,side?1.8:2.32],70],{pos:q});
+  const data=await p.evaluate(()=>{
+   const times=[];
+   for(let j=0;j<6;j++){
+    const t0=performance.now();ren.render(c.scene,cam);sync();
+    if(j>0)times.push(performance.now()-t0);
+   }
+   return {times,calls:ren.info.render.calls,triangles:ren.info.render.triangles,
+           textures:ren.info.memory.textures,lost:gl.isContextLost(),eye:cam.position.toArray()};
+  });
+  assert(!data.lost);profile.push({q,...data});
+ }
+ assert.deepEqual(errors,[]);
+ fs.writeFileSync(dir+'/profile.json',JSON.stringify(profile,null,2));
+ return;
+}
 if(process.env.QA_OUTSIDE)await advance(meta.s);
 else for(const step of [120,310,515]){
  await advance(meta.s+step);await p.waitForTimeout(90);await settle();await p.waitForTimeout(90);await capture('drive'+step)
@@ -90,6 +114,14 @@ go('cross',rev?6639:6598);go('river',rev?1250:790);
 go('terminal',rev?8550:8490,3,27);
 go('kamiya',rev?6865:6746,4,28);
 if(!mobile){go('truss',994,0,38,2,-3,38);go('ravine',5628,0,20,3,-2,-21);}
+if(process.env.QA_CANOPY){
+ const focus=['Aa','Ar','Bb','Br','Cb','Cr','Db','Dl','portal','terminal','kamiya'];
+ for(let i=views.length-1;i>=0;i--)if(!focus.includes(views[i][0]))views.splice(i,1);
+ if(rev){
+  const [e,l]=await p.evaluate(([x,y])=>[t.pathLat(x),t.pathLat(y)],[map(8558),map(8583)]);
+  go('eave2',8558,(mobile?-26:-11)-l,-25,5.7,5.64,(mobile?-26:-16)-e);
+ }else go('kudo',2420,-3.95,5,3.05,2.94,1.1);
+}
 for (const [k,q,t] of obs)go(k+'night',rev?q+137:t-9);
 go('rainportal',rev?2941:2659);
 if(process.env.QA_STATIONS){

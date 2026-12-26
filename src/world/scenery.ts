@@ -269,7 +269,9 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
   const osm = hasOsmScenery(ctx);
   let noBuildings = false;
   const put = (model: PreparedModel, s: number, lat: number, yaw: number, k: number, y?: number) => {
-    if (noBuildings) return;
+    // No second skyline of commercial towers behind the Kudoyama lots.
+    // The procedural parcels already supply the low buildings here.
+    if (noBuildings || (y===undefined&&MT&&MT.canon(s)>=1900&&MT.canon(s)<=2900)) return;
     const radius = Math.hypot(model.size.x, model.size.z) * k / 2;
     // りんくう側の北護岸。帯状地面の終端で海面上に残る街路樹を
     // 最終配置時だけ除外する（他の木の形状・向きの乱数を維持）。
@@ -357,7 +359,8 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
     }
     const palette=shore||M;
     const model = t.small ? pick(rnd() < .5 ? palette.bushes : palette.trees) : pick(palette.trees);
-    put(model, t.s, t.lat, rnd() * 6, (t.small ? KIT_SCALE.bushes * 1.3 : KIT_SCALE.trees) * t.k, t.y);
+    const yaw=rnd()*6;
+    if(!t.fieldPlanted)put(model,t.s,t.lat,yaw,(t.small ? KIT_SCALE.bushes*1.3 : KIT_SCALE.trees)*t.k,t.y);
   }
   buildSceneryBatches(ctx, items);
   groveContacts(ctx,roots);
