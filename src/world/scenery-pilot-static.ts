@@ -142,7 +142,8 @@ export function attachPilotStatic(ctx: GameContext): SceneryPilotLayer {
     const envelope = !!mesh.geometry.userData.partRanges;
     if (!road && !envelope && name !== 'platform-slab' && name !== 'viaduct-concrete') return;
     const kind = envelope ? 'envelope' : road ? 'road' : mesh.name === 'viaduct-parapet' ? 'wall' : 'slab';
-    if (!road) {
+    if (!road && !mat.userData.concourse) {
+      // Concourse slabs are already unique per island. Cloning drops the light shader.
       const key = name + kind;
       if (!clones.has(key)) clones.set(key, mat.clone());
       mesh.material = mat = clones.get(key)!;

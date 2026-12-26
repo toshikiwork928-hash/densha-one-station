@@ -49,6 +49,22 @@ export function platformClearance(ctx: GameContext) {
     function read(mesh: THREE.Mesh) {
       const g = mesh.geometry;
       transform.multiplyMatrices(inv,mesh.matrixWorld);
+      if (mesh instanceof THREE.InstancedMesh && mesh.userData.stationFixture) {
+        if(mesh.userData.stationFixture==='detail')return;
+        const local=new THREE.Matrix4();
+        if(!g.boundingBox)g.computeBoundingBox();
+        for(let i=0;i<mesh.count;i++){
+          mesh.getMatrixAt(i,local);
+          box.copy(g.boundingBox!);
+          // The splayed head of the canopy is overhead. Reserve only the shoe
+          // and upright at walking height when fitting the central seats.
+          if(mesh.userData.stationFixture==='Pier'){
+            box.min.x=-.17;box.max.x=.17;
+          }
+          box.applyMatrix4(local.premultiply(transform));record();
+        }
+        return;
+      }
       if (mesh instanceof THREE.InstancedMesh && mesh.name.startsWith('station-bench-')) {
         if (mesh.name==='station-bench-Shell_Seats') {
           const local=new THREE.Matrix4();

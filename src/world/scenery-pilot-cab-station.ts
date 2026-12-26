@@ -1,3 +1,5 @@
+import { stationFinish } from './station-finish';
+import { washPlatform } from './field/concourse-light';
 import { PLATFORM_TOP } from './platform-level';
 // 駅と運転台の高精細仕上げ。同じ位置・時刻で比較できるよう、走行状態には触らない。
 import * as THREE from 'three';
@@ -150,6 +152,7 @@ export function registerPlatformFloor(ctx: GameContext, mesh: THREE.Mesh<THREE.B
   const f = forRoute(ctx);
   if (!f || mesh.material.name !== 'platform-slab') return;
   const original = mesh.material;
+  let localSlab: THREE.MeshLambertMaterial | undefined;
   let prepared = false;
   f.stations.push(enabled => {
     if (!enabled) { mesh.material = original; return; }
@@ -163,6 +166,17 @@ export function registerPlatformFloor(ctx: GameContext, mesh: THREE.Mesh<THREE.B
       uv.needsUpdate = true;
       prepared = true;
     }
+    if(original.userData.concourse){
+      if(!localSlab){
+        localSlab=original.clone();
+        localSlab.onBeforeCompile=original.onBeforeCompile;
+        localSlab.customProgramCacheKey=original.customProgramCacheKey;
+        localSlab.map=floorMaterial(f).map;
+        localSlab.color.set(0xffffff);
+      }
+      mesh.material=localSlab;
+      return;
+    }
     if (!f.slab) { f.slab = original.clone(); f.slab.map = floorMaterial(f).map; f.slab.color.set(0xffffff); }
     mesh.material = f.slab;
   });
@@ -172,7 +186,7 @@ const regularTrim = new WeakMap<GameContext, THREE.MeshLambertMaterial>();
 
 /** 片面・島式とも、既存の黄色帯と白線の真上だけに重ねる。階段口や線路には張り出さない。 */
 export function registerPlatformTrim(ctx: GameContext, group: THREE.Group, length: number,
-  edges: { tactile: number; white: number; whiteHalfWidth?: number }[]) {
+  edges: { tactile: number; white: number; whiteHalfWidth?: number }[], covered?:boolean) {
   const f = forRoute(ctx);
   const permanent = ctx.route.theme !== 'mountain' && (ctx.route.lineId === 'shiokaze' || ctx.route.lineId === 'airport');
   if (!f && !permanent) return;
@@ -200,6 +214,7 @@ export function registerPlatformTrim(ctx: GameContext, group: THREE.Group, lengt
         material = platformTrim(); regularTrim.set(ctx, material);
         if (f) f.trim = material;
       }
+      if(covered!==undefined)material=washPlatform(ctx,covered,stationFinish(material.clone()),'trim');
       mesh = new THREE.Mesh(geo, material);
       mesh.name = 'pilot-platform-trim'; mesh.userData.noShadow = true;
       const near = new THREE.Group(); near.add(mesh); group.add(near);

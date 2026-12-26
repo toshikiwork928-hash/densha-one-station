@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { Color } from 'three';
+import { ROUTES } from '../../src/route';
+import { buildTrack } from '../../src/route/track';
+import { southGround } from '../../src/world/south-ground';
+import { southVerge } from '../../src/world/south-verge';
+import { southHomes } from '../../src/world/south-houses';
+import { litConcourse, releaseExtent } from '../../src/world/field/south-scope';
+
+const approved=['泉佐野 りんくうタウン','りんくうタウン 関西空港','紀ノ川 和歌山市'];
+const included=new Set<string>();
+let checked=0, outside=0, rendered=0;
+for(const route of Object.values(ROUTES)){
+  const bounds=releaseExtent(route),stations=route.stations;
+  const homes=southHomes(route),ground=southGround(route),edge=southVerge(route,false);
+  const track=bounds?buildTrack(structuredClone(route)):undefined;
+  const p=bounds&&track?.trackAt(bounds.from),q=bounds&&track?.trackAt(bounds.to);
+  let matched=false;
+  for(const [i,b] of stations.slice(1).entries()){
+    const a=stations[i];
+    const pair=[a.name,b.name].join(' ');
+    const index=approved.findIndex(x=>x===pair||x===b.name+' '+a.name);
+    if(!route.airportBridge)assert(!litConcourse(route,a.name)&&!litConcourse(route,b.name));
+    const mid=(a.platform.to+b.platform.from)/2;
+    checked++;
+    if(index>=0){
+      assert(bounds&&mid>=bounds.from&&mid<=bounds.to,pair);
+      assert(homes(mid),pair);
+      included.add(approved[index]);matched=true;
+      continue;
+    }
+    assert(!bounds||mid<bounds.from||mid>bounds.to,pair);
+    if(!bounds&&!edge&&!ground)continue;
+    for(let s=a.platform.to+1;s<b.platform.from;s+=10){
+      outside++;
+      assert.equal(homes(s),undefined);
+      const color=new Color(0);
+      ground?.(color,s,30,2);
+      assert.equal(color.getHex(),0,pair);
+      edge?.({add(){assert.fail(pair)}} as any,s,1,0,0,0,0,0,5);
+      if(p&&q&&track){
+        const t=track.trackAt(s);
+        if(bounds&&Math.hypot(t.x-p.x,t.z-p.z)<bounds.to-bounds.from+350&&(t.x-p.x)*p.rz-(t.z-p.z)*p.rx>0&&(t.x-q.x)*q.rz-(t.z-q.z)*q.rx<0)rendered++;
+      }
+    }
+  }
+  assert.equal(!!bounds,matched,route.id);
+}
+console.log({routes:Object.keys(ROUTES).length,checked,outside,rendered,included});
+assert.equal(included.size,3);
+assert.equal(rendered,0);

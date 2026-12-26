@@ -20,6 +20,7 @@ import { attachLookSwitch, preloadLook } from './render/look-switch';
 import { createCabCamera } from './render/camera';
 import { createEnvironment } from './env/environment';
 import { attachEnvSystem } from './env';
+import { loadSouth } from './world/field/south';
 import { loadSeating, installSeating } from './world/field/seating';
 import { loadEntries } from './world/field/station-entries';
 import { loadGardenTrees } from './world/field/garden-trees';
@@ -80,7 +81,7 @@ const ctx: GameContext = {
 ctx.state.sel.routeId = route.id; // 選択の保存（路線ごと）に使う
 
 const lowDetail=settings.quality==='low';
-const [shore]=await Promise.all([loadIshizuShore(ctx,lowDetail),loadGardenTrees(ctx,lowDetail),loadEntries(ctx,lowDetail),loadHamadera(ctx,lowDetail),loadSeating(ctx,lowDetail),loadIshizuBridge(ctx,lowDetail)]);
+const [shore]=await Promise.all([loadIshizuShore(ctx,lowDetail),loadGardenTrees(ctx,lowDetail),loadEntries(ctx,lowDetail),loadHamadera(ctx,lowDetail),loadSeating(ctx,lowDetail),loadIshizuBridge(ctx,lowDetail),loadSouth(ctx,lowDetail)]);
 const world = buildWorld(ctx);
 installIshizuShore(ctx,lowDetail,shore);
 installSeating(ctx);

@@ -1,3 +1,6 @@
+import { litConcourse } from './field/south-scope';
+import { concourseLight } from './field/concourse-light';
+import { southFixtures,releaseStation } from './field/south';
 import { mountEntry } from './field/station-entries';
 import { planBench } from './field/seating';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE, TURNOUT_EDGE } from './platform-level';
@@ -27,6 +30,7 @@ import { sakaiAccessOpenings, sakaiConcourseLevel, sakaiSouthSign } from './saka
 import { registerWaitingPassenger, type BoardingSlab } from './scenery-pilot-boarding';
 
 const platMat = new THREE.MeshLambertMaterial({ name: 'platform-slab', color: 0xc9c5bc });
+const southPlatform=stationFinish(new THREE.MeshLambertMaterial({name:'platform-slab',color:0xb6b2a9}));
 const bodyMat = stationFinish(new THREE.MeshLambertMaterial({ vertexColors: true }));
 const SHIRTS = [0x2d3a5a, 0xf0f0f0, 0x6a2a2a, 0x3a5a3a, 0xc8b89a, 0x222222, 0x8a9ab0, 0xd06a3a, 0x5a4a7a, 0xe8d0d8];
 const PANTS = [0x22262e, 0x3a3f4a, 0x4a3a2e, 0x6a6a70, 0x1a2a4a];
@@ -195,7 +199,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   // Keep the back wall and all furniture fixed. On the outside of a
   // turnout the end of a moving car can swing towards the platform.
   const edge = sta.layout === 'custom' || ctx.route.singleTrack ? TURNOUT_EDGE : 1.54;
-  const plat = new THREE.Mesh(new THREE.BoxGeometry(6.6 - edge, PLATFORM_TOP, len), platMat);
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(6.6 - edge, PLATFORM_TOP, len), releaseStation(ctx,sta.name)?southPlatform:platMat);
   plat.position.set(X(-(6.6 + edge) / 2), PLATFORM_TOP / 2, 0); grp.add(plat);
   plat.userData.platformStation = sta.name;
   registerPlatformFloor(ctx, plat);
@@ -209,6 +213,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   b.add('body', P.plane, M(X(-2.3), PLATFORM_TOP + .01, 0, 0, .3, len, 1, -Math.PI / 2), 0xf2c200);
   b.add('body', P.plane, M(X(-edge - .125), PLATFORM_TOP + .008, 0, 0, .25, len, 1, -Math.PI / 2), 0xf4f4f4);
   box(-edge - .03, .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
+  const fittings=southFixtures(ctx,grp,sta.name);
   // 上屋（屋根・梁・柱）
   const rl = len * (arch && arch.kind !== 'hall' ? arch.roofRatio : .62);
   if (arch?.kind !== 'hall') {
@@ -221,7 +226,8 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
     if (arch) addCanopyBraces(b, X(-5), 4.2, rl, arch);
     box(-2.0, roofY - .2, 0, .1, .35, rl, arch ? arch.roofColor : 0x6b7680);
     for (let z = -rl / 2 + 4; z <= rl / 2 - 4; z += arch ? arch.supportSpacing : 10) {
-      box(-5.0, roofY - 1.7 + PLATFORM_RISE / 2, z, .2, 3.1 - PLATFORM_RISE, .2, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
+      if ((arch && sta.name!=='紀ノ川') || !fittings.place('Pier',X(-5),PLATFORM_TOP,z,0,(roofY-.33-PLATFORM_TOP)/2.51))
+        box(-5.0, roofY - 1.7 + PLATFORM_RISE / 2, z, .2, 3.1 - PLATFORM_RISE, .2, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
       box(-4.3, roofY - .25, z, 4.2, .16, .14, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
     }
   }
@@ -243,7 +249,11 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   for (let z = -rl / 2 + 8; z <= rl / 2 - 8; z += 16) {
     if (!planBench(ctx,[plat],X(-5.4),z,sx,0x2a6aa8)) benchSeats(fixture, -5.4, z, 1, 0x2a6aa8);
   }
-  for (const z of [-rl / 2 + 3, rl / 2 - 14]) vendingMachine(fixture, -6, z, 1);
+  for (const z of [-rl / 2 + 3, rl / 2 - 14]) {
+    if (!fittings.place(z<0?'Red':'Blue',X(-6),PLATFORM_TOP,z,sx<0?Math.PI:0)) vendingMachine(fixture, -6, z, 1);
+    else feet.push({x:X(-6),z,w:.68,d:.93});
+  }
+  fittings.build();
   box(-4.3, 3.7, 0, .1, .5, .5, 0x222222);
   // 駅名標の柱
   const signs: number[] = [-len * .3, 0, len * .3];
@@ -370,9 +380,8 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   const below = ctx.route.airportBridge && sta.name === 'りんくうタウン';
   const above = ctx.route.airportBridge && sta.name === '関西空港';
   // 関西空港駅の明灰色タイル。屋内照明の反射を残し、通常駅の床材とは分ける。
-  const platformMat = above
-    ? new THREE.MeshLambertMaterial({ color: 0xc2c4c0, emissive: 0xb2b4ae, emissiveIntensity: .7 })
-    : platMat;
+  const terminal=litConcourse(ctx.route,sta.name);
+  const platformMat=terminal?concourseLight(ctx,!!above,true):releaseStation(ctx,sta.name)?southPlatform:platMat;
   const accessZ = (ctx.route.airportBridge?.islandAtStart ? -1 : 1) * (below ? 5 : 9);
   const access = (z: number) => (below || above) && Math.abs(z - accessZ) < 6;
   const floors: BoardingSlab[] = [];
@@ -423,13 +432,14 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     for (const x of [-PW / 2 + .94, 0, PW / 2 - .94]) box(x, PLATFORM_TOP + .006, 0, .045, .008, len - .08, 0x878a87);
   }
   registerPlatformTrim(ctx, grp, len, [-1, 1].map(sx =>
-    ({ tactile: sx * (PW / 2 - .7), white: sx * (PW / 2 + lip - .125) })));
+    ({ tactile: sx * (PW / 2 - .7), white: sx * (PW / 2 + lip - .125) })),terminal?!!above:undefined);
   for (const sx of [-1, 1]) {
     const e = sx * PW / 2;
     b.add('body', P.plane, M(e - sx * .7, PLATFORM_TOP + .01, 0, 0, .3, len, 1, -Math.PI / 2), 0xf2c200); // 点字ブロック
     b.add('body', P.plane, M(e + sx * (lip - .125), PLATFORM_TOP + .008, 0, 0, .25, len, 1, -Math.PI / 2), 0xf4f4f4); // 白線
     box(e + sx * (lip - .03), .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
   }
+  const fittings=southFixtures(ctx,grp,sta.name);
   // 上屋（中央の柱1列）
   const rl = len * (sakai ? .85 : sta.layout === 'hamadera' ? .7 : (arch && arch.kind !== 'hall' ? arch.roofRatio : (opt.roof ?? .7)));
   if (!sakai && !opt.indoor && arch?.kind !== 'hall') {
@@ -446,7 +456,8 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     for (const sx of [-1, 1]) box(sx * (PW / 2 - .45), roofY - .2, 0, .1, .35, rl, arch ? arch.roofColor : 0x6b7680);
     for (let z = -rl / 2 + 4; z <= rl / 2 - 4; z += arch ? arch.supportSpacing : 10) {
       if (access(z) || (sakai && sakaiOpenings.some(o => Math.abs(z - o.z) < o.depth / 2 + 1))) continue;
-      box(0, roofY - 1.7 + PLATFORM_RISE / 2, z, .22, 3.1 - PLATFORM_RISE, .22, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
+      if (arch || !fittings.place('Pier',0,PLATFORM_TOP,z,0,(roofY-.33-PLATFORM_TOP)/2.51))
+        box(0, roofY - 1.7 + PLATFORM_RISE / 2, z, .22, 3.1 - PLATFORM_RISE, .22, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
       box(0, roofY - .25, z, PW - 1.2, .16, .14, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
     }
   }
@@ -458,7 +469,11 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     const bench = above ? 0xe78043 : below ? 0xc8beb0 : 0x2a6aa8;
     if (!planBench(ctx,floors,sx*.55,z,sx,bench)) benchSeats(fixture, sx * .55, z, sx, bench);
   }
-  for (const z of [-rl / 2 + 3, rl / 2 - 14]) vendingMachine(fixture, 0, z, z < 0 ? -1 : 1);
+  for (const z of [-rl / 2 + 3, rl / 2 - 14]) {
+    if (!fittings.place(z<0?'Red':'Blue',0,PLATFORM_TOP,z,z<0?Math.PI:0)) vendingMachine(fixture, 0, z, z < 0 ? -1 : 1);
+    else feet.push({x:0,z,w:.68,d:.93});
+  }
+  fittings.build();
   box(0, 3.7, below || above ? 22 : 6, .5, .5, .1, 0x222222);
   const signOffset = len * (sakai ? .26 : .3);
   const signs: number[] = [-signOffset, signOffset];
@@ -518,7 +533,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     else person(b, rnd, x, z, ry);
     b.parent = null;
   }
-  const furnishing = above ? new THREE.MeshBasicMaterial({vertexColors:true,color:0xd4d4d0}) : bodyMat;
+  const furnishing=terminal?concourseLight(ctx,!!above,false):bodyMat;
   b.build({ body: furnishing }, grp);
   const contact = stationFootMesh(feet, floors.map(f => {
     const {width,depth}=f.geometry.parameters;
@@ -535,7 +550,6 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     bb.position.set(sx * .05, 3.0 + PLATFORM_RISE, z); bb.rotation.y = sx < 0 ? -Math.PI / 2 : Math.PI / 2; grp.add(bb);
   }
   onLight(ctx, f => { for (const m of signMats) m.emissiveIntensity = .05 + f * .75; });
-  if (above) onLight(ctx, (_night, tunnel) => { platformMat.emissiveIntensity = .4 + tunnel * .55; });
   return grp;
 }
 

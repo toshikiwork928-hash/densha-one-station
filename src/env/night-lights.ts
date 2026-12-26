@@ -1,3 +1,4 @@
+import { litConcourse } from '../world/field/south-scope';
 import { PLATFORM_TOP } from '../world/platform-level';
 // 夜間照明: 自列車の前照灯、駅ホーム照明（点光源少数 + 偽の光だまり）、沿線の街灯
 import * as THREE from 'three';
@@ -55,7 +56,7 @@ export function createNightLights(ctx: GameContext): NightLights {
   const glows: { s: number; lat: number; g: number }[] = [];
   // 点光源は2灯だけ用意し、列車に最も近い駅へ移動させる（光源数を固定してシェーダ再生成と負荷を抑える）
   const platLights = [0, 1].map(() => { const pl = new THREE.PointLight(PLAT_COLOR, 0, 30, 1.5); scene.add(pl); return pl; });
-  const platSpots: { sc: number; pos: THREE.Vector3[] }[] = [];
+  const platSpots: { wash:boolean; sc: number; pos: THREE.Vector3[] }[] = [];
 
   // 駅ホーム: 屋根下に蛍光灯列、光源は駅ごとに2灯
   // 2面4線駅はホームが待避線側（lat0 だけずれる）で、対向側の外にもホーム
@@ -84,13 +85,14 @@ export function createNightLights(ctx: GameContext): NightLights {
       : sta.loop
       ? [[lp / 2, [lp / 2 - 1.5, lp / 2 + 1.5]], [L1 - lp / 2, [L1 - lp / 2 - 1.5, L1 - lp / 2 + 1.5]]]
       : [[-4.2, [-3.6]], [L1 + 4.2, [L1 + 3.6], sta.platformOpp]]; // 相対式: 両側（対向側は踏切を挟んでずれることがある）
+    const wash=litConcourse(route,sta.name);
     const rl = len * .6, sc = (s0 + s1) / 2;
     sides.forEach(([lat, floors, shift], k) => {
       for (let z = -rl / 2 + 3; z <= rl / 2 - 3; z += 8) {
         if (!sta.indoor) bulbs.push({ s: sc + (shift ?? 0) + z, lat, y: 4.1, w: .18, d: 1.6 }); // 屋内式は大屋根の蛍光灯（world/indoor-station.ts）
-        for (const f of floors) pools.push({ s: sc + (shift ?? 0) + z, lat: f, y: PLATFORM_TOP + .03, r: 7 });
+        if(!wash)for (const f of floors) pools.push({ s: sc + (shift ?? 0) + z, lat: f, y: PLATFORM_TOP + .03, r: 7 });
       }
-      if (k === 0) platSpots.push({ sc, pos: [-.22, .22].map(q => track.at(sc + rl * q, lat, 3.9)) });
+      if (k === 0) platSpots.push({ wash,sc, pos: [-.22, .22].map(q => track.at(sc + rl * q, lat, 3.9)) });
     });
   }
   // 沿線の街灯（左側の地上区間のみ。ホーム・トンネル・高架・橋梁・踏切・築堤は除く）。y は地面基準の絶対高さ
@@ -157,7 +159,7 @@ export function createNightLights(ctx: GameContext): NightLights {
       head.target.updateMatrixWorld();
       let best = platSpots[0], bd = Infinity;
       for (const p of platSpots) { const d = Math.abs(p.sc - tr.s - 60); if (d < bd) { bd = d; best = p; } }
-      platLights.forEach((pl, i) => { if (best) pl.position.copy(best.pos[i]); pl.intensity = best ? 14 * lamps : 0; });
+      platLights.forEach((pl, i) => { if (best) pl.position.copy(best.pos[i]); pl.intensity = best ? (best.wash?2:14) * lamps : 0; });
       bulbMat.color.copy(tmp.copy(off).lerp(LAMP_COLOR, Math.min(1, lamps * 1.5)).multiplyScalar(1 + lamps * 1.5));
       poolMesh.visible = glowPts.visible = lamps > .02;
       poolMat.color.copy(LAMP_COLOR).multiplyScalar(.55 * lamps);
