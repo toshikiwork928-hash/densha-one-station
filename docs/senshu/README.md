@@ -73,7 +73,7 @@ python tools/senshu/entry.py 5651 /tmp/desktop --step --assets --pc
 
 ## 岸和田～泉佐野の6駅間
 
-[沿線](Senshu-B-PC.webp)・[駅](Senshu-B-Stations.webp)・[上り320px](Senshu-B-Up.webp)・[夜雨393px](Senshu-B-Rain.webp)・[浜寺との同一条件比較](Senshu-Reference.webp)。浜寺の地上住宅と岸和田発の高架では、地盤と線路の高低差で見下ろし角が変わる。両方向の駅間画像39組は道路の最終調整前に撮影した。調整後の河岸と交差点は別途拡大して確認する。
+[沿線](Senshu-B-PC.webp)・[駅](Senshu-B-Stations.webp)・[上り320px](Senshu-B-Up.webp)・[夜雨393px](Senshu-B-Rain.webp)・[浜寺との同一条件比較](Senshu-Reference.webp)。浜寺の地上住宅と岸和田発の高架では、地盤と線路の高低差で見下ろし角が変わる。両方向の駅間画像39組は道路の最終調整前に撮影した。調整後の河岸と交差点は別途拡大して確認した。
 
 ### 道路と統合時の注意
 
@@ -83,3 +83,31 @@ python tools/senshu/entry.py 5651 /tmp/desktop --step --assets --pc
 - ビルドはViteのチャンク容量警告あり。ゲーム本体のJSは3,452.31 kB（gzipで834.84 kB）。基本の近景キットと別に地域GLBを読み込む。ビルド、必須回帰は同一の src と assets で実施。道路の診断用に検査スクリプトの最大表示件数を拡大した作業コピーで走らせ、道路の最終集計はリポジトリの標準スクリプトに戻した。
 
 下り通常版の差分2,253,284三角形、上り軽量版の差分1,100,412三角形で建築限界違反0。新規敷地は下り1,594、上り1,559。両方向とも検査対象同士のOBB干渉・地形高のずれ0。[下り](qa/izumisano.txt)・[上り](qa/izumisano-up.txt)・[泉大津発](qa/kishiwada.txt)・[泉大津着](qa/kishiwada-up.txt)・[GLB検査](qa/assets.txt)・[ビルド](qa/build.txt)・[必須回帰](qa/critical.txt)。
+
+## 通常入口と統合に備えた確認
+
+[通常入口の上下](Senshu-Entry.webp)・[PCログ](qa/pc.txt)・[スマホ幅ログ](qa/phone.txt)。ブラウザの通常タイトルから区間セレクタで始発・終着を選び、運転開始、運転台、扉状態、タイトル復帰までを確認した。なんば発と泉佐野発の普通で各10通り、1024×640と393×820で計40通り。走破試験と端末実機試験は対象外。初回読込の所要時間はソフトウェア描画と並列処理に依存するので実機の見積もりには使っていない。
+
+作業中に main が a77c88ec92106d309b7fec3ec96e9e54e6c3c829 に進んだ。地域ブランチは7db8067起点のまま。a77c88eとの仮統合で競合した3ファイルについて、湊の専用ロット材質・配置、湊と石津川の上屋、両地域の道路処理を併存させる[解消案](qa/a77c88e.patch.gz)を用意した。差分の基点は a77c88e。**このSHAの3ファイルだけ**に適用し、他の非競合差分が入った作業コピーで型検査と[上下4コース道路検査](qa/combined-roads.jsonl)を通過した。仮統合後のビルド・通常入口・必須回帰は本番統合時の確認事項。以後mainが動いた場合は対応する3ファイルの変更も保持すること。
+
+```sh
+# 競合時に取り込む3ファイルだけを、別ディレクトリで復元する
+temp=$(mktemp -d)
+git archive a77c88e src/world/north/field.ts src/world/osm-town.ts src/world/stations.ts | tar -x -C "$temp"
+gzip -dc docs/senshu/qa/a77c88e.patch.gz | (cd "$temp" && git apply -)
+```
+
+## 橋と交差点の追加比較
+
+[河川橋5地点](Senshu-Rivers.webp)・[敷地境界・近木川側道と井原里の舗装](Senshu-Streets.webp)。最終の道路補正後、車道を横断していた橋の欄干が交差点の両側で切れ、井原里の屈曲箇所の舗装が連続することを確認した。近木川は道路が水面の上で交差する簡略地形が残る。修正対象は走行面への干渉、舗装の途切れと取り付けの勾配で、河道や堤防の再測量はしていない。
+
+```sh
+for r in kishiwada izumisano; do
+  python tools/senshu/views.py 5650 /tmp/sold "$r" --bridge --width=960
+  python tools/senshu/views.py 5651 /tmp/snew "$r" --bridge --width=960
+done
+python tools/senshu/evidence.py /tmp/sold /tmp/snew /tmp/desktop /tmp/mobile /tmp/boards
+python tools/senshu/evidence.py /tmp/sold /tmp/snew /tmp/desktop /tmp/mobile /tmp/boards --entry
+```
+
+忠岡～春木の追加視点は既存の戸建てと空地を正面に置いており、この向きでは変化が小さい。植栽の反復や遠景の単純な壁が残る地点もある。区間全体の変化と判定する際は上屋・沿線・逆方向の各画像を併用する。
