@@ -2,17 +2,21 @@
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-port,out=sys.argv[1:]
+port,out=sys.argv[1:3]
+pc='--pc' in sys.argv
 folder=Path(out)
 folder.mkdir(exist_ok=True,parents=True)
 stations=['堺','七道','住ノ江','住吉大社','粉浜','岸里玉出','天下茶屋','新今宮','なんば']
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
     for route in ['namba','namba-up']:
-        t=browser.new_page(viewport={'width':393,'height':820},is_mobile=True,has_touch=True)
+        t=browser.new_page(viewport={'width':1024,'height':640} if pc else {'width':393,'height':820},is_mobile=not pc,has_touch=not pc)
         t.on('pageerror',lambda e: print('err',str(e)[:160],flush=True))
         t.route('https://**',lambda r:r.abort())
         t.add_init_script("""localStorage.setItem('densha.selection.v1',JSON.stringify({routeId:'%s',service:'local',stageId:'1-2',mode:'normal',vehicles:{}}))"""%route)
+        if '--step' in sys.argv:
+            t.add_init_script("""window.q=[];window.requestAnimationFrame=f=>q.push(f);
+                window.tick=()=>q.splice(0).forEach(f=>f(performance.now()));""")
         t.goto(f'http://localhost:{port}/#line=shiokaze',wait_until='domcontentloaded',timeout=240000)
         t.wait_for_function("window.__densha?.assetsReady && document.querySelector('#go:enabled')",polling=500,timeout=300000)
         for i in range(8):
@@ -32,7 +36,12 @@ with sync_playwright() as p:
             }""",[a,b])
             print(i,status,flush=True)
             assert status[1:3]==[a,b] and status[3] in ('run','dwell')
-            if i==0:
+            if '--step' in sys.argv:
+                if i==0:
+                    import base64
+                    img=t.evaluate("()=>{tick();tick();return __densha.renderer.domElement.toDataURL('image/jpeg',.93)}")
+                    (folder/(route+'.jpg')).write_bytes(base64.b64decode(img.split(',')[1]))
+            elif i==0:
                 t.wait_for_timeout(1200)
                 t.screenshot(path=str(folder/(route+'.jpg')),timeout=180000)
             t.evaluate("""()=>{for(const id of ['pauseBtn','quitBtn','quitBtn']) document.getElementById(id).click();

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 export const northStation=(name:string)=>['堺','七道','住ノ江','住吉大社','粉浜','岸里玉出','天下茶屋','新今宮','今宮戎','萩ノ茶屋'].includes(name);
 
 export function northSlab(mesh:THREE.Mesh<THREE.BoxGeometry>,length:number,hall=false){
-  const m=new THREE.MeshLambertMaterial({name:'platform-slab',color:hall?0xaca69b:0x918d84});
+  const m=new THREE.MeshLambertMaterial({name:'platform-slab',color:hall?0xbcb7ad:0xb3aea5});
+  m.userData.northPaving=true;
   const offset=mesh.position.z;
   m.customProgramCacheKey=()=> 'north-slab-v1';
   m.onBeforeCompile=shader=>{
@@ -54,6 +55,34 @@ export function yamatoWater(p:{x:number;z:number;rx:number;rz:number},reverse:bo
     diffuseColor.rgb*=mix(vec3(.32,.43,.41),vec3(1.22,1.15,1.22),sky);
     diffuseColor.rgb*=1.+ripple*.065+wind*.051;
     diffuseColor.rgb+=vec3(.062)*smoothstep(1.58,2.,ripple)*smoothstep(-.3,.92,sin(q.x*2.72+q.y*1.68));
+   `);
+ };
+ return m;
+}
+
+// Namba roof rows, columns and bench anchors in the terminal's own frame.
+export function terminalPaving(base:THREE.MeshLambertMaterial,mid:number,start:number,roof:number){
+ const m=base.clone();
+ m.customProgramCacheKey=()=> 'namba-paving-v1';
+ m.onBeforeCompile=shader=>{
+   shader.uniforms.stationS={value:[mid,start,roof]};
+   shader.vertexShader='varying vec2 hall;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n hall=position.xz;');
+   shader.fragmentShader='uniform vec3 stationS;varying vec2 hall;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+     #include <color_fragment>
+     float s=stationS.x-hall.y;
+     float z=abs(mod(s-stationS.z,20.)-10.);
+     float dist=abs(mod(hall.x+6.,12.)-6.);
+     if(hall.x < -18.) dist=abs(hall.x+22.7);
+     if(hall.x > 66.) dist=abs(hall.x-70.7);
+     float under=smoothstep(-2.,3.,s-stationS.z);
+     float roofLight=smoothstep(1.7,3.9,dist)*(1.-smoothstep(5.7,8.6,z));
+     float post=length(vec2(dist,z));
+     float line=abs(mod(s-stationS.y-9.,30.)-15.);
+     float seats=length(vec2(max(0.,dist-.62),max(0.,line-.64)));
+     float benchAO=smoothstep(17.,22.,s-stationS.y)*(1.-smoothstep(207.,210.,s-stationS.y));
+     diffuseColor.rgb*=mix(vec3(.94),vec3(.39,.43,.48)+.35*roofLight,under)
+       *(1.-.64*(1.-smoothstep(.21,1.35,post)))
+       *(1.-.58*benchAO*(1.-smoothstep(.1,.77,seats)));
    `);
  };
  return m;

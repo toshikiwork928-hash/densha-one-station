@@ -948,7 +948,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       if(midrise.kind==='neutral')continue;
     }
     // 近中景だけ、既存の箱/屋根をそのまま材質替え。記録の無い開口を追加しない。
-    const lod1 = materialFacades && g<105 && H<45 && Math.max(w,d)<82;
+    const urban = midriseOrigin(row)?.[0]==='namba';
+    const lod1 = materialFacades && (urban ? g<255 && H<84 : g<105 && H<45) && Math.max(w,d)<82;
     const finishType = type==='i'?'factory':type==='c'?'commercial':type==='a'||type==='h'?'house':'other';
     if(midrise) { /* 下地と近距離ディテールは生成済み */ }
     else if (reliefFace>=0) {
@@ -979,10 +980,14 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       if (lv >= 4 && w > 10) b.add('body', P.boxB, M(w * .2, H + .7, 0, 0, Math.min(5, w * .3), 2.4, Math.min(5, d * .4)), 0xc8c8c4);
       const north=midriseOrigin(row);
       northPlant(b,north,w,d,H+.7);
-      if(north?.[0]==='namba'&&g>15&&g<75&&lv>=3&&w>=9&&d>7&&type!=='i'){
-        const bays=Math.min(5,Math.floor((w-1)/4));
+      if(urban && !midrise && reliefFace<0 && g>15 && g<90 && lv>=3 && type!=='i'
+         && !streets.intersectsBuilding(s,lat,w+2,d+2,a)){
+        const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
+        const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry), side=face%2===1;
+        const bays=Math.min(5,Math.floor(((side?d:w)-1)/4));
+        const front=parent.clone().multiply(M(0,0,0,(face-2)*Math.PI/2));
         for(let k=0;k<bays;k++)for(let j=1;j<Math.min(lv,9);j++)
-          northPart(ctx.scene,'Balcony',parent.clone().multiply(M((k-(bays-1)/2)*4,.4+j*3.1,-d/2-.135,0,1,1.02,.85)));
+          northPart(ctx.scene,'Balcony',front.clone().multiply(M((k-(bays-1)/2)*4,.4+j*3.1,(side?w:d)/2+.03,0,1,1.015,.85)));
       }
       if (g < 82) cityBlock?.(s, parent, w, d, lv, H + .7);
       // 窓の帯（線路側の面、近い大きな建物だけ）

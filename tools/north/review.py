@@ -3,7 +3,7 @@ from pathlib import Path
 import base64, json, sys
 from playwright.sync_api import sync_playwright
 
-port, folder = sys.argv[1:]
+port, folder = sys.argv[1:3]
 dest = Path(folder)
 dest.mkdir(exist_ok=True, parents=True)
 # Deck, river approach, six stations. Distances from the Sakai end of namba.
@@ -12,6 +12,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path='/usr/bin/chromium',
         args=['--no-sandbox', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'])
     for w, h in [(960, 600), (320, 690), (393, 852)]:
+        if any(arg.startswith("--width=") for arg in sys.argv) and f"--width={w}" not in sys.argv:continue
         tab = browser.new_page(viewport={'width':w, 'height':h}, is_mobile=w<500, has_touch=w<500)
         tab.route('https://**', lambda r:r.abort())
         tab.on('pageerror', lambda e:print('ERR', str(e)[:160], flush=True))
@@ -24,6 +25,7 @@ with sync_playwright() as pw:
         tab.goto(f'http://localhost:{port}/?inspect=1&route=namba',wait_until='domcontentloaded',timeout=300000)
         tab.wait_for_function("window.__densha?.assetsReady && document.querySelector('.scene-inspector')",polling=500,timeout=360000)
         for i,s in enumerate(positions):
+            if "--terminal" in sys.argv and i!=7:continue
             row = tab.evaluate("""([s,w])=>{
               const c=__densha, r=c.renderer, l=c.track.pathLat(s);
               if(w<500)r.setPixelRatio(.75);

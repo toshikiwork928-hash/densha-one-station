@@ -117,7 +117,7 @@ function floorMaterial(f: Finishes): THREE.MeshLambertMaterial {
 
 /** 専用ホームの舗装は元の床を差し替えず、線路にはみ出さない上面だけを一つのメッシュで描く。 */
 export function registerPlatformPaving(ctx: GameContext, group: THREE.Group, length: number,
-  spans: { cx: number; w: number }[]) {
+  spans: { cx: number; w: number }[], finish: (m: THREE.MeshLambertMaterial) => THREE.MeshLambertMaterial) {
   const f = forRoute(ctx);
   if (!f) return;
   let mesh: THREE.Mesh | undefined;
@@ -135,7 +135,7 @@ export function registerPlatformPaving(ctx: GameContext, group: THREE.Group, len
       geo.setAttribute('position', new THREE.Float32BufferAttribute(p,3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
       geo.setIndex(idx); geo.computeVertexNormals();
-      mesh = new THREE.Mesh(geo, floorMaterial(f));
+      mesh = new THREE.Mesh(geo, finish(floorMaterial(f)));
       mesh.name = 'pilot-platform-paving'; mesh.userData.noShadow = true;
       const near = new THREE.Group(); near.add(mesh); group.add(near);
       near.updateWorldMatrix(true, false);

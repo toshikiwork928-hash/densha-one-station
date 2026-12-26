@@ -115,3 +115,23 @@ Chromium のソフトウェア描画で画像の読出し・JPEG圧縮を含む�
 浜寺の build.py のメッシュ・UV・AO・材質・書き出し処理を直接使う。Blender 4.3.2 で `blender -b --factory-startup -t 2 --python-exit-code 1 --python tools/north/finish.py`、`python tools/north/verify.py`。編集用は tools/north/north-city.blend。生成結果は [assets.txt](finish/assets.txt)。
 `node_modules/.bin/esbuild tools/north/crossing.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/ncross.mjs` 後に node で実行。軽量版は LITE=1。finish/bridge-*.txt は路線、検査対象三角形数、重なり数、桁下高さ、橋梁包絡上端からの余裕(m)。橋と高速の交差部限定。
 `python tools/north/focus.py PORT OUT` を構造更新版・修正版で実行。浜寺は --hamadera を追加。finish-boards.py OLD NEW HAMADERA OUT で比較表。実機未確認。
+
+### 近景の確認記録
+旧版は 747ffdd の北部実装を 40f6bb7 に合わせた検査用ツリー。定点は [上りPC](finish/Osaka-960.webp)・[320px](finish/Osaka-320.webp)・[393px夜雨](finish/Osaka-393.webp)・[下り320px](finish/Osaka-down.webp)。上りは駅間ごとに下表の対象、下りは全区間の中間・到着寄りを撮影し一覧には到着寄りを掲載。最初の大和川・七道・浜寺の3枚は b687ed8 の段階で保存した。以降に高架下の軌道影、線路側の外壁、床材、なんばの柱と天窓の陰影を修正。
+
+|駅間|上りの重点確認|残る制約|
+|---|---|---|
+|堺〜七道|高欄の継ぎ目、沿道集合住宅の外廊下|遠景住宅の意匠は推定|
+|七道〜住ノ江|桁下、トラス、鋼板と水面|勾配と高さは推定|
+|住ノ江〜住吉大社|朱色柱の間の上屋と床、ベンチ|柱の塗装表現は簡略|
+|住吉大社〜粉浜|上屋裏と灰色柱、ホーム床|遠方の側壁は簡略|
+|粉浜〜岸里玉出|島式上屋、ベンチと支持部|夜間は差が小さい|
+|岸里玉出〜天下茶屋|採光部下のホームと什器|覆屋側面の凹凸は簡略|
+|天下茶屋〜新今宮|暗い覆屋の駅設備と床|側壁、照明の表現が弱い|
+|新今宮〜なんば|大屋根・床の明暗、座席下の接地|低解像度で影の差が小さい|
+
+- 撮影は Vite と Chromium のソフトウェア描画。review.py PORT DIR と capture.py PORT DIR --down を旧新で実行。boards.py OLD NEW OUT --finish（下りは --down を追加）、frame-diff.py OLD NEW OLD_DOWN NEW_DOWN OUT。描画統計は [上り](finish/views.csv) と [下り](finish/down.csv)、[画素差](finish/frames.csv) は視点ごとの変化量のみ。性能や品質の採点には使用しない。
+- 通常入口は entry.py PORT OUT、PC は --pc --step で可視の区間セレクタを操作し、描画を手動で進めた。[393px](finish/entry393.txt)・[1024px](finish/entry1024.txt) 各16件。各方向で最初の1件を撮影し、残りは起動後の状態・両端駅を確認。これらは駅床の専用シェーダーを保持する修正前、393px はなんば床の再調整前。ダイヤ走破は未実施。
+- [建築限界](finish/clearance.txt) は NORTH_ASSETS=full で上記 delta.mjs を実行。静的な追加・変更三角形を 0.4m 間隔で検査。既存の同一面・BatchedMesh は対象外。後続の床材のみの調整で幾何変更なし。既存違反の解消、全構造物総当たりの保証はしない。
+- [道路の厳格検査](finish/road-check.json) は npm run verify:road-scene -- --strict namba namba-up が旧新とも失敗。上下とも JSON 出力が一致。上りの穴151・閉塞76、下り150・68、経路閉塞は各64。標準検査では動的に読む GLB の張り出しをすべて評価できない。大和川では別途 GLB を含めて検査した。
+- 通常版 1,432,473 バイト、軽量版 564,203 バイトの gzip 付き GLB を起動時にどちらか1本読み込む。実スマホの転送時間、フレームレート、メモリ、全構造物相互の非干渉、浜寺と同等の全景品質は未認定。公開保留。

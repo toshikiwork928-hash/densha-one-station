@@ -46,6 +46,9 @@ export function finishNorth(ctx:GameContext){
       o.name='North_'+part.name;
       matrices.forEach((m,i)=>o.setMatrixAt(i,m));
       o.computeBoundingSphere();o.receiveShadow=!kit.low;o.castShadow=!kit.low&&!detail;
+      // The passenger walk map reads ordinary meshes, not instance matrices.
+      // Keep its previous furniture footprints separate from the rendered kit.
+      if(parent!==ctx.scene)o.userData.boardingReference=true;
       parent.add(o);o.updateWorldMatrix(true,false);
       const {center,radius}=o.boundingSphere!.clone().applyMatrix4(o.matrixWorld);
       chunks.push({o,center,limit:radius+(detail?112:name==='Bridge'?800:name==='Balcony'?280:185)});

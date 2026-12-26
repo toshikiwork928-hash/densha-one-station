@@ -3,12 +3,15 @@ import sys, json, base64, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 port, folder, *indices = sys.argv[1:]
+down='--down' in indices
+if down: indices.remove('--down')
 out = Path(folder)
 out.mkdir(exist_ok=True,parents=True)
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
-    for route in ['namba','namba-up']:
+    for route in (['namba-up'] if down else ['namba','namba-up']):
         for w,h in [(960,600),(320,690),(393,852)]:
+            if down and w!=320: continue
             t=b.new_page(viewport={'width':w,'height':h},is_mobile=w<500,has_touch=w<500)
             t.on('pageerror',lambda e:print('ERR',str(e)[:120]))
             t.route('https://**',lambda r:r.abort())

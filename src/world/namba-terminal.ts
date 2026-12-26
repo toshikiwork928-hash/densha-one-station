@@ -1,3 +1,4 @@
+import { terminalPaving } from "./north/surface";
 import { northPart } from './north/field';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE } from './platform-level';
 import { stationFinish } from './station-finish';
@@ -103,7 +104,7 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   const lip = 1.7 - PLATFORM_EDGE;
   const decks = PLATS.map(p => ({ ...p, w: p.w + lip * p.edges.length,
     cx: p.cx + (p.edges.length === 1 ? p.edges[0] * lip / 2 : 0) }));
-  registerPlatformPaving(active, paving, PS1 - PS0, decks);
+  registerPlatformPaving(active, paving, PS1 - PS0, decks, m => terminalPaving(m,mid,PS0,SH0));
   registerPlatformTrim(active, paving, PS1 - PS0, PLATS.flatMap(p => p.edges.map(e => {
     const edge = p.cx + e * p.w / 2;
     return { tactile: edge - e * .7, white: edge + e * (lip - .125) };

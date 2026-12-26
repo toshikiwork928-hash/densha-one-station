@@ -107,6 +107,14 @@ function standingPerson(b: GeoBatch, { h, shirtIndex, pantsIndex, hair, bag }: R
 
 type FixtureBox = (x: number, y: number, z: number, w: number, h: number, d: number, color: number) => void;
 
+function footprint(group:THREE.Object3D, x:number, z:number, vending=false){
+  const item=new THREE.Mesh(vending?new THREE.BoxGeometry(.78,1.83,.95):new THREE.BoxGeometry(.55,.91,2.13));
+  item.visible=false;
+  item.position.set(x,PLATFORM_TOP+(vending?.915:.455),z);
+  item.name='north-fixture-clearance';
+  group.add(item);
+}
+
 /** ベンチの鋼製の脚と梁に、独立した座面と背もたれを4組載せる。 */
 function benchSeats(box: FixtureBox, x: number, z: number, facing: number, color: number) {
   for (const offset of [-.79, .79]) {
@@ -245,10 +253,11 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   for (let z = -rl / 2 + 8; z <= rl / 2 - 8; z += 16) {
     if(!northStation(sta.name)||!northPart(ctx.scene,'Bench',M(X(-5.4),PLATFORM_TOP,z,sx>0?0:Math.PI),grp))
       benchSeats(fixture, -5.4, z, 1, 0x2a6aa8);
-    else for(const end of [-.52,.52])feet.push({x:X(-5.4),z:z+end,w:.39,d:.11});
+    else { footprint(grp,X(-5.4),z); for(const end of [-.52,.52])feet.push({x:X(-5.4),z:z+end,w:.39,d:.11}); }
   }
   for (const z of [-rl / 2 + 3, rl / 2 - 14])
     if(!northStation(sta.name)||!northPart(ctx.scene,'Vending',M(X(-6),PLATFORM_TOP,z,0),grp)) vendingMachine(fixture, -6, z, 1);
+    else footprint(grp,X(-6),z,true);
   box(-4.3, 3.7, 0, .1, .5, .5, 0x222222);
   // 駅名標の柱
   const signs: number[] = [-len * .3, 0, len * .3];
@@ -462,10 +471,11 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     const bench = above ? 0xe78043 : below ? 0xc8beb0 : 0x2a6aa8;
     if(!northStation(sta.name)||!northPart(ctx.scene,'Bench',M(sx*.55,PLATFORM_TOP,z,sx>0?0:Math.PI),grp))
       benchSeats(fixture, sx * .55, z, sx, bench);
-    else for(const end of [-.52,.52])feet.push({x:sx*.55,z:z+end,w:.39,d:.11});
+    else { footprint(grp,sx*.55,z); for(const end of [-.52,.52])feet.push({x:sx*.55,z:z+end,w:.39,d:.11}); }
   }
   for (const z of [-rl / 2 + 3, rl / 2 - 14])
     if(!northStation(sta.name)||!northPart(ctx.scene,'Vending',M(0,PLATFORM_TOP,z,0),grp)) vendingMachine(fixture, 0, z, z < 0 ? -1 : 1);
+    else footprint(grp,0,z,true);
   box(0, 3.7, below || above ? 22 : 6, .5, .5, .1, 0x222222);
   const signOffset = len * (sakai ? .26 : .3);
   const signs: number[] = [-signOffset, signOffset];
