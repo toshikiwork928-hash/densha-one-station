@@ -1,3 +1,6 @@
+import { southFixtures } from './field/south';
+import { fieldSkin } from './field/south-finish';
+import { southAtlas } from './field/south';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import type { Route } from '../route/types';
@@ -61,14 +64,24 @@ export function buildStationLandmarks(ctx: GameContext): void {
   const locations = sitesFor(ctx.route);
   if (!locations.length) return;
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const atlasSouth=southAtlas(ctx);
+  if(atlasSouth)fieldSkin(ctx,material,atlasSouth,'render');
   const lights = new THREE.MeshBasicMaterial({ vertexColors: true });
   let hasLights = false;
   const terrain = getTerrain(ctx);
+  const gallery=southFixtures(ctx,ctx.scene);
   for (const site of locations) {
     const point = ctx.track.at(site.s, site.lat, 0);
     const ground = terrain.groundY(site.s) + terrain.reliefY(site.s, site.lat);
     const batch = new GeoBatch();
     batch.parent = M(point.x, ground, point.z, -ctx.track.trackAt(site.s).phi - site.rotation).clone();
+    if(site.kind==='port-walk'){
+      const n=Math.round(site.width/3), dx=site.width/n;
+      for(let i=0;i<n;i++){
+        const p=new THREE.Vector3((i+.5-n/2)*dx,0,0).applyMatrix4(batch.parent);
+        gallery.place('Walk',p.x,p.y,p.z,-ctx.track.trackAt(site.s).phi-site.rotation,dx/3);
+      }
+    }
     models[site.kind](batch, site);
     const meshes = batch.build({ body: material, lit: lights }, ctx.scene);
     for (const mesh of meshes) {
@@ -77,6 +90,7 @@ export function buildStationLandmarks(ctx: GameContext): void {
       cullByDistance(ctx, mesh, 1600, meshes);
     }
   }
+  gallery.build();
   if (hasLights) {
     const day = new THREE.Color(0x526779), night = new THREE.Color(0xffffff);
     onLight(ctx, f => lights.color.copy(day).lerp(night, f));

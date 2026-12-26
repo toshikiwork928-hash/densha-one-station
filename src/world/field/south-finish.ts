@@ -1,0 +1,83 @@
+import * as THREE from 'three';
+import type { GameContext } from '../../core/context';
+import { groundFinish } from '../ground-finish';
+
+// Hamadera Atlas coordinates in glTF (V is reversed). Fold at each tile
+// boundary so the gravel / render do not jump between neighbouring UV cells.
+export function fieldSkin(ctx:GameContext, material:THREE.Material, atlas:THREE.Texture,
+                          kind:'earth'|'ridge'|'water'|'street'|'steel'|'render'|'rail'|'bed'|'ties') {
+  const before=material.onBeforeCompile, key=material.customProgramCacheKey();
+  const dusk={value:0};
+  if(kind==='rail'||kind==='bed'||kind==='ties')
+    ctx.events.on('frame',()=>{dusk.value=ctx.light.night});
+  material.customProgramCacheKey=()=>key+'-south-3-'+kind;
+  material.onBeforeCompile=(s,r)=>{
+    before.call(material,s,r);
+    Object.assign(s.uniforms,{fieldAtlas:{value:atlas},fieldGrain:{value:groundFinish()},fieldNight:dusk});
+    s.vertexShader='varying vec3 fieldPos;\n'+s.vertexShader.replace('#include <project_vertex>',`
+      #include <project_vertex>
+      vec4 fieldLocal=vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+        fieldLocal=instanceMatrix*fieldLocal;
+      #endif
+      fieldPos=(modelMatrix*fieldLocal).xyz;
+    `);
+    s.fragmentShader=`
+      uniform sampler2D fieldAtlas,fieldGrain;
+      uniform float fieldNight;
+      varying vec3 fieldPos;
+      float grainAt(vec2 q){return texture2D(fieldGrain,q).g-.93;}
+      float panel(vec2 q,vec2 cell){
+        vec2 mirror=abs(fract(q*.5)*2.-1.);
+        vec2 uv=(cell+.042+.916*mirror)*.25;
+        return textureGrad(fieldAtlas,uv,dFdx(q)*.229,dFdy(q)*.229).g;
+      }
+    `+s.fragmentShader;
+    const terrain=`
+      vec2 q=fieldPos.xz+fieldPos.y*vec2(.6,-.8);
+      float largePatch=grainAt(q*.0061);
+      float leaf=grainAt(q*.042)+.55*grainAt(q*.117);
+      float soil=panel(q*.29,vec2(1.,1.));
+      diffuseColor.rgb*=clamp(.98+2.7*largePatch+2.5*leaf+.54*(soil-.66),.48,1.43);
+      diffuseColor.r+=diffuseColor.g*(largePatch+leaf)*.86;
+    `;
+    const finishes={
+      earth:terrain,
+      ridge:terrain+`
+        diffuseColor.rgb*=vec3(.85,.91,.91)*clamp(.97+4.*grainAt(q*.02)+2.7*leaf,.62,1.35);
+      `,
+      street:`
+        vec2 q=fieldPos.xz;
+        diffuseColor.rgb*=clamp(.98+1.4*grainAt(q*.027)+.5*(panel(q*.22,vec2(0.,0.))-.75),.69,1.21);
+      `,
+      water:`
+        vec2 q=fieldPos.xz;
+        float ripple=grainAt(q*vec2(.023,.28))+grainAt(q.yx*vec2(.164,.012)+q*.03);
+        float swell=grainAt(q*vec2(.009,.032));
+        float glint=1.-smoothstep(.05,.5,length(fwidth(q)));
+        diffuseColor.rgb*=clamp(1.+ripple*2.8+swell*2.1,.61,1.49);
+        diffuseColor.rgb+=vec3(.23,.31,.33)*smoothstep(.04,.108,ripple)*glint;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.31,.43,.48),.32*pow(1.-abs(normalize(vViewPosition).y),6.));
+      `,
+      steel:`
+        vec2 q=vec2(fieldPos.x+fieldPos.z,fieldPos.y+.16*fieldPos.x);
+        diffuseColor.rgb*=.79+.27*panel(q*.46,vec2(2.,1.))+1.6*grainAt(q*.08);
+      `,
+      render:`
+        vec2 q=vec2(fieldPos.x+fieldPos.z,fieldPos.y+.11*fieldPos.z);
+        diffuseColor.rgb*=.50+.54*panel(q*.19,vec2(3.,3.))+grainAt(q*.08);
+      `,
+      rail:'',bed:'',ties:''
+    };
+    s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+finishes[kind]);
+    if(kind==='rail'||kind==='bed'||kind==='ties'){
+      // Low-beam reflected light on the existing surfaces, fading in camera space.
+      const strength=kind==='rail'?'(.057+.54*smoothstep(.18,.69,vRailHead))':kind==='bed'?'.19':'.134';
+      s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',`
+        #include <emissivemap_fragment>
+        float dist=distance(cameraPosition,fieldPos);
+        totalEmissiveRadiance+=fieldNight*vec3(.91,.96,1.)*diffuseColor.rgb*${strength}*(1.-smoothstep(13.,110.,dist));
+      `);
+    }
+  };
+}

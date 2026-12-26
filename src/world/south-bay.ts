@@ -1,3 +1,5 @@
+import { fieldSkin } from './field/south-finish';
+import { southAtlas } from './field/south';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import type { CoastData } from './coast-field';
@@ -58,6 +60,8 @@ export function southBay(ctx:GameContext,T:Terrain,coast:CoastData,world:(s:numb
   g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   g.setIndex(idx);
   const material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  const atlasSouth=southAtlas(ctx);
+  if(atlasSouth)fieldSkin(ctx,material,atlasSouth,'water');
   g.setAttribute('normal',new THREE.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3));
   const sea=new THREE.Mesh(g,material);
   sea.name='coastal-sea-south';sea.userData.noShadow=true;

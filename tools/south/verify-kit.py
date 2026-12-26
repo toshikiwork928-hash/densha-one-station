@@ -2,7 +2,7 @@
 from pathlib import Path
 template=Path('tools/hamadera/verify.py').read_text()
 exec(template[:template.index(' # Structural bounds')].replace('hamadera','south')+"""
- assert len(j['meshes'])==(11 if n.endswith('lite') else 18)
+ assert len(j['meshes'])==(16 if n.endswith('lite') else 27)
  for m in j['meshes']:
   name=m['name'].split('_')[1]
   p=a[m['primitives'][0]['attributes']['POSITION']]
@@ -14,6 +14,11 @@ exec(template[:template.index(' # Structural bounds')].replace('hamadera','south
    assert 5.7-2-max(abs(x),X)>3.3
   elif name in ('Tree','Spire','Bush','Office'):
    assert -.84<x<X<.84 and -.84<z<Z<.84 and -.15<=y<=.04 and Y<2.4
+  elif name=='Quay':assert -.59<x<X<.59 and -.751<z<Z<.751 and 0<=y<Y<7.08
+  elif name=='Low':assert y<=.01 and Y<2.3
+  elif name=='Node':assert -.32<x<X<.32 and -.54<z<Z<.54
+  elif name=='Rib':assert -2.93<x<X<2.93 and -.08<=y<Y<.75
+  elif name=='Walk':assert 5<=y<Y<7.3 and -.01<1.5+x and X<1.51
   elif name=='Pier':
    assert -.52<x<X<.52 and -.15<z<Z<.15 and 0<=y<Y<=2.511
   else:

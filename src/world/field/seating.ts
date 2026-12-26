@@ -82,3 +82,18 @@ export function installSeating(ctx:GameContext) {
   }
   kits.delete(ctx.scene);
 }
+
+// A bus stop has no railway platform slab. Use the same baked parts on its paving.
+export function plazaSeat(ctx:GameContext,parent:THREE.Group,x:number,y:number,z:number,facing:number) {
+  const kit=kits.get(ctx.scene);
+  if(!kit)return false;
+  for(const part of kit.parts){
+    const mesh=new THREE.Mesh(part.geometry,part.name==='Shell_Seats'?part.material.clone():part.material);
+    if(part.name==='Shell_Seats')mesh.material.color.setHex(0xdf834f);
+    mesh.rotation.y=facing<0?Math.PI:0;
+    mesh.position.set(x,y,z);parent.add(mesh);
+    mesh.updateWorldMatrix(true,false);
+    cullByDistance(ctx,mesh,part.name.startsWith('Detail_')?112:185);
+  }
+  return true;
+}

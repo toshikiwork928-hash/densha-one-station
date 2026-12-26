@@ -54,6 +54,67 @@ def pier():
   tube((j*.03,0,2.08),(j*.48,0,2.47),.049,0xb3bbba,6)
  box(0,0,2.49,.99,.23,.04,0x838987,10)
 
+def quayColumn():
+ # KIX concrete pier. Match original shaft limits ±.58 x ±.75.
+ if fine:
+  for sign in (-1,1):
+   for z in (1.48,3.15,4.82):
+    box(.581*sign,0,z,.012,1.374,.02,0x9a9d9c,10)
+    for y in (-.55,.55):tube((.58*sign,y,z-.095),(.587*sign,y,z-.095),.031,0x929797,8)
+  return
+ for bottom,top,w,d,r,c in [(0,.54,.58,.75,.056,0x85847d),(.54,6.48,.57,.74,.072,0xd0d0c7),(6.48,7.06,.58,.75,.056,0xa29e98)]:
+  rim=[(-w+r,-d),(w-r,-d),(w,-d+r),(w,d-r),(w-r,d),(-w+r,d),(-w,d-r),(-w,-d+r)]
+  for i,(x,y) in enumerate(rim):
+   X,Y=rim[(i+1)%8]
+   for n in range(3):
+    a=bottom+(top-bottom)*n/3;b=a+(top-bottom)/3
+    face([(x,y,a),(X,Y,a),(X,Y,b),(x,y,b)],c,0)
+   face([(x,y,top),(X,Y,top),(0,0,top)],c,0)
+ for side in (-1,1):
+  box(side*.572,0,2.47,.016,1.337,.126,0x83979c,10)
+  box(side*.572,0,2.34,.016,1.337,.037,0x416373,10)
+  for j in (-1,1):box(side*.574,j*.656,3.5,.012,.036,5.94,0xb8b9b3,10)
+
+def node():
+ # Twin rounded shoulders outside the bottom chord. Inner clear half width 2.38 m.
+ for side in [-1,1]:
+  if fine:
+   for j in range(-2,3):
+    for z in [-.14,.14]:tube((side*.3,j*.178,z),(side*.317,j*.178,z),.031,0x692d26,6)
+   continue
+  for a,b,c,d in [(-.5,-.29,.5,.29),(-.31,.29,.31,.40),(-.19,.4,.19,.52)]:
+   box(.28*side,(a+c)/2,(b+d)/2,.04,c-a,d-b,0xa43d32,10)
+  for z in [-.272,.272]:box(.275*side,0,z,.079,1.055,.056,0x772a24,10)
+
+def rib():
+ # Same parabola and invert as the KIX station soffit, metre datum at its edge.
+ for k in range(12):
+  def at(j,y,d):return ((j-6)*2.9/6,y,.72*(1-((j-6)/6)**2)+d)
+  if fine:
+   tube(at(k,.053,-.05),at(k+1,.053,-.05),.013,0xd1d0c5,5)
+   continue
+  for y in (-.048,.048):
+   q=[at(k,y,-.075),at(k+1,y,-.075),at(k+1,y,.005),at(k,y,.005)]
+   face(q if y<0 else q[::-1],0x999f9d,10)
+  face([at(k,-.048,-.075),at(k,.048,-.075),at(k+1,.048,-.075),at(k+1,-.048,-.075)],0xcacbc3,10)
+
+def lowtree():
+ if fine:return
+ tube((0,0,0),(.016,0,.97),.065,0x5c4933,4)
+ shrub(0,0,1.27,.75,random.Random(826))
+
+def walk():
+ # Folded sheet roof, tubular eaves and paired mullions. One 3 m bay.
+ for j in (-1,1):
+  if fine:
+   tube((-1.5,j*2.423,6.82),(1.5,j*2.423,6.82),.065,0x8d948f,8)
+   continue
+  box(0,j*2.198,5.91,.08,.115,1.82,0xd8d7cb,10)
+  box(0,j*2.203,5.13,3,.158,.13,0x717b7c,10)
+  box(0,j*2.22,6.80,3,.16,.116,0x7f8885,10)
+  for k in range(6):
+   box((k-2.5)*.5,j*1.19,7.201,.056,2.36,.07,0x959e9d,10)
+
 def joint():
  # Scalloped twin gusset plates, splice angles and rows of hex fasteners.
  for side in (-1,1):
@@ -111,9 +172,9 @@ exec(house)
 for fine in (False,True):
  for i,kind in enumerate(['house','villa','flat']):
   dwelling(100+i,(6118,-5,8,8,2,kind))
- for j,(key,fn,args) in enumerate([('Tree',grove,[0]),('Spire',grove,[1]),('Bush',grove,[2]),('Office',background,[]),('Pier',pier,[]),('Joint',joint,[]),('Red',vendor,[0xb9302e]),('Blue',vendor,[0x28518a])]):
-  if fine and fn in (grove,background):continue
-  begin(key);local((j-3)*10)
+ for j,(key,fn,args) in enumerate([('Quay',quayColumn,[]),('Node',node,[]),('Rib',rib,[]),('Walk',walk,[]),('Low',lowtree,[]),('Tree',grove,[0]),('Spire',grove,[1]),('Bush',grove,[2]),('Office',background,[]),('Pier',pier,[]),('Joint',joint,[]),('Red',vendor,[0xb9302e]),('Blue',vendor,[0x28518a])]):
+  if fine and fn in (grove,background,lowtree):continue
+  begin(key);local((j-8)*10)
   fn(*args)
 bake=source[source.index('# Ray-baked'):source.index("if not seats:",source.index("# Ray-baked"))]
 # Recenter the separated prototypes after baking to prevent mutual occlusion.

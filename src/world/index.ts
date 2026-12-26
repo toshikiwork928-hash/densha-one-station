@@ -1,6 +1,8 @@
+import * as THREE from 'three';
 // ワールド構築の入口。生成順は ctx.rng の消費順に影響するので変えるときは注意
 import type { GameContext } from '../core/context';
-import { southLandscape } from './field/south';
+import { fieldSkin } from './field/south-finish';
+import { southLandscape, southAtlas } from './field/south';
 import { loadAllAssets } from './assets';
 import { createOncoming, type OncomingSystem } from './oncoming';
 import { buildBackdrop, buildEndBlock, placeScenery, prepareSceneryModels } from './scenery';
@@ -108,6 +110,12 @@ export function buildWorld(ctx: GameContext): World {
   const player = createPlayerTrain(ctx);
   createOvertaking(ctx, trafficLivery); // [G] 待避の通過列車・待避線の先行普通
   createRunPasses(ctx, trafficLivery); // 複々線の走行中の追い越し（時間帯のパターン）
+  const atlas=southAtlas(ctx);
+  if(atlas)ctx.scene.traverse(o=>{
+    if(!(o instanceof THREE.Mesh))return;
+    if(o.name==='coastal-sea')fieldSkin(ctx,o.material,atlas,'water');
+    if(o.name==='airport-island-ground')fieldSkin(ctx,o.material,atlas,'street');
+  });
   createCab(ctx);
 
   return {

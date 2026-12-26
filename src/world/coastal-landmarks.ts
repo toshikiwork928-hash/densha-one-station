@@ -1,3 +1,6 @@
+import { southFixtures } from './field/south';
+import { fieldSkin } from './field/south-finish';
+import { southAtlas } from './field/south';
 // 南海本線の目印。道路の跨線橋（路面電車の跨線橋は hankai-tram.ts）、鋼橋、描画専用支線。
 // 走行経路・信号・分岐器制御は持たず、路線データに指定した位置だけに置く。
 import * as THREE from 'three';
@@ -123,7 +126,12 @@ function curvedTruss(ctx: GameContext, b: GeoBatch, st: Landmark, left: number, 
   const length = st.length ?? 62, from = st.s - length / 2, n = 10, H0 = 7.6, H1 = 10.6, BOT = .8;
   const top = (i: number) => H0 + (H1 - H0) * (1 - (2 * i / n - 1) ** 2);
   const pt = (i: number, lat: number, y: number) => ctx.track.at(from + length * i / n, lat, y);
+  const nodes=southFixtures(ctx,ctx.scene);
   for (const side of [left, right]) {
+    for(let i=0;i<=n;i++){
+      const p=pt(i,side,BOT);
+      nodes.place('Node',p.x,p.y,p.z,-ctx.track.trackAt(from+length*i/n).phi);
+    }
     for (let i = 0; i < n; i++) {
       beam(b, pt(i, side, BOT), pt(i + 1, side, BOT), .5, steel, .5);
       beam(b, pt(i, side, top(i)), pt(i + 1, side, top(i + 1)), .55, steel, .6);
@@ -140,6 +148,7 @@ function curvedTruss(ctx: GameContext, b: GeoBatch, st: Landmark, left: number, 
       beam(b, a, z, .3, steel, .36);
     }
   }
+  nodes.build();
   // 上弦の横構: 各格点の横材（端は門構え）と、パネルごとの対角材
   for (let i = 0; i <= n; i++) beam(b, pt(i, left, top(i)), pt(i, right, top(i)), i === 0 || i === n ? .4 : .28, steel, .3);
   for (let i = 1; i < n - 1; i++) beam(b, pt(i, i % 2 ? left : right, top(i)), pt(i + 1, i % 2 ? right : left, top(i + 1)), .16, steel, .16);
@@ -232,6 +241,8 @@ export function buildCoastalLandmarks(ctx: GameContext): void {
   const list: Landmark[] = ctx.route.coastalLandmarks ?? [];
   if (!list.length) return;
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const atlasSouth=southAtlas(ctx);
+  if(atlasSouth)fieldSkin(ctx,material,atlasSouth,'steel');
   for (const st of list) {
     if (st.kind === 'twin-tower') { buildTwinTower(ctx, st); continue; } // 泉大津駅前の2棟並びのタワー
     if (st.kind === 'tram-overpass') { buildHankaiTram(ctx, st); continue; } // 阪堺線の跨線橋（world/hankai-tram.ts）

@@ -1,3 +1,5 @@
+import { fieldSkin } from './field/south-finish';
+import { southAtlas } from './field/south';
 import { wakayamaRidgeFinish, forestRidgeShade } from '../render/wakayama-ridge-finish';
 // 沿線景観: 遠景の山・終端の構造物（同期生成）と、読込素材（木・市街地のビル）の配置
 // 住宅・商店などの近景は town-jp.ts（手続き生成）
@@ -118,6 +120,8 @@ export function buildBackdrop(ctx: GameContext): void {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const atlasSouth=southAtlas(ctx);
+  if(atlasSouth)fieldSkin(ctx,m.material,atlasSouth,'ridge');
   m.name = 'backdrop'; scene.add(m);
 }
 
@@ -322,6 +326,10 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
   // 街並み側が決めた木（庭木・屋敷林・山林）
   const gardenTrees = M.trees.slice(0, 5);
   for (const t of spots) {
+    if(t.grove!==undefined){
+      put(M.trees[t.grove],t.s,t.lat,t.s*2.397,t.k,t.y);
+      continue;
+    }
     if (t.gardenHeight !== undefined) {
       const model = pick(gardenTrees);
       const k = Math.min(t.gardenHeight / model.size.y, 4.2 / Math.hypot(model.size.x, model.size.z));

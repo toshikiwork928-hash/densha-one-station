@@ -1,4 +1,4 @@
-import { southFixtures } from './field/south';
+import { southFixtures,southAtlas } from './field/south';
 import { planBench } from './field/seating';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE, TURNOUT_EDGE } from './platform-level';
 import { cullByDistance } from './cull';
@@ -27,6 +27,7 @@ import { sakaiAccessOpenings, sakaiConcourseLevel, sakaiSouthSign } from './saka
 import { registerWaitingPassenger, type BoardingSlab } from './scenery-pilot-boarding';
 
 const platMat = new THREE.MeshLambertMaterial({ name: 'platform-slab', color: 0xc9c5bc });
+const southPlatform=stationFinish(new THREE.MeshLambertMaterial({name:'platform-slab',color:0xb6b2a9}));
 const bodyMat = stationFinish(new THREE.MeshLambertMaterial({ vertexColors: true }));
 const SHIRTS = [0x2d3a5a, 0xf0f0f0, 0x6a2a2a, 0x3a5a3a, 0xc8b89a, 0x222222, 0x8a9ab0, 0xd06a3a, 0x5a4a7a, 0xe8d0d8];
 const PANTS = [0x22262e, 0x3a3f4a, 0x4a3a2e, 0x6a6a70, 0x1a2a4a];
@@ -195,7 +196,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   // Keep the back wall and all furniture fixed. On the outside of a
   // turnout the end of a moving car can swing towards the platform.
   const edge = sta.layout === 'custom' || ctx.route.singleTrack ? TURNOUT_EDGE : 1.54;
-  const plat = new THREE.Mesh(new THREE.BoxGeometry(6.6 - edge, PLATFORM_TOP, len), platMat);
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(6.6 - edge, PLATFORM_TOP, len), southAtlas(ctx)?southPlatform:platMat);
   plat.position.set(X(-(6.6 + edge) / 2), PLATFORM_TOP / 2, 0); grp.add(plat);
   plat.userData.platformStation = sta.name;
   registerPlatformFloor(ctx, plat);
@@ -369,8 +370,8 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   const above = ctx.route.airportBridge && sta.name === '関西空港';
   // 関西空港駅の明灰色タイル。屋内照明の反射を残し、通常駅の床材とは分ける。
   const platformMat = above
-    ? new THREE.MeshLambertMaterial({ color: 0xc2c4c0, emissive: 0xb2b4ae, emissiveIntensity: .7 })
-    : platMat;
+    ? stationFinish(new THREE.MeshLambertMaterial({ color: 0xb8b9b4, emissive: 0x858b86, emissiveIntensity: .7 }))
+    : southAtlas(ctx)?southPlatform:platMat;
   const accessZ = (ctx.route.airportBridge?.islandAtStart ? -1 : 1) * (below ? 5 : 9);
   const access = (z: number) => (below || above) && Math.abs(z - accessZ) < 6;
   const floors: BoardingSlab[] = [];
@@ -522,7 +523,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     else person(b, rnd, x, z, ry);
     b.parent = null;
   }
-  const furnishing = above ? new THREE.MeshBasicMaterial({vertexColors:true,color:0xd4d4d0}) : bodyMat;
+  const furnishing = above ? stationFinish(new THREE.MeshLambertMaterial({vertexColors:true, color:0xe6e8df}),'shell') : bodyMat;
   b.build({ body: furnishing }, grp);
   const contact = stationFootMesh(feet, floors.map(f => {
     const {width,depth}=f.geometry.parameters;

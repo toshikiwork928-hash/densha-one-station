@@ -85,8 +85,11 @@ export function buildSceneryBatches(ctx: GameContext, items: SceneryItem[], mobi
     }
     initialized = true;
   };
+  // A cab/inspector jump may move straight from far LOD to the near grove.
+  // Refresh immediately for discontinuous views. Normal travel retains 4 Hz.
+  const local=groups.has('tex:south'),last=new THREE.Vector3();
   let acc = 1;
-  ctx.events.on('frame', ({ dt }) => { if ((acc += dt) >= .25) { acc = 0; update(); } });
+  ctx.events.on('frame', ({ dt }) => { if ((acc += dt) >= .25 || (local && last.distanceToSquared(ctx.camera.position)>6400)) { acc = 0; last.copy(ctx.camera.position); update(); } });
   ctx.events.on('reset', () => { acc = 1; });
   return out;
 }

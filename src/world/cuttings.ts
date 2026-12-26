@@ -1,3 +1,6 @@
+import { southFixtures } from './field/south';
+import { fieldSkin } from './field/south-finish';
+import { southAtlas } from './field/south';
 // 切土の擁壁（route.cuttings）: 線路の脇にコンクリートの壁と、その上の草の法面を作る。山あいの区間で、線路が周囲の地面より低い所。
 // 壁は最も外側の線路から offset の位置に立て、s 方向に 3m ごとの継ぎ目と、水抜きの穴の列を描く（色の濃淡と小さな箱）。
 import * as THREE from 'three';
@@ -18,6 +21,8 @@ export function buildCuttings(ctx: GameContext): void {
   const T = getTerrain(ctx);
   const wallMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const bankMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const atlas=southAtlas(ctx);
+  if(atlas){fieldSkin(ctx,wallMat,atlas,'render');fieldSkin(ctx,bankMat,atlas,'ridge');}
   const valley=route.stations.some(st=>st.name==='孝子');
   const shade=new THREE.Color(0x435335), fern=new THREE.Color(0x6c7945);
   if(valley){ wallMat.map=groundFinish(); bankMat.map=groundFinish(); }
@@ -50,6 +55,16 @@ export function buildCuttings(ctx: GameContext): void {
       (s, j, out) => out.copy(GRASS).multiplyScalar(.85 + ((Math.floor(s / 6) * 7 + j * 3) % 5) * .05));
     if(valley){
       applyGroundUv(bank.geometry);
+      // Sample the built cutting mesh itself. Anchor roots in the crest, away
+      // from the retaining face, high-tension corridor and end tapers.
+      const plants=southFixtures(ctx,grp),p=bank.geometry.getAttribute('position');
+      for(let i=12;i<p.count/5-12;i+=2){
+        const j=i*5+1,k=.5+.47*Math.sin(i*17.35+c.from);
+        if(k<.13)continue;
+        const pos=new THREE.Vector3().fromBufferAttribute(p,j);
+        plants.place('Bush',pos.x,pos.y-.18,pos.z,i,1.55+k*1.52);
+      }
+      plants.build();
       const colors=bank.geometry.getAttribute('color');
       const uv:number[]=[];
       for(let i=0;i<colors.count;i++){

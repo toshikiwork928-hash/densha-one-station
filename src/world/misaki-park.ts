@@ -1,3 +1,4 @@
+import { plazaSeat } from './field/seating';
 import { southFixtures } from './field/south';
 import { PLATFORM_TOP } from './platform-level';
 // みさき公園駅（南海本線・盛土上の島式2面5線）の駅舎・地下道の口・ホームの階段/エスカレーター/エレベーター。5番線に停まっている 7100系は misaki-park-train.ts。
@@ -114,10 +115,13 @@ function plazas(ctx: GameContext, grp: THREE.Group, b: GeoBatch, gy: number,
     b.add('body',P.cyl,M(X(l),gy+y+height/2,Z(d),0,r*2,height,r*2),color);
   const trees = createRng(3370);
   const tree = (l:number, d:number, h:number) => {
-    disc(l,d,.08,.14,h*.71,0x655140);
+
     const tone = [0x486e39,0x5a803c,0x729342,0x385e35][Math.floor(trees()*4)];
-    b.add('body',P.sphere,M(X(l),gy+h*.8,Z(d),trees()*6,h*.81,h*.78,h*.87),tone);
-    b.add('body',P.sphere,M(X(l+.6),gy+h*.72,Z(d+.64),trees()*6,h*.62,h*.57,h*.65),0x608443);
+    const a=trees()*6,bearing=trees()*6;
+    if(fittings.place('Tree',X(l),gy+.14,Z(d),a,h/2.147))return;
+    disc(l,d,.08,.14,h*.71,0x655140);
+    b.add('body',P.sphere,M(X(l),gy+h*.8,Z(d),a,h*.81,h*.78,h*.87),tone);
+    b.add('body',P.sphere,M(X(l+.6),gy+h*.72,Z(d+.64),bearing,h*.62,h*.57,h*.65),0x608443);
   };
   const reserve = (points:[number,number][], width:number) => {
     const path = points.map(([l,d]) => new THREE.Vector3(X(l),gy+.14,Z(d)).applyMatrix4(grp.matrix));
@@ -158,7 +162,7 @@ function plazas(ctx: GameContext, grp: THREE.Group, b: GeoBatch, gy: number,
       for (const a of [-4,0,4]) box(l,d+a,.144,.17,.17,2.836,0x737b79);
       box(l,d,2.92,3.7,10,.25,0xd0d1cc);
       box(l+side*1.86,d,2.92,.08,10,.18,side>0?0x39898d:0x385578);
-      if(!fittings.place('Apricot',X(l+side*.45),gy+.144,Z(d),west*side<0?Math.PI:0))
+      if(!plazaSeat(ctx,grp,X(l+side*.45),gy+.144,Z(d),west*side))
         box(l+side*.45,d,.144,.5,2.12,.33,0x84593c);
       box(l+side*1.25,d-3.6,.144,.09,.09,2.466,0x6e6961);
       box(l+side*1.25,d-3.6,2.03,.14,.73,.66,0x3c676d);

@@ -1,3 +1,5 @@
+import { fieldSkin } from './field/south-finish';
+import { southAtlas } from './field/south';
 import { shadeTrack } from './field/placement';
 // 線路（バラスト・レール・枕木）
 import * as THREE from 'three';
@@ -232,6 +234,8 @@ export function buildTrackMesh(ctx: GameContext): void {
   }
   matRail.name = 'running-rails';
   const matSleeper = new THREE.MeshLambertMaterial({ color: 0x6b6259 });
+  const atlasSouth=southAtlas(ctx);
+  if(atlasSouth&&detail){fieldSkin(ctx,matRail,atlasSouth,'rail');fieldSkin(ctx,matBallast,atlasSouth,'bed');fieldSkin(ctx,matSleeper,atlasSouth,'ties');}
   if (detail) {
     const size = 64, rgba = new Uint8Array(size * size * 4);
     for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
