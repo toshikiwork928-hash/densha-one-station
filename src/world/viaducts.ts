@@ -1,3 +1,4 @@
+import { minatoFrame } from './field/minato-spans';
 import { shadeRoad, shadeFoot } from './field/rinku-ground';
 import { rinkuRamp } from './rinku-ramps';
 import { northPart } from './north/field';
@@ -40,6 +41,10 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
   // Reserve the air above each ramp as well as the deck thickness.
   const towardNamba=route.stations.findIndex(t=>t.name==='堺')<route.stations.findIndex(t=>t.name==='なんば')?1:-1;
   const lanes=yamato?viaductClearance(track,T):undefined;
+  const frame=minatoFrame(route);
+  // The oblique crossing north of Kitasukematsu is separate from the
+  // level crossing at 2382. Restrict the lining to high deck sections.
+  const sukematsu=(s:number,l:number)=>!!frame&&Math.abs(frame.physical(s)-2270)<98&&Math.abs(l-2)<76;
   const supports: { a: Section; b: Section; length: number; start: boolean; pilot: boolean }[] = [];
   const span = (a: Section, b: Section, d: number, start: boolean, pilot = false) => {
     const dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz);
@@ -47,10 +52,11 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
     const batch = chunks.at(a.s);
     batch.parent = null;
     (pilot ? sweepTadaoka : sweepDeck)(batch, a, b, d, length);
-    if(yamato && Math.abs(a.s-yamato.s)<106 && Math.abs(a.l)<90 && a.h>4){
+    const liner=sukematsu(a.s,a.l)&&sukematsu(b.s,b.l)&&Math.min(a.h,b.h)>8.8;
+    if(liner || yamato && Math.abs(a.s-yamato.s)<106 && Math.abs(a.l)<90 && a.h>4){
       const rise=b.y-a.y;
       northPart(ctx.scene,'Soffit',M((a.x+b.x)/2,(a.y+b.y)/2-1.8,(a.z+b.z)/2,
-        Math.atan2(dx,dz),2*Math.min(a.radius,b.radius),1,Math.hypot(length,rise),-Math.atan2(rise,length)));
+        Math.atan2(dx,dz),2*Math.min(a.radius,b.radius),liner?.83:1,Math.hypot(length,rise),-Math.atan2(rise,length)));
     }
     const radius = Math.max(a.radius, b.radius);
     if(bridge)shadeRoad(ctx,a,b);
@@ -58,7 +64,7 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
     const nx = dz / length, nz = -dx / length;
     const corner = Math.max(...[a, b].map(p => p.radius * Math.abs(p.nx * nz - p.nz * nx)));
     occupancy.add({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, nx, nz, rw: radius + .12,
-      rl: length / 2 + corner + .1, bottom: Math.min(a.y, b.y) - 1.9, top: Math.max(a.y, b.y) + 1 });
+      rl: length / 2 + corner + .1, bottom: Math.min(a.y, b.y) - (liner?2.1:1.9), top: Math.max(a.y, b.y) + 1 });
     if(yamato&&Math.abs(a.s-yamato.s)<900)
       lanes?.add({x:(a.x+b.x)/2,z:(a.z+b.z)/2,nx,nz,rw:radius,rl:length/2+corner,
         bottom:Math.min(a.y,b.y),top:Math.max(a.y,b.y)+4.5});
@@ -265,6 +271,9 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
       const batch = chunks.at(s), yaw = Math.atan2(-nz, nx);
       batch.parent = null;
       batch.add('body', P.boxB, M(x, bottom, z, yaw, 2.4, y - 1.8 - bottom, 2.4), 0xaeada5);
+      if(sukematsu(s,l)&&y-bottom>8.8&&gap(s,l)>10&&!streets.intersectsBuilding(s,l,4.5,4.5,0)){
+        northPart(ctx.scene,'Plinth',M(x,bottom,z,yaw,2.23,1,2.23));
+      }
       batch.add('body', P.box, M(x, y - 2.4, z, yaw, rx * 2, 1.2, 2.6), 0xaeada5);
       elapsed = 0;
     }

@@ -36,3 +36,5 @@ F09 [湊の高架下の駅舎と検査範囲](../minato-hall.md)。
 F09 の[湊の高欄・上屋と道路の検証](../minato-hall.md)。
 
 F09 [石津川〜湊〜堺](../minato-city.md)　駅間の実装と検査記録
+
+F09 [泉大津〜浜寺公園の沿線と高架柱](../takaishi-kit.md)
