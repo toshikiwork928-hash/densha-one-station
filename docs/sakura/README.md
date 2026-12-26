@@ -1,5 +1,7 @@
 # 桜ヶ丘〜みなと川　架空区間の景観
 
+[桜並木・田畑・鋼橋の再検収](spring/README.md) に最新の画像と計測を掲載。以下は地域版 `3ac1eef` の初回記録。
+
 [実施表](../scenery-coverage.md)の登録1件。基準版は `1753dc038913e39ec03184e1f6ea21482d62b048`。本線・空港線43駅間の配信は[Pages 51982805066](https://github.com/toshikiwork928-hash/densha-one-station/actions/runs/51982805066)成功と49ファイルの一致を確認済み。今回の架空区間は独立の地域候補で、mainへの統合と配信は未実施。
 
 ## プレイできる範囲

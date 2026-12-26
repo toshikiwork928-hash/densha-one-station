@@ -452,10 +452,10 @@ function farmhouse(k: Kit, w: number, d: number): void {
 }
 
 /** 田（水田・畦）や畑 */
-function field(b: GeoBatch, rnd: Rng, Lw: number, Ls: number): void {
+function field(b: GeoBatch, rnd: Rng, Lw: number, Ls: number, textured=false): boolean {
   const t = rnd();
   const col = t < .55 ? [0x7aa24e, 0x6d9a45, 0x86ad55, 0x5f8f3e][Math.floor(rnd() * 4)] : t < .7 ? 0x7d9a8a : t < .92 ? 0x8b7a55 : 0xa69a60;
-  b.add('body', P.plane, M(0, .07, 0, 0, Lw - .6, Ls - .6, 1, -Math.PI / 2), col);
+  b.add(textured?'grass-look':'body', P.plane, M(0, .07, 0, 0, Lw - .6, Ls - .6, 1, -Math.PI / 2), col);
   b.add('body', P.box, M(0, .1, Ls / 2 - .25, 0, Lw, .22, .5), 0x7a8a4a);
   b.add('body', P.box, M(Lw / 2 - .25, .1, 0, 0, .5, .22, Ls), 0x7a8a4a);
   if (t >= .7 && t < .92) for (let i = -2; i <= 2; i++) b.add('body', P.box, M(i * Lw / 6, .18, 0, 0, .5, .25, Ls - 2), 0x5d8a3a); // 畝
@@ -463,6 +463,7 @@ function field(b: GeoBatch, rnd: Rng, Lw: number, Ls: number): void {
     b.add('body', P.boxB, M(0, 0, 0, 0, Lw * .5, 2.0, Ls * .7), 0xdfe8ea);
     b.add('body', P.gable, M(0, 2.0, 0, 0, Lw * .5, 1.1, Ls * .7), 0xe8eef0);
   }
+  return t<.55;
 }
 
 function bamboo(b: GeoBatch, rnd: Rng, r: number): void {
@@ -572,6 +573,7 @@ export function buildTown(ctx: GameContext): TownResult {
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 4;
     mats['grass-look'] = new THREE.MeshLambertMaterial({name:'town-grass',vertexColors:true});
+    if(valley)fieldSkin(ctx,mats['grass-look'],atlasSouth,'earth');
     mats.photoFacade = new THREE.MeshLambertMaterial({ name:'town-architectural-facade', map, vertexColors:true });
     const mobileMaterials = mobileDisplay();
     if (mobileMaterials) mats.photoRoof = new THREE.MeshLambertMaterial({name:'town-photo-roof',map,vertexColors:true});
@@ -898,7 +900,16 @@ export function buildTown(ctx: GameContext): TownResult {
         else if (h < .04) bamboo(b, rnd, 7 + rnd() * 4);
         else if (h < .07) { farmhouse(new Kit(b, rnd, atlas), 12, 10); ptree(sc + 8, latOf(sd, d + 2), T.groundY(sc), 1 + rnd() * .4, false); }
         else if (h < .1) for (let i = 0; i < 4; i++) ptree(sc + (rnd() - .5) * FS, latOf(sd, d + rnd() * FW), T.groundY(sc), .9 + rnd() * .6);
-        else field(b, rnd, FW, FS);
+        else if(valley){
+          const crop=field(b,rnd,FS,FW,true);
+          // Short headlands by the railway. Vary row direction by plot.
+          if(crop&&d<54&&h>.42){
+            const along=h>.72;
+            for(let i=-5;i<=5;i++)b.add('grass-look',P.box,
+              M(along?0:i*1.92,.118,along?i*1.4:0,0,along?21:.63,.092,along?.58:15),
+              i%2?0x84934e:0x758849);
+          }
+        }else field(b, rnd, FW, FS);
       }
     }
   }

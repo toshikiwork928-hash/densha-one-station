@@ -67,4 +67,4 @@ F09 [南部9駅間の沿線](../south-nine/edges/README.md)では、浜寺の土
 
 駅名と向きで峠の3駅間を決め、港の施設は既存の港線用の設置点から変換する。field/south.ts は孝子を含む路線だけ坑口GLBを追加し、取得できなければ従来の坑口を使う。切土の材質は対象範囲で分ける。[再生成と検証](../kyoshi/README.md)。
 
-F09 [桜ヶ丘〜みなと川](../sakura/README.md)　sakura-valley.ts の visualSpans は terrain と structures だけに架空の橋を渡す。route.structures は更新しない。sakuragaoka に限り浜寺由来の住宅、上屋、柵、橋脚、植栽と照明を再利用する。
+F09 [桜ヶ丘〜みなと川](../sakura/README.md)　sakura-valley.ts の visualSpans は terrain と structures だけに架空の橋を渡す。route.structures は更新しない。sakuragaoka に限り浜寺由来の住宅、上屋、柵、橋脚、植栽と照明を再利用する。桜は2樹形と3種の花房を共通アトラスで描き、軽量版は細枝を省く。橋の夜空反射は架空の鋼桁の材質に限定する。

@@ -7,7 +7,7 @@ import { readFieldGlb } from './hamadera';
 import type { PreparedModel } from '../assets';
 import type { GameContext } from '../../core/context';
 
-type Part='Warren'|'Sakura'|'Levee'|'LocalBridge'|'Kyoshi'|'Yard'|'Hedge'|'Rinku'|'Ticket'|'Industrial'|'Bank'|'Brick'|'Ashlar'|'Shoe'|'Quay'|'Spire'|'Node'|'Walk'|'Bush'|'Rib'|'Home0'|'Home1'|'Home2'|'Tree'|'Pier'|'Joint'|'Red'|'Blue';
+type Part='Warren'|'Sakura'|'SakuraB'|'Levee'|'LocalBridge'|'Kyoshi'|'Yard'|'Hedge'|'Rinku'|'Ticket'|'Industrial'|'Bank'|'Brick'|'Ashlar'|'Shoe'|'Quay'|'Spire'|'Node'|'Walk'|'Bush'|'Rib'|'Home0'|'Home1'|'Home2'|'Tree'|'Pier'|'Joint'|'Red'|'Blue';
 const regions=new WeakMap<THREE.Scene,Map<string,THREE.Mesh>>();
 export function releaseStation(ctx:GameContext,name:string){
   return regions.has(ctx.scene) && (litConcourse(ctx.route,name)||['孝子','和歌山大学前','紀ノ川','和歌山市','和歌山港'].includes(name));
@@ -42,12 +42,36 @@ export async function loadSouth(ctx:GameContext,low:boolean) {
     }
     for(const id of ['Pier','Tree','Bush','Spire','Office','Joint','Red','Blue'])
       if(!parts.has('Shell_'+id))throw Error(id);
+    let flowers:THREE.MeshStandardMaterial|undefined, painted:THREE.MeshStandardMaterial|undefined;
+    if(valley){
+      // Blender 4.3 exports the clip socket as BLEND. Only the two cultivars
+      // need a cutout pass. Keep civil structures opaque and front sided.
+      const base=parts.get('Shell_Sakura')!.material as THREE.MeshStandardMaterial;
+      base.transparent=false;
+      base.depthWrite=true;
+      flowers=base.clone();
+      flowers.alphaTest=.33;
+      flowers.side=THREE.DoubleSide;
+      painted=base.clone();
+      for(const [name,o] of parts){
+        if(name.includes('_Sakura'))o.material=flowers;
+        if(name.endsWith('_Warren'))o.material=painted;
+      }
+    }
     const materials=new Set([...parts.values()].map(o=>o.material as THREE.MeshStandardMaterial));
     const night={value:0};
     for(const m of materials) {
       if(m.map) m.map.anisotropy=Math.min(low?2:4,ctx.renderer.capabilities.getMaxAnisotropy());
       if(low) m.normalMap=null;
+      if(m===flowers||m===painted)m.customProgramCacheKey=()=>m===flowers?'sakura-petals':'sakura-steel';
       m.onBeforeCompile=shader=>{
+        // Diffuse transmission through thin petals and sky reflection from
+        // wet steel. Never move the beam when looking back from the far bank.
+        if(m===flowers||m===painted){
+          shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',(m===flowers?
+            'if(vMapUv.y>.75 && vMapUv.x<.75) outgoingLight=mix(outgoingLight,diffuseColor.rgb*vec3(1.32,1.48,1.42),.53*(1.-dusk));':
+            'outgoingLight+=dusk*diffuseColor.rgb*vec3(.042,.062,.09);')+'\n#include <opaque_fragment>');
+        }
         shader.uniforms.dusk=night;
         shader.fragmentShader='uniform float dusk;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
           #include <emissivemap_fragment>
@@ -82,7 +106,7 @@ export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:str
   function place(id:Part,x:number,y:number,z:number,angle:number,height=1){
     if(!parts?.has('Shell_'+id))return false;
     if(!poses.has(id))poses.set(id,[]);
-    poses.get(id)!.push(new THREE.Matrix4().makeRotationY(angle).scale(id==='Walk'||id==='Bank'?new THREE.Vector3(height,1,1):id==='Sakura'||id==='Bush'||id==='Tree'||id==='Spire'?new THREE.Vector3().setScalar(height):new THREE.Vector3(id==='Ashlar'||id==='Shoe'?shaftWidth:1,height,1)).setPosition(x,y,z));
+    poses.get(id)!.push(new THREE.Matrix4().makeRotationY(angle).scale(id==='Walk'||id==='Bank'?new THREE.Vector3(height,1,1):id.startsWith('Sakura')||id==='Bush'||id==='Tree'||id==='Spire'?new THREE.Vector3().setScalar(height):new THREE.Vector3(id==='Ashlar'||id==='Shoe'?shaftWidth:1,height,1)).setPosition(x,y,z));
     return true;
   }
   function yard(hedge:boolean,x:number,y:number,z:number,angle:number,w:number,d:number){

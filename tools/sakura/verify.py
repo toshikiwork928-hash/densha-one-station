@@ -4,11 +4,24 @@ import sys,json,math
 src=Path('tools/hamadera/verify.py').read_text()
 exec(src[:src.index(" if asset=='station-entries'")].replace('hamadera','sakura')+'''
  names={m['name'] for m in j['meshes']}
- assert names=={k+s for k in (['Shell_'] if n.endswith('lite') else ['Shell_','Detail_']) for s in ('Sakura','Warren','Levee','LocalBridge')}
+ assert names=={k+s for k in (['Shell_'] if n.endswith('lite') else ['Shell_','Detail_']) for s in ('Sakura','SakuraB','Warren','Levee','LocalBridge')}
  def values(idx,fmt):
   attr=a[idx];v=j['bufferViews'][attr['bufferView']]
   start=28+struct.unpack_from('<I',glb,12)[0]+v.get('byteOffset',0)+attr.get('byteOffset',0)
   return [struct.unpack_from(fmt,glb,start+k*v.get('byteStride',struct.calcsize(fmt))) for k in range(attr['count'])]
+ # Inspect the actual embedded alpha channel, including the shared civil cells.
+ from PIL import Image
+ from io import BytesIO
+ mat=j['materials'][0]
+ tex=j['textures'][mat['pbrMetallicRoughness']['baseColorTexture']['index']]
+ view=j['bufferViews'][j['images'][tex['source']]['bufferView']]
+ start=28+struct.unpack_from('<I',glb,12)[0]+view.get('byteOffset',0)
+ alpha=Image.open(BytesIO(glb[start:start+view['byteLength']])).getchannel('A')
+ assert alpha.size==(384,384)
+ assert alpha.crop((0,0,384,288)).getextrema()==(255,255)
+ ratios=[alpha.crop((96*i,288,96*(i+1),384)).histogram()[255]/96**2 for i in range(3)]
+ assert all(.18<x<.64 for x in ratios)
+ print('flower coverage', [round(x,3) for x in ratios])
  samples=[]
  for m in j['meshes']:
   p=m['primitives'][0]
@@ -34,7 +47,7 @@ def pair(x):return x['obj'],x['color'],x['line'],x['s0'],x['s1']
 for q in ['mid','low']:
  a,b=[read(d,q) for d in ('old','final')]
  assert b['roads']==152 and not b['rHits'] and not b['hits']
- assert all('South_Shell_'+k in b['result'] for k in ('Warren','Sakura','Levee','LocalBridge','Home0','Pier','Yard'))
+ assert all('South_Shell_'+k in b['result'] for k in ('Warren','Sakura','SakuraB','Levee','LocalBridge','Home0','Pier','Yard'))
  stats=b['structure']
  assert len(stats['trusses'])==32 and len(stats['banks'])==40 and len(stats['bridges'])==40
  assert min(stats['rails'])>2.24 and min(stats['road'])>10

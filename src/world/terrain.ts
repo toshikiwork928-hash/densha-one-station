@@ -402,7 +402,8 @@ export function buildTerrain(ctx: GameContext): Terrain {
           const l = LAT[j], rel = T.reliefY(q, l);
           out.copy(town && Math.abs(l) <= 500 ? townC : gc).multiplyScalar(.85 + h * .22);
           if (Math.abs(l) <= 10) out.lerp(dirt, .35); // 線路際は土っぽく
-          if (rel > 4) out.lerp(forestC, Math.min(.65, rel / 60)); // 山は濃い緑
+          if(route.id==='sakuragaoka'&&rel>0)out.lerp(forestC,smooth(rel/9)*(.65+h*.28));
+          else if (rel > 4) out.lerp(forestC, Math.min(.65, rel / 60)); // 山は濃い緑
           gradeSouth?.(out,q,l);
         });
         applyGroundUv(g.geometry); g.name = 'ground'; scene.add(g);

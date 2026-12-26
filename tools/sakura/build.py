@@ -3,43 +3,79 @@ from pathlib import Path
 import sys
 sys.argv.append('--grove')
 src=(Path(__file__).resolve().parents[1]/'hamadera/build.py').read_text()
+# Three different flower sprays, in the otherwise unused siding cells.
+def sprays(tex,N):
+ y,x=np.mgrid[:N,:N]/N
+ for k in range(3):
+  r=random.Random(307+k)
+  a=tex[:N,k*N:(k+1)*N]
+  a[:]=0
+  for j in range(27):
+   angle=j*2.4
+   radius=.322*(j/26)**.55
+   cx=.5+radius*cos(angle)
+   cy=.5+radius*sin(angle)
+   if j>7 and r.random()<.22:continue
+   for i in range(33):
+    px,py=cx+r.gauss(0,.056),cy+r.gauss(0,.051)
+    disk=(x-px)**2+(y-py)**2<r.uniform(.011,.036)**2
+    disk&=(x-.5)**2+(y-.5)**2<.205
+    br=r.uniform(.66,1)
+    a[disk]=(br,br*r.uniform(.52,.87),br*r.uniform(.64,.9),1)
+src=src.replace('mat=bpy.data.materials.new','sprays(tex,N)\nmat=bpy.data.materials.new').replace('alpha=False',"alpha=name=='Surface'")
 exec(src[:src.index('def road(')])
-leaf=src[src.index('def shrub('):src.index('def dwelling(')]
-exec(leaf.replace('0x737f40,0x657338,0x475e31,0x60723c','0xf2c9c4,0xffded8,0xcf9b9b,0xe2b9b7').replace('0x889050','0xf6d9ce'))
+tree.links.new(bs.inputs['Base Color'].links[0].from_node.outputs['Alpha'],bs.inputs['Alpha'])
+mat.blend_method='CLIP'
+mat.alpha_threshold=.33
 def stem(a,b,r,t,col):
  from mathutils import Vector
  p,q=Vector(a),Vector(b)
  n=(q-p).normalized()
  u=n.orthogonal().normalized()
  v=n.cross(u)
+ count=4 if r<.12 else 6
  def ring(c,w):
-  return [tuple(c+w*(u*cos(j*pi/3)+v*sin(j*pi/3))) for j in range(6)]
+  return [tuple(c+w*(u*cos(j*2*pi/count)+v*sin(j*2*pi/count))) for j in range(count)]
  l,h=ring(p,r),ring(q,t)
- for j in range(6):face([l[j-1],l[j],h[j],h[j-1]],col,9)
-def blossom():
- rng=random.Random(2107)
+ for j in range(count):face([l[j-1],l[j],h[j],h[j-1]],col,9)
+def blossom(seed=2107):
+ rng=random.Random(seed)
+ R=rng.uniform
+ lean=R(-.24,.22)
  if not fine:
-  stem((0,0,-.18),(.19,.03,2.3),.24,.14,0x504239)
-  for j in range(5):
-   a=j*2.4
-   u,v=cos(a),sin(a)
-   stem((0,0,.25),(.61*u,.61*v,-.04),.13,.044,0x504439)
- for j in range(8):
-  a=j*2.4
+  stem((0,0,-.16),(lean,.06,1.22),.234,.157,0x57443b)
+  stem((lean,.06,1.18),(.12,.03,2.36),.164,.106,0x504239)
+  for j in range(4):
+   a=j*1.57
+   stem((0,0,.25),(.55*cos(a),.55*sin(a),-.04),.126,.04,0x504439)
+ def spray(x,y,z,a,w,tilt):
+  u,v=w*cos(a),w*sin(a)
+  p,q=v*sin(tilt),-u*sin(tilt)
+  h=w*cos(tilt)
+  face([(x+i*u+k*p,y+i*v+k*q,z+k*h) for i,k in ((-1,-1),(1,-1),(1,1),(-1,1))],
+       rng.choice([0xffeeec,0xfffafa,0xecc0c2,0xffe4da]),rng.randrange(3))
+ for j in range(9):
+  rng=random.Random(seed*17+j)
+  R=rng.uniform
+  a=j*2.4+R(-.36,.36)
   u,v=cos(a),sin(a)
-  d=.5+1.1*rng.random()
-  h=3.27+(1.6-d)*1.27+.64*rng.random()
+  d=R(1.06,1.56) if j<6 else R(.28,.9)
+  h=4.95-d*1.02+R(-.34,.38)
+  b=(u*d*.69,v*d*.69,h-.84)
   if not fine:
-   stem((.14,.02,1.56+.08*j),(d*u,d*v,h),.103,.047,0x60483b)
-   shrub(d*u,d*v,h,.69+.31*rng.random(),rng)
-   for i in range(2):
-    theta=a+(i-.5)*1.9
-    shrub(d*u+.64*cos(theta),d*v+.64*sin(theta),h+.42*rng.random(),.39+.18*rng.random(),rng)
-  else:
-   for i in range(4):
-    x,y,z=d*u+rng.uniform(-.88,.88),d*v+rng.uniform(-.88,.88),h+rng.uniform(-.55,.9)
-    stem((d*u,d*v,h),(x,y,z),.032,.016,0x785040)
-    shrub(x,y,z,rng.uniform(.29,.63),rng)
+   stem((lean*(1-j/10)+.012*j,.05,1.3+.12*j),b,.106,.061,0x614940)
+  for i in (-1,1):
+   x,y=d*u-.39*i*v,d*v+.39*i*u
+   z=h+R(-.29,.39)
+   if not fine:
+    stem(b,(x,y,z),.062,.018,0x71503e)
+    for k in range(3):
+     spray(x+R(-.25,.25),y+R(-.25,.25),z+R(-.26,.29),a+k*1.12,R(.66,.98),R(-1,1))
+   else:
+    t=(x+R(-.45,.45),y+R(-.45,.45),z+R(.17,.63))
+    stem(b,t,.034,.009,0x634639)
+    spray(*t,a+.6,R(.45,.76),R(-1,1))
+    spray(*b,a,R(.38,.52),R(-1,1))
 def truss():
  # One 10 m Warren pony truss bay, with paired angles and gussets.
  dark,steel,light=0x294f50,0x407975,0x79a99b
@@ -91,13 +127,13 @@ def walk():
   for sd in (-1,1):
    for j in range(40):box(sd*2.74,-4.9+j*.25,.8,.032,.032,.6,0x718782)
 for fine in (False,True):
- for i,(name,draw) in enumerate([('Sakura',blossom),('Warren',truss),('Levee',levee),('LocalBridge',walk)]):
+ for i,(name,draw) in enumerate([('Sakura',blossom),('SakuraB',lambda:blossom(121)),('Warren',truss),('Levee',levee),('LocalBridge',walk)]):
   begin(name);local(i*20);draw()
 bake=src[src.index('# Ray-baked'):src.index('if not seats and',src.index('# Ray-baked'))]
 bake=bake.replace('# Secondary export',"""for ob in bpy.context.scene.objects:
  ob.data.transform(__import__('mathutils').Matrix.Translation((-20*round(ob.data.vertices[0].co.x/20),0,0)))
 # Secondary export""")
-# Apply the existing rounded-seat corner normals to flowering clusters only.
-bake=bake.replace(" if seats and k=='Shell_Seats':\n  # Smooth"," if k.endswith('Sakura'):\n  # Smooth")
+# Open sprays receive much less occlusion than a solid panel.
+bake=bake.replace('a*ao for a in cc','a*(.79+.21*ao if i<3 else ao) for a in cc')
 asset='sakura'
 exec(bake)

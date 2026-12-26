@@ -52,11 +52,11 @@ export function sakuraValley(ctx:GameContext){
   for(const [a,b,side] of [[243,467,-1],[318,536,1],[836,971,-1],[1200,1380,1],
     [1580,1670,-1],[1890,1990,1],[2180,2360,-1],[2200,2380,1]]){
     const row=southFixtures(ctx,scene);
-    for(let s=a;s<b;s+=8+2*Math.sin(s)){
+    for(let s=a;s<b;s+=(a<550?9.6:8)+2*Math.sin(s)){
       const p=track.at(s,side<0?-7.59:11.59,0);
       const mature=a<550;
-      row.place(mature?'Sakura':s%5<2?'Spire':'Tree',p.x,0,p.z,s*1.34,
-        (mature?1.08:2.24)+.12*Math.cos(s));
+      row.place(mature?(Math.sin(1.79*s)>0?'Sakura':'SakuraB'):s%5<2?'Spire':'Tree',p.x,0,p.z,s*1.34,
+        mature?.975+.158*Math.cos(.51*s):2.24+.12*Math.cos(s));
     }
     for(let s=a;s<b;s+=2.15){
       const p=track.at(s,side<0?-6.25:10.25,0);
