@@ -1,3 +1,6 @@
+import { fieldSkin } from './field/south-finish';
+import { southAtlas } from './field/south';
+import { southGround } from './south-ground';
 // 地形: 地面の高さ（勾配・高架・橋梁・トンネルに合わせる）、地面メッシュ、盛土、トンネル上の山
 // 地面は線路方向に変化し、横方向は川の溝（橋の下は一律、離れた所は OSM の水面の形、river.ts）とトンネル上の山だけ変化する。
 // 線路より高くならないので切通しは生じない
@@ -315,7 +318,10 @@ export function buildTerrain(ctx: GameContext): Terrain {
   const T = getTerrain(ctx), { track, route, scene } = ctx;
   if (route.theme === 'mountain') { buildMountainTerrain(ctx, T as MountainTerrain); return T; }
   const S0 = route.extent.from - 400, S1 = route.extent.to + 400;
+  const gradeSouth = southGround(route);
   const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: groundFinish() });
+  const atlas=southAtlas(ctx);
+  if(atlas)fieldSkin(ctx,groundMat,atlas,'earth');
   groundMat.name = 'ground';
   // 地面の外縁（線路から遠い端）の高さ。groundFollowsTrack のコースは地面の高さに沿って 9m 下げる（標高が負の所でも遠方の地面より上）
   const follow = !!route.groundFollowsTrack;
@@ -369,6 +375,7 @@ export function buildTerrain(ctx: GameContext): Terrain {
   const yamato=ctx.route.coastalLandmarks?.find(m=>m.label==='大和川橋梁');
   const pool=yamato && yamatoWater(track.trackAt(yamato.s),yamato.reversed??ctx.route.id.endsWith('-up'));
   const river = new THREE.MeshPhongMaterial({ color: 0x3c6577, shininess: 90, specular: 0x8899aa });
+  if(atlas)fieldSkin(ctx,river,atlas,'water');
   /** 区間 [a, b] を、川の範囲の内側（細かい格子）と外側（従来の格子）に分けて作る */
   const buildGround = (a: number, b: number) => {
     const pieces: [number, number, boolean][] = [];
@@ -388,6 +395,7 @@ export function buildTerrain(ctx: GameContext): Terrain {
           out.copy(town && Math.abs(l) <= 500 ? townC : gc).multiplyScalar(.85 + h * .22);
           if (Math.abs(l) <= 10) out.lerp(dirt, .35); // 線路際は土っぽく
           if (rel > 4) out.lerp(forestC, Math.min(.65, rel / 60)); // 山は濃い緑
+          gradeSouth?.(out,q,l);
         });
         applyGroundUv(g.geometry); g.name = 'ground'; scene.add(g);
         continue;
@@ -410,6 +418,7 @@ export function buildTerrain(ctx: GameContext): Terrain {
           if(yamato&&Math.abs(q-yamato.s)<130&&dip[j]>.05)
             out.setHex(h>.54?0x82814e:0x99915e).multiplyScalar(.76+.32*h);
           out.lerp(mud, Math.min(1, dip[j] / 3) * .85 * (T.cutDepth(q, l) > 0 ? 0 : 1)); // 岸の斜面は土の色（くぐる道路の掘り下げは除く）
+          gradeSouth?.(out,q,l,T.cutDepth(q,l)>0?0:dip[j]);
         });
         applyGroundUv(g.geometry); g.name = 'ground'; scene.add(g);
         const usePool=pool&&yamato&&a<yamato.s+230&&b>yamato.s-230;
@@ -473,6 +482,7 @@ export function buildTerrain(ctx: GameContext): Terrain {
 
   // トンネル上の山
   const hillMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  if(atlas)fieldSkin(ctx,hillMat,atlas,'ridge');
   const forest = new THREE.Color(0x4f7040);
   for (const t of route.structures ?? []) {
     if (t.kind !== 'tunnel') continue;
