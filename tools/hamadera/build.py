@@ -116,7 +116,31 @@ plots=[
  (131,338,12,8,2,'house'),(108,341,11,7,2,'house'),(82,348,11,9,2,'flat'),
  (23,227,22,9,3,'apt'),(-20,227,22,14,4,'apt'),(-63,232,14,8,2,'house'),
  (-85,227,16,7,3,'apt'),(-37,333,10,10,2,'house'),(-75,335,10,9,2,'house')]
+# North sheet. GSI 2021 track-up coordinates. (v,u,w,d,storeys,typology)
+# A local affine fit between the two crossings halves the station-end drift.
+north=[
+ (936,236,15,14,4,'apt'),
+ (899,217,9,8,2,'house'),
+ (873,242,9,8,2,'house'),
+ (827,242,8,8,2,'house'),
+ (828,217,11,8,2,'house'),
+ (787,243,6,6,2,'house'),
+ (787,227,6,6,2,'house'),
+ (787,211,6,6,2,'house'),
+ (743,242,6,5,2,'house'),
+ (743,225,6,5,2,'flat'),
+ (743,208,6,5,2,'house'),
+ (940,331,9,8,2,'flat'),
+ (908,332,10,8,2,'house'),
+ (883,336,10,8,2,'house'),
+ (842,343,7,8,2,'flat'),
+ (809,320,9,9,2,'house'),
+ (781,344,10,8,2,'house'),
+ (750,331,10,9,2,'house'),
+ (730,346,6,6,2,'house')
+]
 shells=[]
+parcels=[]
 def shrub(x,y,z,r,rng):
  # Small clusters with irregular crowns. No alpha cards or extra draw calls.
  n=6; phase=rng.random()*pi
@@ -147,6 +171,23 @@ def dwelling(index,row):
  if x>0 and 6150<s<6180:x=21
  if index==48:s+=1.4
  if x>0 and s>6180:x=min(32,x)
+ station_end=index>=len(plots)
+ if station_end:
+  # Nominal 3rd crossing to south gate, preserving the existing road axes.
+  s=6340+(960-py)*115/350
+  x=(px-(278+.048*(960-py)))*.492
+  if py==873:x=-19.;s=6366.4
+  if py in (827,828):s=6386.2
+  if py==828:x=-34.
+  if py==883:s=6360.4;d=5.4
+  if py==908:s=6354.;d=5.5
+  if py==809:x=27.
+  if py==787:s=6395.1;x={243:-20.8,227:-30.2,211:-39.6}[px]
+  if py==743:s=6412.35;x={242:-21.4,225:-30.9,208:-40.4}[px]
+  if py==750:x=27.
+  if py==730:x=39.;s=6414.5
+  assert abs(x)-w/2>9
+  if not fine:parcels.append([round(s-6118,3),round(x,3),d,w])
  front=-1 if x>0 else 1
  a=(.04 if x<0 else -.06)+.05*sin(index*7)
  local(x,s,a);begin(int((s-6010)//70))
@@ -159,8 +200,13 @@ def dwelling(index,row):
  W=w-.87;D=d-.85;H=f*2.92+.31;U=front*W/2
  frame=rng.choice([0x524f4b,0x39383a,0x9a9a91])
  if not fine:
+  if station_end:
+   # Short contact apron for each lot. Avoid covering the procedural road.
+   for k in range(3):
+    for l in range(3):
+     box((k-1)*(w+.58)/3,(l-1)*(d+.18)/3,.006,(w+.58)/3,(d+.18)/3,.096,0xa69b8a,9,True)
   # A recessed doorstep, drain and courtyard. Wall height and planting are typological.
-  if abs(x)-W*.5>9.6 and index!=19:
+  if abs(x)-W*.5>9.6 and index!=19 and not (station_end and py in (908,883,750)):
    box(U+front*1.19,0,.063,2.47,D+.19,.04,0xbcb5a6,11,True)
    box(U+front*2.36,D*.19,.57,.15,D*.54,1.07,0x938d80,3,True)
    box(U+front*2.36,D*.19,1.11,.22,D*.55,.08,0xb1a899)
@@ -329,7 +375,7 @@ def verge():
   for s in [6074,6037]:road([(16,s),(34,s-.7)],3.5,0x78716c,12,.122)
   for sd in [-1,1]:road([(sd*10,6275),(sd*34,6275-sd*1.55)],7.9,0x635e59,12,.084)
 for fine in [False,True]:
- for index,p in enumerate(plots):dwelling(index,p)
+ for index,p in enumerate(plots+north):dwelling(index,p)
  verge();structure()
 # Ray-baked, diffuse-only occlusion. Never use a particular sun position.
 bv=[];bf=[]
@@ -379,3 +425,5 @@ out = root.parent.parent / 'src/world/field'
 for name in ('hamadera.glb', 'hamadera-lite.glb'):
  (out/(name+'.gz')).write_bytes(gzip.compress((root/name).read_bytes(),compresslevel=7,mtime=0))
 (out/'tram.json').write_text(json.dumps(tram,separators=(',',':'))+'\n')
+
+(out/'approach.json').write_text(json.dumps(parcels,separators=(',',':'))+'\n')

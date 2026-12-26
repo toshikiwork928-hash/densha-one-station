@@ -2,11 +2,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { GameContext } from '../../core/context';
-import { hamaderaFrame } from './placement';
+import { fieldAnchor, hamaderaFrame } from './placement';
 
 export async function loadHamadera(ctx:GameContext, low:boolean) {
-  if (ctx.route.id!=='shiokaze' && ctx.route.id!=='shiokaze-up') return;
-  const mark = ctx.route.coastalLandmarks?.find(o => o.kind==='tram-overpass');
+  const mark=fieldAnchor(ctx.route);
   if (!mark) return;
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),12000);
@@ -22,7 +21,7 @@ export async function loadHamadera(ctx:GameContext, low:boolean) {
       ? await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
       : await blob.arrayBuffer();
     const {scene:root}=await new GLTFLoader().parseAsync(bytes,'');
-    const sign = ctx.route.id==='shiokaze-up' ? -1 : 1;
+    const {sign}=mark;
     const t = ctx.track.trackAt(mark.s);
     root.name = 'Hamadera_2021';
     root.position.copy(ctx.track.at(mark.s,2,0));

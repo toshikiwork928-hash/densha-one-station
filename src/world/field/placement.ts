@@ -1,9 +1,32 @@
+import approach from './approach.json';
 import type { GameContext } from '../../core/context';
 import type { Route } from '../../route/types';
 import type { Material } from 'three';
 
 // Register only after parsing the local asset. No exclusions on a failed load.
 export const hamaderaFrame = new WeakMap<Route, { s:number; sign:number }>();
+
+// Concatenated routes carry their source direction on each landmark.
+// The route name alone can point the wrong way on the airport through service.
+export function fieldAnchor(route:Route) {
+  const mark=route.coastalLandmarks?.find(o=>o.kind==='tram-overpass');
+  if(!mark)return;
+  const sign=(mark.reversed ?? route.id.endsWith('-up')) ? -1 : 1;
+  const atGate=route.crossings?.some(c=>c.id.endsWith('hamadera-road') &&
+    Math.abs((c.s-mark.s)*sign-157)<.05);
+  if(atGate)return {s:mark.s,sign};
+}
+
+// Beyond the bridge precinct only replace overlapping footprints.
+// Preserve the street network and the station approach.
+export function fieldLot(ctx:GameContext,s:number,lat:number,len:number,w:number) {
+  const f=hamaderaFrame.get(ctx.route);
+  if(!f)return false;
+  if(fieldContains(ctx,s,lat,Math.min(10,Math.max(len,w)*.5)))return true;
+  const u=(s-f.s)*f.sign,x=(lat-2)*f.sign;
+  if(u+len/2<222 || u-len/2>320 || Math.abs(x)-w/2>44)return false;
+  return approach.some(([v,y,d,b])=>Math.abs(v-u)<(d+len)*.5+.5 && Math.abs(y-x)<(w+b)*.5+1.8);
+}
 
 export function fieldContains(ctx:GameContext, s:number, lat:number, margin=0) {
   const f=hamaderaFrame.get(ctx.route);
