@@ -1,3 +1,8 @@
+import { Scene } from 'three';
+import { EventBus } from '../src/core/events';
+import type { GameContext } from '../src/core/context';
+import { buildCoastalLandmarks } from '../src/world/coastal-landmarks';
+import { checkClearance } from '../src/debug/clearance';
 import assert from 'node:assert/strict';
 import { ROUTES } from '../src/route';
 import { islandOffset } from '../src/route/service';
@@ -43,3 +48,28 @@ for(const lite of [false,true]){
   },lite);
   console.log({lite,n,min});
 }
+
+async function verifySteelMeshes() {
+  let checked=0;
+  for(const src of Object.values(ROUTES)){
+    const mark=src.coastalLandmarks?.find(st=>st.label==='石津川橋梁');
+    if(!mark) continue;
+    // Keep actual track, platform and loop data. Isolate only the steelwork
+    // for the built-in triangle sampler, including the post-batch transforms.
+    for(const shadows of [true,false]){
+      const route={...src,coastalLandmarks:[mark]};
+      const scene=new Scene();
+      const ctx={route,track:buildTrack(route),scene,events:new EventBus(),
+        renderer:{shadowMap:{enabled:shadows}}} as unknown as GameContext;
+      buildCoastalLandmarks(ctx);
+      const r=await checkClearance(ctx);
+      assert.equal(r.tris,(shadows?229:125)*12);
+      assert(r.points>1000);
+      assert.deepEqual(r.hits,[],src.id);
+      console.log(src.id,shadows?'full':'lite',r.tris,r.points,r.hits.length);
+      checked++;
+    }
+  }
+  assert.equal(checked,24);
+}
+await verifySteelMeshes();
