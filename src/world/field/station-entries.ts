@@ -6,7 +6,7 @@ const kits=new WeakMap<GameContext,{catalog:THREE.Group;low:boolean}>();
 const keys=['IshizuWest','IshizuEast','SuwaWest','SuwaEast'];
 
 export async function loadEntries(ctx:GameContext,low:boolean){
-  if(!ctx.route.coastalLandmarks?.some(o=>o.label==='石津川橋梁'&&o.length===90))return;
+  if(ctx.route.id!=='sakuragaoka'&&!ctx.route.coastalLandmarks?.some(o=>o.label==='石津川橋梁'&&o.length===90))return;
   try {
     const catalog=await readFieldGlb(low?new URL('./station-entries-lite.glb.gz',import.meta.url)
                                      :new URL('./station-entries.glb.gz',import.meta.url));
@@ -68,8 +68,8 @@ export function mountEntry(ctx:GameContext,station:string,grp:THREE.Group,sx:num
 // posts, crossing and track reservations, and place no additional fence.
 export function stationVerge(ctx:GameContext) {
   const kit=kits.get(ctx);
-  const a=ctx.route.stations.find(st=>st.name==='諏訪ノ森')?.platform;
-  const b=ctx.route.stations.find(st=>st.name==='石津川')?.platform;
+  const a=ctx.route.stations.find(st=>st.name==='諏訪ノ森'||st.name==='桜ヶ丘')?.platform;
+  const b=ctx.route.stations.find(st=>st.name==='石津川'||st.name==='みなと川')?.platform;
   if(!kit||!a||!b)return;
   const start=Math.min(a.to,b.to), end=Math.max(a.from,b.from);
   const batches=new Map<number,THREE.Matrix4[]>();

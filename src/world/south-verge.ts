@@ -5,6 +5,7 @@ import { GeoBatch, M, P } from './batch';
 type Edge = [number, number, number, number];
 const isCoast=(name:string)=>'泉佐野 羽倉崎 吉見ノ里 岡田浦 樽井 尾崎 鳥取ノ荘 箱作 淡輪'.split(' ').includes(name);
 const edges: Record<string, Edge> = {
+  '桜ヶ丘': [.86, .39, 0x78894a, 0x746d61],
   '泉佐野': [.23, .19, 0x879252, 0x756e60],
   '羽倉崎': [.34, .26, 0x849657, 0x807562],
   '吉見ノ里': [0.51, 0.32, 0x758846, 0x827b66],
@@ -23,7 +24,7 @@ const edges: Record<string, Edge> = {
 export function southVerge(route: Route, lite: boolean) {
   const reverse = route.id.endsWith('-up');
   const stations = reverse ? [...route.stations].reverse() : route.stations;
-  if (!stations.some(st => st.name === '羽倉崎' || st.name === '紀ノ川')) return;
+  if (route.id!=='sakuragaoka'&&!stations.some(st => st.name === '羽倉崎' || st.name === '紀ノ川')) return;
   const runs = stations.slice(1).map((st,i) => ({
     a: isCoast(stations[i].name)?Math.min(st.platform.from,stations[i].platform.from):Math.min((st.platform.from+st.platform.to)/2, (stations[i].platform.from+stations[i].platform.to)/2),
     b: isCoast(stations[i].name)?Math.max(st.platform.from,stations[i].platform.from):Math.max((st.platform.from+st.platform.to)/2, (stations[i].platform.from+stations[i].platform.to)/2),

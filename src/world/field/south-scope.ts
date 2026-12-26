@@ -5,6 +5,7 @@ export function southName(name:string){
   return coast.has(name)||['りんくうタウン','関西空港','和歌山市','紀ノ川'].includes(name);
 }
 export function litConcourse(route:Route,name:string){
+  if(route.id==='sakuragaoka')return true;
   return route.airportBridge?['泉佐野','りんくうタウン','関西空港'].includes(name):
     coast.has(name)&&route.stations.some(st=>st.name==='羽倉崎');
 }

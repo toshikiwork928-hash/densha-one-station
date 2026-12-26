@@ -3,7 +3,7 @@ import { groundFinish, applyGroundUv } from './ground-finish';
 import { minatoFrame } from './field/minato-spans';
 import { fieldSkin } from './field/south-finish';
 import { passExtent,releaseRanges } from './field/south-scope';
-import { allSouth,southAtlas } from './field/south';
+import { allSouth,southAtlas,southFixtures } from './field/south';
 import { rearJoinery, southHomes } from './south-houses';
 import { southVerge } from './south-verge';
 import { addSenshuBounce, houseFinish, ridgeDetail, senshuRange } from './field/senshu';
@@ -566,7 +566,8 @@ export function buildTown(ctx: GameContext): TownResult {
   const loopNear = (s: number, m: number) => route.stations.some(st => { const z = loopZone(st); return !!z && s > z.inFrom - m && s < z.outTo + m; });
   const thirds = route.stations.flatMap(st => coastalThirdTracks(route, st));
   const thirdNear = (sd: number, s: number, m: number) => thirds.some(t => Math.sign(t.outer - t.main) === sd && s > t.from - m && s < t.to + m);
-  if (routeArchitecture(ctx)) {
+  const valley=route.id==='sakuragaoka'&&!!atlasSouth;
+  if (valley||routeArchitecture(ctx)) {
     const map = new THREE.TextureLoader().load(new URL('./suwa-look-assets/architecture-photo-v5.webp', import.meta.url).href);
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 4;
@@ -618,6 +619,7 @@ export function buildTown(ctx: GameContext): TownResult {
   };
   /** 区画が使えるか（踏切道路・トンネル・川・ホーム側駅前を避ける） */
   const lotFree = (sd: number, a: number, b: number, d: number) => {
+    if (valley&&a<1880&&b>1680&&d<33)return false;
     if (towerNear(sd, a, b)) return false;
     if (tramBlocks(route, a - 1, b + 1, latOf(sd, d - 1), latOf(sd, d + 23))) return false; // 阪堺線・高師浜線の高架の通り道
     for (let s = a; s <= b; s += 3) {
@@ -639,6 +641,8 @@ export function buildTown(ctx: GameContext): TownResult {
   };
   const kitAt = (s: number, lat: number, sd: number) => {
     const b = chunks.at(s); b.parent = parentAt(s, lat, sd);
+    if(valley&&Math.abs(lat)<47)
+      return new Kit(b,rnd,atlas,true,true,true,-1,!mobileDisplay(),true,false,0x817369);
     return new Kit(b, rnd, atlas);
   };
 
@@ -649,7 +653,7 @@ export function buildTown(ctx: GameContext): TownResult {
     if (T.riverNear(s, lat, 2 * k) || T.nearCrossing(s, radius + 1) || onPavement(ctx, track.at(s, lat, 0), radius)) return;
     const t = track.trackAt(s), b = chunks.at(s); b.parent = null;
     const x = t.x + t.rx * lat, z = t.z + t.rz * lat, h = (conifer ? 11 : 8) * k * (.85 + rnd() * .3);
-    if(atlasSouth&&(allSouth(ctx)||(pass&&s>=pass.from&&s<pass.to&&Math.abs(lat)<90)||(coastalRange&&s>=coastalRange.from&&s<=coastalRange.to))){
+    if(atlasSouth&&(valley||allSouth(ctx)||(pass&&s>=pass.from&&s<pass.to&&Math.abs(lat)<90)||(coastalRange&&s>=coastalRange.from&&s<=coastalRange.to))){
       // Keep exactly the same town RNG sequence for later buildings and furniture.
       if(conifer){for(let i=0;i<9;i++)rnd();}
       else {rnd();rnd();const count=5+Math.floor(rnd()*3);for(let i=0;i<count*6;i++)rnd();}
@@ -703,11 +707,12 @@ export function buildTown(ctx: GameContext): TownResult {
       mansion: (k, w, d, f) => mansion(k as Kit, w, d, f), shop: (k, w, d) => shop(k as Kit, w, d),
     }, trees).approaches;
   }
+  const homes=new Map<number,ReturnType<typeof southFixtures>>();
   const verge=stationVerge(ctx);
   const localVerge = southVerge(route, mobileDisplay() || loadSettings().quality === 'low');
   // 線路境界の金網と上桟。パネルの両端で地表を取り、坂でも支柱の足元を地面に合わせる。
   for (const sd of [-1, 1]) for (let from = S0; from + 6 <= S1; from += 6) {
-    const to = from + 6, s = from + 3, lat = fenceLat(sd, s, osm ? 3.8 : 7.8);
+    const to = from + 6, s = from + 3, lat = fenceLat(sd, s, osm ? 3.8 : valley ? 5.1 : 7.8);
     if (T.structureAt(s, 3) || T.nearStation(s, 5) || T.nearCrossing(s, 5)) continue;
     if (kudoyama && Math.abs(s - (kudoyama.from - 6)) <= 5) continue; // 階段前の歩道
     if (sd > 0 && route.stations.some(st => st.platformOpp && s >= st.platform.from + st.platformOpp - 5 && s <= st.platform.to + st.platformOpp + 5)) continue;
@@ -752,6 +757,7 @@ export function buildTown(ctx: GameContext): TownResult {
     };
     for (let s = S0; s < S1; s += 40) {
       const e = Math.min(S1, s + 40);
+      if(valley&&s>=1680&&s<1880){flushTraffic();continue;}
       if (![s, s+(e-s)*.25, (s+e)/2, s+(e-s)*.75, e].every(q => roadOk(q,true))) { flushTraffic(); continue; }
       if (T.riverNear((s + e) / 2, (la + lb) / 2, Math.hypot(e - s, lb - la) / 2)) { flushTraffic(); continue; }
       if (tramBlocks(route, s, e, la, lb, true)) { flushTraffic(); continue; }
@@ -780,7 +786,7 @@ export function buildTown(ctx: GameContext): TownResult {
     // 電柱（道路の外側）と電線
     let prev: THREE.Vector3[] | null = null, prevS = -1e9;
     for (let s = S0 + (sd < 0 ? 0 : 15); s < S1; s += 32) {
-      if (!roadOk(s) || T.nearCrossing(s, 2) || tramBlocks(route, s - 1, s + 1, latOf(sd, dB + .7) - 1, latOf(sd, dB + .7) + 1)) { prev = null; continue; }
+      if ((valley && s>1680 && s<1880) || !roadOk(s) || T.nearCrossing(s, 2) || tramBlocks(route, s - 1, s + 1, latOf(sd, dB + .7) - 1, latOf(sd, dB + .7) + 1)) { prev = null; continue; }
       const lat = latOf(sd, dB + .7), t = track.trackAt(s), g = T.groundY(s);
       const b = chunks.at(s); b.parent = null;
       const p = new THREE.Vector3(t.x + t.rx * lat, g, t.z + t.rz * lat);
@@ -831,7 +837,19 @@ export function buildTown(ctx: GameContext): TownResult {
         const sb = shadowChunks.at(sc); sb.parent = parentAt(sc, lat, sd);
         sb.add('shadow', P.plane, M(0, .025, 0, 0, w + 5, dep + 5, 1, -Math.PI / 2));
         occ.push({ sd, a: s - 2, b: s + lotW + 2, d: d0 + setback + dep + 3 });
-        switch (type) {
+        let fitted=false;
+        if(valley && ri===0 && type==='house'){
+          const group=Math.floor(sc/180);
+          if(!homes.has(group))homes.set(group,southFixtures(ctx,ctx.scene));
+          const kit=homes.get(group)!;
+          const parent=parentAt(sc,lat,sd);
+          fitted=kit.home((Math.floor(sc)%3) as 0|1|2,parent,w,dep);
+          if(fitted){
+            const p=track.at(sc,latOf(sd,d0+setback/2),0);
+            kit.yard(hash(Math.floor(sc),sd)>.5,p.x,p.y,p.z,-track.trackAt(sc).phi+sd*Math.PI/2,lotW-.25,setback);
+          }
+        }
+        if(!fitted)switch (type) {
           case 'house': house(k, w, dep); break;
           case 'apt': apartment(k, w, dep); break;
           case 'mansion': mansion(k, w, dep, ri === 0 ? 4 + Math.floor(rnd() * 3) : 5 + Math.floor(rnd() * 5)); break;
@@ -840,7 +858,7 @@ export function buildTown(ctx: GameContext): TownResult {
           case 'farm': farmhouse(k, w, dep); break;
         }
         // ブロック塀・生垣（正面の敷地境界）
-        if (type === 'house' || type === 'apt' || type === 'farm') {
+        if (!fitted && (type === 'house' || type === 'apt' || type === 'farm')) {
           const zfl = -(setback + dep / 2) + .15, gate = (rnd() - .5) * (lotW - 3);
           const hedge = rnd() < .3, hgt = hedge ? 1.2 : .9 + rnd() * .5, col = hedge ? 0x3f6a3a : k.pick([0xa9a69c, 0xb4b0a6, 0x9c998f]);
           // 地図のない区間では実際に生成した道路・正面の塀・門を結ぶ。山腹や農地はそのまま。
@@ -909,6 +927,7 @@ export function buildTown(ctx: GameContext): TownResult {
   }
 
   // 山岳線の山林・谷川・構造物まわり・山の集落
+  for(const kit of homes.values())kit.build();
   if (MT) buildMountainScenery(ctx, MT, approaches, { chunks, trees, kit: (b, r) => new Kit(b, r, atlas), house, farmhouse });
   const group = new THREE.Group(); group.name = 'town'; scene.add(group);
   // 遠方のチャンクは距離で非表示（家屋は 1.6km 先でほぼ点、電線は 900m 先で見えない）

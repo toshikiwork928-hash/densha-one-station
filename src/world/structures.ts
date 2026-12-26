@@ -1,3 +1,4 @@
+import {visualSpans} from './sakura-valley';
 import { southFixtures } from './field/south';
 import { kinoBanks } from './south-rivers';
 import { riverDetails } from './south-rivers';
@@ -81,7 +82,7 @@ export function nearestS(ctx: GameContext, p: THREE.Vector3, guess: number): { s
 
 export function buildStructures(ctx: GameContext): void {
   const { scene, track, route } = ctx, T = getTerrain(ctx);
-  const list = route.structures ?? [];
+  const list = visualSpans(route);
   const minato = minatoFrame(route);
   const batch = new GeoBatch();
   const shoulders = new ChunkedBatch(400);
@@ -267,7 +268,15 @@ export function buildStructures(ctx: GameContext): void {
         if (st.piers) {
           const seats = st.piers.length === 21 && st.split && st.drop === 4 ? southFixtures(ctx,scene) : undefined;
           if (seats && !di) kinoBanks(ctx,T,st.from,st.to,seats);
-          for (const s of st.piers) slimPier(batch, ctx, s, bounds(s), st.pierStyle?.[di] ?? 'concrete', seats);
+          if(route.id==='sakuragaoka'){
+            // 4 m centres. Narrow the 4.8 m caps to 3.84 m, leaving
+            // a separation joint and both bearings under each girder.
+            const supports=southFixtures(ctx,scene,undefined,.8);
+            for(const s of st.piers)for(const x of route.tracks){
+              slimPier(batch,ctx,s,[x-1.9,x+1.9],'concrete',supports);
+            }
+            supports.build();
+          }else for (const s of st.piers) slimPier(batch, ctx, s, bounds(s), st.pierStyle?.[di] ?? 'concrete', seats);
           seats?.build();
         }
         else for (let s = st.from + 40; s < st.to - 20; s += 45) pier(batch, ctx, s, 2.9, true, bounds(s));
