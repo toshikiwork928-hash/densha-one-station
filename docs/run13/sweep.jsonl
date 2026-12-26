@@ -1,0 +1,4 @@
+{"index":0,"route":"izumisano-wakayamako","start":150,"end":27750,"sections":27601,"meshes":4250,"batched":1,"triangles":9380283,"hits":[]}
+{"index":1,"route":"izumisano-wakayamako-up","start":5608.19205,"end":33208.19205,"sections":27601,"meshes":4208,"batched":1,"triangles":9231716,"hits":[]}
+{"index":2,"route":"izumisano-wakayamako","start":30380,"end":33180,"sections":2801,"meshes":4724,"batched":1,"triangles":10763111,"hits":[]}
+{"index":3,"route":"izumisano-wakayamako-up","start":238.19204999999965,"end":3038.1920499999997,"sections":2801,"meshes":4704,"batched":1,"triangles":10539466,"hits":[]}

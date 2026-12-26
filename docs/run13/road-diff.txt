@@ -1,0 +1,4 @@
+izumisano-wakayamako firstHoles 69 69 inside previous leg 4 new 0 removed 0
+izumisano-wakayamako firstBlocks 3 6 inside previous leg 0 new 0 removed 3
+izumisano-wakayamako-up firstHoles 70 70 inside previous leg 4 new 0 removed 0
+izumisano-wakayamako-up firstBlocks 3 9 inside previous leg 0 new 0 removed 6
