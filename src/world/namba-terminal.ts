@@ -181,6 +181,15 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
     }
   }
   for (let s = 9806; s < SH1 - 3; s += 12) for (const lat of [...COLS, ...TRACK_LATS]) bx(big, 'lamp', s, lat, 8.7, .3, .12, 2.2, 0xfff4de); // 照明
+  // Roof runners and pale stripe lights above each platform. Clear of hanging signs.
+  for (const cx of COLS) for (const side of [-1,1]) {
+    const x = cx + side * 1.4;
+    solid(big,'body',SH0,SH1,x-.095,x+.095,8.65,8.92,0x484e54);
+    for (const q of ROWS) {
+      bx(big,'body',q,x,8.55,.31,.21,8.4,0xbac1c3);
+      bx(big,'body',q,x,8.425,.23,.045,8.1,0xfff3d4);
+    }
+  }
   // 前面の看板
   pl(big, 'fascia', SH0 - .25, 24, 9.95, 'F', 28, 1.75);
   // 番線標（各線路の中心上、梁から吊る）
