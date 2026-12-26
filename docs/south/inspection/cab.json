@@ -1,0 +1,629 @@
+{
+ "izumisano-misaki-0-800": {
+  "key": "izumisano-misaki-0-800",
+  "s": 1135,
+  "calls": 423,
+  "triangles": 1012436,
+  "ms": 8319,
+  "light": 0,
+  "cam": [
+   -168.60216798620775,
+   12,
+   -1108.4954311322062
+  ]
+ },
+ "izumisano-misaki-1-800": {
+  "key": "izumisano-misaki-1-800",
+  "s": 2595,
+  "calls": 797,
+  "triangles": 922768,
+  "ms": 7531,
+  "light": 0,
+  "cam": [
+   -688.299018600878,
+   3,
+   -2472.8664167366164
+  ]
+ },
+ "izumisano-misaki-2-800": {
+  "key": "izumisano-misaki-2-800",
+  "s": 4241,
+  "calls": 362,
+  "triangles": 912887,
+  "ms": 4373,
+  "light": 0,
+  "cam": [
+   -1179.384779084686,
+   3,
+   -4038.7313893956143
+  ]
+ },
+ "izumisano-misaki-3-800": {
+  "key": "izumisano-misaki-3-800",
+  "s": 5595,
+  "calls": 308,
+  "triangles": 912305,
+  "ms": 3553,
+  "light": 0,
+  "cam": [
+   -1388.2566824816834,
+   1.5,
+   -5369.380332123481
+  ]
+ },
+ "izumisano-misaki-4-800": {
+  "key": "izumisano-misaki-4-800",
+  "s": 8172,
+  "calls": 351,
+  "triangles": 1089938,
+  "ms": 5295,
+  "light": 0,
+  "cam": [
+   -2158.902449998127,
+   3.421199999999999,
+   -7785.357277253709
+  ]
+ },
+ "izumisano-misaki-5-800": {
+  "key": "izumisano-misaki-5-800",
+  "s": 9915,
+  "calls": 417,
+  "triangles": 1227782,
+  "ms": 4252,
+  "light": 0,
+  "cam": [
+   -2599.344077088267,
+   5.5,
+   -9409.401309013905
+  ]
+ },
+ "izumisano-misaki-6-800": {
+  "key": "izumisano-misaki-6-800",
+  "s": 11795,
+  "calls": 333,
+  "triangles": 1160218,
+  "ms": 5896,
+  "light": 0,
+  "cam": [
+   -3128.0507511206456,
+   2.5,
+   -11149.546459823203
+  ]
+ },
+ "izumisano-misaki-7-800": {
+  "key": "izumisano-misaki-7-800",
+  "s": 12845,
+  "calls": 371,
+  "triangles": 1224424,
+  "ms": 7164,
+  "light": 0,
+  "cam": [
+   -3295.2559419983304,
+   5.5,
+   -12186.041861285812
+  ]
+ },
+ "izumisano-misaki-8-800": {
+  "key": "izumisano-misaki-8-800",
+  "s": 16682,
+  "calls": 213,
+  "triangles": 920011,
+  "ms": 5405,
+  "light": 0,
+  "cam": [
+   -3057.863433179817,
+   13.32880000000001,
+   -15876.769034156328
+  ]
+ },
+ "izumisano-misaki-0-320": {
+  "key": "izumisano-misaki-0-320",
+  "s": 1135,
+  "calls": 406,
+  "triangles": 1010023,
+  "ms": 1646,
+  "light": 0,
+  "cam": [
+   -168.60216798620775,
+   12,
+   -1108.4954311322062
+  ]
+ },
+ "izumisano-misaki-1-320": {
+  "key": "izumisano-misaki-1-320",
+  "s": 2595,
+  "calls": 1031,
+  "triangles": 1587371,
+  "ms": 11284,
+  "light": 0,
+  "cam": [
+   -688.299018600878,
+   3,
+   -2472.8664167366164
+  ]
+ },
+ "izumisano-misaki-2-320": {
+  "key": "izumisano-misaki-2-320",
+  "s": 4241,
+  "calls": 344,
+  "triangles": 906363,
+  "ms": 2105,
+  "light": 0,
+  "cam": [
+   -1179.384779084686,
+   3,
+   -4038.7313893956143
+  ]
+ },
+ "izumisano-misaki-3-320": {
+  "key": "izumisano-misaki-3-320",
+  "s": 5595,
+  "calls": 291,
+  "triangles": 907693,
+  "ms": 1599,
+  "light": 0,
+  "cam": [
+   -1388.2566824816834,
+   1.5,
+   -5369.380332123481
+  ]
+ },
+ "izumisano-misaki-4-320": {
+  "key": "izumisano-misaki-4-320",
+  "s": 8172,
+  "calls": 336,
+  "triangles": 1085880,
+  "ms": 1933,
+  "light": 0,
+  "cam": [
+   -2158.902449998127,
+   3.421199999999999,
+   -7785.357277253709
+  ]
+ },
+ "izumisano-misaki-5-320": {
+  "key": "izumisano-misaki-5-320",
+  "s": 9915,
+  "calls": 285,
+  "triangles": 831857,
+  "ms": 4348,
+  "light": 0,
+  "cam": [
+   -2599.344077088267,
+   5.5,
+   -9409.401309013905
+  ]
+ },
+ "izumisano-misaki-6-320": {
+  "key": "izumisano-misaki-6-320",
+  "s": 11795,
+  "calls": 317,
+  "triangles": 1155608,
+  "ms": 6752,
+  "light": 0,
+  "cam": [
+   -3128.0507511206456,
+   2.5,
+   -11149.546459823203
+  ]
+ },
+ "izumisano-misaki-7-320": {
+  "key": "izumisano-misaki-7-320",
+  "s": 12845,
+  "calls": 352,
+  "triangles": 1214167,
+  "ms": 4485,
+  "light": 0,
+  "cam": [
+   -3295.2559419983304,
+   5.5,
+   -12186.041861285812
+  ]
+ },
+ "izumisano-misaki-8-320": {
+  "key": "izumisano-misaki-8-320",
+  "s": 16682,
+  "calls": 193,
+  "triangles": 910944,
+  "ms": 3935,
+  "light": 0,
+  "cam": [
+   -3057.863433179817,
+   13.32880000000001,
+   -15876.769034156328
+  ]
+ },
+ "izumisano-misaki-0-393": {
+  "key": "izumisano-misaki-0-393",
+  "s": 1135,
+  "trainS": 1135,
+  "calls": 410,
+  "triangles": 1011205,
+  "ms": 39692,
+  "light": 1,
+  "cam": [
+   -168.60216798620775,
+   12,
+   -1108.4954311322062
+  ]
+ },
+ "izumisano-misaki-1-393": {
+  "key": "izumisano-misaki-1-393",
+  "s": 2595,
+  "calls": 1033,
+  "triangles": 1588549,
+  "ms": 8416,
+  "light": 1,
+  "cam": [
+   -688.299018600878,
+   3,
+   -2472.8664167366164
+  ]
+ },
+ "izumisano-misaki-2-393": {
+  "key": "izumisano-misaki-2-393",
+  "s": 4241,
+  "calls": 347,
+  "triangles": 907543,
+  "ms": 6409,
+  "light": 1,
+  "cam": [
+   -1179.384779084686,
+   3,
+   -4038.7313893956143
+  ]
+ },
+ "izumisano-misaki-3-393": {
+  "key": "izumisano-misaki-3-393",
+  "s": 5595,
+  "calls": 294,
+  "triangles": 908873,
+  "ms": 5105,
+  "light": 1,
+  "cam": [
+   -1388.2566824816834,
+   1.5,
+   -5369.380332123481
+  ]
+ },
+ "izumisano-misaki-4-393": {
+  "key": "izumisano-misaki-4-393",
+  "s": 8172,
+  "calls": 337,
+  "triangles": 1087034,
+  "ms": 5405,
+  "light": 1,
+  "cam": [
+   -2158.902449998127,
+   3.421199999999999,
+   -7785.357277253709
+  ]
+ },
+ "izumisano-misaki-5-393": {
+  "key": "izumisano-misaki-5-393",
+  "s": 9915,
+  "calls": 288,
+  "triangles": 833037,
+  "ms": 6713,
+  "light": 1,
+  "cam": [
+   -2599.344077088267,
+   5.5,
+   -9409.401309013905
+  ]
+ },
+ "izumisano-misaki-6-393": {
+  "key": "izumisano-misaki-6-393",
+  "s": 11795,
+  "calls": 320,
+  "triangles": 1156788,
+  "ms": 6410,
+  "light": 1,
+  "cam": [
+   -3128.0507511206456,
+   2.5,
+   -11149.546459823203
+  ]
+ },
+ "izumisano-misaki-7-393": {
+  "key": "izumisano-misaki-7-393",
+  "s": 12845,
+  "calls": 355,
+  "triangles": 1215347,
+  "ms": 6255,
+  "light": 1,
+  "cam": [
+   -3295.2559419983304,
+   5.5,
+   -12186.041861285812
+  ]
+ },
+ "izumisano-misaki-8-393": {
+  "key": "izumisano-misaki-8-393",
+  "s": 16682,
+  "calls": 196,
+  "triangles": 912124,
+  "ms": 4355,
+  "light": 1,
+  "cam": [
+   -3057.863433179817,
+   13.32880000000001,
+   -15876.769034156328
+  ]
+ },
+ "misaki-wakayamako-0-800": {
+  "key": "misaki-wakayamako-0-800",
+  "s": 3358,
+  "calls": 297,
+  "triangles": 1504950,
+  "ms": 16723,
+  "light": 0,
+  "cam": [
+   -1753.885508281057,
+   25.171799999999998,
+   -2382.487960727217
+  ]
+ },
+ "misaki-wakayamako-1-800": {
+  "key": "misaki-wakayamako-1-800",
+  "s": 4954,
+  "calls": 301,
+  "triangles": 1872642,
+  "ms": 10972,
+  "light": 0,
+  "cam": [
+   -2657.2208403736017,
+   46.7118,
+   -3569.6503323358293
+  ]
+ },
+ "misaki-wakayamako-2-800": {
+  "key": "misaki-wakayamako-2-800",
+  "s": 7579,
+  "calls": 292,
+  "triangles": 1565660,
+  "ms": 13318,
+  "light": 0,
+  "cam": [
+   -4263.694641652779,
+   17.808800000000005,
+   -5592.604753888731
+  ]
+ },
+ "misaki-wakayamako-3-800": {
+  "key": "misaki-wakayamako-3-800",
+  "s": 11095,
+  "calls": 382,
+  "triangles": 1217720,
+  "ms": 14657,
+  "light": 0,
+  "cam": [
+   -7492.752219421311,
+   -3.6999999999999957,
+   -5105.410836750335
+  ]
+ },
+ "misaki-wakayamako-4-800": {
+  "key": "misaki-wakayamako-4-800",
+  "s": 12811,
+  "calls": 303,
+  "triangles": 888818,
+  "ms": 7852,
+  "light": 0,
+  "cam": [
+   -8030.103953553974,
+   -5.199999999999996,
+   -6551.79831083871
+  ]
+ },
+ "misaki-wakayamako-0-320": {
+  "key": "misaki-wakayamako-0-320",
+  "s": 3358,
+  "calls": 204,
+  "triangles": 1070185,
+  "ms": 6030,
+  "light": 0,
+  "cam": [
+   -1753.885508281057,
+   25.171799999999998,
+   -2382.487960727217
+  ]
+ },
+ "misaki-wakayamako-1-320": {
+  "key": "misaki-wakayamako-1-320",
+  "s": 4954,
+  "calls": 212,
+  "triangles": 1454277,
+  "ms": 4561,
+  "light": 0,
+  "cam": [
+   -2657.2208403736017,
+   46.7118,
+   -3569.6503323358293
+  ]
+ },
+ "misaki-wakayamako-2-320": {
+  "key": "misaki-wakayamako-2-320",
+  "s": 7579,
+  "calls": 188,
+  "triangles": 1048935,
+  "ms": 6706,
+  "light": 0,
+  "cam": [
+   -4263.694641652779,
+   17.808800000000005,
+   -5592.604753888731
+  ]
+ },
+ "misaki-wakayamako-3-320": {
+  "key": "misaki-wakayamako-3-320",
+  "s": 11095,
+  "calls": 186,
+  "triangles": 1041777,
+  "ms": 10856,
+  "light": 0,
+  "cam": [
+   -7492.752219421311,
+   -3.6999999999999957,
+   -5105.410836750335
+  ]
+ },
+ "misaki-wakayamako-4-320": {
+  "key": "misaki-wakayamako-4-320",
+  "s": 12811,
+  "calls": 286,
+  "triangles": 884224,
+  "ms": 5721,
+  "light": 0,
+  "cam": [
+   -8030.103953553974,
+   -5.199999999999996,
+   -6551.79831083871
+  ]
+ },
+ "misaki-wakayamako-0-393": {
+  "key": "misaki-wakayamako-0-393",
+  "s": 3358,
+  "trainS": 3358,
+  "calls": 207,
+  "triangles": 1075597,
+  "ms": 52117,
+  "light": 1,
+  "cam": [
+   -1753.885508281057,
+   25.171799999999998,
+   -2382.487960727217
+  ]
+ },
+ "misaki-wakayamako-1-393": {
+  "key": "misaki-wakayamako-1-393",
+  "s": 4954,
+  "calls": 215,
+  "triangles": 1455643,
+  "ms": 6237,
+  "light": 1,
+  "cam": [
+   -2657.2208403736017,
+   46.7118,
+   -3569.6503323358293
+  ]
+ },
+ "misaki-wakayamako-2-393": {
+  "key": "misaki-wakayamako-2-393",
+  "s": 7579,
+  "calls": 191,
+  "triangles": 1049723,
+  "ms": 3397,
+  "light": 1,
+  "cam": [
+   -4263.694641652779,
+   17.808800000000005,
+   -5592.604753888731
+  ]
+ },
+ "misaki-wakayamako-3-393": {
+  "key": "misaki-wakayamako-3-393",
+  "s": 11095,
+  "calls": 189,
+  "triangles": 1042565,
+  "ms": 3553,
+  "light": 1,
+  "cam": [
+   -7492.752219421311,
+   -3.6999999999999957,
+   -5105.410836750335
+  ]
+ },
+ "misaki-wakayamako-4-393": {
+  "key": "misaki-wakayamako-4-393",
+  "s": 12811,
+  "calls": 289,
+  "triangles": 885012,
+  "ms": 5303,
+  "light": 1,
+  "cam": [
+   -8030.103953553974,
+   -5.199999999999996,
+   -6551.79831083871
+  ]
+ },
+ "airport-0-800": {
+  "key": "airport-0-800",
+  "s": 1605,
+  "calls": 399,
+  "triangles": 691442,
+  "ms": 22778,
+  "light": 0,
+  "cam": [
+   755.946422406901,
+   12.122000000000003,
+   -1098.5108256561018
+  ]
+ },
+ "airport-1-800": {
+  "key": "airport-1-800",
+  "s": 4345,
+  "calls": 226,
+  "triangles": 551505,
+  "ms": 6600,
+  "light": 0,
+  "cam": [
+   3431.401430084942,
+   22.2,
+   -1593.290305159441
+  ]
+ },
+ "airport-0-320": {
+  "key": "airport-0-320",
+  "s": 1605,
+  "calls": 376,
+  "triangles": 672177,
+  "ms": 3923,
+  "light": 0,
+  "cam": [
+   755.946422406901,
+   12.122000000000003,
+   -1098.5108256561018
+  ]
+ },
+ "airport-1-320": {
+  "key": "airport-1-320",
+  "s": 4345,
+  "calls": 181,
+  "triangles": 489241,
+  "ms": 2315,
+  "light": 0,
+  "cam": [
+   3431.401430084942,
+   22.2,
+   -1593.290305159441
+  ]
+ },
+ "airport-0-393": {
+  "key": "airport-0-393",
+  "s": 1605,
+  "trainS": 1605,
+  "calls": 378,
+  "triangles": 672643,
+  "ms": 30421,
+  "light": 1,
+  "cam": [
+   755.946422406901,
+   12.122000000000003,
+   -1098.5108256561018
+  ]
+ },
+ "airport-1-393": {
+  "key": "airport-1-393",
+  "s": 4345,
+  "calls": 184,
+  "triangles": 489707,
+  "ms": 3427,
+  "light": 1,
+  "cam": [
+   3431.401430084942,
+   22.2,
+   -1593.290305159441
+  ]
+ }
+}
