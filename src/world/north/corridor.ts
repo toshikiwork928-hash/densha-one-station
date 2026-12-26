@@ -7,13 +7,13 @@ import type { MidriseOrigin } from '../shinimamiya-midrise';
 import parts from './parts.json';
 
 // Distances are in the Sakai → Namba frame, measured at platform centres.
-const limits = [110, 1810];
+const limits = [110, 3210];
 const panelZones = [
   // Wall-mounted poster frames at Shichido, without branding.
   { from: 1610, to: 1810, tint: 0xb6aca0, bays: 3 },
 ];
 
-export function northEdge(ctx: GameContext, batch: GeoBatch) {
+export function northEdge(ctx: GameContext, batch: (s: number) => GeoBatch) {
   const f = sectionFrame(namba, ctx.route);
   if (!f) return;
   const ends = [f.mapS(limits[0]), f.mapS(limits.at(-1)!)];
@@ -32,7 +32,7 @@ export function northEdge(ctx: GameContext, batch: GeoBatch) {
         ctx.track.at(q, edge(q) - side * inset, h).toArray();
       const face = (x: number, y: number, u: number, v: number, col: number) => {
         const p = at(s,x,y), q = at(t,x,y), r = at(s,u,v), z = at(t,u,v);
-        batch.addTris('mbody', side < 0 ? [...p,...q,...r,...r,...q,...z] : [...p,...r,...q,...r,...z,...q], col);
+        batch(s).addTris('mbody', side < 0 ? [...p,...q,...r,...r,...q,...z] : [...p,...r,...q,...r,...z,...q], col);
       };
       const panel = zones.find(z => s >= z.min && t <= z.max);
       if (panel && t-s > 1.9) {

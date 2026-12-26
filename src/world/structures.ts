@@ -2,7 +2,7 @@
 import { northEdge } from './north/corridor';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
-import { GeoBatch, M, P } from './batch';
+import { ChunkedBatch, GeoBatch, M, P } from './batch';
 import { extrudeAlong, extrudeFn, loopTracks } from './track-mesh';
 import { coastalThirdTracks } from './coastal-stations';
 import { customPlatformEdges, islandOffset, islandShape, islandZones, profileLat, trackSpan } from '../route/service';
@@ -74,7 +74,8 @@ export function buildStructures(ctx: GameContext): void {
   const { scene, track, route } = ctx, T = getTerrain(ctx);
   const list = route.structures ?? [];
   const batch = new GeoBatch();
-  const trim = northEdge(ctx, batch);
+  const shoulders = new ChunkedBatch(400);
+  const trim = northEdge(ctx, s => shoulders.at(s));
   const lining = new THREE.MeshLambertMaterial({ color: 0x5d5a55, side: THREE.DoubleSide });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe2b0, toneMapped: false });
   const lamps: THREE.Matrix4[] = [];
@@ -222,6 +223,10 @@ export function buildStructures(ctx: GameContext): void {
         }
       }
     }
+  }
+  if (trim) {
+    const surface = new THREE.MeshLambertMaterial({ vertexColors: true });
+    for (const g of shoulders.build({ mbody: surface }, scene)) cullByDistance(ctx,g,420);
   }
   batch.build({ concrete, brick: new THREE.MeshLambertMaterial({ color: 0x9c5a44 }), steel: new THREE.MeshLambertMaterial({ color: 0x5f7488 }), mbody: new THREE.MeshLambertMaterial({ vertexColors: true }) }, scene);
   if (lamps.length) {

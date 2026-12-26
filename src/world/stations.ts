@@ -434,11 +434,11 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
       }
     }
     if (arch) addCanopyBraces(b, 0, PW - 1.2, rl, arch);
-    for (const sx of [-1, 1]) box(sx * (PW / 2 - .45), roofY - .2 + (sta.name === '七道' ? .55 : 0), 0, .1, .35, rl, arch ? arch.roofColor : 0x6b7680);
+    for (const sx of [-1, 1]) box(sx * (PW / 2 - .45), roofY - .2 + (arch?.roofShape === 'butterfly' && sta.layout === 'custom' ? .55 : 0), 0, .1, .35, rl, arch ? arch.roofColor : 0x6b7680);
     for (let z = -rl / 2 + 4; z <= rl / 2 - 4; z += arch ? arch.supportSpacing : 10) {
       if (access(z) || (sakai && sakaiOpenings.some(o => Math.abs(z - o.z) < o.depth / 2 + 1))) continue;
       box(0, roofY - 1.7 + PLATFORM_RISE / 2, z, .22, 3.1 - PLATFORM_RISE, .22, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
-      if (sta.name === '七道') shichidoRib(b, z, roofY);
+      if (sta.name === '七道' || sta.name === '住ノ江') shichidoRib(b, z, roofY);
       else box(0, roofY - .25, z, PW - 1.2, .16, .14, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
     }
   }

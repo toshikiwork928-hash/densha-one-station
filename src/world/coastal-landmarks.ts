@@ -136,6 +136,20 @@ function trussSpan(ctx: GameContext, b: GeoBatch, st: Landmark, left: number, ri
   const length = st.length ?? 170, from = st.s - length / 2, to = st.s + length / 2;
   const point = (s: number, lat: number, y: number) => ctx.track.at(s, lat, y);
   const count = Math.max(2, Math.ceil(length / 18));
+  if (st.label === '大和川橋梁') {
+    // Reinforce the panel joints on both separate spans, keeping the wire opening clear.
+    for (let i=0; i<=count; i++) {
+      const s = from + length*i/count, phi = ctx.track.trackAt(s).phi;
+      for (const x of [left,right]) {
+        for (const y of [.8,9.2]) {
+          const p=point(s,x,y);
+          b.add('coastal', P.box, M(p.x,p.y,p.z,-phi,.43,.85,1.06),0x416b59);
+          b.add('coastal', P.box, M(p.x,p.y+.33,p.z,-phi,.47,.075,1.12),0x8da697);
+        }
+        if (i===0 || i===count) beam(b, point(s,x,7.65), point(s,x+(x===left?1.4:-1.4),9.2),.22,steel);
+      }
+    }
+  }
   for (let i = 0; i < count; i++) {
     const a = from + length * i / count, z = from + length * (i + 1) / count;
     for (const side of [left, right]) {

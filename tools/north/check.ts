@@ -25,10 +25,10 @@ for (const route of Object.values(ROUTES)) {
   const track=buildTrack(route), ctx={route,track} as GameContext;
   const bound=coastalDeckBounds(ctx), lines=runningLines(ctx);
   let triangles=0, min=Infinity;
-  const edge=northEdge(ctx,{addTris(_key:string, p:number[]) {
+  const edge=northEdge(ctx,()=>({addTris(_key:string, p:number[]) {
     triangles+=p.length/9;
     assert(p.every(Number.isFinite));
-  }} as GeoBatch)!;
+  }} as GeoBatch))!;
   for(const st of route.structures??[]) {
     if(st.kind!=='viaduct'||st.open) continue;
     for(const side of [-1,1]) {
