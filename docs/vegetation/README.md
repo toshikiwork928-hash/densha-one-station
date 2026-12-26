@@ -91,6 +91,8 @@ node node_modules/.cache/check-plot-housing.mjs
 
 続けて上の配置検査と `report.py` を実行する。比較対象は `plotsAtIharanosato` の2区間。各コースで `planned` は各種除外の後に採用した本数、`drawn` は実際の幹の描画行列と水平距離1cm未満で一致した庭木の元座標。軽量と標準を突き合わせ、短区間と長距離の両方で基準木が残ることを検査する。実際の画面で見えるかは次の撮影で別に調べる。
 
+`report.py` は短区間から減った全候補を、ゲーム内での干渉を記録した [除外台帳](plots-allocation.jsonl) と照合する。台帳の `house` はゲームの補完住宅と軒、`bed` は植え込み・排水帯。地図や外構を変える場合は、`osm-town.ts` の庭木候補で最小樹冠の占有と植え込みの位置を再確認して台帳を更新する。上限調整は `before − excess + plots` と実際の上限を照合する。
+
 ### 庭木の撮影
 
 基準を4868、候補を4865で起動した例。検査スクリプトだけは候補版を使用。短区間の原票 `near.jsonl` から両方の同じ地点へカメラを変換し、アングル・画角・日時・品質を揃える。撮影は Chromium の WebGL。端末の寸法は CSS px で指定する。
@@ -103,8 +105,11 @@ for tag in base fixed; do
   QA_LINKS=pc QA_OUT=out/gardens/pc node tools/vegetation/survey.cjs "$port" "$tag" izumisano namba-izumisano airport-namba-up izumisano-misaki
   QA_LINKS=front QA_OUT=out/gardens/front node tools/vegetation/survey.cjs "$port" "$tag" izumisano-misaki
   QA_OUT=out/gardens node tools/vegetation/views.cjs "$port" phone "$tag" plots
+  QA_OUT=out/gardens node tools/vegetation/views.cjs "$port" pc "$tag" plots
 done
 python3 tools/vegetation/plots.py out/gardens
 ```
 
-`views.cjs` の `plots` は通常の本線メニューから鶴原と泉佐野を選び、内蔵の運転検証処理で進める。時間を固定刻みで進め、途中の描画を省いて発車時の位置から510・540・1,470・1,500mを過ぎたときに俯瞰を記録する。駅や速度を撮影位置へ直接書き換えない。連続描画のFPS試験とは区別する。
+`views.cjs` の `plots` は通常の本線メニューから鶴原と泉佐野を選び、内蔵の運転検証処理で進める。検査時だけブラウザーの時計を50ms刻みにし、通常の描画ループで追従カメラとLODを毎回更新する。途中のGPU描画を省き、発車時の位置からスマホ幅は510・540・1,470・1,500m、横に広いPCは606・628・1,550・1,568mを過ぎたときに俯瞰とHUDを記録する。前後の比較はそれぞれの端末幅の中で行う。駅や速度を撮影位置へ直接書き換えない。連続描画のFPS試験とは区別する。
+
+負荷の比較だけを単独で行う場合は、同じ `survey.cjs` に `QA_FRAMES=20 QA_LINKS=phone QA_OUT=out/gardens/bench` を指定する。対象は `namba-izumisano`、`izumisano`、`airport-namba-up`、`izumisano-misaki`。1経路ずつ基準・候補を続けて測り、2経路目と4経路目は順を逆にする。最後に `python3 tools/vegetation/plots.py out/gardens` で前後の位置・注視点・画角を照合し、比較原票を更新する。各視点は初期描画後に2回慣らし、20回の描画直後に1画素を同期読み出しする。HUDの描画やゲーム計算、画面更新間隔、実機の発熱を含めたFPSには換算しない。通常の撮影時に同時記録した3回分は動作確認用。

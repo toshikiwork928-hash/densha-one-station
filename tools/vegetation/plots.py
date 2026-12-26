@@ -90,3 +90,70 @@ for file,title,items in [
         pair(sheet,'front' if 'gate' in view else 'pc',route,view,18,y+30,640,360)
     sheet.save(out/(file+'.jpg'),quality=92,subsampling=0)
 print('Matched poses',sum(len(v['views']) for v in records.values()))
+
+# The normal service drive is separate from the inspection cameras above.
+for device in ('phone','pc'):
+    if not (source/f'fixed-{device}-plots/data.json').is_file():
+        continue
+    phone=device=='phone'
+    a,b=[json.loads((source/f'{tag}-{device}-plots/data.json').read_text()) for tag in ('base','fixed')]
+    for key in ('selected','ends','start','records','state','penalties','log'):
+        assert a[key]==b[key],key
+    assert b['ends']==['鶴原','泉佐野'] and b['state']=='result'
+    assert len(b['frames'])==4 and not any(b['penalties'].values())
+    width,height=(393,758) if phone else (960,564)
+    sheet=Image.new('RGB',(1658,1744) if phone else (1970,2664),'#0c1c2e')
+    draw=ImageDraw.Draw(sheet)
+    label(draw,18,16,'鶴原発　泉佐野までの通常運転',26)
+    label(draw,1180 if phone else 1460,20,'俯瞰追従　393 × 758 CSS px　75%' if phone else '俯瞰追従　960 × 564 CSS px　標準画質',19)
+    for i,(x,y) in enumerate(zip(a['frames'],b['frames'],strict=True)):
+        for key in ('s','v','mark','t','eye','offset','camera','hud','lost'):
+            assert x[key]==y[key],(i,key)
+        assert not y['lost'] and y['v']>0 and y['camera']=='outside'
+        assert 0<=y['s']-b['start']-y['mark']<15
+        dx=18+(i%2)*820 if phone else 18
+        dy=68+((i//2)*844 if phone else i*647)
+        leg='鶴原〜井原里' if i<2 else '井原里〜泉佐野'
+        label(draw,dx,dy,leg+'　発車地点から '+str(round(y['s']-b['start']))+' m　'+str(round(y['v']*3.6))+' km/h',20)
+        for j,tag in enumerate(('base','fixed')):
+            label(draw,dx+j*(width+14),dy+33,'修正後' if j else '修正前　'+base,17,bool(j))
+            im=Image.open(source/f'{tag}-{device}-plots'/(str(x['mark'])+'.png'))
+            assert im.size==(width,height)
+            sheet.paste(im,(dx+j*(width+14),dy+61))
+    sheet.save(out/('plots-drive.jpg' if phone else 'plots-drive-pc.jpg'),quality=92,subsampling=0)
+    print('Drive match',device,len(b['records']),b['selected'],b['penalties'])
+
+if (source/'bench').is_dir():
+    import math
+    from statistics import median
+    def summary(s):
+        times=s['times']
+        assert len(times)>=20
+        return [s['calls'],s['triangles'],median(times),sorted(times)[math.ceil(len(times)*.95)-1]]
+    table=[]
+    for route in (down[1],down[0],up[2],south):
+        a,b=[json.loads((source/f'bench/{route}.{tag}.json').read_text()) for tag in ('base','fixed')]
+        for x,y in zip(a['views'],b['views'],strict=True):
+            pose={k:x[k] for k in ['id','key','s','at','to','fov']}
+            assert all(v==y[k] for k,v in pose.items())
+            before,after=x['stats'],y['stats']
+            table.append(dict(route=route,**pose,base=before,fixed=after))
+            print(route,pose['id'],pose['key'],summary(before),'->',summary(after))
+    (out/'plots-timing.json').write_text(json.dumps(table,ensure_ascii=False,separators=(',',':'))+'\n')
+
+    # The first segment has mapped grass and clipped hedges. Keep the
+    # occluded Yard pose in the timing log, not as evidence of leaf detail.
+    sheet=Image.new('RGB',(1252,707),'#0c1c2e')
+    draw=ImageDraw.Draw(sheet)
+    label(draw,18,14,'泉佐野〜羽倉崎　草地と住宅の生け垣',25)
+    label(draw,865,20,'393 × 758 CSS px　75%　晴・昼',18)
+    for i,(name,view) in enumerate([('道路脇の草地','28-grass'),('塀の内側の植え込み','28-South_Shell_Hedge')]):
+        x=18+i*622
+        label(draw,x,54,name,19)
+        label(draw,x,86,'修正前　'+base,17)
+        label(draw,x+300,86,'修正後',17,True)
+        for j,tag in enumerate(('base','fixed')):
+            im=Image.open(source/f'bench/{south}.{view}.{tag}.webp')
+            assert im.size==(294,568)
+            sheet.paste(im,(x+j*300,117))
+    sheet.save(out/'plots-hagurazaki.jpg',quality=92,subsampling=0)

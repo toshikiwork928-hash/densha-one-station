@@ -111,12 +111,14 @@ async function run(route) {
       poses.push({...pose,s,kind:'sectionFrame',at,to});
       if(focus&&pose.id===26)poses.push({...pose,s,key:'wide',kind:'rail',at:carry(from.at(pose.s-22,1.8,7).toArray()),to,fov:61});
     }
-    if(focus==='pc'){
+    const firstSouth=samples&&route==='izumisano-misaki';
+    if(firstSouth)poses.push({...probes.find(p=>p.id===28),kind:'mapped-grass'});
+    if(focus==='pc'||firstSouth){
       // Existing planted beds, including the drain and the gate. Derive
       // poses from the retained shell, never from the replacement foliage.
       const wanted=route==='izumisano-misaki'?['South_Shell_Hedge','South_Shell_Yard']:['North_Shell_Border','North_Shell_Garden'];
       for(const name of wanted){
-        const south=name.startsWith('South_'), id=south?31:26;
+        const south=name.startsWith('South_'), id=firstSouth?28:south?31:26;
         const target=poses.find(v=>v.id===id);
         if(!target)continue;
         let best=Infinity,pose;
@@ -125,7 +127,10 @@ async function run(route) {
           for(let i=0;i<o.count;i++){
             o.getMatrixAt(i,m);m.premultiply(o.matrixWorld);
             xyz.setFromMatrixPosition(m);
-            const distance=Math.hypot(xyz.x-target.to[0],xyz.z-target.to[2]);
+            const [chain,side]=nearest(xyz),station=groups.find(g=>g.id===id);
+            if(firstSouth&&(chain<station.a||chain>=station.b))continue;
+            const distance=firstSouth?Math.abs(chain-target.s)*.15+Math.abs(side):
+              Math.hypot(xyz.x-target.to[0],xyz.z-target.to[2]);
             if(distance>=best)continue;
             best=distance;
             const local=(x,y,z)=>xyz.clone().set(x,y,z).applyMatrix4(m).toArray();
@@ -176,7 +181,7 @@ async function run(route) {
     if(!image||ren.getContext().isContextLost())throw Error('context lost');
     views.push({id,key,s,at,to,fov,kind,draws:[...draws],stats,image});
   }
-  return {route,groups:groups.map(g=>({id:g.id,from:g.a,to:g.b,roots:g.roots.length})),views};
+  return {route,groups:groups.map(g=>({id:g.id,from:g.a,to:g.b,roots:g.roots.length,bushes:g.roots.filter(r=>r.kind==='Canopy_Bush').length})),views};
  },{route,replay,ids,short,focus,probes,samples});
  for(const v of result.views){fs.writeFileSync(prefix+'.'+v.id+'-'+v.key+'.'+tag+'.webp',Buffer.from(v.image,'base64'));delete v.image}
  console.log(new Date(),route,result.views.length,notes,errors);

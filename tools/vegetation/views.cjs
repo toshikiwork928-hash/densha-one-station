@@ -64,39 +64,66 @@ if(plots){
  });
  console.log(selected);
  await p.screenshot({path:dir+'/menu.png'});
- // Normal menu and game's own driving QA hook. No writes to the train's
- // position, clock, doors or signals, including at the screenshot marks.
- const result=await p.evaluate(mobile=>{
+ // Advance the ordinary game loop at 20 Hz. The game's test driver operates
+ // the controls. Do not assign the train's position, camera, doors or signal.
+ await p.evaluate(mobile=>{
    document.querySelector('#go').click();
    const c=window.__densha,s=c.state,ren=c.renderer,gl=ren.getContext(),r=c.route;
-   const render=ren.render;ren.render=()=>{};
-   const records=[],frames=[];
+   const render=ren.render;
+   // Suppress only the intermediate main view. Three.js can request its own
+   // nested draws for reflections, including on the first visible frame.
+   const skipMain=(scene,cam,...args)=>{
+     if(scene!==c.scene||cam!==c.camera)return render.call(ren,scene,cam,...args);
+   };
+   ren.render=skipMain;
    const ends=[r.stations[s.fromIndex].name,r.stations[s.endIndex].name];
-   const start=s.train.s;
-   const marks=[510,540,1470,1500];
+   const records=[],start=s.train.s;
    c.actions.cycleCamera();
-   for(let k=0;k<640&&s.state!=='result';k++){
-     __advance(.5,1/20,__qa.hook);
-     if(k%10===0)records.push([s.train.s,s.train.v,s.t,s.train.notch,s.state,s.doors,s.target,s.ats.state]);
-     if(!marks.length||s.train.s-start<marks[0])continue;
-     const mark=marks.shift();
-     ren.setPixelRatio(mobile?.75:1);ren.setSize(innerWidth,innerHeight,false);
-     render.call(ren,c.scene,c.camera);
-     frames.push({mark,s:s.train.s,v:s.train.v,t:s.t,eye:c.camera.position.toArray(),camera:c.cameraMode,
-        hud:document.querySelector('#hudInfo').innerText,lost:gl.isContextLost(),
-        calls:ren.info.render.calls,triangles:ren.info.render.triangles,
-        image:ren.domElement.toDataURL('image/webp',.92).split(',')[1]});
-   }
-   ren.render=render;
-   return {ends,start,records,frames,log:__qa.log,state:s.state,penalties:s.penalties};
+   // __advance omits cab.update. Use loop() for every physics step so the
+   // chase camera, its smoothing and the active LOD actually follow the train.
+   let k=0,now=Math.ceil(performance.now());
+   window.samplePlot=mark=>{
+     Object.defineProperty(performance,'now',{value:()=>now,configurable:true});
+     try {
+       while(k<6400 && s.state!=='result'){
+         if(__qa.hook())break;
+         now+=50;window.tick();
+         if(k++%100===0)records.push([s.train.s,s.train.v,s.t,s.train.notch,s.state,s.doors,s.target,s.ats.state]);
+         if(mark==null||s.train.s-start<mark)continue;
+         ren.setPixelRatio(mobile?.75:1);ren.setSize(innerWidth,innerHeight,false);
+         const eye=c.camera.position,lead=c.track.trackAt(s.train.s);
+         const offset=Math.hypot(lead.x-eye.x,lead.z-eye.z);
+         ren.render=render;
+         try{ren.render(c.scene,c.camera)}finally{ren.render=skipMain}
+         return {mark,offset,s:s.train.s,v:s.train.v,t:s.t,eye:eye.toArray(),camera:c.cameraMode,
+           hud:document.querySelector('#hudInfo').innerText,lost:gl.isContextLost(),
+           calls:ren.info.render.calls,triangles:ren.info.render.triangles,
+           image:ren.domElement.toDataURL('image/webp',.92).split(',')[1]};
+       }
+       if(mark!=null)throw new Error('Missed moving sample '+mark+' at '+s.train.s);
+       ren.render=render;
+       return {ends,start,records,log:__qa.log,state:s.state,penalties:s.penalties};
+     }finally{delete performance.now}
+   };
  },mobile);
- for(const f of result.frames){
-   fs.writeFileSync(dir+'/'+f.mark+'.webp',Buffer.from(f.image,'base64'));delete f.image;
+ const frames=[];
+ // The chase camera trails the head by about 102 m. The wide PC lens
+ // still sees the inspected plots at the edge of the frame as we pass.
+ for(const mark of mobile?[510,540,1470,1500]:[606,628,1550,1568]){
+   const f=await p.evaluate(m=>window.samplePlot(m),mark);
+   fs.writeFileSync(dir+'/'+mark+'.webp',Buffer.from(f.image,'base64'));delete f.image;
+   await p.screenshot({path:dir+'/'+mark+'.png'});
+   frames.push(f);
  }
+ const result={...await p.evaluate(()=>window.samplePlot(null)),frames};
  fs.writeFileSync(dir+'/data.json',JSON.stringify({...result,selected,errors}));
  console.log(result.ends,result.state,result.frames.length,result.log.slice(-5));
  assert.deepEqual(result.ends,['鶴原','泉佐野']);assert.equal(result.state,'result');
- assert.equal(result.frames.length,4);assert(result.frames.every(f=>!f.lost&&f.v>0));
+ assert.equal(result.frames.length,4);assert(result.frames.every(f=>!f.lost&&f.v>0&&f.offset>70&&f.offset<130));
+ for(let i=1;i<result.frames.length;i++){
+   const [a,b]=result.frames.slice(i-1,i+1);
+   assert(Math.hypot(...b.eye.map((v,j)=>v-a.eye[j]))>5,'camera did not follow train');
+ }
  assert(!errors.length);return;
 }
 assert(!errors.length);console.log('menu',await p.evaluate(()=>[...document.querySelectorAll('select[data-range]')].map(el=>el.selectedOptions[0]?.textContent)))
