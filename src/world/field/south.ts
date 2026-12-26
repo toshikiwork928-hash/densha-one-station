@@ -4,7 +4,7 @@ import { readFieldGlb } from './hamadera';
 import type { PreparedModel } from '../assets';
 import type { GameContext } from '../../core/context';
 
-type Part='Ticket'|'Industrial'|'Bank'|'Brick'|'Ashlar'|'Shoe'|'Quay'|'Spire'|'Node'|'Walk'|'Bush'|'Rib'|'Home0'|'Home1'|'Home2'|'Tree'|'Pier'|'Joint'|'Red'|'Blue';
+type Part='Rinku'|'Ticket'|'Industrial'|'Bank'|'Brick'|'Ashlar'|'Shoe'|'Quay'|'Spire'|'Node'|'Walk'|'Bush'|'Rib'|'Home0'|'Home1'|'Home2'|'Tree'|'Pier'|'Joint'|'Red'|'Blue';
 const regions=new WeakMap<THREE.Scene,Map<string,THREE.Mesh>>();
 const stations=new Set('泉佐野 羽倉崎 吉見ノ里 岡田浦 樽井 尾崎 鳥取ノ荘 箱作 淡輪 みさき公園 孝子 和歌山大学前 紀ノ川 和歌山市 和歌山港 りんくうタウン 関西空港'.split(' '));
 
@@ -55,7 +55,7 @@ export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:str
   const parts=!station||stations.has(station)?regions.get(ctx.scene):undefined;
   const poses=new Map<Part,THREE.Matrix4[]>();
   function place(id:Part,x:number,y:number,z:number,angle:number,height=1){
-    if(!parts)return false;
+    if(!parts?.has('Shell_'+id))return false;
     if(!poses.has(id))poses.set(id,[]);
     poses.get(id)!.push(new THREE.Matrix4().makeRotationY(angle).scale(id==='Walk'||id==='Bank'?new THREE.Vector3(height,1,1):id==='Bush'||id==='Tree'||id==='Spire'?new THREE.Vector3().setScalar(height):new THREE.Vector3(1,height,1)).setPosition(x,y,z));
     return true;

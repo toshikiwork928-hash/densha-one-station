@@ -154,6 +154,33 @@ def quayColumn():
   box(side*.572,0,2.34,.016,1.337,.037,0x416373,10)
   for j in (-1,1):box(side*.574,j*.656,3.5,.012,.036,5.94,0xb8b9b3,10)
 
+def rinku():
+ # Raised platform 1.51m, transom invert 6.245m. Tapered socket, two
+ # flanged haunches and a folded sheet wrap around the lower column.
+ if fine:
+  for x in (-.194,.194):
+   for y in (-.233,.233):tube((x,y,.075),(x,y,.117),.026,0x706d62,6)
+  for side in (-1,1):
+   for z in (1.11,1.25,3.81,4.52):
+    for x in (-.12,.12):tube((x,side*.224,z),(x,side*.247,z),.024,0x777c79,6)
+  return
+ box(0,0,.043,.48,.56,.086,0x666864,10)
+ for za,zb,w,d,c in [(.086,1.04,.225,.252,0x656e70),(1.04,1.14,.23,.26,0x8e9997),(1.14,4.646,.196,.224,0xd0d7d3)]:
+  rim=[(-w+.045,-d),(w-.045,-d),(w,-d+.045),(w,d-.045),(w-.045,d),(-w+.045,d),(-w,d-.045),(-w,-d+.045)]
+  for i,(x,y) in enumerate(rim):
+   a,b=rim[(i+1)%8]
+   face([(x,y,za),(a,b,za),(a,b,zb),(x,y,zb)],c,10)
+   face([(x,y,zb),(a,b,zb),(0,0,zb)],c,10)
+ box(0,0,4.683,3.77,.31,.104,0x849397,10)
+ for side in (-1,1):
+  for y in (-.105,.105):
+   pts=[(.18,3.61),(.18,4.635),(1.85,4.635),(.64,3.94)]
+   q=[(side*x,y,z) for x,z in pts]
+   face(q if side*y>0 else q[::-1],0xb1bfbd,10)
+  for (u,a),(v,b) in [((.17,3.61),(.64,3.94)),((.64,3.94),(1.85,4.635))]:
+   face([(side*u,-.105,a),(side*v,-.105,b),(side*v,.105,b),(side*u,.105,a)][:: -side],0x8a9797,10)
+  box(.2*side,0,2.37,.016,.31,.13,0x53938c,10)
+
 def node():
  # Twin rounded shoulders outside the bottom chord. Inner clear half width 2.38 m.
  for side in [-1,1]:
@@ -176,6 +203,15 @@ def rib():
    q=[at(k,y,-.075),at(k+1,y,-.075),at(k+1,y,.005),at(k,y,.005)]
    face(q if y<0 else q[::-1],0x999f9d,10)
   face([at(k,-.048,-.075),at(k,.048,-.075),at(k+1,.048,-.075),at(k+1,-.048,-.075)],0xcacbc3,10)
+
+ # Hangers tie the arch to the 6.80m underside, without crossing a stair opening.
+ for x in (-2.73,2.73):
+  if not fine:
+   box(x,0,.87,.072,.086,1.56,0x8f9996,10)
+   box(x,0,1.617,.33,.19,.066,0x676f70,10)
+   box(x,0,.114,.29,.183,.099,0x747e81,10)
+  else:
+   tube((x,0,.39),(.65*x,0,1.625),.026,0xaaaeb0,6)
 
 def lowtree():
  if fine:return
@@ -212,6 +248,12 @@ def joint():
   box(side*.28,0,.21,.14,1.28,.081,0x56797f)
   box(side*.28,0,-.69,.093,.51,.063,0x57747b)
  if not fine:box(0,0,-.18,.56,.51,.99,0x789698)
+
+ # Continuous return at the top diaphragm joins the two splice angles.
+ if not fine:
+  for side in (-1,1):
+   box(side*.314,0,-.32,.041,.51,.68,0x6a898c,10)
+   box(0,side*.32,.213,.606,.086,.103,0x8ba7a5,10)
 
 def vendor(c):
  if not fine:
@@ -251,7 +293,7 @@ exec(house)
 for fine in (False,True):
  for i,kind in enumerate(['house','villa','flat']):
   dwelling(100+i,(6118,-5,8,8,2,kind))
- for j,(key,fn,args) in enumerate([('Quay',quayColumn,[]),('Node',node,[]),('Rib',rib,[]),('Walk',walk,[]),('Low',lowtree,[]),('Tree',None,[]),('Spire',None,[]),('Bush',grove,[2]),('Office',background,[]),('Pier',pier,[]),('Joint',joint,[]),('Red',vendor,[0xb9302e]),('Blue',vendor,[0x28518a]),('Bank',kinoBank,[]),('Brick',kinoShaft,[True]),('Ashlar',kinoShaft,[False]),('Shoe',kinoSeat,[])]):
+ for j,(key,fn,args) in enumerate([('Quay',quayColumn,[]),('Node',node,[]),('Rib',rib,[]),('Walk',walk,[]),('Low',lowtree,[]),('Tree',None,[]),('Spire',None,[]),('Bush',grove,[2]),('Office',background,[]),('Pier',pier,[]),('Joint',joint,[]),('Red',vendor,[0xb9302e]),('Blue',vendor,[0x28518a]),('Bank',kinoBank,[]),('Brick',kinoShaft,[True]),('Ashlar',kinoShaft,[False]),('Shoe',kinoSeat,[]),('Rinku',rinku,[])]):
   if fn is None:continue
   if fine and fn in (grove,background,lowtree):continue
   begin(key);local((j-8 if j<13 else j-3)*10)

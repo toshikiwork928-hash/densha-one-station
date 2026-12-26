@@ -1,4 +1,5 @@
-import { PLATFORM_RISE } from './platform-level';
+import { southFixtures } from './field/south';
+import { PLATFORM_TOP, PLATFORM_RISE } from './platform-level';
 import { cullByDistance } from './cull';
 import { stationFinish, stationFootMesh, type StationFoot } from './station-finish';
 // りんくうタウン駅の3階ホーム。左右の上屋を白い梁で結び、中央2線の上は空ける。
@@ -15,6 +16,7 @@ export function buildRinkuCanopy(ctx: GameContext): void {
   group.name = 'airport-rinku-central-canopy';
   group.position.copy(ctx.track.at(center,0,0));
   group.rotation.y = -ctx.track.trackAt(center).phi;
+  const supports=southFixtures(ctx,group);
   const labels = ['1','2','3','4'];
   const b = new GeoBatch(new Set(labels));
   function box(x:number,y:number,z:number,w:number,h:number,d:number,color:number, key='body', roll=0) {
@@ -30,12 +32,12 @@ export function buildRinkuCanopy(ctx: GameContext): void {
     }
     for(let z=-78;z<=78;z+=12){
       if(Math.abs(z-5)>6){
-        box(x,3.9 + PLATFORM_RISE / 2,z,.46,5.6 - PLATFORM_RISE,.54,steel);
-        box(x,1.65 + PLATFORM_RISE,z,.48,1.1,.56,0x626b6c);
-        box(x,6.37,z,5.3,.25,.29,0x929d9e);
-        for (const side of [-1,1]) {
-          box(x+side*.99,5.85,z,1.91,.14,.19,steel,'body',side*.51);
+        if(!supports.place('Rinku',x,PLATFORM_TOP,z,0)){
+          box(x,(6.245+PLATFORM_TOP)/2,z,.46,6.245-PLATFORM_TOP,.54,steel);
+          box(x,1.65 + PLATFORM_RISE,z,.48,1.1,.56,0x626b6c);
+          for (const side of [-1,1]) box(x+side*.99,5.85,z,1.91,.14,.19,steel,'body',side*.51);
         }
+        box(x,6.37,z,5.3,.25,.29,0x929d9e);
         feet.push({x,z,w:.48,d:.56});
       }
     }
@@ -81,6 +83,7 @@ export function buildRinkuCanopy(ctx: GameContext): void {
       for(const side of [-1,1]) b.add(labels[i],P.plane,M(x,4.74,z+side*.10,side<0?Math.PI:0,1.20,.78,1));
     }
   }
+  supports.build();
   b.build(materials,group);
   ctx.scene.add(group);
   const contact=stationFootMesh(feet, [-4.6,8.6].map(x=>({x,z:0,w:6,d:162})));

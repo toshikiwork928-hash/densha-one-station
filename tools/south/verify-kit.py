@@ -3,7 +3,7 @@ from pathlib import Path
 from math import isfinite
 template=Path('tools/hamadera/verify.py').read_text()
 exec(template[:template.index(' # Structural bounds')].replace('hamadera','south')+"""
- assert len(j['meshes'])==(22 if n.endswith('lite') else 41)
+ assert len(j['meshes'])==(23 if n.endswith('lite') else 43)
  for m in j['meshes']:
   # Inspect actual binary streams, independent of the declared bounds.
   def values(i,fmt):
@@ -40,7 +40,8 @@ exec(template[:template.index(' # Structural bounds')].replace('hamadera','south
   elif name=='Quay':assert -.59<x<X<.59 and -.751<z<Z<.751 and 0<=y<Y<7.08
   elif name=='Low':assert y<=.01 and Y<2.3
   elif name=='Node':assert -.32<x<X<.32 and -.54<z<Z<.54
-  elif name=='Rib':assert -2.93<x<X<2.93 and -.08<=y<Y<.75
+  elif name=='Rib':assert -2.93<x<X<2.93 and -.08<=y<Y<1.651
+  elif name=='Rinku':assert -1.90<x<X<1.90 and -.281<z<Z<.281 and 0<=y<Y<4.736
   elif name=='Walk':assert 5<=y<Y<7.3 and -.01<1.5+x and X<1.51
   elif name=='Pier':
    assert -.52<x<X<.52 and -.15<z<Z<.15 and 0<=y<Y<=2.511
