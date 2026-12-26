@@ -58,3 +58,5 @@ npm run verify:road-scene -- --strict namba namba-up の穴・障害数は各0�
 [高架下と街区](../north/ground/README.md)を参照。標準道路検査に加え、東側道の抽出元に対する独立検査と、柱・駐車場・建物GLBの道路検査を実行する。変更4駅間に舗装・柱脚・区画があり、対象外の4駅間にはないことを上下とも検査する。
 
 F09 [石津川〜湊〜堺](../minato-city.md)　verify:minato-city、verify:railside、audit:minato-roads、verify:road-scene の厳格検査と営業列車の昼夜比較を行う。
+
+F09 [泉大津〜浜寺公園](../takaishi-kit.md) の上下、軽量・通常、12経路の高架柱、北助松の道路橋を確認。SOUTH_PIERS=1 で高石側を検査する。
