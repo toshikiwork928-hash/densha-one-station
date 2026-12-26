@@ -21,6 +21,11 @@ def lines(a,f,w):
  return (np.minimum((a*f)%1,1-(a*f)%1)<w)*1.
 tex=np.zeros((N*4,N*4,4),np.float32);tex[:,:,3]=1
 nrm=tex.copy()
+if seats:
+ # Neutral gutters even in the last mips. Unused atlas cells must not
+ # darken narrow edges or tilt the normal towards a black texel.
+ tex[:,:,:3]=.97
+ nrm[:,:,:3]=(.5,.5,1)
 for i in ([10,15] if seats else range(16)):
  grit=grain(N);dust=grain(24)*.008+grit*.026+grain(12)*.012
  v=1+dust;h=grit*.03
@@ -492,6 +497,11 @@ for k,(v,f,desc) in data.items():
    pt=me.vertices[me.loops[l].vertex_index].co
    ao=occ(pt.lerp(cen,.08)+n*.03,n) if common==None else common
    col.data[l].color=(*(a*ao for a in cc),1)
+   if seats and k=='Shell_Seats':
+    # Shared UVs over each complete moulding, including the waterfall lip.
+    mid=min((-.81,-.27,.27,.81),key=lambda y:abs(y-pt.y))
+    u=.5+(pt.y-mid)/.53
+    w=(pt.x-pt.z+1.18)/1.07
    uv.data[l].uv=((i%4+.033+.934*u)/4,(i//4+.033+.934*w)/4)
  if seats and k=='Shell_Seats':
   # Smooth only adjacent portions of the moulding, retaining the lip edges.

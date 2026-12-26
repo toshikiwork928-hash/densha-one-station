@@ -20,6 +20,24 @@ for n in [asset,asset+'-lite']:
  assert ('normalTexture' in j['materials'][0])==(n==asset)
  assert j['materials'][0]['pbrMetallicRoughness']['baseColorTexture']
  if asset=='platform-bench':
+  # Compare triangles by position (independent of winding, UV seams and indices).
+  def data_at(index,fmt):
+   attr=a[index];buf=j['bufferViews'][attr['bufferView']]
+   offset=28+struct.unpack('<I',glb[12:16])[0]+buf.get('byteOffset',0)+attr.get('byteOffset',0)
+   return list(struct.iter_unpack(fmt,glb[offset:offset+attr['count']*struct.calcsize(fmt)]))
+  seen=set()
+  for m in j['meshes']:
+   p=m['primitives'][0];positions=data_at(p['attributes']['POSITION'],'<fff')
+   indices=[i for i, in data_at(p['indices'],{5123:'<H',5125:'<I'}[a[p['indices']]['componentType']])]
+   for start in range(0,len(indices),3):
+    tri=tuple(sorted(positions[i] for i in indices[start:start+3]))
+    assert len(set(tri))==3 and tri not in seen,(m['name'],start)
+    seen.add(tri)
+   if m['name']=='Shell_Seats':
+    shared={}
+    for pos,uvpoint in zip(positions,data_at(p['attributes']['TEXCOORD_0'],'<ff')):
+     assert shared.setdefault(pos,uvpoint)==uvpoint
+  print('unique triangles',len(seen),'continuous seat UVs')
   names={m['name'] for m in j['meshes']}
   assert names==({'Shell_Frame','Shell_Seats','Detail_Hardware'} if n==asset else {'Shell_Frame','Shell_Seats'})
   bounds=[a[m['primitives'][0]['attributes']['POSITION']] for m in j['meshes']]
