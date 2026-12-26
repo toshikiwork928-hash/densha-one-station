@@ -12,6 +12,8 @@ const approved=['泉佐野 りんくうタウン','りんくうタウン 関西�
 const land='泉佐野 羽倉崎 吉見ノ里 岡田浦 樽井 尾崎 鳥取ノ荘 箱作 淡輪 みさき公園'.split(' ');
 for(const [i,b] of land.slice(1).entries())if(land[i]!=='紀ノ川')approved.push(land[i]+' '+b);
 const included=new Set<string>();
+const real=new Set<string>(), mountain=new Set<string>();
+let fictional=0;
 let checked=0, outside=0, rendered=0;
 for(const route of Object.values(ROUTES)){
   const ranges=releaseRanges(route),bounds=ranges[0],stations=route.stations;
@@ -23,9 +25,23 @@ for(const route of Object.values(ROUTES)){
     const a=stations[i];
     const pair=[a.name,b.name].join(' ');
     const index=approved.findIndex(x=>x===pair||x===b.name+' '+a.name);
-    if(!bounds)assert(!litConcourse(route,a.name)&&!litConcourse(route,b.name));
+
     const mid=(a.platform.to+b.platform.from)/2;
     checked++;
+    if(route.id==='sakuragaoka'){
+      // Shared planting and lighting only. No real south service area.
+      assert.equal(pair,'桜ヶ丘 みなと川');
+      assert.equal(ranges.length,0);
+      assert.equal(homes(mid),undefined);
+      assert(litConcourse(route,a.name)&&litConcourse(route,b.name));
+      let strips=0;
+      edge?.({add(){strips++},addTris(){}} as any,mid,1,0,0,0,0,0,5);
+      assert.equal(strips,3);
+      fictional++;
+      continue;
+    }
+    (route.id.startsWith('mountain')?mountain:real).add([a.name,b.name].sort().join(' '));
+    if(!bounds)assert(!litConcourse(route,a.name)&&!litConcourse(route,b.name));
     if(index>=0){
       assert(ranges.some(r=>mid>=r.from&&mid<=r.to),pair);
       assert(homes(mid),pair);
@@ -53,3 +69,8 @@ for(const route of Object.values(ROUTES)){
 console.log({routes:Object.keys(ROUTES).length,checked,outside,rendered,included});
 assert.equal(included.size,approved.length);
 assert.equal(rendered,0);
+
+assert.equal(real.size,43);
+assert.equal(mountain.size,4);
+assert.equal(fictional,1);
+console.log({mainAndAirport:real.size,fictional,mountain:mountain.size});
