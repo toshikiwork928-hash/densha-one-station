@@ -47,4 +47,4 @@ for(const route of Object.values(ROUTES)){
   surveyed++;
 }
 console.log({routes:Object.keys(ROUTES).length,listed:listed.size,edges:edges.size,surveyed});
-assert.equal(surveyed,10);
+assert.equal(surveyed,12);

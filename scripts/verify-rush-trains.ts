@@ -30,7 +30,7 @@ for (const tod of ['morning', 'noon', 'evening', 'night'] as const) {
 }
 
 for (const [no, service, tod, start, calls, count] of [
-  ['1717', 'express', 'evening', 18 * 60 + 2, express, 10],
+  ['1717', 'express', 'evening', 18 * 60 + 2, express, 11],
   ['4302', 'semiExpress', 'morning', 7 * 60 + 5, semi, 1],
 ] as const) {
   const seen = new Set<string>();

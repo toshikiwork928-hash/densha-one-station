@@ -26,42 +26,42 @@ node node_modules/.cache/survey-field-edges.mjs
 
 ## 駅間別の事前確認
 
-登録29コースの始終点、構造物、駅設備から抽出。上下・直通は駅名の組でまとめ、確認項目は経路間の和集合。距離は最初の経路のデータ上の停車目標であり、選んだ編成の実停止位置や実測の営業キロと区別する。各駅間について何が実在するかは同時期の地図・資料で改めて確認する。桜ヶ丘は架空かつ通常入口がないので別扱い。現地調査済み、ゲームでの画面確認済み、素材適用済みという意味はない。
+登録31コースの始終点、構造物、駅設備から抽出。上下・直通は駅名の組でまとめ、確認項目は経路間の和集合。距離は最初の経路のデータ上の停車目標であり、選んだ編成の実停止位置や実測の営業キロと区別する。各駅間について何が実在するかは同時期の地図・資料で改めて確認する。桜ヶ丘は架空かつ通常入口がないので別扱い。現地調査済み、ゲームでの画面確認済み、素材適用済みという意味はない。
 
 |駅間|経路数|既存設定から抽出した照合項目|撮影候補のゲーム距離 (m)|
 |---|---:|---|---|
+|なんば〜新今宮|8|viaduct・駅構内・高架駅|namba-izumisano 361–1761|
+|新今宮〜天下茶屋|8|viaduct・駅構内・高架駅|namba-izumisano 1761–3361|
+|天下茶屋〜岸里玉出|8|viaduct・駅構内・高架駅|namba-izumisano 3361–4261|
+|岸里玉出〜粉浜|8|viaduct・駅構内・高架駅|namba-izumisano 4261–5461|
+|粉浜〜住吉大社|8|viaduct・駅構内・高架駅|namba-izumisano 5461–6061|
+|住吉大社〜住ノ江|8|viaduct・駅構内・高架駅|namba-izumisano 6061–7061|
+|住ノ江〜七道|8|bridge・steel-bridge・viaduct・駅構内・高架駅|namba-izumisano 7061–8561|
+|七道〜堺|8|viaduct・駅構内・高架駅|namba-izumisano 8561–10161|
+|堺〜湊|12|viaduct・駅構内・高架駅|namba-izumisano 10161–11561|
+|湊〜石津川|12|viaduct・駅構内・高架駅|namba-izumisano 11561–13061|
+|石津川〜諏訪ノ森|12|bridge・steel-bridge・viaduct・踏切・高架駅|namba-izumisano 13061–14031|
+|諏訪ノ森〜浜寺公園|12|tram-overpass・踏切・駅構内|namba-izumisano 14031–15161|
+|浜寺公園〜羽衣|12|viaduct・駅構内・高架駅|namba-izumisano 15161–15961|
+|羽衣〜高石|12|branch・viaduct・駅構内・高架駅|namba-izumisano 15961–17661|
+|高石〜北助松|12|viaduct・踏切・駅構内・高架駅|namba-izumisano 17661–18861|
+|北助松〜松ノ浜|12|viaduct・踏切・高架駅|namba-izumisano 18861–19861|
+|松ノ浜〜泉大津|12|viaduct・駅構内・高架駅|namba-izumisano 19861–20761|
+|泉大津〜忠岡|12|bridge・twin-tower・viaduct・踏切・駅構内・高架駅|namba-izumisano 20761–22661|
+|忠岡〜春木|12|踏切・駅構内|namba-izumisano 22661–24061|
+|春木〜和泉大宮|12|bridge・踏切・駅構内|namba-izumisano 24061–25361|
+|和泉大宮〜岸和田|12|viaduct・踏切・駅構内・高架駅|namba-izumisano 25361–26361|
+|岸和田〜蛸地蔵|10|viaduct・駅構内・高架駅|namba-izumisano 26361–27261|
+|蛸地蔵〜貝塚|10|bridge・踏切・駅構内|namba-izumisano 27261–28961|
+|貝塚〜二色浜|10|bridge・viaduct・踏切・駅構内|namba-izumisano 28961–30761|
+|二色浜〜鶴原|10|bridge・踏切|namba-izumisano 30761–31661|
+|鶴原〜井原里|10|踏切|namba-izumisano 31661–32761|
+|井原里〜泉佐野|10|viaduct・踏切・駅構内・高架駅|namba-izumisano 32761–34361|
 |桜ヶ丘〜みなと川|1|駅と沿線|sakuragaoka 190–2600|
-|泉大津〜松ノ浜|10|viaduct・駅構内・高架駅|shiokaze 180–1080|
-|松ノ浜〜北助松|10|viaduct・踏切・高架駅|shiokaze 1080–2080|
-|北助松〜高石|10|viaduct・踏切・駅構内・高架駅|shiokaze 2080–3280|
-|高石〜羽衣|10|branch・viaduct・駅構内・高架駅|shiokaze 3280–4980|
-|羽衣〜浜寺公園|10|viaduct・駅構内・高架駅|shiokaze 4980–5780|
-|浜寺公園〜諏訪ノ森|10|tram-overpass・踏切・駅構内|shiokaze 5780–6650|
-|諏訪ノ森〜石津川|10|bridge・steel-bridge・viaduct・踏切・高架駅|shiokaze 6650–7880|
-|石津川〜湊|10|viaduct・駅構内・高架駅|shiokaze 7880–9380|
-|湊〜堺|10|viaduct・駅構内・高架駅|shiokaze 9380–10780|
 |橋本〜九度山|2|bridge・山岳・踏切・駅構内|mountain 125–2465|
 |九度山〜高野下|2|bridge・tunnel・山岳・駅構内|mountain 2465–4805|
 |高野下〜紀伊神谷|2|bridge・tunnel・山岳・踏切・駅構内|mountain 4805–6845|
 |紀伊神谷〜極楽橋|2|bridge・tunnel・山岳・駅構内|mountain 6845–8565|
-|泉大津〜忠岡|10|bridge・twin-tower・viaduct・踏切・駅構内・高架駅|kishiwada 180–2080|
-|忠岡〜春木|10|踏切・駅構内|kishiwada 2080–3480|
-|春木〜和泉大宮|10|bridge・踏切・駅構内|kishiwada 3480–4780|
-|和泉大宮〜岸和田|10|viaduct・踏切・駅構内・高架駅|kishiwada 4780–5780|
-|岸和田〜蛸地蔵|8|viaduct・駅構内・高架駅|izumisano 180–1080|
-|蛸地蔵〜貝塚|8|bridge・踏切・駅構内|izumisano 1080–2780|
-|貝塚〜二色浜|8|bridge・viaduct・踏切・駅構内|izumisano 2780–4580|
-|二色浜〜鶴原|8|bridge・踏切|izumisano 4580–5480|
-|鶴原〜井原里|8|踏切|izumisano 5480–6580|
-|井原里〜泉佐野|8|viaduct・踏切・駅構内・高架駅|izumisano 6580–8180|
-|堺〜七道|6|viaduct・駅構内・高架駅|namba 180–1780|
-|七道〜住ノ江|6|bridge・steel-bridge・viaduct・駅構内・高架駅|namba 1780–3280|
-|住ノ江〜住吉大社|6|viaduct・駅構内・高架駅|namba 3280–4280|
-|住吉大社〜粉浜|6|viaduct・駅構内・高架駅|namba 4280–4880|
-|粉浜〜岸里玉出|6|viaduct・駅構内・高架駅|namba 4880–6080|
-|岸里玉出〜天下茶屋|6|viaduct・駅構内・高架駅|namba 6080–6980|
-|天下茶屋〜新今宮|6|viaduct・駅構内・高架駅|namba 6980–8580|
-|新今宮〜なんば|6|viaduct・駅構内・高架駅|namba 8580–9980|
 |泉佐野〜羽倉崎|4|viaduct・駅構内・高架駅|izumisano-misaki 180–2280|
 |羽倉崎〜吉見ノ里|4|踏切・駅構内|izumisano-misaki 2280–3580|
 |吉見ノ里〜岡田浦|4|bridge・歩行者踏切・踏切|izumisano-misaki 3580–4980|

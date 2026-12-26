@@ -3,8 +3,9 @@ import { notchName } from '../core/config';
 import type { GameContext } from '../core/context';
 import { $, fmtClock } from '../core/dom';
 import { saveSelection, selectionForLine } from '../game/selection';
-import { LINES, ROUTES, sectionOf } from '../route';
-import { courseMenu } from '../route/course-menu';
+import { LINES, ROUTES } from '../route';
+import { dispatchMenu } from '../route/dispatch';
+import { realTrainFor } from '../route/real-diagram';
 import { lineFromHash, lineOfRoute } from './lines';
 import type { GameResult } from '../game/scoring';
 import { safetyDeductions } from '../game/scoring';
@@ -122,7 +123,7 @@ export function attachOverlay(ctx: GameContext) {
           ${LINES.map(l => `<button type="button" data-line="${l.id}" class="lineCard line-${l.theme}">
             <span class="lineCardTop"><b>${l.name}</b><span class="lineCardArrow" aria-hidden="true">→</span></span>
             <small>${l.desc}</small>
-            <span class="lineCardMeta">${l.sections?.length ? `${l.sections.length}区間から選択` : `${l.dirs.length}方向から選択`}</span>
+            <span class="lineCardMeta">${l.sections ? '停車駅から選択' : `${l.dirs.length}方向から選択`}</span>
           </button>`).join('')}
         </div>
       </nav>
@@ -170,12 +171,14 @@ export function attachOverlay(ctx: GameContext) {
       passes.length ? `<b>${passes.join('・')} は通過</b>` : '',
     ].filter(Boolean).join('、');
     const service = st.sel.service, svc = serviceOf(route, service);
-    const menu = courseMenu(line, route.timeOfDay ?? ctx.envState.timeOfDay, route.id);
-    // 上り準急の運転区間は路線データの起点（岸和田）ではなく春木から。
-    const sections = line.sections?.filter(s => menu.directions(service, s.dirs).length)
-      .map(s => service === 'semiExpress' ? { ...s, name: '春木〜なんば', desc: '平日朝、春木3番線を7:05に発車。なんば7:52着・23.7 km' } : s);
-    const section = sections?.find(s => s.id === sectionOf(route.id)?.id);
-    const directions = menu.directions(service, section?.dirs).map(d => service === 'semiExpress' ? { ...d, desc: '春木 → なんば' } : d);
+    const time = route.timeOfDay ?? ctx.envState.timeOfDay;
+    const menu = dispatchMenu(line, time, route.id);
+    const { sections, section, directions, current, locals } = menu;
+    const train = realTrainFor(route, service, stage.from, stage.to);
+    const availability = section?.id === 'north'
+      ? '準急は朝の上り（春木発）のみ。急行は昼を除きます。'
+      : line.id === 'airport' ? '普通は岸和田または泉佐野と関西空港の間のみ。'
+      : section ? '和歌山港は夕方の下りサザン、夜の上り急行・サザンのみ。' : '';
     const svcs = menu.services.map(v => `<button data-service="${v.id}" aria-pressed="${v.id === service}" class="svc-${v.id} ${v.id === service ? 'on' : ''}">${v.name}</button>`).join('');
     const dynamicWait = svc?.waits?.filter(w => w.station >= stage.from && w.station < stage.to)
       .map(w => { const p = serviceOf(route, w.passedBy); return `<b>${route.stations[w.station].name}で${p?.name ?? ''}の${p?.stops.includes(w.station) ? '待ち合わせ' : '通過待ち'}</b>（出発信号が進行になってから発車）`; }).join('、') ?? '';
@@ -218,17 +221,18 @@ export function attachOverlay(ctx: GameContext) {
       </div>
       <div class="dispatchSpec">
         ${svc ? `<button data-jump="car">車両<b>${unitLabel(selectedVehicleKind(svc), svc.cars)}</b></button>` : ''}
-        <button data-jump="env">環境<b id="dispatchWeather">${TIME_LABEL[ctx.envState.timeOfDay]}・${WEATHER_LABEL[ctx.envState.weather]}</b></button>
+        <button data-jump="env">${section ? '時間・天候' : '環境'}<b id="dispatchWeather">${TIME_LABEL[ctx.envState.timeOfDay]}・${WEATHER_LABEL[ctx.envState.weather]}</b></button>
       </div>
     </header>
     <div class="tabs" role="tablist" aria-label="運転設定">${TABS.map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" id="tab-${k}" aria-controls="panel-${k}">${n}</button>`).join('')}</div>
     <div ${panel('stage')}>
       <div class="dispatchGrid">
         <div>
+          ${sections && sections.length > 1 ? `<div class="dispatchArea"><div class="selLbl">運転エリア</div><div class="sel" id="selSection">${sections.map(x => `<button data-section="${x.id}" aria-pressed="${x === section}" class="${x === section ? 'on' : ''}">${x.id === 'izumisano-wakayamako' ? '泉佐野〜<wbr>和歌山市・和歌山港' : x.name}</button>`).join('')}</div></div>` : ''}
+          <div class="selLbl">方向</div><div class="sel" id="selDir">${directions.map(d => `<button data-dir="${d.id}" aria-pressed="${d === current}" class="${d === current ? 'on' : ''}">${d.label}<small>${d.desc}</small></button>`).join('')}</div>
           ${svcs ? `<div class="dispatchService"><div class="selLbl">種別 <kbd>K</kbd></div><div class="sel" id="selService">${svcs}</div></div>` : ''}
-          ${sections ? `<div class="selLbl">コース</div><div class="sel" id="selSection">${sections.map(x => `<button data-section="${x.id}" aria-pressed="${x.id === section?.id}" aria-description="${x.desc}" class="${x.id === section?.id ? 'on' : ''}">${x.name}</button>`).join('')}</div>
-            <p id="sectionDesc" class="dispatchHint">${section?.desc ?? ''}</p>` : ''}
-          <div class="selLbl">方向</div><div class="sel" id="selDir">${directions.map(d => `<button data-dir="${d.id}" aria-pressed="${d.id === route.id}" class="${d.id === route.id ? 'on' : ''}">${d.label}<small>${d.desc}</small></button>`).join('')}</div>
+          ${locals.length && service === 'local' ? `<div class="selLbl">普通のダイヤ</div><div class="sel" id="selLocal">${locals.map(d => `<button data-local="${d.id}" aria-pressed="${d.id === route.id}" class="${d.id === route.id ? 'on' : ''}">${d.desc}</button>`).join('')}</div>` : ''}
+          ${section ? `<p class="dispatchHint">${TIME_LABEL[time]}・${train ? `${train.no}列車　${train.origin} → ${train.to}` : '区間運転'}<br>${availability}</p>` : ''}
         </div>
         <div>
           <div class="dispatchRange">
@@ -236,8 +240,9 @@ export function attachOverlay(ctx: GameContext) {
             <div class="stationPick">
               <label>出発駅<select data-range="from" ${origins.length === 1 ? 'disabled' : ''}>${options(origins, stage.from)}</select></label>
               <span aria-hidden="true">→</span>
-              <label>終了駅<select data-range="to" ${goals.length === 1 ? 'disabled' : ''}>${options(goals.map(g => g.to), stage.to)}</select></label>
+              <label>${section ? '到着駅' : '終了駅'}<select data-range="to" ${goals.length === 1 ? 'disabled' : ''}>${options(goals.map(g => g.to), stage.to)}</select></label>
             </div>
+            ${section ? `<p class="dispatchHint">この便の停車駅のみ選べます。${train?.name?.includes('α') ? '堺・岸和田は通過します。' : ''}</p>` : ''}
             ${stages.length > 1 ? `<div class="sel" id="selStage">
               ${shortcut('all', '全区間')}
               ${shortcut('next', '次の停車駅まで')}
@@ -312,28 +317,27 @@ export function attachOverlay(ctx: GameContext) {
       const cur = menu.services.findIndex(v => v.id === service), to = menu.services.findIndex(v => v.id === b.dataset.service);
       if (to !== cur) ctx.actions.selectService(to - cur);
     });
-    // 選択前にも候補区間の見どころを読めるようにする。
-    card.querySelectorAll<HTMLButtonElement>('[data-section]').forEach(b => {
-      b.onmouseenter = b.onfocus = () => { $('sectionDesc').textContent = b.getAttribute('aria-description'); };
-      b.onmouseleave = b.onblur = () => { $('sectionDesc').textContent = section?.desc ?? ''; };
-    });
-    // 区間の切替: 同じ名前の方向（上り/下り）があればそれ、無ければ区間の既定の方向で再読込
-    card.querySelectorAll<HTMLButtonElement>('[data-section]').forEach(b => b.onclick = () => {
-      const to = sections?.find(x => x.id === b.dataset.section);
-      if (!to || to.id === section?.id) return;
-      const dir = menu.preferred(service, route.id, menu.directions(service, to.dirs));
-      if (!dir) return;
-      saveSelection({ ...st.sel, stageId: '', routeId: dir.id });
-      card.innerHTML = `<p class="brief" style="text-align:center">${to.name}を読み込み中…</p>`;
-      location.reload();
-    });
-    card.querySelectorAll<HTMLButtonElement>('[data-dir]').forEach(b => b.onclick = () => {
-      if (b.dataset.dir === route.id) return;
-      // 方向が変わると線路・駅・景観を作り直すので再読込（種別・車両・モードは引き継ぐ）
-      saveSelection({ ...st.sel, stageId: '', routeId: b.dataset.dir });
+    // エリア・方向を先に決め、その方向で収録のある便だけを使う。
+    function switchDirection(id: string) {
+      const target = dispatchMenu(line, time, id);
+      const next = target.services.find(v => v.id === service) ?? target.services[0];
+      if (!next) return;
+      const localIndex = locals.findIndex(d => d.id === route.id);
+      const counterpart = next.id === 'local' && target.current !== current ? target.locals[localIndex] : undefined;
+      const routeId = (counterpart ?? target.preferred(next.id)).id;
+      if (routeId === route.id) return;
+      saveSelection({ ...st.sel, service: next.id, stageId: '', routeId });
       card.innerHTML = '<p class="brief" style="text-align:center">路線を読み込み中…</p>';
       location.reload();
+    }
+    card.querySelectorAll<HTMLButtonElement>('[data-section]').forEach(b => b.onclick = () => {
+      const to = sections?.find(x => x.id === b.dataset.section);
+      if (to && to !== section) switchDirection(to.dirs.find(d => d.label === current.label)!.id);
     });
+    card.querySelectorAll<HTMLButtonElement>('[data-dir]').forEach(b => b.onclick = () => {
+      if (b.dataset.dir !== current.id) switchDirection(b.dataset.dir!);
+    });
+    card.querySelectorAll<HTMLButtonElement>('[data-local]').forEach(b => b.onclick = () => switchDirection(b.dataset.local!));
     card.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach(b => b.onclick = () => ctx.actions.selectVehicle({ kind: b.dataset.kind as TrainKind }));
     card.querySelectorAll<HTMLButtonElement>('[data-free-kind]').forEach(b => b.onclick = () => ctx.actions.selectVehicle({ freeKind: b.dataset.freeKind as TrainKind }));
     card.querySelectorAll<HTMLButtonElement>('[data-units]').forEach(b => b.onclick = () => ctx.actions.selectVehicle({ units: b.dataset.units!.split('+').map(Number), unitKinds: b.dataset.unitKinds?.split('+') as TrainKind[] | undefined }));

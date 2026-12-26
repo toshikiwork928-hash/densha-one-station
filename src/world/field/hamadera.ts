@@ -5,6 +5,7 @@ import type { GameContext } from '../../core/context';
 import { fieldAnchor, hamaderaFrame } from './placement';
 
 export async function loadHamadera(ctx:GameContext, low:boolean) {
+  // 通しコースも、区間データから引き継いだ阪堺跨線橋の位置・向きと踏切を照合。
   const mark=fieldAnchor(ctx.route);
   if (!mark) return;
   const controller=new AbortController();

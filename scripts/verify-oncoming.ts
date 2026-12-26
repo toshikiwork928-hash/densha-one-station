@@ -96,7 +96,7 @@ function assertSafety(routeId: string, tod: Tod): void {
       `${routeId}/${tod}/${train.id}: 堺普通が指定番線プロファイルを使わない`);
   }
   verify(new Set(plans.map(p => p.id)).size === plans.length, `${routeId}/${tod}: 列車 id が重複`);
-  if (route.lineId === 'airport' || ['kishiwada-namba', 'namba-kishiwada-up', 'izumisano-sakai', 'sakai-izumisano-up'].includes(routeId)) {
+  if (route.lineId === 'airport' || ['kishiwada-namba', 'namba-kishiwada-up', 'izumisano-sakai', 'sakai-izumisano-up', 'namba-izumisano', 'izumisano-namba'].includes(routeId)) {
     // 発車が遅れて離合地点が変わっても、車体が通る全区間で上下の線路が分かれていること。
     for (const { id: service } of route.services ?? []) {
       const player = structuredClone(route);
@@ -254,7 +254,7 @@ for (const routeId of routeIds) for (const tod of TODS) {
 }
 
 // 下りを選んだときの対向4302も、春木3番線を出て上り本線へ合流する。
-for (const id of ['nankai-through-up', 'namba-kishiwada-up', 'sakai-izumisano-up', 'airport-namba']) {
+for (const id of ['nankai-through-up', 'namba-kishiwada-up', 'sakai-izumisano-up', 'airport-namba', 'namba-izumisano']) {
   const route = ROUTES[id], traffic = createCounterTraffic(route, 'morning', consist);
   const bay = route.extraTracks?.find(t => t.id === 'haruki-3');
   const train = traffic.trains.find(t => t.id === '4302')!;

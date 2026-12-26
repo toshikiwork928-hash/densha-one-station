@@ -9,7 +9,7 @@ import { DEFAULT_PERF, TRAIN_PERF, stepTrain } from '../sim/train';
 import { kindsKey, selectableServices, serviceOf } from '../route/service';
 import { playerVehicleOptions, selectedFormation, selectedVehicleKind } from '../route/player-vehicles';
 import { lineOf } from '../route';
-import { courseMenu } from '../route/course-menu';
+import { dispatchMenu } from '../route/dispatch';
 import { createOvertake, waitsAt } from './overtake';
 import { timedWaitText } from './timed-waits';
 import { updateTimedPlatformCalls } from '../audio/waiting-platform';
@@ -309,12 +309,12 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
     let stageId = stageDelta ? stages[(si + stageDelta + stages.length) % stages.length].id : st.sel.stageId;
     if (serviceDelta) {
       const line = changeRoute && lineOf(route.id);
-      const menu = line && courseMenu(line, route.timeOfDay ?? ctx.envState.timeOfDay);
+      const menu = line && dispatchMenu(line, route.timeOfDay ?? ctx.envState.timeOfDay, route.id);
       const svcs = menu?.services ?? selectableServices(route);
       if (!svcs.length) return;
       const k = Math.max(0, svcs.findIndex(x => x.id === service));
       service = svcs[(k + serviceDelta + svcs.length) % svcs.length].id;
-      const dir = menu?.preferred(service, route.id);
+      const dir = menu?.preferred(service);
       if (dir && dir.id !== route.id) {
         changeRoute?.({ ...st.sel, stageId: '', routeId: dir.id, service });
         return;
@@ -337,7 +337,7 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
     route.timeOfDay = tod;
     const line = changeRoute && lineOf(route.id);
     if (changeRoute && line && st.state === 'title') {
-      const dir = courseMenu(line, tod).preferred(st.sel.service, route.id);
+      const dir = dispatchMenu(line, tod, route.id).preferred(st.sel.service);
       if (dir && dir.id !== route.id && changeRoute({ ...st.sel, stageId: '', routeId: dir.id })) return;
     }
     if (st.state === 'title') { reset(); saveSelection(st.sel); } // 時間帯で種別や停車駅が変わる場合も反映
