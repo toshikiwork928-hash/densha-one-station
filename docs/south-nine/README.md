@@ -49,7 +49,7 @@ python tools/south/land-board.py BEFORE AFTER
 * [浜寺との比較](hamadera.jpg)は浜寺側の6070mと5958mを左に置き、右に岡田浦〜樽井と鳥取ノ荘〜箱作を置いた。場所は異なる。高さ・注視距離・画角と昼晴条件を揃えた。[比較元のカメラ](hamadera.json)。再生成は `python tools/south/land-detail.py ROOT ref`。ROOT に ref と after を置く。
 * 旧新の比較は 3760c63 と 61ebe45。9駅間単独の候補は全区間の実装から孝子以南の編集を除外した。既に公開した3駅間を含む12駅間が有効。紀ノ川〜和歌山市と泉佐野〜みさき公園の離れた二つの範囲を通し経路上で区別した。通常・軽量とも JR の桁以外は既配信の GLB で、9駅間の専用データを初めて開くときも同梱ファイルを読む。
 * [CPU上の形状の照合](geometry.jsonl)。各版で `python tools/south/integration-geometry.py izumisano-misaki izumisano-misaki-up`。切り出し直後の f4063e4 と 3760c63 で下り2,564メッシュと上り2,524メッシュの位置、索引、行列、検査対象フラグのハッシュがそれぞれ一致。材質・ブラウザーでの後読みは別途検査。
-* [建築限界](clearance.json.gz)。JR橋の支承変更前に公開版と同じ普通・全測点で `scripts/check-clearance.ts --route=経路ID --service=local --all`。既存の下り960群・上り896群が残るため厳格検査自体は不合格。色だけの変化が下り240・上り224群。色以外の測点、側、最小離隔、高さ、個数、対象の変化は0群。`python tools/south/release-clearance.py --land BASE END` で経路別ログを照合する。
+* [建築限界](clearance.json.gz)。JR橋の支承変更後の 650a89f と公開版で同じ普通・全測点で `scripts/check-clearance.ts --route=経路ID --service=local --all`。既存の下り960群・上り896群が残るため厳格検査自体は不合格。色だけの変化が下り240・上り224群。色以外の測点、側、最小離隔、高さ、個数、対象の変化は0群。`python tools/south/release-clearance.py --land BASE END` で経路別ログを照合する。
 * [ブラウザーの初期配置](instances.json.gz)は上下×中・低画質。南部モデル、共通ベンチ、scenery-tex の計25,669配置、26,381,716頂点をワールド座標で検査。南部モデルと共通ベンチは7,555,032三角形も標本検査し、ともに新規の限界内検出0。切り出し後の上り中画質と、同じ地物を配置した切り出し前の3条件を使用。全LODの組合せや全地物相互の交差を網羅する検査ではない。再検査は `node tools/south/instance-check.cjs PORT OUT low izumisano-misaki izumisano-misaki-up` と mid。
 * [道路](roads.json.gz)は道路464,475点、歩道等449,088点。支障は下り1件・上り4件から両方向0。予約帯で未舗装と判定した下り43・上り44点は同じ位置に残り、新規0。桁幅外60、街路外26、高さ違い1。実際の道路の中心と左右を桁32,793点・街路46,587点で調べると高さの不一致0。厳格検査は未合格で、すべての路肩の舗装を保証しない。
 
@@ -91,3 +91,10 @@ python tools/south/land-roads.py .
 |---|---:|---:|---:|
 |1152px 昼|8|263.5 → 288.0|1,490,239.5 → 1,188,852.5|
 |393px 夜雨|8|277.5 → 298.5|927,307.5 → 983,801.5|
+
+## 統合前の最終記録
+
+* 実装 650a89f を対象に [JR横断の本線側と柱頭](jr.jpg) を 3760c63 と比較。[撮影条件](jr.json) は両版で一致。通常の駅間一覧は支承変更前のため、泉佐野の JR 横断はこの拡大図を優先。建築限界は支承変更後にも上下を再測定。公開版からの新規0。
+* [実際の通し経路の8地点](through.jpg)と[描画量](through.json)。下り昼と上り夜雨は位置が異なる。右の距離は和歌山港側から測った値で、撮影範囲は両方向とも泉佐野〜みさき公園。通し下りの起動は支承調整前で、上りは調整後。通常入口の通しモデルで[配置後の走行限界検査](through-instances.json.gz)は下り中画質と上り低画質で19,404配置、22,397,380頂点。検出0。
+* `LOCAL_ONLY=1 node tools/south/views.cjs PORT DIR girder land` と `LOCAL_ONLY=1 THROUGH=1 SAMPLE=0,6,12,17 node tools/south/views.cjs PORT DIR all land`。上りは後者に PHONE=1 を追加。DIR/placed をあらかじめ作ると配置検査も保存。比較用 ROOT に jrOld、jrNew、live を置き、`python tools/south/land-detail.py ROOT girder` と live で一覧を生成。
+* [ビルド・回帰ログ](tests.log.gz)。分離直後の build、verify:stages、verify:scenery、verify:critical、verify:izumisano、verify:airport-jr に成功。通しモデル調整後に build と verify:scenery、支承変更後にも build に成功。Vite のチャンク容量警告が残る。道路の予約帯・既存の限界判定と物理端末の性能は引き続き別課題。候補未配信。
