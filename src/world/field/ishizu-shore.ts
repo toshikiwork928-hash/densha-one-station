@@ -26,9 +26,10 @@ export function installIshizuShore(ctx:GameContext,low:boolean,root?:THREE.Group
   estuaryWater(ctx,root);
 }
 
-export function estuaryWater(ctx:GameContext,root:THREE.Object3D,reach?:number,pond?:THREE.MeshPhongMaterial){
+export function estuaryWater(ctx:GameContext,root:THREE.Object3D,reach?:number){
   const inv=root.matrixWorld.clone().invert();
   const phase={value:0}, strength={value:0};
+  const pond=root.userData.pondMaterial as THREE.MeshPhongMaterial|undefined;
   let mat=pond;
   if(!pond)ctx.scene.traverse(o=>{
     if(o.name!=='river'||!(o instanceof THREE.Mesh)||!(o.material instanceof THREE.MeshPhongMaterial))return;
@@ -62,7 +63,7 @@ export function estuaryWater(ctx:GameContext,root:THREE.Object3D,reach?:number,p
   water.customProgramCacheKey=()=> 'ishizu-estuary-1';
   if(reach){
     water.name='Senshu-Estuary';
-    water.customProgramCacheKey=()=> pond?'tannowa-pond-1':'senshu-estuary-1';
+    water.customProgramCacheKey=()=> 'senshu-estuary-1';
   }
   water.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{riverLength:{value:reach??45},riverNoise:{value:noise},riverFrame:{value:inv},riverTime:phase,wind:strength});
@@ -80,6 +81,9 @@ export function estuaryWater(ctx:GameContext,root:THREE.Object3D,reach?:number,p
         float grain=texture2D(riverNoise,(st+drift*.4)*vec2(.044,.18)).r-.5;
         float glint=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.);
         float shade=1.-.43*(1.-smoothstep(6.,11.,abs(st.x+3.6)))*(1.-smoothstep(40.,49.,abs(st.y)));
+        #ifdef TANNOWA_POND
+          shade=1.; // No overhead bridge.
+        #endif
         vec3 tint=vec3(.8,.76,.55)+vec3(.34,.41,.59)*glint;
         outgoingLight*=mix(vec3(1.),tint*shade*(1.+wind*(chop*1.35+wave*2.45+grain*1.9)),coverage);
         #include <opaque_fragment>`);
@@ -87,7 +91,5 @@ export function estuaryWater(ctx:GameContext,root:THREE.Object3D,reach?:number,p
       .replace('abs(st.x+3.6)','abs(st.x)').replace('40.,49.','riverLength-4.,riverLength+4.')
       .replace('tint*shade*','tint*vec3(.74,1.04,.94)*shade*')
       .replace('wind*(chop','wind*1.65*(chop');
-    // This water does not pass beneath a railway bridge.
-    if(pond)shader.fragmentShader=shader.fragmentShader.replace('*shade*','*');
   };
 }

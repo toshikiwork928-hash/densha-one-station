@@ -163,7 +163,9 @@ export function tannowaPond(ctx:GameContext,points:number[],out:number[],dryY:(s
   pond.name='Tannowa-Pond';pond.userData.noShadow=true;
   const root=new THREE.Object3D();
   root.position.copy(ctx.track.at(points[0],points[1],0));root.updateMatrixWorld(true);
-  estuaryWater(ctx,root,48,water);
+  root.userData.pondMaterial=water;
+  water.defines={...water.defines,TANNOWA_POND:1};
+  estuaryWater(ctx,root,48);
   ctx.scene.add(pond);cullByDistance(ctx,pond,900);
   const poly:[number,number][]=[];
   for(let j=0;j<points.length;j+=2)poly.push([points[j],points[j+1]]);
