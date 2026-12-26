@@ -1,0 +1,42 @@
+{
+  routes: 31,
+  checked: 357,
+  outside: 6948,
+  rendered: 0,
+  included: Set(16) {
+    '泉佐野 羽倉崎',
+    '羽倉崎 吉見ノ里',
+    '吉見ノ里 岡田浦',
+    '岡田浦 樽井',
+    '樽井 尾崎',
+    '尾崎 鳥取ノ荘',
+    '鳥取ノ荘 箱作',
+    '箱作 淡輪',
+    '淡輪 みさき公園',
+    'みさき公園 孝子',
+    '孝子 和歌山大学前',
+    '和歌山大学前 紀ノ川',
+    '紀ノ川 和歌山市',
+    '和歌山市 和歌山港',
+    'りんくうタウン 関西空港',
+    '泉佐野 りんくうタウン'
+  }
+}
+{ mainAndAirport: 43, fictional: 1, mountain: 4 }
+verify:critical
+verify:stages
+verify:real-diagram
+verify:scenery
+verify:crossing-approach
+verify:road-collision
+build
+PASS
+start airport local
+ready airport 25.3 0
+touch airport 320 俯瞰追従 75.1
+touch airport 393 前方斜め 129.1
+done airport true 129.1 0 []
+{"id":"sakuragaoka","crossings":0,"linkedApproachSides":0,"checkedPaths":0,"pathProbes":0,"pathBlocks":0,"medianProbes":0,"strips":730,"probes":6570,"colors":["666764","888780"],"holes":0,"blocks":0,"firstHoles":[],"firstBlocks":[]}
+3b49023040974b764c4d96a0d87cf06d7d6328569d0a2bbcc92837722d4e4619  ../qa/spring/final/mid-fixed.json
+3b49023040974b764c4d96a0d87cf06d7d6328569d0a2bbcc92837722d4e4619  ../qa/release44/mid-fixed.json
+unchanged assets/css 36 total 51

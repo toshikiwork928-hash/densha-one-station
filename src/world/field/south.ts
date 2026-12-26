@@ -7,7 +7,7 @@ import { readFieldGlb } from './hamadera';
 import type { PreparedModel } from '../assets';
 import type { GameContext } from '../../core/context';
 
-type Part='Kyoshi'|'Yard'|'Hedge'|'Rinku'|'Ticket'|'Industrial'|'Bank'|'Brick'|'Ashlar'|'Shoe'|'Quay'|'Spire'|'Node'|'Walk'|'Bush'|'Rib'|'Home0'|'Home1'|'Home2'|'Tree'|'Pier'|'Joint'|'Red'|'Blue';
+type Part='Warren'|'Sakura'|'SakuraB'|'Levee'|'LocalBridge'|'Kyoshi'|'Yard'|'Hedge'|'Rinku'|'Ticket'|'Industrial'|'Bank'|'Brick'|'Ashlar'|'Shoe'|'Quay'|'Spire'|'Node'|'Walk'|'Bush'|'Rib'|'Home0'|'Home1'|'Home2'|'Tree'|'Pier'|'Joint'|'Red'|'Blue';
 const regions=new WeakMap<THREE.Scene,Map<string,THREE.Mesh>>();
 export function releaseStation(ctx:GameContext,name:string){
   return regions.has(ctx.scene) && (litConcourse(ctx.route,name)||['孝子','和歌山大学前','紀ノ川','和歌山市','和歌山港'].includes(name));
@@ -18,7 +18,8 @@ export function allSouth(ctx:GameContext){
 // Same GLB transport, atlas and shell/detail cutoffs as Hamadera.
 // Prototype positions are relative to the platform (or the bridge node).
 export async function loadSouth(ctx:GameContext,low:boolean) {
-  if(!releaseExtent(ctx.route))return;
+  const valley=ctx.route.id==='sakuragaoka';
+  if(!valley&&!releaseExtent(ctx.route))return;
   try {
     const asset=low ? new URL('./south-lite.glb.gz',import.meta.url)
                     : new URL('./south.glb.gz',import.meta.url);
@@ -31,21 +32,46 @@ export async function loadSouth(ctx:GameContext,low:boolean) {
       if(!(o instanceof THREE.Mesh))return;
       parts.set(o.name,o);
     });
-    if(ctx.route.stations.some(s=>s.name==='羽倉崎')){
+    if(valley||ctx.route.stations.some(s=>s.name==='羽倉崎')){
       const edges=await Promise.all([
         readFieldGlb(low?new URL('./south-edge-lite.glb.gz',import.meta.url):new URL('./south-edge.glb.gz',import.meta.url)),
+        valley?readFieldGlb(low?new URL('./sakura-lite.glb.gz',import.meta.url):new URL('./sakura.glb.gz',import.meta.url)):
         readFieldGlb(low?new URL('./senshu-bank-lite.glb.gz',import.meta.url):new URL('./senshu-bank.glb.gz',import.meta.url))
       ]);
       for(const edge of edges)edge.traverse(o=>{if(o instanceof THREE.Mesh)parts.set(o.name,o)});
     }
     for(const id of ['Pier','Tree','Bush','Spire','Office','Joint','Red','Blue'])
       if(!parts.has('Shell_'+id))throw Error(id);
+    let flowers:THREE.MeshStandardMaterial|undefined, painted:THREE.MeshStandardMaterial|undefined;
+    if(valley){
+      // Blender 4.3 exports the clip socket as BLEND. Only the two cultivars
+      // need a cutout pass. Keep civil structures opaque and front sided.
+      const base=parts.get('Shell_Sakura')!.material as THREE.MeshStandardMaterial;
+      base.transparent=false;
+      base.depthWrite=true;
+      flowers=base.clone();
+      flowers.alphaTest=.33;
+      flowers.side=THREE.DoubleSide;
+      painted=base.clone();
+      for(const [name,o] of parts){
+        if(name.includes('_Sakura'))o.material=flowers;
+        if(name.endsWith('_Warren'))o.material=painted;
+      }
+    }
     const materials=new Set([...parts.values()].map(o=>o.material as THREE.MeshStandardMaterial));
     const night={value:0};
     for(const m of materials) {
       if(m.map) m.map.anisotropy=Math.min(low?2:4,ctx.renderer.capabilities.getMaxAnisotropy());
       if(low) m.normalMap=null;
+      if(m===flowers||m===painted)m.customProgramCacheKey=()=>m===flowers?'sakura-petals':'sakura-steel';
       m.onBeforeCompile=shader=>{
+        // Diffuse transmission through thin petals and sky reflection from
+        // wet steel. Never move the beam when looking back from the far bank.
+        if(m===flowers||m===painted){
+          shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',(m===flowers?
+            'if(vMapUv.y>.75 && vMapUv.x<.75) outgoingLight=mix(outgoingLight,diffuseColor.rgb*vec3(1.32,1.48,1.42),.53*(1.-dusk));':
+            'outgoingLight+=dusk*diffuseColor.rgb*vec3(.042,.062,.09);')+'\n#include <opaque_fragment>');
+        }
         shader.uniforms.dusk=night;
         shader.fragmentShader='uniform float dusk;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
           #include <emissivemap_fragment>
@@ -74,13 +100,13 @@ export async function loadSouth(ctx:GameContext,low:boolean) {
   }
 }
 
-export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:string) {
+export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:string,shaftWidth=1) {
   const parts=!station||releaseStation(ctx,station)?regions.get(ctx.scene):undefined;
   const poses=new Map<Part,THREE.Matrix4[]>();
   function place(id:Part,x:number,y:number,z:number,angle:number,height=1){
     if(!parts?.has('Shell_'+id))return false;
     if(!poses.has(id))poses.set(id,[]);
-    poses.get(id)!.push(new THREE.Matrix4().makeRotationY(angle).scale(id==='Walk'||id==='Bank'?new THREE.Vector3(height,1,1):id==='Bush'||id==='Tree'||id==='Spire'?new THREE.Vector3().setScalar(height):new THREE.Vector3(1,height,1)).setPosition(x,y,z));
+    poses.get(id)!.push(new THREE.Matrix4().makeRotationY(angle).scale(id==='Walk'||id==='Bank'?new THREE.Vector3(height,1,1):id.startsWith('Sakura')||id==='Bush'||id==='Tree'||id==='Spire'?new THREE.Vector3().setScalar(height):new THREE.Vector3(id==='Ashlar'||id==='Shoe'?shaftWidth:1,height,1)).setPosition(x,y,z));
     return true;
   }
   function yard(hedge:boolean,x:number,y:number,z:number,angle:number,w:number,d:number){
@@ -139,7 +165,7 @@ export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:str
 // Keep UV and ray-baked vertex colours in a single batch. The shrub prototype
 // replaces individual branches beyond scenery-batch's existing LOD threshold.
 export function southLandscape(ctx:GameContext,grove=false,coast=false) {
-  if(!allSouth(ctx)&&!grove)return;
+  if(ctx.route.id!=='sakuragaoka'&&!allSouth(ctx)&&!grove)return;
   const parts=regions.get(ctx.scene);
   if(!parts)return;
   function model(id:string,tree=false):PreparedModel {
@@ -148,7 +174,7 @@ export function southLandscape(ctx:GameContext,grove=false,coast=false) {
     const tips=tree&&parts!.get('Detail_'+id);
     // Match the Ishizu garden batch. Restrict the additional leaf geometry
     // to near views on the Kyoshi pass, keep the far crown in the same atlas.
-    const detailed=tips && !coast && ctx.route.stations.some(st=>st.name==='孝子');
+    const detailed=tips && !coast && (ctx.route.id==='sakuragaoka'||ctx.route.stations.some(st=>st.name==='孝子'));
     const geo=detailed ? mergeGeometries([shell,tips.geometry]) : shell;
     const map=(mesh.material as THREE.MeshStandardMaterial).map!;
     geo.computeBoundingBox();

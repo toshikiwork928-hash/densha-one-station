@@ -26,7 +26,7 @@ function bays(ctx:GameContext,kind:Name,place:(mesh:Source,root:THREE.Group)=>vo
 
 export function fitPlatform(ctx:GameContext,station:string,group:THREE.Group,kind:'RailRoof'|'RailEdge',
     length:number,xs:number[],heightsOrSides:number[],width:number){
-  if(station!=='湊'&&station!=='石津川'&&!terraceStation(station))return false;
+  if(ctx.route.id!=='sakuragaoka'&&station!=='湊'&&station!=='石津川'&&!terraceStation(station))return false;
   return bays(ctx,kind,(source,root)=>{
     const n=Math.round(length/10),pitch=length/n;
     const part=source.geometry.clone();

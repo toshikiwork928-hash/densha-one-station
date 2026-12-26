@@ -57,7 +57,8 @@ export function buildBackdrop(ctx: GameContext): void {
     const n = 2 * W + 1, l = Math.hypot(c, sn) || 1;
     return new THREE.Vector3(x / n + c / l * lat, 0, z / n + sn / l * lat);
   };
-  const ridgeFinish=wakayamaRidgeFinish(route);
+  const valley=route.id==='sakuragaoka';
+  const ridgeFinish=valley||wakayamaRidgeFinish(route);
   const near = new THREE.Color(ridgeFinish?0x657662:0x587a5c), far = new THREE.Color(ridgeFinish?0x94a7af:0x9fb2bf), tmp = new THREE.Color();
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
   // 峰（位置・高さ・幅）を乱数で決めておく（rng の消費量は従来と同程度）
@@ -123,7 +124,7 @@ export function buildBackdrop(ctx: GameContext): void {
   g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   const atlasSouth=southAtlas(ctx);
-  if(atlasSouth&&allSouth(ctx))fieldSkin(ctx,m.material,atlasSouth,'ridge');
+  if(atlasSouth&&(valley||allSouth(ctx)))fieldSkin(ctx,m.material,atlasSouth,'ridge');
   m.name = 'backdrop'; scene.add(m);
 }
 

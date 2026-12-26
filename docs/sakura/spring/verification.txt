@@ -1,0 +1,16 @@
+sakura verts 7864 triangles 3932 bytes 472212
+flower coverage [0.418, 0.42, 0.422]
+road deck 33 probes per bay OK, 12 mm join with street
+sakura-lite verts 2776 triangles 1388 bytes 189544
+flower coverage [0.418, 0.42, 0.422]
+road deck 33 probes per bay OK, 12 mm join with street
+mid strict clearance 106 to 106 new 0 []
+mid decoded 4449 3312558 envelope hits 0 road hits 0 closest steel 2.244966578091246
+mid captured run 161.2 arrive みなと川 @2598 160.8 arrive みなと川 @2598 2598.2131723731986 2598.2185775013136
+mid continuous fixed-step play matched 181 seconds ['result', 2598.2206788813714, 0, 160.7333333333269] 160.7 arrive みなと川 @2598
+mid play 2598.2185775013136 160.8 arrive みなと川 @2598
+low strict clearance 106 to 106 new 0 []
+low decoded 3049 1787606 envelope hits 0 road hits 0 closest steel 2.244966578091246
+low captured run 162.4 arrive みなと川 @2598 162.4 arrive みなと川 @2598 2598.1826351884993 2598.1871141583338
+low continuous fixed-step play matched 183 seconds ['result', 2598.211523328862, 0, 162.69999999999345] 162.7 arrive みなと川 @2598
+low play 2598.1871141583338 162.4 arrive みなと川 @2598
