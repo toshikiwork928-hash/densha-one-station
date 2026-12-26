@@ -15,6 +15,7 @@ Object.assign(globalThis, { window: { innerWidth: 1129, innerHeight: 938, device
   document: { createElement: () => ({ getContext: () => sink, style: {} }) }, matchMedia: () => ({ matches: false }) });
 
 import { readFileSync } from 'node:fs';
+import { loadEntries } from '../src/world/field/station-entries';
 import { loadSeating, installSeating } from '../src/world/field/seating';
 import { buildStations } from '../src/world/stations';
 import { NAMBA_END } from '../src/route/routes/namba';
@@ -35,7 +36,7 @@ async function probe(id:string,low:boolean) {
   const ctx={route,track,scene,events:new EventBus(),camera:new THREE.PerspectiveCamera(),rng:createRng(),
     env:createEnvironment(scene),renderer:{shadowMap:{enabled:false},capabilities:{getMaxAnisotropy:()=>1}},
     state:{train:{s:route.startS}},light:{night:0,tunnel:0}} as GameContext;
-  await loadSeating(ctx,low);
+  await Promise.all([loadSeating(ctx,low),loadEntries(ctx,low)]);
   buildCatenary(ctx);
   buildStations(ctx);
   const n=nambaFrame(ctx);
@@ -44,6 +45,49 @@ async function probe(id:string,low:boolean) {
   const before=platformClearance(ctx);
   const floors:Floor[]=[];
   scene.traverse(o=>{if(o instanceof THREE.Mesh&&o.userData.platformStation&&o.geometry instanceof THREE.BoxGeometry)floors.push(o as Floor)});
+  const entries=scene.children.filter(m=>m.name.startsWith('FieldEntry_'));
+  if(route.coastalLandmarks?.some(o=>o.label==='石津川橋梁')){
+    console.log('entries',id,low?'lite':'full',entries.map(m=>m.name));
+    assert.equal(entries.length,2);
+    for(const key of ['Ishizu','Suwa']){
+      const group=entries.find(o=>o.name.startsWith('FieldEntry_'+key));
+      assert(group);
+      const localFloor=floors.find(f=>f.userData.platformStation===(key==='Ishizu'?'石津川':'諏訪ノ森') &&
+        Math.abs(f.parent!.worldToLocal(group.position.clone()).x)<18 &&
+        Math.sign(f.parent!.worldToLocal(group.position.clone()).x)===Math.sign(f.position.x));
+      assert(localFloor);
+      const local=localFloor.parent!.worldToLocal(group.position.clone());
+      const facing=Math.sign(local.x);
+      assert(Math.abs(Math.abs(local.x)-17.2)<.0001);
+      const edge=Math.abs(localFloor.position.x)+localFloor.geometry.parameters.width/2;
+      assert.equal(group.children.length,low?1:2);
+      let gap=Infinity, start=Infinity, end=-Infinity;
+      for(const m of group.children){
+        assert(m instanceof THREE.Mesh);
+        const pos=m.geometry.attributes.position;
+        const inv=localFloor.parent!.matrixWorld.clone().invert().multiply(m.matrixWorld);
+        const v=new THREE.Vector3();
+        for(let i=0;i<pos.count;i++){
+          v.fromBufferAttribute(pos,i).applyMatrix4(inv);
+          // The 118 mm threshold spans the opening. Keep sign and opening aligned after Y to -Z export.
+          if(m.name.startsWith('Shell_') && Math.abs(v.y-local.y-.118)<.0001){
+            start=Math.min(start,v.z); end=Math.max(end,v.z);
+          }
+          gap=Math.min(gap,v.x*facing-edge);
+          assert(v.x*facing<19.61 && Math.abs(v.z-local.z)<13.31);
+          assert(v.y>=local.y-.001 && v.y<=local.y+(key==='Ishizu'?8.01:4.71));
+        }
+      }
+      assert(end-start>4 && end-start<8);
+      const sign=localFloor.parent!.children.find(o=>o instanceof THREE.Mesh &&
+        o.geometry instanceof THREE.PlaneGeometry && o.geometry.parameters.width===5.48);
+      assert(sign && Math.abs((start+end)/2-sign.position.z)<.001,group.name+' entrance sign');
+      const court=scene.getObjectByName(group.name.replace('FieldEntry_','StationCourt_'));
+      assert(court && court.children.length===(low?1:2) && court.matrixWorld.equals(group.matrixWorld));
+      assert(gap>.28);
+      console.log('floor gap',key,gap);
+    }
+  } else assert(!entries.length);
   for(const f of floors) before.obstacles(f);
   installSeating(ctx);
   scene.updateMatrixWorld(true);

@@ -1,10 +1,14 @@
 npm run build
 dist/assets/platform-bench-lite.glb-Chjplr2g.gz       44.38 kB
 dist/assets/platform-bench.glb-DJB6KBOx.gz            75.59 kB
+dist/assets/ishizu-bridge-lite.glb-D1hLN3tv.gz        84.53 kB
+dist/assets/ishizu-shore-lite.glb-kQbHRTk5.gz        150.51 kB
+dist/assets/ishizu-bridge.glb-CjgBlArJ.gz            286.91 kB
+dist/assets/ishizu-shore.glb-DOqLEob-.gz             372.80 kB
 dist/assets/north-city-lite.glb-iu2zne2-.gz          896.12 kB
 dist/assets/north-city.glb-BvEY4up9.gz             2,024.06 kB
-dist/assets/index-9LRmEESe.js                      3,436.91 kB │ gzip: 829.56 kB
-✓ built in 37.31s
+dist/assets/index-cVBPWLup.js                      3,446.87 kB │ gzip: 832.75 kB
+✓ built in 43.07s
 npm run verify:critical
 > densha-one-station@0.2.0 verify:critical
 > densha-one-station@0.2.0 verify:vehicles
@@ -21,3 +25,7 @@ OK: 20 actual storage-size changes released old storage; same dimensions preserv
 { variants: 6, checks: 128, centerTextUV: 'unchanged' }
 > densha-one-station@0.2.0 verify:stop-hud
 exit 0
+npm run verify:ishizugawa exit 0
+npm run verify:ishizu-glb exit 0
+npm run verify:forecourt exit 0
+npm run verify:ishizu-shore exit 0

@@ -1,5 +1,6 @@
 import { northSlab, northStation } from './north/surface';
 import { northPart } from './north/field';
+import { mountEntry } from './field/station-entries';
 import { planBench } from './field/seating';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE, TURNOUT_EDGE } from './platform-level';
 import { cullByDistance } from './cull';
@@ -277,13 +278,18 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const stc = sta.structure, endPos = opt.end ?? stc?.end ?? 'center', wood = (opt.style ?? stc?.style) === 'wood-western';
   const link = opt.link ?? stc?.link;
   const { bwU,bzs,pz,plazaX0,plazaX1,plazaL } = stationPlaza(len,endPos,wood);
+  const entry = !opt.minimal && !stc && !wood && bwU===26 && bzs.length===1
+    ? mountEntry(ctx,sta.name,grp,sx,gy,bzs[0]) : undefined;
   // 階段口（跨線橋・地下道への降り口）の位置: 駅舎の反対側の少し内側。構成が無い駅は従来どおり対向側ホームだけ（len の 18%）
   const linkZ = endPos === 'namba' ? bzs[0] - bwU / 2 - 14 : endPos === 'wakayama' ? bzs[0] + bwU / 2 + 14 : endPos === 'ends' ? 0 : len * .18;
   const drawStairs = (!stc && opt.minimal) || (!!stc && link === 'underpass');
   if (!opt.minimal) {
-  b.add('body', P.plane, M(X(-(plazaX0 + plazaX1) / 2), .083, pz, 0, plazaX1 - plazaX0, plazaL, 1, -Math.PI / 2), 0x6a6c70); // 広場の舗装
-  for (let z = -plazaL * .35; z < plazaL * .35; z += 3) box(-28, .103, pz + z, 4.5, .02, .1, 0xeeeeee); // 駐車枠
+  if (!entry) {
+    b.add('body', P.plane, M(X(-(plazaX0 + plazaX1) / 2), .083, pz, 0, plazaX1 - plazaX0, plazaL, 1, -Math.PI / 2), 0x6a6c70); // 広場の舗装
+    for (let z = -plazaL * .35; z < plazaL * .35; z += 3) box(-28, .103, pz + z, 4.5, .02, .1, 0xeeeeee); // 駐車枠
+  }
   for (const bz of bzs) {
+    if (entry) continue;
     if (wood) {
       // 洋風木造駅舎（淡輪: 1925年竣工。屋根は黒）
       b.add('body', P.boxB, M(X(bx), 0, bz, 0, bd - 1, 4.6, bwU), 0xe6dcc2);
@@ -300,9 +306,10 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   }
   // 広場の人・タクシー・バス停
   for (let k = 0; k < 10; k++) person(b, rnd, X(-(19 + rnd() * 4)), pz + (rnd() - .5) * Math.min(40, plazaL), rnd() * 6);
+  const taxiX=entry?.westLoop ? -25.8 : -24.4;
   for (const z of [-14, -9]) {
-    emitParkedCar(b, X(-24.4), .083, pz + z, 0, 0xd8b63c, true, 0);
-    box(-24.4, 1.603, pz + z - .25, .38, .16, .22, 0xf4f4f4);
+    emitParkedCar(b, X(taxiX), .083, pz + z, 0, 0xd8b63c, true, 0);
+    box(taxiX, 1.603, pz + z - .25, .38, .16, .22, 0xf4f4f4);
   }
   box(-20, 1.3, pz + 14, .1, 2.6, .1, 0x777777); box(-20, 2.5, pz + 14, .05, .5, .5, 0x2a7ab8);
   // 駐輪場
@@ -334,15 +341,17 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   }
   const bTex = canvasTex(1024, 192, (g, w, h) => {
     g.fillStyle = '#1d2a5a'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#fff'; g.font = `800 120px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sta.name + '駅', w / 2, h / 2 + 6);
+    g.fillStyle = '#fff'; g.font = `800 ${entry?146:120}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sta.name + '駅', w / 2, h / 2 + 6);
   });
   const bsMat = new THREE.MeshLambertMaterial({ map: bTex, emissive: 0xffffff, emissiveMap: bTex, emissiveIntensity: .05 });
   // 駅舎の正面看板（広場側）と線路側
   if (!opt.minimal) {
-  const front = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), bsMat);
+  const front = new THREE.Mesh(entry?new THREE.PlaneGeometry(5.48,entry.fascia ? .89 : 1.02):new THREE.PlaneGeometry(9, 1.7), bsMat);
   front.position.set(X(bx - bd / 2 - .05), (wood ? 5.0 : 6.4) + gy, bzs[0]); front.rotation.y = -sx * Math.PI / 2; grp.add(front);
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), bsMat);
+  if(entry) front.position.set(X(entry.fascia?-19.14:-17.46+entry.setback),gy+(entry.fascia?4.014:3.81),entry.center);
+  const back = new THREE.Mesh(entry?new THREE.PlaneGeometry(5.6,1.05):new THREE.PlaneGeometry(9, 1.7), bsMat);
   back.position.set(X(bx + bd / 2 + .05), (wood ? 5.0 : 6.4) + gy, bzs[0]); back.rotation.y = sx * Math.PI / 2; grp.add(back);
+  if(entry) back.position.y=gy+(entry.high?5.2:3.61);
   }
 
   onLight(ctx, f => { signMat.emissiveIntensity = bsMat.emissiveIntensity = .05 + f * .75; });

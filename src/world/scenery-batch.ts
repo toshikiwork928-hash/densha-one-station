@@ -28,7 +28,7 @@ export function buildSceneryBatches(ctx: GameContext, items: SceneryItem[], mobi
   };
   for (const { model, pl } of items) {
     if (model.flat) add('flat', null, model.flat, pl, model.lod);
-    for (const t of model.textured) add('tex:' + t.key, t.map, t.geo, pl);
+    for (const t of model.textured) add('tex:' + t.key, t.map, t.geo, pl, t.lod);
   }
 
   const out: THREE.BatchedMesh[] = [], lods: LodEntry[] = [];
@@ -47,6 +47,7 @@ export function buildSceneryBatches(ctx: GameContext, items: SceneryItem[], mobi
     // 全個体・両形状を含む固定球を作り、個体の視錐台カリングは維持する。
     const bounds = new THREE.Sphere().makeEmpty(), sphere = new THREE.Sphere();
     bm.name = 'scenery-' + (key === 'flat' ? 'flat' : 'tex');
+    if (key==='tex:hamadera-grove') bm.userData.fieldGrove=nInst;
     bm.sortObjects = false; // 並べ替えより CPU 負荷を優先
     for (const [geo, e] of g.geos) {
       const full = bm.addGeometry(geo), lod = e.lod ? bm.addGeometry(e.lod) : -1;

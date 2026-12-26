@@ -53,11 +53,16 @@ tools/north/ 内の Python スクリプトで旧新に対して blocks.py PORT O
 
 通常のスマホ幅でも三角形数の増加がある。ソフトウェアレンダリングのため実機での速度評価には使えない。
 
-## 最終検査 aef934c
+## 最終検査（地域実装 aef934c と中央側 f40acb8）
 
-- [ビルド・必須回帰](build.txt) は npm run build と npm run verify:critical。main 77af46f を含み、git merge-tree で競合なし。地域ブランチ内でのみ確認。
+- [ビルド・必須回帰](build.txt) は npm run build と npm run verify:critical。中央側 77af46f で確認後に main が f40acb8 へ進んだため、地域ブランチに取り込んで再検査した。起動時のGLB読込、浜寺の材質、駅の入口の競合を解消し、中央側の石津川・諏訪ノ森用の資産とロジックを保持。main への反映なし。
 - [大和川](river.txt) は tools/north/crossing.ts を通常・軽量で各8経路。各行は経路、対象三角形数、下限を割った数、最低高さ、鉄橋の検査上端9.65mからの余裕。最低高さ10.987mで余裕1.337m。
 - [道路](road-final.txt) の標準検査は連続する車道をつないだ結果、732経路211,335標本と731経路211,260標本。補助検査は各573点。住宅の張り出しを加えた検査は[通常GLB](roads-glb.txt)で実施。
 - [通常入口PC](pc.txt)・[スマホ幅](mobile.txt) は通常の区間選択から上下各8回を開始して両端駅と状態を確認し、タイトルに戻る。各方向の最初の区間は手動で描画を進めた。[PC上り](pc-namba.webp)・[PC下り](pc-namba-up.webp)・[393px上り](mobile-namba.webp)・[393px下り](mobile-namba-up.webp) は3D画面。全駅間のダイヤ走破や全フレームの目視検査はしていない。
 - [逆方向の中間](Osaka-Reverse-mid.webp)と[到着側](Osaka-Reverse-arrival.webp)は最終形と公開系77af46fの320px比較。[座標と描画量](down.csv)。capture.py PORT OUT --down で撮り、blocks-boards.py の地上旧・新にこの結果を渡して --districts --reverse を指定。
 - [建築限界](clearance.txt) は NORTH_ASSETS=full node --max-old-space-size=5200 tools/north/delta.mjs 公開系ディレクトリ --route=namba --service=local --all と逆方向 namba-up。追加・変更した静的三角形の標準0.4m検査。既存同一面と BatchedMesh を除く。軽量は LITE=1 node tools/north/sites.mjs namba と逆方向で[地盤・近接・支持位置](lite.txt)を確認。
+
+### 中央側更新後の再確認
+
+f40acb8 取り込み後にビルド、必須回帰、石津川関連4検査、通常入口、標準道路と専用標本、建築限界差分を再実施。建築限界の変更面は堺発5,711,648面・なんば発5,685,945面で各0群、道路検査の全出力は取り込み直前と一致。比較画像、河川専用検査、建物GLBを加えた道路検査、軽量版の個別の支持位置は取り込み前の記録。北部GLBのビルド時のファイル名と内容は同一。石津川側の assets も同時に読み込む通しコースを通常入口で検査した。
+通常入口のPC・393px、各方向最初の運転席画像4点は取り込み前とバイト単位で一致した。

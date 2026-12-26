@@ -95,6 +95,7 @@ function truss(ctx: GameContext, b: GeoBatch, st: Landmark, edges?: [number, num
   // 線路の横位置（route.trackProfiles）。上下線が 7m 以上離れる所は単線のトラスを線路ごとに
   const lats = ctx.route.tracks.map(c => c + islandOffset(ctx.route, c, st.s)).sort((a, z) => a - z);
   if (st.label === '石津川橋梁' && st.length === 90 && lats.length === 2 && Math.abs(lats[1]-lats[0]-4) < .01) {
+    if (ctx.scene.getObjectByName('Ishizugawa_2021')) return;
     const dir = (st.reversed ?? ctx.route.id.endsWith('-up')) ? -1 : 1;
     const center = (lats[0] + lats[1])/2;
     const place = ([s,x,h]: [number,number,number]) => ctx.track.at(st.s + dir*s, center + dir*x, h);

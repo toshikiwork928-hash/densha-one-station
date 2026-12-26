@@ -27,7 +27,7 @@ export type LoadedAssets = Record<AssetKey, GLTF[]>;
  */
 export interface PreparedModel {
   flat: THREE.BufferGeometry | null;
-  textured: { key: string; map: THREE.Texture; geo: THREE.BufferGeometry }[];
+  textured: { key: string; map: THREE.Texture; geo: THREE.BufferGeometry; lod?: THREE.BufferGeometry }[];
   size: THREE.Vector3;
   /** 遠景用の簡易形状（flat と同じ属性）。木・植え込みのみ */
   lod?: THREE.BufferGeometry;
