@@ -2,6 +2,7 @@
 // 走行経路・信号・分岐器制御は持たず、路線データに指定した位置だけに置く。
 import * as THREE from 'three';
 import { ishizugawaSteel } from './field/ishizugawa';
+import { ishizuBanks } from './field/ishizu-banks';
 import { reserveRoad } from './road-verge';
 import type { GameContext } from '../core/context';
 import { GeoBatch, M, P } from './batch';
@@ -104,6 +105,7 @@ function truss(ctx: GameContext, b: GeoBatch, st: Landmark, edges?: [number, num
       } else if (a[2] === z[2]) strip(b, place(a), place(z), w, d, c);
       else beam(b, place(a), place(z), w, c, d);
     }, ctx.renderer?.shadowMap?.enabled === false);
+    ishizuBanks(ctx,b,st.s,dir,center,ctx.renderer?.shadowMap?.enabled===false);
     return;
   }
   if (lats[lats.length - 1] - lats[0] > 7) {
