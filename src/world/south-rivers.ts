@@ -5,6 +5,7 @@ import { GeoBatch, M, P } from './batch';
 const styles: Record<string, [number,number]> = {
   '吉見ノ里': [0x596e76, 0x98aaa6],
   '樽井': [0x4a5e6d, 0xa3afaf],
+  '箱作': [0x66716a, 0x9eaa9e],
 };
 
 export function riverDetails(ctx: GameContext, batch: GeoBatch, from:number, to:number,
