@@ -1,0 +1,101 @@
+> densha-one-station@0.2.0 build
+> tsc --noEmit && npm run verify:announcements && vite build
+> densha-one-station@0.2.0 verify:announcements
+dist/assets/south-lite.glb-D47AlbTf.gz               581.31 kB
+dist/assets/south.glb-B00EbHad.gz                  1,431.69 kB
+dist/assets/index-B-RzgUGy.js                      3,439.32 kB │ gzip: 830.22 kB
+✓ built in 45.79s
+start airport local
+ready airport 26.9 0
+touch airport 320 俯瞰追従 37.5
+touch airport 393 前方斜め 44.6
+done airport true 44.6 0 []
+start izumisano-wakayamako local
+ready izumisano-wakayamako 89.3 0
+touch izumisano-wakayamako 320 俯瞰追従 116
+touch izumisano-wakayamako 393 前方斜め 125.7
+done izumisano-wakayamako true 125.7 0 []
+after14 (ready in ms, transferred bytes)
+ready shiokaze [ 41559.10000000056, 8549349 ]
+ready izumisano-misaki [ 63878.799999999814, 8389100 ]
+  South_Shell_Red: 21,
+  South_Shell_Blue: 21,
+  South_Shell_Pier: 20,
+  South_Shell_Tree: 8,
+  South_Shell_Home1: 499,
+  South_Shell_Home2: 250,
+  South_Shell_Home0: 466
+ready misaki-wakayamako [ 76176.90000000037, 8410085 ]
+  South_Shell_Node: 132,
+  South_Shell_Walk: 52,
+  South_Shell_Red: 11,
+  South_Shell_Blue: 11,
+  South_Shell_Tree: 177,
+  South_Shell_Pier: 58,
+  South_Shell_Home0: 182,
+  South_Shell_Home2: 100,
+  South_Shell_Home1: 168,
+  South_Shell_Bush: 342,
+  South_Shell_Spire: 267
+ready airport [ 56418.199999999255, 8446986 ]
+  South_Shell_Red: 7,
+  South_Shell_Blue: 7,
+  South_Shell_Quay: 18,
+  South_Shell_Rib: 138,
+  South_Shell_Joint: 264,
+  South_Shell_Home2: 23,
+  South_Shell_Home1: 34,
+  South_Shell_Home0: 35
+afocus.log (ready in ms, transferred bytes)
+ready shiokaze [ 87587.59999999963, 8488007 ]
+ready izumisano-misaki [ 57288.89999999851, 8419772 ]
+  South_Shell_Red: 21,
+  South_Detail_Red: 21,
+  South_Shell_Blue: 21,
+  South_Detail_Blue: 21,
+  South_Shell_Pier: 20,
+  South_Detail_Pier: 20,
+  South_Shell_Tree: 8,
+  South_Shell_Home1: 499,
+  South_Detail_Home1: 499,
+  South_Shell_Home2: 250,
+  South_Detail_Home2: 250,
+  South_Shell_Home0: 466,
+  South_Detail_Home0: 466
+ready misaki-wakayamako [ 46591, 8409546 ]
+  South_Shell_Node: 132,
+  South_Detail_Node: 132,
+  South_Shell_Walk: 52,
+  South_Detail_Walk: 52,
+  South_Shell_Red: 11,
+  South_Detail_Red: 11,
+  South_Shell_Blue: 11,
+  South_Detail_Blue: 11,
+  South_Shell_Tree: 177,
+  South_Shell_Pier: 58,
+  South_Detail_Pier: 58,
+  South_Shell_Home0: 182,
+  South_Detail_Home0: 182,
+  South_Shell_Home2: 100,
+  South_Detail_Home2: 100,
+  South_Shell_Home1: 168,
+  South_Detail_Home1: 168,
+  South_Shell_Bush: 342,
+  South_Shell_Spire: 267
+ready airport [ 29709.200000001118, 8437131 ]
+  South_Shell_Red: 7,
+  South_Detail_Red: 7,
+  South_Shell_Blue: 7,
+  South_Detail_Blue: 7,
+  South_Shell_Quay: 18,
+  South_Detail_Quay: 18,
+  South_Shell_Rib: 138,
+  South_Detail_Rib: 138,
+  South_Shell_Joint: 264,
+  South_Detail_Joint: 264,
+  South_Shell_Home2: 23,
+  South_Detail_Home2: 23,
+  South_Shell_Home1: 34,
+  South_Detail_Home1: 34,
+  South_Shell_Home0: 35,
+  South_Detail_Home0: 35

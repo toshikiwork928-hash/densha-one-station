@@ -11,6 +11,7 @@ const routes={
  try{
  for(const [line,points] of Object.entries(routes))for(const up of [false,true]){
  const id=line+(up?'-up':'');
+ if(process.argv[5]==='field'&&up)continue;
  if(only&&!id.includes(only))continue;
  const retry=process.argv[5]==='first';
  const rinku=process.argv[5]==='rinku';
@@ -60,6 +61,7 @@ const routes={
  const t=performance.now();
  nextFrame();
  const canvas=c.renderer.domElement;
+ if(c.renderer.getContext().isContextLost()||c.cameraMode!=='cab')throw Error('cab');
  const jpg=canvas.toDataURL('image/jpeg',.85).split(',')[1];
  const {calls,triangles}=c.renderer.info.render;
  return {jpg,calls,triangles,ms:Math.round(performance.now()-t),light:Math.round(c.light.night*1000)/1000,cam:c.camera.position.toArray()};

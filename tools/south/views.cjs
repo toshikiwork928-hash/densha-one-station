@@ -1,7 +1,9 @@
 // Inspect using the game's own scene inspector, fixed track-space points, no HUD.
 const {chromium}=require('playwright'),fs=require('node:fs');
 const [port,out,scope]=process.argv.slice(2);
-const detail=process.argv[5]==='detail';
+const field=process.argv[5]==='field';
+const focus=process.argv[5]==='focus';
+const detail=process.argv[5]==='detail'||focus;
 const ramps=process.argv[5]==='ramps';
 const pc=process.argv[5]==='pc'||detail||ramps;
 const views={
@@ -10,6 +12,12 @@ const views={
  'misaki-wakayamako':[[4340],[4950],[7556],[11190],[15028],[14450,3,10],[11944,3,10]],
  airport:[[1940],[4400],[8840],[1328,3,16],[4510,17,2,13,55]]
 };
+if(field){
+ views.shiokaze=[[6070]];
+ views['izumisano-misaki']=[1140,2610,4244,6538,8544,9646,12633,14530,17798].map(s=>[s]);
+ views['misaki-wakayamako']=[4340,4950,7556,11190,15028].map(s=>[s]);
+ views.airport=[[1940],[4400],[8840]];
+}
 if(pc){
  views['izumisano-misaki'].push([13515,1,118,36,94]);
  views['misaki-wakayamako'].push([15134,12,95,16,42]);
@@ -18,6 +26,12 @@ if(pc){
 if(ramps)views.airport=[[2250,139,-14,83,168,5],[2538,-108,1,61,45,6],[2363,1,1,4,87,5]];
 if(detail){
  views.airport=[[8977.45,1.83,-.05,2.91,1.55,2.02],[4447.3,-1.35,-3.7,6.58,2.7,7.66],[8982.9,-2.86,-.6,2.68,1.1,2.44]];
+}
+if(focus){
+ views.shiokaze=[[6070],[5958,-1,-9]];
+ views['izumisano-misaki']=[[13515,1,118,36,94],[8544,-1,-9]];
+ views['misaki-wakayamako']=[[4950],[11190,1,-9,4.1,28],[15134,12,95,16,42],[11280,1,3,3,13,1.25]];
+ views.airport=[[8977.45,1.83,-.05,2.91,1.55,2.02],[4447.3,-1.35,-3.7,6.58,2.7,7.66],[8979,4.2,7,3.7,13,3.75]];
 }
 (async()=>{
  const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']});
@@ -28,20 +42,22 @@ if(detail){
  p.on('pageerror',e=>console.error(e.message));
  p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,750))});
  await p.addInitScript(quality=>{
+ const compile=WebGL2RenderingContext.prototype.compileShader;
+ WebGL2RenderingContext.prototype.compileShader=function(shader){compile.call(this,shader);if(!this.getShaderParameter(shader,this.COMPILE_STATUS))console.error(this.getShaderInfoLog(shader))};
  localStorage.setItem('densha.env.v1',JSON.stringify({quality,timeOfDay:'noon',weather:'clear'}));
  const raf=window.requestAnimationFrame.bind(window);
- window.requestAnimationFrame=f=>f.name==='loop'?(window.nextFrame=f,0):raf(f);
+ window.requestAnimationFrame=f=>f.name==='loop'&&String(f).includes('healthyFrame')?(window.nextFrame=f,0):raf(f);
  },detail?'mid':'low');
  console.log('loading',id);
  await p.goto('http://localhost:'+port+'/?inspect=1&route='+id,{timeout:420000});
  await p.waitForFunction(()=>window.__densha?.assetsReady&&window.nextFrame&&document.querySelector('.scene-inspector'),null,{timeout:420000});
  console.log('ready',id,await p.evaluate(()=>[performance.now(),performance.getEntriesByType('resource').reduce((a,x)=>a+x.transferSize,0)]));
  if(id!=="shiokaze")console.log("parts",await p.evaluate(()=>{const count={};__densha.scene.traverse(o=>{if(o.name.startsWith("South_"))count[o.name]=(count[o.name]||0)+o.count});return count}));
- for(const [width,height,night] of pc?[[1152,648,false]]:[[800,450,false],[320,568,false],[393,852,true]]){
+ for(const [width,height,night] of field?[[1152,648,false],[320,568,false],[393,852,false],[1152,648,true],[320,568,true],[393,852,true]]:pc?[[1152,648,false]]:[[800,450,false],[320,568,false],[393,852,true]]){
  await p.setViewportSize({width,height});
  await p.waitForFunction(([w,h])=>__densha.renderer.domElement.width===w&&__densha.renderer.domElement.height===h,[width,height]);
  for(const [i,[s,lat=1,llat=2,y=3.7,a=27,ly=2.2]] of points.entries()){
- const key=id+'-'+i+'-'+width;
+ const key=id+'-'+i+'-'+width+(field&&night?'-rain':'');
  if(fs.existsSync(out+'/'+key+'.jpg'))continue;
  const v={s,lat,y,ls:s+a,llat,ly};
  const data=await p.evaluate(({v,night,width,height})=>{
@@ -52,6 +68,7 @@ if(detail){
  if(night&&c.light.night<.99) for(let n=0;n<60;n++)c.events.emit('frame',{dt:.5,time:(n+1)*.5,state:'title'});
  const t=performance.now();nextFrame();
  const el=c.renderer.domElement;
+ if(c.camera.position.distanceTo(c.track.at(v.s,v.lat,v.y))>.01||c.renderer.getContext().isContextLost())throw Error('invalid capture '+JSON.stringify([v,c.camera.position]));
  if(el.width!==width||el.height!==height)throw Error('viewport');
  const jpg=el.toDataURL('image/jpeg',.9).split(',')[1],{calls,triangles}=c.renderer.info.render;
  return {jpg,calls,triangles,ms:Math.round(performance.now()-t),light:Math.round(c.light.night*1000)/1000,cam:c.camera.position.toArray(),fov:c.camera.fov};
