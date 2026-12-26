@@ -1,5 +1,6 @@
 import { fieldSkin } from './field/south-finish';
-import { allSouth,southAtlas } from './field/south';
+import { passExtent, releaseRanges } from './field/south-scope';
+import { allSouth,southAtlas,southLandscape } from './field/south';
 import { wakayamaRidgeFinish, forestRidgeShade } from '../render/wakayama-ridge-finish';
 // 沿線景観: 遠景の山・終端の構造物（同期生成）と、読込素材（木・市街地のビル）の配置
 // 住宅・商店などの近景は town-jp.ts（手続き生成）
@@ -332,13 +333,18 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
   }
   // 街並み側が決めた木（庭木・屋敷林・山林）
   const gardenTrees = M.trees.slice(0, 5);
+  const passTrees=passExtent(ctx.route)&&southLandscape(ctx,true)?.trees;
+  const coast=releaseRanges(route)[1];
+  const local=coast&&southLandscape(ctx,true,true);
+  const localGarden=local?.trees.slice(0,5);
   for (const t of spots) {
+    const shore=coast&&t.s>=coast.from&&t.s<=coast.to&&local;
     if(t.grove!==undefined){
-      put(M.trees[t.grove],t.s,t.lat,t.s*2.397,t.k,t.y);
+      put((shore?shore.trees:passTrees??M.trees)[t.grove],t.s,t.lat,t.s*2.397,t.k,t.y);
       continue;
     }
     if (t.gardenHeight !== undefined) {
-      const model = pick(gardenTrees);
+      const model = pick(shore&&localGarden?localGarden:gardenTrees);
       const k = Math.min(t.gardenHeight / model.size.y, 4.2 / Math.hypot(model.size.x, model.size.z));
       put(model, t.s, t.lat, rnd() * 6, k, t.y);
       continue;
@@ -349,7 +355,8 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
       put(shrub, t.s, t.lat, rnd() * 6, (1.1 + .5 * t.k) / Math.max(.1,shrub.size.y), t.y);
       continue;
     }
-    const model = t.small ? pick(rnd() < .5 ? M.bushes : M.trees) : pick(M.trees);
+    const palette=shore||M;
+    const model = t.small ? pick(rnd() < .5 ? palette.bushes : palette.trees) : pick(palette.trees);
     put(model, t.s, t.lat, rnd() * 6, (t.small ? KIT_SCALE.bushes * 1.3 : KIT_SCALE.trees) * t.k, t.y);
   }
   buildSceneryBatches(ctx, items);

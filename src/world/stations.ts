@@ -212,7 +212,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   if(northStation(sta.name)||midStation(sta.name)) northSlab(ctx,plat,len*.7,false);
   else registerPlatformFloor(ctx, plat);
   const b = GeoBatch.station();
-  const arch = architectureOf(sta.name);
+  const arch = sta.name==='みさき公園'&&!litConcourse(ctx.route,sta.name)?undefined:architectureOf(sta.name);
   const feet: StationFoot[] = [];
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => { recordStationFoot(feet,X(x),y,z,w,h,d); b.add('body', P.box, M(X(x),y,z,0,w,h,d),col); };
   // 点字帯と白線は天端だけを描く。長さ220m・高さ1cmの側面は低解像度で手前の座席を透過する点を生む。
@@ -437,7 +437,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   } else if (sakai) slabWithSakaiOpenings();
   else slab(0,PW,-len/2,len/2);
   const b = GeoBatch.station();
-  const arch = architectureOf(sta.name);
+  const arch = sta.name==='みさき公園'&&!litConcourse(ctx.route,sta.name)?undefined:architectureOf(sta.name);
   const feet: StationFoot[] = [];
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => { recordStationFoot(feet,x,y,z,w,h,d); b.add('body', P.box, M(x,y,z,0,w,h,d),col); };
   if (above) {

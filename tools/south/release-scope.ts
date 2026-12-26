@@ -7,7 +7,8 @@ import { southVerge } from '../../src/world/south-verge';
 import { southHomes } from '../../src/world/south-houses';
 import { litConcourse, releaseRanges } from '../../src/world/field/south-scope';
 
-const approved=['泉佐野 りんくうタウン','りんくうタウン 関西空港','紀ノ川 和歌山市'];
+const approved=['泉佐野 りんくうタウン','りんくうタウン 関西空港','紀ノ川 和歌山市',
+  'みさき公園 孝子','孝子 和歌山大学前','和歌山大学前 紀ノ川','和歌山市 和歌山港'];
 const land='泉佐野 羽倉崎 吉見ノ里 岡田浦 樽井 尾崎 鳥取ノ荘 箱作 淡輪 みさき公園'.split(' ');
 for(const [i,b] of land.slice(1).entries())if(land[i]!=='紀ノ川')approved.push(land[i]+' '+b);
 const included=new Set<string>();
@@ -50,5 +51,5 @@ for(const route of Object.values(ROUTES)){
   assert.equal(!!bounds,matched,route.id);
 }
 console.log({routes:Object.keys(ROUTES).length,checked,outside,rendered,included});
-assert.equal(included.size,12);
+assert.equal(included.size,approved.length);
 assert.equal(rendered,0);

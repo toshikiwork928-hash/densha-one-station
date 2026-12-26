@@ -3,6 +3,7 @@ import { GeoBatch, M, P } from './batch';
 
 // 下り始発駅ごとの柵内の帯。密度・草丈・葉色・路肩色。上りも同じ駅間を参照。
 type Edge = [number, number, number, number];
+const isCoast=(name:string)=>'泉佐野 羽倉崎 吉見ノ里 岡田浦 樽井 尾崎 鳥取ノ荘 箱作 淡輪'.split(' ').includes(name);
 const edges: Record<string, Edge> = {
   '泉佐野': [.23, .19, 0x879252, 0x756e60],
   '羽倉崎': [.34, .26, 0x849657, 0x807562],
@@ -13,6 +14,10 @@ const edges: Record<string, Edge> = {
   '鳥取ノ荘': [0.51, 0.39, 0x738549, 0x817660],
   '箱作': [0.78, 0.49, 0x697f46, 0x726e52],
   '淡輪': [0.68, 0.45, 0x687f45, 0x706953],
+  'みさき公園': [0.87, 0.56, 0x586f39, 0x665d47],
+  '孝子': [0.83, 0.55, 0x536839, 0x615a46],
+  '和歌山大学前': [0.58, 0.42, 0x677d48, 0x726750],
+  '和歌山市': [0.37, 0.27, 0x808348, 0x797465],
   '紀ノ川': [0.28, 0.31, 0x858948, 0x776c5a],
 };
 export function southVerge(route: Route, lite: boolean) {
@@ -20,8 +25,8 @@ export function southVerge(route: Route, lite: boolean) {
   const stations = reverse ? [...route.stations].reverse() : route.stations;
   if (!stations.some(st => st.name === '羽倉崎' || st.name === '紀ノ川')) return;
   const runs = stations.slice(1).map((st,i) => ({
-    a: stations[i].name!=='紀ノ川'?Math.min(st.platform.from,stations[i].platform.from):Math.min((st.platform.from+st.platform.to)/2, (stations[i].platform.from+stations[i].platform.to)/2),
-    b: stations[i].name!=='紀ノ川'?Math.max(st.platform.from,stations[i].platform.from):Math.max((st.platform.from+st.platform.to)/2, (stations[i].platform.from+stations[i].platform.to)/2),
+    a: isCoast(stations[i].name)?Math.min(st.platform.from,stations[i].platform.from):Math.min((st.platform.from+st.platform.to)/2, (stations[i].platform.from+stations[i].platform.to)/2),
+    b: isCoast(stations[i].name)?Math.max(st.platform.from,stations[i].platform.from):Math.max((st.platform.from+st.platform.to)/2, (stations[i].platform.from+stations[i].platform.to)/2),
     edge: edges[stations[i].name],
   }));
   return (batch: GeoBatch, s: number, side: number, x: number, y: number, z: number,

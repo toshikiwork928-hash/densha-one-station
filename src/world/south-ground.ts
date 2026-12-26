@@ -8,6 +8,8 @@ const cover: Record<string,[number,number]> = {
   '樽井':[0x7c864a,0x8b8873], '尾崎':[0x8f895a,0x988e7c],
   '鳥取ノ荘':[0x8e905b,0xb6a276], '箱作':[0x697540,0x859057],
   '淡輪':[0x717e42,0x908d78],
+  'みさき公園':[0x4c6337,0x5a703e],
+  '孝子':[0x435d36,0x51653b], '和歌山大学前':[0x5d7041,0x667a43],
   '紀ノ川':[0x928c79,0x918d79], '和歌山市':[0x828276,0x85867d],
 };
 export function southGround(route: Route) {
@@ -17,14 +19,14 @@ export function southGround(route: Route) {
   const runs=stations.slice(1).map((next,i)=>{
     const prev=stations[i], [left,right]=cover[prev.name] ?? [0x96958c,0x96958c];
     const a=(prev.platform.from+prev.platform.to)/2,b=(next.platform.from+next.platform.to)/2;
-    return {enabled:!!cover[prev.name]&&prev.name!=='和歌山市',lo:Math.min(a,b),hi:Math.max(a,b),hill:new Color(left),sea:new Color(right)};
+    return {active:!!cover[prev.name],lo:Math.min(a,b),hi:Math.max(a,b),hill:new Color(left),sea:new Color(right)};
   });
   const river=runs.find((_,i)=>stations[i].name==='紀ノ川'&&stations[i+1].name==='和歌山市');
   const grass=new Color(0x83904e),gravel=new Color(0x807e70);
   const bank=new Color(0x6c754d), foot=new Color(0x665f4a);
   return (out:Color,s:number,l:number,dip=0)=>{
     const r=runs.find(k=>s>=k.lo&&s<k.hi);
-    if (!r?.enabled) return;
+    if (!r?.active) return;
     const offset=(l-2)*(up?-1:1), d=Math.abs(offset);
     const blend=Math.min(1,(s-r.lo)/160,(r.hi-s)/160);
     const tint=offset>0?r.sea:r.hill;

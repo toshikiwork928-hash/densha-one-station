@@ -53,7 +53,7 @@ if(outside){
 }
 if(land){
  for(const k of Object.keys(views))delete views[k];
- views[(process.env.THROUGH?'izumisano-wakayamako':'izumisano-misaki')+(process.env.PHONE?'-up':'')]=[];
+ views[(process.env.PASS?'misaki-wakayamako':process.env.THROUGH?'izumisano-wakayamako':'izumisano-misaki')+(process.env.PHONE?'-up':'')]=[];
  if(scope==='shiokaze')views.shiokaze=[];
  if(scope==='girder')views.girder=[[1154.75,0,0,3.35,38,2.57],[1162,-9,-22,4.4,28,8.8],[1174,7,14,4.7,16,8.5]];
 }
@@ -102,11 +102,31 @@ if(land){
    points.push(...positions);
    if(!reverse && !process.env.PHONE)points.push(...(air?[[2503,-10,-33,-3,51,6],[8979,4.2,7,3.7,13,3.75],[4447.3,-1.35,-3.7,6.58,2.7,7.66],[2470,1,1,4,120,4],[1940,106,107,29,42,-3],[8352,91,83,25,45,10]]:[[10995,-39,2,7,87,-2],[11573,8,25,5,24,0]]));
  }
+ if(process.env.MIDDLES)await p.evaluate(()=>window.midReview=true);
+ if(process.env.JOIN)await p.evaluate(()=>window.joinReview=true);
  if(land&&id==='shiokaze'){
    points.push(...await p.evaluate(()=>[6070,5958].map(s=>[s,__densha.track.pathLat(s),__densha.track.pathLat(s+38),3.35,38,2.57])));
  }else if(land&&scope!=='girder')points.push(...await p.evaluate(()=>{
    const c=__densha,all=c.route.stations;
    const first=all.findIndex(x=>x.name==='泉佐野'),last=all.findIndex(x=>x.name==='みさき公園');
+   if(c.route.id.startsWith('misaki-wakayamako')){
+     if(window.midReview){
+       const centre=t=>(t.platform.from+t.platform.to)/2;
+       return all.slice(1).map((t,i)=>{
+         const s=(centre(t)+centre(all[i]))/2;
+         return [s,c.track.pathLat(s),c.track.pathLat(s+38),3.35,38,2.57];
+       });
+     }
+     const pts=c.route.id.endsWith('-up')?[5758,7930,11560,15205,12670]:[4970,7582,10825,15070,12290];
+     return pts.map(q=>{const s=all[0].name==='和歌山港'?c.track.length-q:q;return [s,c.track.pathLat(s),c.track.pathLat(s+38),3.35,38,2.57]});
+   }
+   if(c.route.id.startsWith('izumisano-wakayamako')&&window.joinReview){
+     const rev=first>last;
+     const mark=c.route.structures.find(e=>e.kind==='tunnel'&&e.to-e.from>500).from;
+     const mid=(all[last].platform.to+all[last].platform.from)/2;
+     const track=[mid-146,mid+112,...(rev?[5758,11560,15205]:[4970,10825,15070]).map(q=>rev?mark+5698-q:mark+q-5009)];
+     return track.map(s=>[s,c.track.pathLat(s),c.track.pathLat(s+38),3.35,38,2.57]);
+   }
    const st=all.slice(Math.min(first,last),Math.max(first,last)+1),mid=t=>(t.platform.from+t.platform.to)/2;
    return st.slice(1).flatMap((b,i)=>{
      const a=st[i];

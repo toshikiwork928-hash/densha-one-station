@@ -134,6 +134,7 @@ function plazas(ctx: GameContext, grp: THREE.Group, b: GeoBatch, gy: number,
     const envelope = paveRoad(b,path,points,width,3,()=>0);
     reserve(points,envelope);
   };
+  const coast=ctx.route.stations.some(st=>st.name==='羽倉崎');
   const fittings=southFixtures(ctx,grp,'みさき公園');
   const loop = (side:number, door:number, run:number) => {
     const x = door+side*16;
@@ -159,12 +160,14 @@ function plazas(ctx: GameContext, grp: THREE.Group, b: GeoBatch, gy: number,
     // 列車からも見える乗り場の上屋・ベンチ・路線色の縁取り
     for (const s of [-1,1]) {
       const d = s*(run-3), l=door+side*3.7;
-      for (const a of [-4,0,4]) box(l,d+a,.144,.17,.17,2.836,0x737b79);
+      const foot=coast?.144:.21;
+      for (const a of [-4,0,4]) box(l,d+a,foot,.17,.17,2.98-foot,0x737b79);
       box(l,d,2.92,3.7,10,.25,0xd0d1cc);
       box(l+side*1.86,d,2.92,.08,10,.18,side>0?0x39898d:0x385578);
-      if(!plazaSeat(ctx,grp,X(l+side*.45),gy+.144,Z(d),west*side))
+      if(!coast)box(l,d+.15,.44,.5,4,.24,0x84593c);
+      else if(!plazaSeat(ctx,grp,X(l+side*.45),gy+.144,Z(d),west*side))
         box(l+side*.45,d,.144,.5,2.12,.33,0x84593c);
-      box(l+side*1.25,d-3.6,.144,.09,.09,2.466,0x6e6961);
+      box(l+side*1.25,d-3.6,foot,.09,.09,2.61-foot,0x6e6961);
       box(l+side*1.25,d-3.6,2.03,.14,.73,.66,0x3c676d);
     }
   };

@@ -1,16 +1,16 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cullByDistance } from '../cull';
 import { estuaryWater } from './ishizu-shore';
-import { southName, litConcourse, releaseExtent } from './south-scope';
+import { southName, litConcourse, passExtent, releaseExtent } from './south-scope';
 import * as THREE from 'three';
 import { readFieldGlb } from './hamadera';
 import type { PreparedModel } from '../assets';
 import type { GameContext } from '../../core/context';
 
-type Part='Yard'|'Hedge'|'Rinku'|'Ticket'|'Industrial'|'Bank'|'Brick'|'Ashlar'|'Shoe'|'Quay'|'Spire'|'Node'|'Walk'|'Bush'|'Rib'|'Home0'|'Home1'|'Home2'|'Tree'|'Pier'|'Joint'|'Red'|'Blue';
+type Part='Kyoshi'|'Yard'|'Hedge'|'Rinku'|'Ticket'|'Industrial'|'Bank'|'Brick'|'Ashlar'|'Shoe'|'Quay'|'Spire'|'Node'|'Walk'|'Bush'|'Rib'|'Home0'|'Home1'|'Home2'|'Tree'|'Pier'|'Joint'|'Red'|'Blue';
 const regions=new WeakMap<THREE.Scene,Map<string,THREE.Mesh>>();
 export function releaseStation(ctx:GameContext,name:string){
-  return regions.has(ctx.scene) && (litConcourse(ctx.route,name)||name==='紀ノ川'||name==='和歌山市');
+  return regions.has(ctx.scene) && (litConcourse(ctx.route,name)||['孝子','和歌山大学前','紀ノ川','和歌山市','和歌山港'].includes(name));
 }
 export function allSouth(ctx:GameContext){
   return ctx.route.stations.every(s=>southName(s.name));
@@ -22,7 +22,10 @@ export async function loadSouth(ctx:GameContext,low:boolean) {
   try {
     const asset=low ? new URL('./south-lite.glb.gz',import.meta.url)
                     : new URL('./south.glb.gz',import.meta.url);
-    const root=await readFieldGlb(asset);
+    const [root,arch]=await Promise.all([readFieldGlb(asset),passExtent(ctx.route)
+      ? readFieldGlb(low?new URL('./kyoshi-lite.glb.gz',import.meta.url):new URL('./kyoshi.glb.gz',import.meta.url))
+          .catch(err=>console.warn('孝子の坑口は既存形状を使用します',err))
+      : undefined]);
     const parts=new Map<string,THREE.Mesh>();
     root.traverse(o=>{
       if(!(o instanceof THREE.Mesh))return;
@@ -59,6 +62,12 @@ export async function loadSouth(ctx:GameContext,low:boolean) {
 
       for(const m of materials)m.roughness=ctx.envState.weather==='rain'?.58:.79;
     });
+    arch?.traverse(o=>{
+      if(o instanceof THREE.Mesh){
+        if(low)o.material.normalMap=null;
+        parts.set(o.name,o);
+      }
+    });
     regions.set(ctx.scene,parts);
   } catch(e) {
     console.warn('南部の駅設備・橋梁は標準形状を使用します',e);
@@ -78,6 +87,12 @@ export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:str
     const key=hedge?'Hedge':'Yard';
     if(!poses.has(key))poses.set(key,[]);
     poses.get(key)!.push(new THREE.Matrix4().makeRotationY(angle).scale(new THREE.Vector3(w/8,1,d/2.5)).setPosition(x,y,z));
+  }
+  function factory(parent:THREE.Matrix4,w:number,d:number,h:number){
+    if(!parts?.has('Shell_Industrial'))return false;
+    if(!poses.has('Industrial'))poses.set('Industrial',[]);
+    poses.get('Industrial')!.push(parent.clone().scale(new THREE.Vector3(w/8,h/7.5,d/8)));
+    return true;
   }
   function home(id:0|1|2,parent:THREE.Matrix4,w:number,d:number){
     const key:Part=`Home${id}`;
@@ -118,25 +133,30 @@ export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:str
       });
     }
   }
-  return {place,home,yard,build};
+  return {place,home,yard,factory,build};
 }
 
 // Keep UV and ray-baked vertex colours in a single batch. The shrub prototype
 // replaces individual branches beyond scenery-batch's existing LOD threshold.
-export function southLandscape(ctx:GameContext) {
-  // The normal dispatch menu resolves the coastal course to the through
-  // route. It has one shared model palette. Reuse the embedded GLB there
-  // too, without switching unrelated standalone routes to this palette.
-  if(!allSouth(ctx)&&!ctx.route.stations.some(st=>st.name==='羽倉崎'))return;
+export function southLandscape(ctx:GameContext,grove=false,coast=false) {
+  if(!allSouth(ctx)&&!grove)return;
   const parts=regions.get(ctx.scene);
   if(!parts)return;
   function model(id:string,tree=false):PreparedModel {
     const mesh=parts!.get('Shell_'+id)!;
     const shell=mesh.geometry as THREE.BufferGeometry;
-    const geo=shell;
+    const tips=tree&&parts!.get('Detail_'+id);
+    // Match the Ishizu garden batch. Restrict the additional leaf geometry
+    // to near views on the Kyoshi pass, keep the far crown in the same atlas.
+    const detailed=tips && !coast && ctx.route.stations.some(st=>st.name==='孝子');
+    const geo=detailed ? mergeGeometries([shell,tips.geometry]) : shell;
     const map=(mesh.material as THREE.MeshStandardMaterial).map!;
     geo.computeBoundingBox();
     const size=geo.boundingBox!.getSize(new THREE.Vector3());
+    if(detailed){
+      const b=geo.boundingBox!;
+      size.set(2*Math.max(-b.min.x,b.max.x),b.max.y,2*Math.max(-b.min.z,b.max.z));
+    }
     const lod=tree?(parts!.get('Shell_Low')!.geometry as THREE.BufferGeometry).clone()
       .scale(size.x/1.44,size.y/2.125,size.z/1.47):undefined;
     return {size,flat:null,textured:[{key:'south',map,geo,lod}]};

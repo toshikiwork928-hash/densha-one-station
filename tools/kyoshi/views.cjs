@@ -1,0 +1,166 @@
+// node tools/kyoshi/views.cjs PORT pc|phone base|kit normal|reverse
+// QA_CACHE optionally serves the game's own cached train/texture files.
+// Suppress inter-frame clock jitter by waiting past MAX_DT before each tick.
+const {chromium}=require('playwright'),fs=require('fs'),crypto=require('crypto'),path=require('path'),assert=require('assert/strict');
+(async()=>{
+
+const [port,device='pc',tag='kit',mode='normal']=process.argv.slice(2),mobile=device!=='pc',dir=path.join(process.env.QA_OUT||'out/waka',tag)+'-'+device+'-'+mode;
+fs.mkdirSync(dir,{recursive:true});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--ignore-gpu-blocklist','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
+const cache=process.env.QA_CACHE,origin='http://127.0.0.1:'+Number(port);
+try{
+const routeId=mode==='reverse'?'misaki-wakayamako-up':'misaki-wakayamako',service='local',quality=mobile?'low':'mid';
+const viewport=device==='pc'?{width:960,height:564}:device==='phone'?{width:393,height:852}:{width:844,height:390};
+const p=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1,storageState:{cookies:[],origins:[{origin,localStorage:[{name:'densha.selection.v1',value:JSON.stringify({routeId,stageId:mode==='reverse'?'4-5':'0-1',service,mode:'normal',vehicles:{}})},{name:'densha.env.v1',value:JSON.stringify({timeOfDay:'noon',weather:'clear',intensity:.6,quality})}]}]}});
+p.on('response',async r=>{if(/(south|kyoshi|station-entries|hamadera|ishizu-shore|garden-trees|frontage|north-city).*glb/.test(r.url())) fs.appendFileSync(dir+'/responses.log',r.status()+' '+r.url()+'\n')});
+p.setDefaultTimeout(540000);let errors=[];
+p.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,360))});p.on('console',m=>{if(['error','warning'].includes(m.type())){if(m.type()==='error')errors.push(m.text().slice(0,2100));console.log(m.text().slice(0,360))}});
+if(cache)await p.route('**/*',async r=>{const url=r.request().url();if(url.startsWith(origin+'/'))return r.continue();const fp=cache+'/'+crypto.createHash('sha256').update(url).digest('hex')+path.extname(new URL(url).pathname);if(!fs.existsSync(fp)){console.log('missing',new URL(url).hostname);return r.abort()}await r.fulfill({path:fp,headers:{'access-control-allow-origin':'*','content-type':fp.endsWith('.png')?'image/png':'model/gltf-binary'}})});
+await p.addInitScript(()=>{const proto=WebGL2RenderingContext.prototype,compile=proto.compileShader;proto.compileShader=function(s){compile.call(this,s);if(!this.getShaderParameter(s,this.COMPILE_STATUS))console.error('compile fail',this.getShaderInfoLog(s))};const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>{if(f.name==='loop'){window.tick=f;return 0}return raf(f)};let seed=12127;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);});
+// Keep the game and route intact. Extend the loader timeout only on
+// this two-core software renderer, never in the game or its deployment.
+await p.addInitScript(()=>{const t=setTimeout.bind(window);window.setTimeout=(fn,n,...args)=>t(fn,n===20000?180000:n,...args)});
+const started=Date.now();console.log(dir,new Date());
+await p.goto(origin+'/#line=shiokaze',{waitUntil:'domcontentloaded'});
+await p.waitForFunction(()=>window.__densha&&window.tick&&document.querySelector('#go:not([disabled])'),null,{polling:200});
+assert(!errors.length);console.log('menu',await p.evaluate(()=>[...document.querySelectorAll('select[data-range]')].map(el=>el.selectedOptions[0]?.textContent)))
+await p.screenshot({path:dir+'/menu.png'})
+const meta=await p.evaluate(()=>{const c=__densha;document.querySelector('#go').click();return {mark:c.route.structures.find(e=>e.kind==="tunnel"&&e.to-e.from>500)?.from,bridge:c.route.stations.find(s=>s.name==="孝子")?.stopS,route:c.route.id,stops:c.route.stations.map(i=>[i.name,i.stopS]),s:c.state.train.s,mode:c.state.state,car:c.service.kind,gl:c.renderer.getContext().getParameter(7937),camera:c.camera.aspect,shadows:c.renderer.shadowMap.enabled,env:c.envState}});
+meta.load=Date.now()-started;console.log(meta);assert(meta.mark>0);assert.equal(meta.mode,'dwell');
+const stats=[];
+await p.evaluate(()=>{window.c=window.__densha;window.ren=c.renderer;window.t=c.track;window.s=c.state;window.gl=ren.getContext();window.sync=()=>gl.readPixels(2,2,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));window.cam=c.camera.clone();window.cycle=()=>{dispatchEvent(new KeyboardEvent('keydown',{code:'KeyV'}));dispatchEvent(new KeyboardEvent('keyup',{code:'KeyV'}))};__advance(5);for(let i=0;i<9&&c.cameraMode!=='cab';i++)cycle()});
+// Re-establish the real camera and frustum after the time-compressed run.
+// Render no intermediate image. The captured tick uses the restored WebGLRenderer.
+const settle=()=>p.evaluate(()=>{const draw=ren.render;try{ren.render=()=>{};tick()}finally{ren.render=draw}})
+const capture=async(name,pose,opts={})=>{
+ const a=await p.evaluate(({pose,opts})=>{
+ const start=performance.now();
+ if(opts.env){const [timeOfDay,weather]=opts.env; c.events.emit('envChange',{timeOfDay,weather,intensity:.72});__advance(5,.1)}
+ if(opts.pos!==undefined){
+ if(c.cameraMode==='cab')cycle();
+ s.train.s=opts.pos-4;s.target=opts.target??s.target;c.camera.position.copy(t.pathAt(...pose[0]));c.camera.lookAt(t.pathAt(...pose[1]));c.camera.updateMatrixWorld();__advance(.08,.04)
+ }
+ if(opts.skip)return null;
+ if(opts.cycle)cycle();
+ if(pose){
+  const [eye,look,fov]=pose; cam.position.copy(t.pathAt(...eye));cam.lookAt(t.pathAt(...look));cam.fov=fov;cam.updateProjectionMatrix();ren.render(c.scene,cam)
+ }else tick();
+ sync();const ms=performance.now()-start;const use=pose?cam:c.camera;
+ return {ms,api:{...ren.info.render},mem:{...ren.info.memory},programs:ren.info.programs.length,env:c.envState,eye:use.position.toArray(),fov:use.fov,s:s.train.s,doors:s.doors,mode:s.state,lost:gl.isContextLost(),png:ren.domElement.toDataURL().split(',')[1]}
+ },{pose,opts});if(!a)return;const {png,...row}=a;stats.push({name,...row});console.log(name,Math.round(row.ms),row.api.calls,row.api.triangles,row.s,row.env.weather);fs.writeFileSync(dir+'/'+name+'.png',Buffer.from(png,'base64'));if(!pose)await p.screenshot({path:dir+'/'+name+'-hud.png'});fs.writeFileSync(dir+'/stats.json',JSON.stringify({meta,stats,errors},null,2));
+};
+
+const rev=mode==='reverse',map=u=>rev?meta.mark+5698-u:meta.mark+u-5009;
+const motion=[];
+const advance=async target=>{
+ const a=await p.evaluate(target=>{
+ const rows=[]; const row=()=>({s:s.train.s,v:s.train.v,n:s.train.notch,mode:s.state,door:s.doors,t:s.t,ats:s.ats.state,cam:c.cameraMode});
+ const key=code=>{dispatchEvent(new KeyboardEvent('keydown',{code}));dispatchEvent(new KeyboardEvent('keyup',{code}))};
+ rows.push(row());for(let k=0;k<1800&&s.doors!=='closed';k++)__advance(.5);rows.push(row());
+ if(s.train.v<1)for(let k=0;k<12&&s.train.notch<4;k++)key('ArrowUp');
+ for(let k=0;k<380 && s.train.s<target;k++){
+   if(s.train.v>=10.6&&s.train.notch>0)key('KeyN');
+   if(s.train.v<9.6&&s.train.notch===0)key('ArrowUp');
+   if(s.ats.state==='warn')key('KeyA');__advance(.5);rows.push(row())
+ }
+ return rows
+ },target);motion.push(...a);console.log('motion',target,a.at(-1));fs.writeFileSync(dir+'/journey.json',JSON.stringify(motion,null,2));assert(a.at(-1).s>=target);
+};
+const size=async (d,w=393)=>{
+ if(mobile)await p.setViewportSize({width:w,height:w===320?693:852});
+ await p.evaluate(d=>{ren.setPixelRatio(d);ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()},d)
+};
+await size(mobile?.75:1);
+for(const step of [120,310,515]){
+ await advance(meta.s+step);await p.waitForTimeout(90);await settle();await p.waitForTimeout(90);await capture('drive'+step)
+}
+await size(mobile?.75:.82)
+const obs=[
+ ['A',1740,4340,1560,4040],['B',4950,6090,4840,6100],['C',7556,9645,8440,9310],['D',13702,15028,14330,15134]];
+const views=[];
+const add=(name,q,offset=0,dist=50,z=3.28,h=2.32)=>{
+ const sign=rev?-1:1;
+ views.push([name,[map(q),0,z],[map(q)+dist,offset*sign,h],mobile?70:54])
+}
+for(const [k,q,t,left,right]of obs){
+ add(k+'a',rev?q+110:t);
+ add(k+'b',rev?t-90:q);
+ add(k+'l',left,-26,21,3.9,1.42);
+ add(k+'r',right,27,19,3.9,1.25);
+}
+for(const [k,q] of [['portal',rev?5758:4970],['short',rev?7930:7582],['river',rev?11560:10825],['port',rev?15205:15070],['city',rev?12670:12290]])add(k,q);
+if(!mobile){
+ views.push(['ferry',[map(15134),rev?-8:12,16],[map(15176),rev?-90:94,2],54])
+ views.push(['quay',[map(14250),rev?3:1,4],[map(14287),rev?-38:42,.2],58])
+}
+for(const [k,q,t]of obs)add(k+'night',rev?q+80:t-9);
+add('rainportal',rev?5761:4964);
+for(const [name,eye,look,fov] of views){
+ if(name==='Anight'&&mobile)await size(.75,320)
+ await capture(name,[eye,look,fov],{pos:eye[0],env:name==='Anight'?['night','rain']:undefined})
+}
+console.log('scene',await p.evaluate(()=>{const names={};c.scene.traverse(o=>{if(/^(South_|Kyoshi|Kada)/.test(o.name))names[o.name]=(names[o.name]||0)+(o.count||1)});return names}))
+async function inspect(){
+ const ctx=window.__densha;
+ const {runningLines}=await import('/src/debug/clearance.ts');
+ const lines=runningLines(ctx),track=ctx.track,grid=new Map();
+ const hash=(x,z)=>Math.floor(x/5)*100000+Math.floor(z/5);
+ for(const line of lines){
+  for(let s=line.from;s<=line.to+1;s++){
+   const q=Math.min(s,line.to),p=track.at(q,line.lat(q),.38);
+   // 1 m chainage. Expand the candidate grid by >2.4 m on both sides.
+   for(let i=Math.floor((p.x-3)/5);i<=Math.floor((p.x+3)/5);i++)
+   for(let j=Math.floor((p.z-3)/5);j<=Math.floor((p.z+3)/5);j++){
+    const k=i*100000+j;
+    if(!grid.has(k))grid.set(k,[]);
+    grid.get(k).push({x:p.x,y:p.y,z:p.z,line,s:q});
+   }
+  }
+ }
+ const result={},hits=[],badges=new Set();
+ let tested=0,instances=0;
+ ctx.scene.updateMatrixWorld(true);
+ ctx.scene.traverse(o=>{
+  if(!o.isMesh||!(/^(South_|station-bench-)/.test(o.name)))return;
+  const m=o.matrixWorld.clone(),p=ctx.camera.position.clone(),pos=o.geometry.attributes.position;
+  const stats=result[o.name]??={vertices:0,count:0,inside:0};
+  for(let index=0;index<(o.isBatchedMesh?o.instanceCount:o.count??1);index++){
+   o.getMatrixAt(index,m);m.premultiply(o.matrixWorld);
+   const r=o.isBatchedMesh?o.getGeometryRangeAt(o.getGeometryIdAt(index)):{vertexStart:0,vertexCount:pos.count};
+   stats.count++;instances++;
+   for(let v=r.vertexStart;v<r.vertexStart+r.vertexCount;v++){
+    p.fromBufferAttribute(pos,v).applyMatrix4(m);
+    if(!Number.isFinite(p.x+p.y+p.z))throw Error('invalid '+o.name);
+    stats.vertices++;tested++;
+    const cells=grid.get(hash(p.x,p.z));
+    if(!cells)continue;
+    for(const a of cells){
+     if(p.y<a.y-.01||p.y>a.y+4.56||Math.abs(p.x-a.x)>2.3||Math.abs(p.z-a.z)>2.3)continue;
+     const t=track.trackAt(a.s);
+     const ds=(p.x-t.x)*t.rz-(p.z-t.z)*t.rx;
+     if(Math.abs(ds)>.8)continue;
+     const s=a.s+ds;
+     if(s<a.line.from||s>a.line.to)continue;
+     const q=track.trackAt(s),h=p.y-q.y-.38;
+     const d=Math.abs((p.x-q.x)*q.rx+(p.z-q.z)*q.rz-a.line.lat(s));
+     if(d>=(h<.05?0:h<.4?1.25:h<1.15?1.55:h<=4.5?1.9:0))continue;
+     stats.inside++;
+     const key=o.name+'-'+a.line.id+'-'+Math.round(s);
+     if(!badges.has(key))hits.push({name:o.name,line:a.line.id,s,d,h});
+     badges.add(key);break;
+    }
+   }
+  }
+ });
+ if(!result.South_Shell_Home0&&!result.South_Shell_Joint)throw Error('regional asset not loaded');
+ const samples=await (await import('/src/debug/clearance.ts')).checkClearance(ctx,{filter:/(South_|station-bench-)/,max:500});
+ return {route:ctx.route.id,tested,instances,hits,result,samples};
+}
+
+if(tag!=='base'){
+ const proof=await p.evaluate(inspect);
+ fs.writeFileSync(dir+'/glb.json',JSON.stringify(proof));
+ console.log('checked mesh vertices',proof.tested,'hits',proof.hits.length,'groups',proof.samples.hits.length)
+}
+assert(await p.evaluate(()=>!gl.isContextLost()));assert.equal(errors.length,0)
+}finally{await browser.close()}})()

@@ -1,0 +1,222 @@
+{
+ "izumisano-wakayamako-0-1152": {
+  "key": "izumisano-wakayamako-0-1152",
+  "v": {
+   "s": 17864,
+   "lat": -9.2,
+   "y": 3.35,
+   "ls": 17902,
+   "llat": -9.2,
+   "ly": 2.57
+  },
+  "trainS": 17839,
+  "calls": 174,
+  "triangles": 1313375,
+  "ms": 33989,
+  "light": 0,
+  "cam": [
+   -3094.0416567333355,
+   19.46,
+   -17041.22543620391
+  ],
+  "fov": 58
+ },
+ "izumisano-wakayamako-1-1152": {
+  "key": "izumisano-wakayamako-1-1152",
+  "v": {
+   "s": 18122,
+   "lat": -9.2,
+   "y": 3.35,
+   "ls": 18160,
+   "llat": -9.2,
+   "ly": 2.57
+  },
+  "trainS": 18097,
+  "calls": 284,
+  "triangles": 2739113,
+  "ms": 19556,
+  "light": 0,
+  "cam": [
+   -3168.4423396270768,
+   19.700000000000003,
+   -17288.2309303641
+  ],
+  "fov": 58
+ },
+ "izumisano-wakayamako-2-1152": {
+  "key": "izumisano-wakayamako-2-1152",
+  "v": {
+   "s": 22870,
+   "lat": 0,
+   "y": 3.35,
+   "ls": 22908,
+   "llat": 0,
+   "ly": 2.57
+  },
+  "trainS": 22845,
+  "calls": 268,
+  "triangles": 3554156,
+  "ms": 41195,
+  "light": 0,
+  "cam": [
+   -6681.941289012661,
+   63.650000000000006,
+   -19739.6700797091
+  ],
+  "fov": 58
+ },
+ "izumisano-wakayamako-3-1152": {
+  "key": "izumisano-wakayamako-3-1152",
+  "v": {
+   "s": 28725,
+   "lat": 0,
+   "y": 3.35,
+   "ls": 28763,
+   "llat": 0,
+   "ly": 2.57
+  },
+  "trainS": 28700,
+  "calls": 336,
+  "triangles": 1618282,
+  "ms": 20565,
+  "light": 0,
+  "cam": [
+   -11476.678964816672,
+   13.000000000000005,
+   -19758.165114087788
+  ],
+  "fov": 58
+ },
+ "izumisano-wakayamako-4-1152": {
+  "key": "izumisano-wakayamako-4-1152",
+  "v": {
+   "s": 32970,
+   "lat": -3.9,
+   "y": 3.35,
+   "ls": 33008,
+   "llat": -3.9,
+   "ly": 2.57
+  },
+  "trainS": 32945,
+  "calls": 115,
+  "triangles": 495206,
+  "ms": 5750,
+  "light": 0,
+  "cam": [
+   -13680.982110833522,
+   15.850000000000005,
+   -22992.609914072797
+  ],
+  "fov": 58
+ },
+ "izumisano-wakayamako-up-0-393-rain": {
+  "key": "izumisano-wakayamako-up-0-393-rain",
+  "v": {
+   "s": 15122.19205,
+   "lat": 0,
+   "y": 3.35,
+   "ls": 15160.19205,
+   "llat": 0,
+   "ly": 2.57
+  },
+  "trainS": 15097.19205,
+  "calls": 282,
+  "triangles": 1470024,
+  "ms": 27507,
+  "light": 1,
+  "cam": [
+   -5959.907133242218,
+   3.35,
+   -10655.186958826589
+  ],
+  "fov": 58
+ },
+ "izumisano-wakayamako-up-1-393-rain": {
+  "key": "izumisano-wakayamako-up-1-393-rain",
+  "v": {
+   "s": 15380.19205,
+   "lat": 0,
+   "y": 3.35,
+   "ls": 15418.19205,
+   "llat": 0,
+   "ly": 2.57
+  },
+  "trainS": 15355.19205,
+  "calls": 211,
+  "triangles": 1358481,
+  "ms": 6590,
+  "light": 1,
+  "cam": [
+   -5893.451971366072,
+   3.35,
+   -10904.481373728073
+  ],
+  "fov": 58
+ },
+ "izumisano-wakayamako-up-2-393-rain": {
+  "key": "izumisano-wakayamako-up-2-393-rain",
+  "v": {
+   "s": 9620.19205,
+   "lat": 0,
+   "y": 3.35,
+   "ls": 9658.19205,
+   "llat": 0,
+   "ly": 2.57
+  },
+  "trainS": 9595.19205,
+  "calls": 213,
+  "triangles": 2827398,
+  "ms": 19227,
+  "light": 1,
+  "cam": [
+   -4095.47179698242,
+   48.5,
+   -5980.815610489433
+  ],
+  "fov": 58
+ },
+ "izumisano-wakayamako-up-3-393-rain": {
+  "key": "izumisano-wakayamako-up-3-393-rain",
+  "v": {
+   "s": 3818.1920499999997,
+   "lat": -5,
+   "y": 3.35,
+   "ls": 3856.1920499999997,
+   "llat": -5,
+   "ly": 2.57
+  },
+  "trainS": 3793.1920499999997,
+  "calls": 171,
+  "triangles": 1488849,
+  "ms": 5503,
+  "light": 1,
+  "cam": [
+   349.4291413541913,
+   -4.2499999999999964,
+   -3702.4374755093845
+  ],
+  "fov": 58
+ },
+ "izumisano-wakayamako-up-4-393-rain": {
+  "key": "izumisano-wakayamako-up-4-393-rain",
+  "v": {
+   "s": 173.19204999999965,
+   "lat": -3.9,
+   "y": 3.35,
+   "ls": 211.19204999999965,
+   "llat": -3.9,
+   "ly": 2.57
+  },
+  "trainS": 148.19204999999965,
+  "calls": 322,
+  "triangles": 1586692,
+  "ms": 7360,
+  "light": 1,
+  "cam": [
+   -3.9,
+   -0.34999999999999565,
+   -173.19204999999965
+  ],
+  "fov": 58
+ }
+}
