@@ -52,7 +52,7 @@ const CANOPIES: Record<string, CanopyProfile> = {
   '浜寺公園': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x796d60, wallColor: 0xb8b2a9, supportColor: 0x686860, roofShape: 'gable', braces: true },
   '諏訪ノ森': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x83817c, wallColor: 0xb8b2a9, supportColor: 0x706e66, roofShape: 'gable', braces: true },
   '岸里玉出': { kind: 'canopy', Yroof: 4.35, roofRatio: .8, supportSpacing: 10, roofColor: 0x79817d, wallColor: 0xdad9cf, supportColor: 0xdad9cf, roofShape: 'gable', braces: true },
-  '住吉大社': { kind: 'canopy', Yroof: 4.35, roofRatio: .75, supportSpacing: 10, roofColor: 0x656b66, wallColor: 0xcccccc, supportColor: 0xac4633 },
+  '住吉大社': { kind: 'canopy', Yroof: 4.35, roofRatio: .75, supportSpacing: 10, roofColor: 0x656b66, wallColor: 0xcccccc, supportColor: 0xac4633, roofShape: 'butterfly' },
   '泉大津': { kind: 'canopy', Yroof: 4.35, roofRatio: .85, supportSpacing: 10, roofColor: 0x5c7a8e, wallColor: 0xcccccc, supportColor: 0x6c91ad, braces: true },
   '高石': { kind: 'canopy', Yroof: 4.35, roofRatio: .85, supportSpacing: 10, roofColor: 0x798183, wallColor: 0xcccccc, supportColor: 0xb6b6aa, roofShape: 'butterfly' },
   '春木': { kind: 'canopy', Yroof: 4.35, roofRatio: .72, supportSpacing: 8, roofColor: 0x737970, wallColor: 0xcccccc, supportColor: 0xa6b2a0, braces: true },

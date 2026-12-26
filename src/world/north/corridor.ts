@@ -7,7 +7,7 @@ import type { MidriseOrigin } from '../shinimamiya-midrise';
 import parts from './parts.json';
 
 // Distances are in the Sakai → Namba frame, measured at platform centres.
-const limits = [110, 3210];
+const limits = [110, 4210];
 const panelZones = [
   // Wall-mounted poster frames at Shichido, without branding.
   { from: 1610, to: 1810, tint: 0xb6aca0, bays: 3 },
@@ -51,15 +51,15 @@ export function northEdge(ctx: GameContext, batch: (s: number) => GeoBatch) {
   };
 }
 
-function part(b: GeoBatch, key: keyof typeof parts, x: number, y: number, z: number) {
+function part(b: GeoBatch, key: keyof typeof parts, x: number, y: number, z: number, tint?: number) {
   const compact = mobileDisplay();
   for (const [dx,dy,dz,w,h,d,angle,col,fine] of parts[key]) {
-    if (!compact || !fine) b.add('body', P.box, M(x+dx,y+dy,z+dz,0,w,h,d,0,angle), col);
+    if (!compact || !fine) b.add('body', P.box, M(x+dx,y+dy,z+dz,0,w,h,d,0,angle), tint ?? col);
   }
 }
 
-export function shichidoRib(b: GeoBatch, z: number, y: number) {
-  part(b,'rib',0,y,z);
+export function shichidoRib(b: GeoBatch, z: number, y: number, tint?: number) {
+  part(b,'rib',0,y,z,tint);
 }
 
 export function northPlant(b: GeoBatch, origin: MidriseOrigin | undefined, w: number, d: number, y: number) {
