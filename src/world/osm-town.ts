@@ -1,3 +1,4 @@
+import { buildAirportApproach } from './airport-terminal';
 import { southFixtures } from './field/south';
 import { southHomes } from './south-houses';
 import { buildTracksideMidrise, buildMidriseBase, markMidriseOrigin, midriseOrigin, midriseKind, chooseMidrises, priorBuildingModel, type MidriseEntry } from './shinimamiya-midrise';
@@ -710,10 +711,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const airportRoadCollision = bridge ? buildRoadCollisionIndex([
     ...airportHighwayRows(data, bridge).filter(r => airportZone((r[3] as number[])[0])), ...airportLinkRoads(route),
   ]) : null;
-  if (bridge) for (const [, width, , raw] of airportLinkRoads(route)) {
-    const [s, l, t, m] = raw as number[];
-    reserveRoad(ctx, [track.at(s, l, 0), track.at(t, m, 0)], width as number);
-  }
+  if (bridge) buildAirportApproach(ctx);
   const viaducts = buildViaducts(ctx, port?.rows ?? data.highways ?? [], K.chunks, {
     port,
     ground, gap, nearLine, inReserved, underNear, streets, surfaceStreets: lanes,

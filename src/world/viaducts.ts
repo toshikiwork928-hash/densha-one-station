@@ -1,3 +1,4 @@
+import { rinkuRamp } from './rinku-ramps';
 import type { GameContext } from '../core/context';
 import { M, P, type ChunkedBatch } from './batch';
 import { getTerrain } from './terrain';
@@ -133,6 +134,7 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
       if (landings[1]) Q.push(landings[1]);
     }
     const profile = deckSections(track, ground, Q, w);
+    if(bridge)rinkuRamp(ctx,profile,w);
     for (const [edge, landing] of [[profile[0], landings[0]], [profile.at(-1)!, landings[1]]] as const) {
       if (!landing) continue;
       edge.radius = landing.w / 2;
@@ -150,7 +152,7 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
       let distance = 0;
       for (let i = 0; i + 1 < Q.length; i++) {
         const a = Q[i], c = Q[i + 1];
-        if (a.skip || c.skip || a.merged) continue;
+        if (a.skip || c.skip || a.merged || profile[i].omit || profile[i+1].omit) continue;
         // 関空連絡橋の道路桁は専用景観と重なるため、OSM の同区間だけ省く。
         if (bridge && bridgeReplacesHighway(bridge, (a.s + c.s) / 2, (a.l + c.l) / 2, w)) continue;
         distance = span(fork?.(i,i+1) ?? profile[i], fork?.(i+1,i) ?? profile[i+1], distance, distance === 0);

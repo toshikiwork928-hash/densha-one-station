@@ -1,3 +1,5 @@
+import { openRamp } from './rinku-ramps';
+import { reserveRoad } from './road-verge';
 import { southFixtures } from './field/south';
 // 関西国際空港連絡橋。中央は道路の下を鉄道が通るトラス、両端は道路が線路の脇へ開く。
 import * as THREE from 'three';
@@ -37,6 +39,7 @@ function airportInboundFrame(ctx: GameContext): GameContext | null {
     pathLat: s => frame.mapL(real.pathLat(map(s))),
     pathAt: (s, lat, y) => real.pathAt(map(s), -lat, y),
   };
+  if(!ctx.state)return {...ctx,route:airport,track};
   const train = new Proxy(ctx.state.train, { get: (t, k) => k === 's' ? unmap(t.s) : Reflect.get(t, k) });
   const state = new Proxy(ctx.state, { get: (st, k) => k === 'train' ? train : Reflect.get(st, k) });
   return { ...ctx, route: airport, track, state };
@@ -133,6 +136,15 @@ export function buildAirportTerminal(ctx: GameContext): void {
     parts.draw(scene,'airport-link-bridge');
     fittings.build();
   }
+}
+
+// Register the same elevated roadway that is actually drawn. In particular
+// the rail datum is not the pavement level on the two mainland ramps.
+export function buildAirportApproach(ctx: GameContext) {
+  const base=airportInboundFrame(ctx),bridge=base?.route.airportBridge;
+  if(!base||!bridge)return;
+  const {track,scene}=base,{from,to}=bridge,span=(to-from)/30,concrete=0xabaea7;
+  const roadAt=(s:number,side:number)=>airportLinkRoadLat(bridge,s,side);
   const terrain = getTerrain(base), supports = new AirportParts();
   const approach = new THREE.Group();
   approach.name = 'airport-road-approach';
@@ -171,6 +183,7 @@ export function buildAirportTerminal(ctx: GameContext): void {
     for (let j = 0; j < profile.length; j++) {
       const q = profile[j], k = first.s > last.s ? profile.length - 1 - j : j;
       q.radius = points[k].width / 2;
+      if(inward<0 && openRamp(q.s-from,side))q.open=side;
       q.joined = true;
       if (inward < 0) { q.nx *= -1; q.nz *= -1; }
     }
@@ -185,6 +198,7 @@ export function buildAirportTerminal(ctx: GameContext): void {
     for (let i = 1; i < profile.length; i++) {
       const a = profile[i-1], b = profile[i], length = Math.hypot(a.x-b.x, a.z-b.z);
       sweepDeck(pavement, a, b, distance, length);
+      if(length>.3)reserveRoad(ctx,[a,b],a.radius+b.radius);
       distance += length;
       if (i % 6 === 0 && (a.l < -9 || a.l > 13)) {
         const top = new THREE.Vector3(a.x, a.y - 1.8, a.z), foot = top.clone();
@@ -196,5 +210,5 @@ export function buildAirportTerminal(ctx: GameContext): void {
   pavement.build({ body: new THREE.MeshLambertMaterial({ vertexColors: true }) }, approach);
   scene.add(approach);
   supports.draw(scene,'airport-road-piers');
-  attachAirportMaterialTrial(ctx);
+  if(ctx.env)attachAirportMaterialTrial(ctx);
 }

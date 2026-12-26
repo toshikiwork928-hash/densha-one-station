@@ -6,6 +6,8 @@ export interface Section extends Grade {
   x: number; z: number; y: number; nx: number; nz: number;
   radius: number;
   joined?: boolean;
+  omit?: boolean;
+  open?: number; // ramp opening, zero opens both edges
   twoLanes?: boolean;
   groundJoin?: boolean;
   shoulder?: number; // 合流部の付加車線を除いた本線の半幅
@@ -100,8 +102,8 @@ export function sweepDeck(batch: GeoBatch, a: Section, b: Section, distance: num
   for (const side of [-1, 1]) {
     const x = r * side, z = t * side, u = (r - ma) * side, v = (t - mb) * side;
     // 取付部は舗装にすりつける。地上に達した末端だけ高欄を低くし、壁の切断面を残さない。
-    const ha = a.groundJoin ? .06 : .06 + .86 * ease((a.h - .055) / 1.15);
-    const hb = b.groundJoin ? .06 : .06 + .86 * ease((b.h - .055) / 1.15);
+    const ha = a.groundJoin || a.open===0 || a.open===side ? .06 : .06 + .86 * ease((a.h - .055) / 1.15);
+    const hb = b.groundJoin || b.open===0 || b.open===side ? .06 : .06 + .86 * ease((b.h - .055) / 1.15);
     if (side < 0) {
       band(deck, x, z, -1.8, x, z, -.12);
       quad(curb, edge(a, x, -.12), edge(b, z, -.12), edge(a, x, ha), edge(b, z, hb));
