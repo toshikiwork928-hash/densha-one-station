@@ -58,6 +58,18 @@ export function mountField(ctx:GameContext,root:THREE.Group,low:boolean,curtains
     o.receiveShadow=!low;
     o.castShadow=!low && !fine && o.name!=='Shell_Streets';
   });
+  fieldMaterials(ctx,low,materials,curtains);
+  ctx.events.on('frame',()=>{
+    for (const {o,p,r,fine} of chunks) {
+      const d=ctx.camera.position.distanceTo(p)-r;
+      const limit=fine?112:800;
+      o.visible=d<limit+(o.visible?14:0);
+    }
+  });
+  ctx.scene.add(root);
+}
+
+export function fieldMaterials(ctx:GameContext,low:boolean,materials:Set<THREE.MeshStandardMaterial>,curtains=true) {
   const night={value:0};
   for(const m of materials) {
     if(m.map) m.map.anisotropy=Math.min(low?2:4,ctx.renderer.capabilities.getMaxAnisotropy());
@@ -78,11 +90,5 @@ export function mountField(ctx:GameContext,root:THREE.Group,low:boolean,curtains
   ctx.events.on('frame',()=>{
     night.value=ctx.light.night;
     for (const m of materials) m.roughness=ctx.envState.weather==='rain'?.58:.79;
-    for (const {o,p,r,fine} of chunks) {
-      const d=ctx.camera.position.distanceTo(p)-r;
-      const limit=fine?112:800;
-      o.visible=d<limit+(o.visible?14:0);
-    }
   });
-  ctx.scene.add(root);
 }

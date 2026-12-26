@@ -1,7 +1,11 @@
+import { namba as deckBase } from '../route/routes/namba';
+import { sectionFrame as deckSection } from './section-frame';
 // 構造物（route.structures）: トンネル（坑口・覆工・照明）、高架橋、橋梁＋川。トンネル出入りを tunnel イベントで通知
+import { groundRange, deckFinish, northPart } from './north/field';
+import { northEdge } from './north/corridor';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
-import { GeoBatch, M, P } from './batch';
+import { ChunkedBatch, GeoBatch, M, P } from './batch';
 import { extrudeAlong, extrudeFn, loopTracks } from './track-mesh';
 import { coastalThirdTracks } from './coastal-stations';
 import { customPlatformEdges, islandOffset, islandShape, islandZones, profileLat, trackSpan } from '../route/service';
@@ -73,6 +77,10 @@ export function buildStructures(ctx: GameContext): void {
   const { scene, track, route } = ctx, T = getTerrain(ctx);
   const list = route.structures ?? [];
   const batch = new GeoBatch();
+  const shoulders = new ChunkedBatch(400);
+  const strip=deckSection(deckBase,route);
+  const d0=strip?.mapS(0)??0,d1=strip?.mapS(10100)??0;
+  const trim = northEdge(ctx, s => shoulders.at(s));
   const lining = new THREE.MeshLambertMaterial({ color: 0x5d5a55, side: THREE.DoubleSide });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe2b0, toneMapped: false });
   const lamps: THREE.Matrix4[] = [];
@@ -129,7 +137,8 @@ export function buildStructures(ctx: GameContext): void {
       const holes = accessHoles.filter(h => h.start < st.to && h.end > st.from);
       if (!holes.length) {
         scene.add(extrudeFn(track, s => { const [a, b] = bounds(s); return [[a, .02], [a, -1.1], [b, -1.1], [b, .02]]; }, st.from, st.to, 2, concrete));
-        scene.add(extrudeFn(track, s => { const [a, b] = bounds(s); return [[a + .25, .02], [b - .25, .02]]; }, st.from, st.to, 2, concrete));
+        const deck=extrudeFn(track, s => { const [a, b] = bounds(s); return [[a + .25, .02], [b - .25, .02]]; }, st.from, st.to, 2, concrete);
+        scene.add(bridge?deck:deckFinish(scene,deck,st.from,st.to,bounds,Math.min(d0,d1),Math.max(d0,d1)));
       }
       const breaks = [...new Set([st.from, st.to, ...holes.flatMap(h =>
         [Math.max(st.from, h.start), Math.min(st.to, h.end)])])].sort((a,b) => a-b);
@@ -164,6 +173,7 @@ export function buildStructures(ctx: GameContext): void {
             const [left, right] = bounds(s), a = side < 0 ? left : right - .25, b = a + .25;
             return [[a, .02], [a, wallH], [b, wallH], [b, .02]];
           }, s0, s1, 2, concrete);
+          if (!bridge && !st.open) trim?.(s0,s1,side,bounds);
           wall.name = 'viaduct-parapet';
           scene.add(wall);
         }
@@ -187,6 +197,15 @@ export function buildStructures(ctx: GameContext): void {
           for (const [t0, t1] of trusses.sort((p, q) => p[0] - q[0])) if (t1 > st.from && t0 < st.to) { if (t0 - a > 2) spans.push([a, t0]); a = t1; }
           if (st.to - a > 2) spans.push([a, st.to]);
           for (const [s0, s1] of spans) for (const side of [-1, 1]) {
+            if(route.coastalLandmarks?.some(m=>m.label==='大和川橋梁'&&Math.abs(m.s-s0)<115)){
+              steel.color.setHex(0x48735e);
+              const n=Math.round((s1-s0)/3), spacing=(s1-s0)/n;
+              for(let j=0;j<n;j++){
+                const s=s0+(j+.5)*spacing, l=bounds(s)[side<0?0:1]-side*.51;
+                const p=track.at(s,l,0);
+                northPart(scene,'Plate',M(p.x,p.y,p.z,-track.trackAt(s).phi+(side>0?Math.PI:0),1,1,spacing/3));
+              }
+            }
             scene.add(extrudeFn(track, s => { const [l0, l1] = bounds(s), x = side < 0 ? l0 + .35 : l1 - .35; return [[x - .12, -1.1], [x - .12, 2.0], [x + .12, 2.0], [x + .12, -1.1]]; }, s0, s1, 4, steel));
             scene.add(extrudeFn(track, s => { const [l0, l1] = bounds(s), x = side < 0 ? l0 + .35 : l1 - .35; return [[x - .3, 1.92], [x - .3, 2.08], [x + .3, 2.08], [x + .3, 1.92]]; }, s0, s1, 4, steel));
             for (let q = s0 + 1.5; q < s1 - 1; q += 3) {
@@ -213,12 +232,36 @@ export function buildStructures(ctx: GameContext): void {
       }
       // 橋の川面は地形側（terrain.ts）。橋の下の溝と OSM の水面の形に沿って作る
       if (!bridge) {
+        // Paired drainage channels and the shaded floor follow the deck.
+        // The road surface is above the highest part of this flush apron.
+        if(strip&&!st.split)for(let s=st.from+2.5;s<st.to-2.45;s+=5){
+          if(!groundRange(strip,s)||T.riverNear(s,0,5))continue;
+          const [l,r]=bounds(s),c=(l+r)/2,y=T.terrainY(s,c);
+          if(T.trackY(s)-y<5||[l,c,r].some(x=>[-2.5,2.5].some(ds=>Math.abs(T.terrainY(s+ds,x)-y)>.025)))continue;
+          const p=track.at(s,c,0);
+          northPart(scene,'Paving',M(p.x,y,p.z,-track.trackAt(s).phi,(r-l+1.8)/20,1,1));
+        }
+        // 長居公園通。両方向の車路をまとめて跨ぐ桁と橋脚。
+        const nagai=strip&&strip.inR(3730)?strip.mapS(3731.5):undefined;
+        if(nagai!==undefined&&nagai-22>st.from&&nagai+22<st.to){
+          for(const delta of [-22,22])pier(batch,ctx,nagai+delta,1.1,false,bounds(nagai+delta),true,strip);
+          for(let k=0;k<11;k++){
+            const s=nagai+(k-5)*43/11,[l,r]=bounds(s),t=track.trackAt(s);
+            const v=track.at(s,(l+r)/2,-1.1);
+            northPart(scene,'Girder',M(v.x,v.y,v.z,-t.phi,(r-l-.4)/26,1,43/44));
+          }
+        }
         for (let s = st.from + 12; s < st.to - 4; s += 20) {
+          if(nagai!==undefined&&Math.abs(s-nagai)<28)continue;
           if (route.reserved?.some(z => z.noPiers && s > z.from && s < z.to)) continue;
-          for (const deck of decks) pier(batch, ctx, s, 1.1, false, deck(s));
+          for (const deck of decks) pier(batch, ctx, s, 1.1, false, deck(s),groundRange(strip,s),strip);
         }
       }
     }
+  }
+  if (trim) {
+    const surface = new THREE.MeshLambertMaterial({ vertexColors: true });
+    for (const g of shoulders.build({ mbody: surface }, scene)) cullByDistance(ctx,g,420);
   }
   batch.build({ concrete, brick: new THREE.MeshLambertMaterial({ color: 0x9c5a44 }), steel: new THREE.MeshLambertMaterial({ color: 0x5f7488 }), mbody: new THREE.MeshLambertMaterial({ vertexColors: true }) }, scene);
   if (lamps.length) {
@@ -283,7 +326,7 @@ function slimPier(b: GeoBatch, ctx: GameContext, s: number, edges: [number, numb
 }
 
 /** 橋脚（高架はラーメン、橋梁は小判形） */
-function pier(b: GeoBatch, ctx: GameContext, s: number, beamDepth: number, river: boolean, edges: [number, number]): void {
+function pier(b: GeoBatch, ctx: GameContext, s: number, beamDepth: number, river: boolean, edges: [number, number], apron=false, strip?:ReturnType<typeof deckSection>): void {
   const [left, right] = edges, c = (left + right) / 2;
   if (river) {
     const T = getTerrain(ctx), t = ctx.track.trackAt(s);
@@ -296,12 +339,24 @@ function pier(b: GeoBatch, ctx: GameContext, s: number, beamDepth: number, river
   const T = getTerrain(ctx), t = ctx.track.trackAt(s), top = T.trackY(s) - beamDepth;
   const columns = [left + 1.7, right - 1.7];
   if (right - left > 18) columns.push(c - 3.6, c + 3.6);
+  // The longitudinal street in eastern Kohama and Suminoe passes inside the
+  // projecting edge beam. Keep the column and its footing on the
+  // railway side of both the main street and its fork.
+  if(apron&&strip&&((s-strip.mapS(5290))*(s-strip.mapS(5600))<=0||
+                    (s-strip.mapS(3735))*(s-strip.mapS(4200))<=0)){
+    const i=strip.rev?0:1;
+    columns[i]=(strip.rev?Math.max:Math.min)(columns[i],strip.mapL(17.1));
+  }
   for (const l of columns) {
     // 高架下の地形が河岸へ下がる区間では、各柱をその地点の地表まで下ろす。
     const g = Math.min(T.groundY(s), T.terrainY(s, l)) - .5, h = top - g;
     if (h <= .2) continue;
     const p = ctx.track.at(s, l, 0);
     b.add('concrete', P.boxB, M(p.x, g, p.z, -t.phi, 1.0, h, 1.0), 0xffffff);
+    const y=T.terrainY(s,l);
+    if(apron&&h>5&&!T.riverNear(s,l,2)){
+      northPart(ctx.scene,'Plinth',M(p.x,y-.005,p.z,-t.phi,1,1,1));
+    }
   }
   const g = T.groundY(s) - .5;
   if (top - g <= .2) return;

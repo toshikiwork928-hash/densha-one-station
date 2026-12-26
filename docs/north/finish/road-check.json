@@ -1,0 +1,20 @@
+[
+  {
+    "id": "namba",
+    "holes": 151,
+    "blocks": 76,
+    "pathBlocks": 64,
+    "probes": 182391,
+    "pathProbes": 210891,
+    "baselineAndCandidateSHA256": "8a81543e54eb512a26613ee8bccdafad79c5717abf9d7fcabdb91cf9abef8e2a"
+  },
+  {
+    "id": "namba-up",
+    "holes": 150,
+    "blocks": 68,
+    "pathBlocks": 64,
+    "probes": 182679,
+    "pathProbes": 210816,
+    "baselineAndCandidateSHA256": "9f329469fc7cac208f8bc912c768fba2924b77393121b880b493731cac66bfa4"
+  }
+]

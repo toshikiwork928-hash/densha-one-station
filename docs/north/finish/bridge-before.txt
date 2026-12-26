@@ -1,0 +1,8 @@
+namba-izumisano 71 17 8.200 -1.450
+izumisano-namba 71 17 8.200 -1.450
+namba 71 17 8.200 -1.450
+namba-up 71 17 8.200 -1.450
+namba-kishiwada-up 71 17 8.200 -1.450
+kishiwada-namba 71 17 8.200 -1.450
+airport-namba 71 17 8.200 -1.450
+airport-namba-up 71 17 8.200 -1.450

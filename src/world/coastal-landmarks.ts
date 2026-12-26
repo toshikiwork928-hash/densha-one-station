@@ -1,3 +1,4 @@
+import { northPart } from './north/field';
 // 南海本線の目印。道路の跨線橋（路面電車の跨線橋は hankai-tram.ts）、鋼橋、描画専用支線。
 // 走行経路・信号・分岐器制御は持たず、路線データに指定した位置だけに置く。
 import * as THREE from 'three';
@@ -151,6 +152,31 @@ function trussSpan(ctx: GameContext, b: GeoBatch, st: Landmark, left: number, ri
   const length = st.length ?? 170, from = st.s - length / 2, to = st.s + length / 2;
   const point = (s: number, lat: number, y: number) => ctx.track.at(s, lat, y);
   const count = Math.max(2, Math.ceil(length / 18));
+  if (st.label === '大和川橋梁') {
+    // May 2017 east elevation: Warren webs, inclined end posts and no internal verticals.
+    // The clear wire opening, rail offsets, abutments and span length stay fixed.
+    const p=point(st.s,(left+right)/2,0);
+    if(northPart(ctx.scene,'Bridge',M(p.x,p.y,p.z,-ctx.track.trackAt(st.s).phi)))return;
+    const bays=8, pitch=length/bays;
+    const dark=0x426a58, flange=0x759480;
+    for (const x of [left,right]) {
+      beam(b,point(from,x,.8),point(to,x,.8),.42,dark,.46);
+      beam(b,point(from+pitch/2,x,9.2),point(to-pitch/2,x,9.2),.43,steel,.44);
+      for (let i=0; i<=bays*2; i++) {
+        const s=from+pitch*i/2, y=i%2 ? 9.2 : .8;
+        const p=point(s,x,y), phi=ctx.track.trackAt(s).phi;
+        if (i<bays*2) beam(b,p,point(s+pitch/2,x,10-y),(i===0 || i===bays*2-1) ? .44 : .29,steel);
+        b.add('coastal',P.box,M(p.x,p.y,p.z,-phi,.48,.76,.95),dark);
+        b.add('coastal',P.box,M(p.x,p.y+.31,p.z,-phi,.51,.08,1.02),flange);
+      }
+    }
+    for (let i=0; i<bays; i++) {
+      const s=from+(i+.5)*pitch;
+      beam(b,point(s,left,9.2),point(s,right,9.2),.3,steel);
+      if (i<bays-1) beam(b,point(s,i%2?left:right,9.2),point(s+pitch,i%2?right:left,9.2),.15,dark);
+    }
+    return;
+  }
   for (let i = 0; i < count; i++) {
     const a = from + length * i / count, z = from + length * (i + 1) / count;
     for (const side of [left, right]) {

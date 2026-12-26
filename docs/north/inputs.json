@@ -1,0 +1,58 @@
+{
+  "40f6bb7-old": [
+    {
+      "route": "namba",
+      "tris": 3649674,
+      "boxPoints": 215384,
+      "sha256": "4cb9e91cef20bcc5a64765b104edaa8da41e1da889d7a3ed2030320776de7df6"
+    },
+    {
+      "route": "namba-up",
+      "tris": 3627749,
+      "boxPoints": 218872,
+      "sha256": "0381327a0ab6922e52ceb313d901739361d058ee9d2df5031be10a6c4d8c337a"
+    }
+  ],
+  "224170f-old": [
+    {
+      "route": "namba",
+      "tris": 3649674,
+      "boxPoints": 215384,
+      "sha256": "4cb9e91cef20bcc5a64765b104edaa8da41e1da889d7a3ed2030320776de7df6"
+    },
+    {
+      "route": "namba-up",
+      "tris": 3627749,
+      "boxPoints": 218872,
+      "sha256": "0381327a0ab6922e52ceb313d901739361d058ee9d2df5031be10a6c4d8c337a"
+    }
+  ],
+  "40f6bb7-new": [
+    {
+      "route": "namba",
+      "tris": 3739030,
+      "boxPoints": 215384,
+      "sha256": "8f68036c5890532ddcb36dae8491587805c9793df5ec61795dfdb40fe8b7e936"
+    },
+    {
+      "route": "namba-up",
+      "tris": 3717121,
+      "boxPoints": 218872,
+      "sha256": "ed6abdfee6797f124594a308d61609b406c86902d362978202fe61d9dd91813b"
+    }
+  ],
+  "224170f-new": [
+    {
+      "route": "namba",
+      "tris": 3739030,
+      "boxPoints": 215384,
+      "sha256": "8f68036c5890532ddcb36dae8491587805c9793df5ec61795dfdb40fe8b7e936"
+    },
+    {
+      "route": "namba-up",
+      "tris": 3717121,
+      "boxPoints": 218872,
+      "sha256": "ed6abdfee6797f124594a308d61609b406c86902d362978202fe61d9dd91813b"
+    }
+  ]
+}

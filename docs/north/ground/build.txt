@@ -1,0 +1,27 @@
+npm run build
+dist/assets/platform-bench-lite.glb-Chjplr2g.gz       44.38 kB
+dist/assets/platform-bench.glb-DJB6KBOx.gz            75.59 kB
+dist/assets/ishizu-bridge-lite.glb-D1hLN3tv.gz        84.53 kB
+dist/assets/ishizu-shore-lite.glb-kQbHRTk5.gz        150.51 kB
+dist/assets/ishizu-bridge.glb-CjgBlArJ.gz            286.91 kB
+dist/assets/ishizu-shore.glb-DOqLEob-.gz             372.80 kB
+dist/assets/north-city-lite.glb-BeeTV2xq.gz          900.03 kB
+dist/assets/north-city.glb-7hFax8C5.gz             2,035.67 kB
+dist/assets/index-C998BfRU.js                      3,449.10 kB │ gzip: 833.56 kB
+✓ built in 41.31s
+npm run verify:critical
+> densha-one-station@0.2.0 verify:critical
+> densha-one-station@0.2.0 verify:vehicles
+> densha-one-station@0.2.0 verify:roof-seams
+> densha-one-station@0.2.0 verify:classic-cooler
+> densha-one-station@0.2.0 verify:cab-weather
+OK: 13 cab shells × three quality modes × rain/snow = 78 cases
+OK: 20 actual storage-size changes released old storage; same dimensions preserved
+> densha-one-station@0.2.0 verify:intercar-gangways
+> densha-one-station@0.2.0 verify:door-motion
+> densha-one-station@0.2.0 verify:boarding
+> densha-one-station@0.2.0 verify:platform-door-sides
+> densha-one-station@0.2.0 verify:side-display-corners
+{ variants: 6, checks: 128, centerTextUV: 'unchanged' }
+> densha-one-station@0.2.0 verify:stop-hud
+exit 0
