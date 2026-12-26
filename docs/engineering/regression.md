@@ -60,3 +60,9 @@ npm run verify:road-scene -- --strict namba namba-up の穴・障害数は各0�
 F09 [石津川〜湊〜堺](../minato-city.md)　verify:minato-city、verify:railside、audit:minato-roads、verify:road-scene の厳格検査と営業列車の昼夜比較を行う。
 
 F09 [泉大津〜浜寺公園](../takaishi-kit.md) の上下、軽量・通常、12経路の高架柱、北助松の道路橋を確認。SOUTH_PIERS=1 で高石側を検査する。
+
+### F09　空港線と紀ノ川の公開前確認
+
+[撮影と検査手順](../south-three/README.md)で空港線3駅の夜雨・上下、屋根下の黄帯と白線、上下道路の間隔、紀ノ川の河岸、対象外13駅間を本番相当版と比較する。路面判定、建築限界は本番からの新規地点と既存地点を分ける。通常入口で画質「低」のタッチ操作も確かめる。
+
+石津川の植栽検査は、橋の両端方向425m・石津川と諏訪ノ森のホーム・石津川駅中心から堺駅中心の110m手前までの連続区間を合わせて判定する。湊と堺側の終端の1mm手前は植栽あり、終端から堺側へ1mmと1mの点は対象外。詳細は[統合検査](../south-three/integration.md)に記録した。

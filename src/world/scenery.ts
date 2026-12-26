@@ -1,3 +1,5 @@
+import { fieldSkin } from './field/south-finish';
+import { allAirport,southAtlas } from './field/south';
 import { wakayamaRidgeFinish, forestRidgeShade } from '../render/wakayama-ridge-finish';
 // 沿線景観: 遠景の山・終端の構造物（同期生成）と、読込素材（木・市街地のビル）の配置
 // 住宅・商店などの近景は town-jp.ts（手続き生成）
@@ -119,6 +121,8 @@ export function buildBackdrop(ctx: GameContext): void {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const atlasSouth=southAtlas(ctx);
+  if(atlasSouth&&allAirport(ctx))fieldSkin(ctx,m.material,atlasSouth,'ridge');
   m.name = 'backdrop'; scene.add(m);
 }
 
@@ -266,6 +270,13 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
   const put = (model: PreparedModel, s: number, lat: number, yaw: number, k: number, y?: number) => {
     if (noBuildings) return;
     const radius = Math.hypot(model.size.x, model.size.z) * k / 2;
+    // りんくう側の北護岸。帯状地面の終端で海面上に残る街路樹を
+    // 最終配置時だけ除外する（他の木の形状・向きの乱数を維持）。
+    if (bridge && y !== undefined) {
+      const land = bridge.islandAtStart ? s - bridge.to : bridge.from - s;
+      const offset = bridge.islandAtStart ? 4 - lat : lat;
+      if (land >= 0 && land < 63 + radius && offset > 60 && offset < 164) return;
+    }
     if (airportSites.some(z => s + radius > z.from && s - radius < z.to && lat + radius > z.lat0 && lat - radius < z.lat1)) return;
     if (T.riverNear(s, lat, radius) || water?.(s, lat, radius)) return;
     // 描画専用線も分岐端まで敷地を確保。樹冠の幅と前後方向の張り出しを含む。
@@ -322,6 +333,10 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
   // 街並み側が決めた木（庭木・屋敷林・山林）
   const gardenTrees = M.trees.slice(0, 5);
   for (const t of spots) {
+    if(t.grove!==undefined){
+      put(M.trees[t.grove],t.s,t.lat,t.s*2.397,t.k,t.y);
+      continue;
+    }
     if (t.gardenHeight !== undefined) {
       const model = pick(gardenTrees);
       const k = Math.min(t.gardenHeight / model.size.y, 4.2 / Math.hypot(model.size.x, model.size.z));

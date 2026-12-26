@@ -1,4 +1,6 @@
 import { minatoFrame } from './field/minato-spans';
+import { shadeRoad, shadeFoot } from './field/rinku-ground';
+import { rinkuRamp } from './rinku-ramps';
 import { northPart } from './north/field';
 import type { GameContext } from '../core/context';
 import { M, P, type ChunkedBatch } from './batch';
@@ -15,6 +17,7 @@ import { viaductClearance } from './viaduct-clearance';
 import type { Street } from './street-network';
 
 type Limits = {
+  approachDecks?: ReturnType<typeof viaductClearance>;
   ground(s: number): number;
   gap(s: number, l: number): number;
   nearLine(s0: number, s1: number, l0: number, l1: number): boolean;
@@ -56,6 +59,7 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
         Math.atan2(dx,dz),2*Math.min(a.radius,b.radius),liner?.83:1,Math.hypot(length,rise),-Math.atan2(rise,length)));
     }
     const radius = Math.max(a.radius, b.radius);
+    if(bridge)shadeRoad(ctx,a,b);
     reserveRoad(ctx, [a, b], radius * 2);
     const nx = dz / length, nz = -dx / length;
     const corner = Math.max(...[a, b].map(p => p.radius * Math.abs(p.nx * nz - p.nz * nx)));
@@ -96,6 +100,23 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
     const P3: { s: number; l: number; h: number }[] = [];
     for (let i = 0; i < n; i++) P3.push({ s: pts[i * 3], l: pts[i * 3 + 1], h: pts[i * 3 + 2] });
     if (P3.length < 2) return;
+    // One elevated pedestrian way doubles back across itself beside
+    // Rinku. Replace the overlapping return by a rounded, level elbow.
+    if(bridge&&w===7){
+      const sign=bridge.islandAtStart?-1:1;
+      const origin=sign===1?bridge.from:bridge.to;
+      const i=P3.findIndex(p=>Math.abs((p.s-origin)*sign+716.3)<.1&&Math.abs(2+(p.l-2)*sign-111.9)<.1);
+      const first=sign>0?i:i-3;
+      if(i>=0&&first>0&&first+4<P3.length){
+        const path=P3.slice(first,first+4);
+        if(path.some(p=>Math.abs((p.s-origin)*sign+724.7)<.1&&Math.abs(2+(p.l-2)*sign-106.8)<.1)){
+          const turn=[{s:1985.3,l:106.0,h:6.9},{s:1987.5,l:107.0,h:6.1}].map(p=>({
+            s:origin+sign*(p.s-2700),l:2+sign*(p.l-2),h:p.h
+          }));
+          P3.splice(first,4,...(sign>0?turn:turn.reverse()));
+        }
+      }
+    }
     // 細かく分ける（線路の曲がりに沿わせる）
     const Q: { s: number; l: number; h: number; skip?: boolean; merged?: boolean; wide?: number }[] = [];
     for (let i = 0; i + 1 < P3.length; i++) {
@@ -158,6 +179,7 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
       if (landings[1]) Q.push(landings[1]);
     }
     const profile = deckSections(track, ground, Q, w);
+    if(bridge)rinkuRamp(ctx,profile,w);
     for (const [edge, landing] of [[profile[0], landings[0]], [profile.at(-1)!, landings[1]]] as const) {
       if (!landing) continue;
       edge.radius = landing.w / 2;
@@ -194,7 +216,7 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
       let distance = 0;
       for (let i = 0; i + 1 < Q.length; i++) {
         const a = Q[i], c = Q[i + 1];
-        if (a.skip || c.skip || a.merged) continue;
+        if (a.skip || c.skip || a.merged || profile[i].omit || profile[i+1].omit) continue;
         // 関空連絡橋の道路桁は専用景観と重なるため、OSM の同区間だけ省く。
         if (bridge && bridgeReplacesHighway(bridge, (a.s + c.s) / 2, (a.l + c.l) / 2, w)) continue;
         distance = span(fork?.(i,i+1) ?? profile[i], fork?.(i+1,i) ?? profile[i+1], distance, distance === 0);
@@ -236,6 +258,14 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
       if (occupancy.hits({ ...column, top: y - 3.1 }) || occupancy.hits({ ...cap, top: y - 2.8 })) continue;
       if (y - ground(s) < 7.6 && streets.intersectsBuilding(s, l, 2 * rx, 3.2, Math.atan2(nx, -nz) - p.phi)) continue;
       if(lanes?.hits(column)||lanes?.hits(cap))continue;
+      // Include vehicle headroom above lower ramp decks, in addition to the
+      // physical slab. Keep searching along the same highway for a free support.
+      if (bridge && occupancy.hits({ ...cap, bottom:y-5.35, top:y-2.8 })) continue;
+      // At the outer cut-off two airport carriageways meet on unequal
+      // grades. Check the underside of the lower one closer to the seat.
+      if (bridge && Math.abs(l-2)>320 && occupancy.hits({...column,top:y-2.24})) continue;
+      if (limits.approachDecks?.hits({...cap,bottom,top:y-1.82})) continue;
+      if(bridge)shadeFoot(ctx,x,z);
       occupancy.add(column);
       occupancy.add(cap);
       const batch = chunks.at(s), yaw = Math.atan2(-nz, nx);

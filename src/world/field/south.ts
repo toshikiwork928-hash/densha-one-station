@@ -1,0 +1,132 @@
+import { litConcourse, releaseExtent } from './south-scope';
+import * as THREE from 'three';
+import { readFieldGlb } from './hamadera';
+import type { PreparedModel } from '../assets';
+import type { GameContext } from '../../core/context';
+
+type Part='Rinku'|'Ticket'|'Industrial'|'Bank'|'Brick'|'Ashlar'|'Shoe'|'Quay'|'Spire'|'Node'|'Walk'|'Bush'|'Rib'|'Home0'|'Home1'|'Home2'|'Tree'|'Pier'|'Joint'|'Red'|'Blue';
+const regions=new WeakMap<THREE.Scene,Map<string,THREE.Mesh>>();
+export function releaseStation(ctx:GameContext,name:string){
+  return regions.has(ctx.scene) && (litConcourse(ctx.route,name)||name==='紀ノ川'||name==='和歌山市');
+}
+export function allAirport(ctx:GameContext){
+  return !!ctx.route.airportBridge && ctx.route.stations.every(s=>litConcourse(ctx.route,s.name));
+}
+// Same GLB transport, atlas and shell/detail cutoffs as Hamadera.
+// Prototype positions are relative to the platform (or the bridge node).
+export async function loadSouth(ctx:GameContext,low:boolean) {
+  if(!releaseExtent(ctx.route))return;
+  try {
+    const asset=low ? new URL('./south-lite.glb.gz',import.meta.url)
+                    : new URL('./south.glb.gz',import.meta.url);
+    const root=await readFieldGlb(asset);
+    const parts=new Map<string,THREE.Mesh>();
+    root.traverse(o=>{
+      if(!(o instanceof THREE.Mesh))return;
+      parts.set(o.name,o);
+    });
+    for(const id of ['Pier','Tree','Bush','Spire','Office','Joint','Red','Blue'])
+      if(!parts.has('Shell_'+id))throw Error(id);
+    const materials=new Set([...parts.values()].map(o=>o.material as THREE.MeshStandardMaterial));
+    const night={value:0};
+    for(const m of materials) {
+      if(m.map) m.map.anisotropy=Math.min(low?2:4,ctx.renderer.capabilities.getMaxAnisotropy());
+      if(low) m.normalMap=null;
+      m.onBeforeCompile=shader=>{
+        shader.uniforms.dusk=night;
+        shader.fragmentShader='uniform float dusk;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+          #include <emissivemap_fragment>
+          // Atlas cell 7 is curtained glass. Preserve the sash silhouette.
+          #ifdef USE_MAP
+            if(vMapUv.x>.75 && vMapUv.y>.5 && vMapUv.y<.75)
+              totalEmissiveRadiance += vec3(.82,.50,.21)*dusk*smoothstep(.08,.46,diffuseColor.g);
+          #endif
+        `);
+      };
+    }
+    ctx.events.on('frame',()=>{
+      night.value=ctx.light.night;
+
+      for(const m of materials)m.roughness=ctx.envState.weather==='rain'?.58:.79;
+    });
+    regions.set(ctx.scene,parts);
+  } catch(e) {
+    console.warn('南部の駅設備・橋梁は標準形状を使用します',e);
+  }
+}
+
+export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:string) {
+  const parts=!station||releaseStation(ctx,station)?regions.get(ctx.scene):undefined;
+  const poses=new Map<Part,THREE.Matrix4[]>();
+  function place(id:Part,x:number,y:number,z:number,angle:number,height=1){
+    if(!parts?.has('Shell_'+id))return false;
+    if(!poses.has(id))poses.set(id,[]);
+    poses.get(id)!.push(new THREE.Matrix4().makeRotationY(angle).scale(id==='Walk'||id==='Bank'?new THREE.Vector3(height,1,1):id==='Bush'||id==='Tree'||id==='Spire'?new THREE.Vector3().setScalar(height):new THREE.Vector3(1,height,1)).setPosition(x,y,z));
+    return true;
+  }
+  function home(id:0|1|2,parent:THREE.Matrix4,w:number,d:number){
+    const key:Part=`Home${id}`;
+    if(!parts?.has('Shell_'+key))return false;
+    // Both LODs fit the existing lot including the doorway, roof and pipework.
+    const m=parent.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI/2));
+    m.scale(new THREE.Vector3(d/9.2,.96,w/8));
+    m.multiply(new THREE.Matrix4().makeTranslation(-.585,0,0));
+    if(!poses.has(key))poses.set(key,[]);
+    poses.get(key)!.push(m);
+    return true;
+  }
+  function build(){
+    if(!parts)return;
+    for(const [id,group] of poses)for(const fine of [false,true]){
+      const prototype=parts.get((fine?'Detail_':'Shell_')+id);
+      if(!prototype)continue;
+      const o=new THREE.InstancedMesh(prototype.geometry,prototype.material,group.length);
+      o.name='South_'+prototype.name;
+      if(id==='Quay'||id==='Rib'){
+        const mat=(prototype.material as THREE.MeshStandardMaterial).clone();
+        mat.onBeforeCompile=(s)=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*.25;')};
+        o.material=mat;
+      }
+      if(id==='Pier'||id==='Red'||id==='Blue'){
+        o.userData.stationFixture=fine?'detail':id;
+      }
+      group.forEach((m,i)=>o.setMatrixAt(i,m));
+      o.receiveShadow=parts.has('Detail_Pier');
+      o.castShadow=o.receiveShadow&&!fine;
+      parent.add(o);
+      o.computeBoundingSphere();
+      o.updateWorldMatrix(true,false);
+      const {center,radius}=o.boundingSphere!.clone().applyMatrix4(o.matrixWorld);
+      ctx.events.on('frame',()=>{
+        o.visible=ctx.camera.position.distanceTo(center)-radius<(fine?112:800)+(o.visible?14:0);
+      });
+    }
+  }
+  return {place,home,build};
+}
+
+// Keep UV and ray-baked vertex colours in a single batch. The shrub prototype
+// replaces individual branches beyond scenery-batch's existing LOD threshold.
+export function southLandscape(ctx:GameContext) {
+  if(!allAirport(ctx))return;
+  const parts=regions.get(ctx.scene);
+  if(!parts)return;
+  function model(id:string,tree=false):PreparedModel {
+    const mesh=parts!.get('Shell_'+id)!;
+    const shell=mesh.geometry as THREE.BufferGeometry;
+    const geo=shell;
+    const map=(mesh.material as THREE.MeshStandardMaterial).map!;
+    geo.computeBoundingBox();
+    const size=geo.boundingBox!.getSize(new THREE.Vector3());
+    const lod=tree?(parts!.get('Shell_Low')!.geometry as THREE.BufferGeometry).clone()
+      .scale(size.x/1.44,size.y/2.125,size.z/1.47):undefined;
+    return {size,flat:null,textured:[{key:'south',map,geo,lod}]};
+  }
+  const city=[model('Office')];
+  return {city,far:city,mid:city,trees:[model('Tree',true),model('Spire',true)],bushes:[model('Bush')]};
+}
+
+export function southAtlas(ctx:GameContext){
+  return (regions.get(ctx.scene)?.get('Shell_Home0')?.material as THREE.MeshStandardMaterial|undefined)?.map;
+}

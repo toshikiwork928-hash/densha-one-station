@@ -1,3 +1,4 @@
+import { stationFinish } from './station-finish';
 import { PLATFORM_TOP } from './platform-level';
 // 南海本線 みさき公園〜和歌山港（route.id = 'misaki-wakayamako' / '-up'）専用: 和歌山市駅の構内（座標は下りのもの。上りは world/mw-frame.ts で写す）。
 //   島式ホーム2面（3番線|ホーム1|4番線（自列車・下り）|5番線|ホーム2|6/7番線）、駅舎、跨線橋、車庫（留置線・検修庫）、JR 和歌山市駅（簡易）、駅前の大型施設の箱。
@@ -45,7 +46,7 @@ export function buildWakayamashi(ctx: GameContext): void {
   const matBallast = new THREE.MeshLambertMaterial({ color: 0x8a8378, side: THREE.DoubleSide });
   const matRail = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: .8, roughness: .35, side: THREE.DoubleSide });
   const matSleeper = new THREE.MeshLambertMaterial({ color: 0x6b6259 });
-  const matBody = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const matBody = stationFinish(new THREE.MeshLambertMaterial({ vertexColors: true }),'shell');
   const batch = GeoBatch.station();
   const boxAt = (s: number, lat: number, y: number, w: number, h: number, d: number, color: number, key = 'c') => {
     const p = track.at(s, lat, y), t = track.trackAt(s);

@@ -1,0 +1,44 @@
+import type { Route } from '../route/types';
+import { GeoBatch, M, P } from './batch';
+
+// 下り始発駅ごとの柵内の帯。密度・草丈・葉色・路肩色。上りも同じ駅間を参照。
+type Edge = [number, number, number, number];
+const edges: Record<string, Edge> = {
+  '紀ノ川': [0.28, 0.31, 0x858948, 0x776c5a],
+};
+export function southVerge(route: Route, lite: boolean) {
+  const reverse = route.id.endsWith('-up');
+  const stations = reverse ? [...route.stations].reverse() : route.stations;
+  if (!stations.some(st => st.name === '紀ノ川')) return;
+  const runs = stations.slice(1).map((st,i) => ({
+    a: Math.min((st.platform.from+st.platform.to)/2, (stations[i].platform.from+stations[i].platform.to)/2),
+    b: Math.max((st.platform.from+st.platform.to)/2, (stations[i].platform.from+stations[i].platform.to)/2),
+    edge: st.name==='和歌山市'?edges[stations[i].name]:undefined,
+  }));
+  return (batch: GeoBatch, s: number, side: number, x: number, y: number, z: number,
+    yaw: number, tilt: number, len: number) => {
+    const edge = runs.find(r => s > r.a && s < r.b)?.edge;
+    if (!edge) return;
+    const [density, height, leaf, soil] = edge;
+    // 柵中心から線路側へ。yaw は横軸が線路方向、ローカル +Z は線路右。
+    const coord = (u: number, v: number, h: number) => [
+      x+u*Math.cos(yaw)-side*v*Math.sin(yaw), y+u*Math.tan(tilt)+h,
+      z-u*Math.sin(yaw)-side*v*Math.cos(yaw),
+    ] as const;
+    const strip = (v:number,h:number,w:number,t:number,color:number) =>
+      batch.add('body',P.box,M(...coord(0,v,h),yaw,len-.012,t,w,0,tilt),color);
+    strip(.32,-.022,.55,.105,soil);
+    strip(.164,.038,.165,.043,0x504e42);
+    strip(.285,.056,.086,.114,0xa39e8b);
+    const seed = Math.floor(s/6)*137+side*71;
+    const rand = (k:number) => { const v=Math.sin(seed+k*97)*43758.5453; return v-Math.floor(v); };
+    if (rand(0) > density) return;
+    const u = rand(1)*3-1.5, blades:number[]=[];
+    for(let k=0;k<(lite?8:17);k++){
+      const a=u+rand(k+3)*2-1, h=height*(.42+rand(k+21)), v=.37+rand(k+41)*.17;
+      const l=coord(a-.092,v,.018), r=coord(a+.092,v,.018), top=coord(a+.24*rand(k+60)-.12,v+.04,h);
+      blades.push(...l,...r,...top,...r,...l,...top);
+    }
+    batch.addTris('body',blades,rand(90)>.35?leaf:0x9d9758);
+  };
+}

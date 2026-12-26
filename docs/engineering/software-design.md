@@ -45,3 +45,7 @@ tools/north/finish.py は浜寺の生成処理で部品ごとに UV・遮蔽を�
 F09 [石津川〜湊〜堺](../minato-city.md)　浜寺の駅設備と大阪の街区GLBを共有。湊を基準に既存の敷地と高架床へ適用し、堺の開口を避ける。
 
 F09 [泉大津〜浜寺公園](../takaishi-kit.md) は minatoFrame で地域を限定する。浜寺の駅設備・植栽と大阪の住宅GLBを共用し、沿道の柱位置は terraceColumns で調整する。
+
+### F09　空港線と紀ノ川の材質
+
+[適用範囲](../../src/world/field/south-scope.ts)で同じ駅名を含む別経路を区別する。地表・線路は端の接線と到達距離で限定。空港線の[ホーム照明](../../src/world/field/concourse-light.ts)は stationFinish を引き継ぎ、床や点字帯の近景材質にも同じ薄暮係数を渡す。通常・軽量とも[浜寺と共通の生成処理](../south-three/README.md)を使う。

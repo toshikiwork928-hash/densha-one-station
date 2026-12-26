@@ -1,0 +1,86 @@
+{
+  "before": {
+    "airport-up": {
+      "id": "airport-up",
+      "count": 1051,
+      "geometry": "c69eca7ecc2ba7e98d9a9dbae6f7c7b8279e8b4e3ff843b134bc851a3c578a9a"
+    },
+    "airport": {
+      "id": "airport",
+      "count": 1047,
+      "geometry": "d8f90859e1a658248f9c74e9a9f480d01cc0dfa2e37365f3dbbd485b321dcb05"
+    },
+    "misaki-wakayamako": {
+      "id": "misaki-wakayamako",
+      "count": 1762,
+      "geometry": "edf9e622a8a04013e36e5f7b86eef7d8a4697abb4bba28c11231f9d27593aa4b"
+    },
+    "misaki-wakayamako-up": {
+      "id": "misaki-wakayamako-up",
+      "count": 1731,
+      "geometry": "d7492d017f7de45b11a89de7b656d91b5c065a302ea7a1efc14e67c03e852ddb"
+    },
+    "shiokaze": {
+      "id": "shiokaze",
+      "count": 1291,
+      "geometry": "de6988ce109653f79b7ffcb570d7c231fa77e68b4d10d8b415311b824c78bb86"
+    },
+    "shiokaze-up": {
+      "id": "shiokaze-up",
+      "count": 1272,
+      "geometry": "6de40455f7b418cde7643132bf6f76ff582b93670a93a9bff556284eacf9dfdd"
+    },
+    "namba": {
+      "id": "namba",
+      "count": 1737,
+      "geometry": "8d0e6d7b03ff3b73f74368b80338ae8e93f6f05d50264cd06d08142a1d21bf2f"
+    },
+    "namba-up": {
+      "id": "namba-up",
+      "count": 1730,
+      "geometry": "ef667e441934b6635fb38d01b2fc311c7828408c5e5b41a7e52d9575925fa3f3"
+    }
+  },
+  "combined": {
+    "shiokaze": {
+      "id": "shiokaze",
+      "count": 1291,
+      "geometry": "de6988ce109653f79b7ffcb570d7c231fa77e68b4d10d8b415311b824c78bb86"
+    },
+    "shiokaze-up": {
+      "id": "shiokaze-up",
+      "count": 1272,
+      "geometry": "6de40455f7b418cde7643132bf6f76ff582b93670a93a9bff556284eacf9dfdd"
+    },
+    "airport-up": {
+      "id": "airport-up",
+      "count": 1051,
+      "geometry": "c69eca7ecc2ba7e98d9a9dbae6f7c7b8279e8b4e3ff843b134bc851a3c578a9a"
+    },
+    "airport": {
+      "id": "airport",
+      "count": 1047,
+      "geometry": "d8f90859e1a658248f9c74e9a9f480d01cc0dfa2e37365f3dbbd485b321dcb05"
+    },
+    "namba": {
+      "id": "namba",
+      "count": 1737,
+      "geometry": "8d0e6d7b03ff3b73f74368b80338ae8e93f6f05d50264cd06d08142a1d21bf2f"
+    },
+    "namba-up": {
+      "id": "namba-up",
+      "count": 1730,
+      "geometry": "ef667e441934b6635fb38d01b2fc311c7828408c5e5b41a7e52d9575925fa3f3"
+    },
+    "misaki-wakayamako": {
+      "id": "misaki-wakayamako",
+      "count": 1762,
+      "geometry": "edf9e622a8a04013e36e5f7b86eef7d8a4697abb4bba28c11231f9d27593aa4b"
+    },
+    "misaki-wakayamako-up": {
+      "id": "misaki-wakayamako-up",
+      "count": 1731,
+      "geometry": "d7492d017f7de45b11a89de7b656d91b5c065a302ea7a1efc14e67c03e852ddb"
+    }
+  }
+}

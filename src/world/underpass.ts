@@ -92,6 +92,9 @@ export function makeUnderpassField(route: Route, data: OsmData | null, trackY: (
     while (a1 < cum[cum.length - 1] && (inBand(a1 + 1) || inReserved(a1 + 1))) a1++;
     // 構内の分も帯に含める（床版で覆う横の範囲）
     for (let a = a0; a <= a1; a += 1) { const { p } = pointAt({ pts, cum }, a); band[0] = Math.min(band[0], p[1] - vw + 1); band[1] = Math.max(band[1], p[1] + vw - 1); }
+    // A mapped footway may also run beneath a surface street. The
+    // optional roof starts at this chainage, outside the rail parapets.
+    if (foot && typeof row[5] === 'number') a0 = Math.min(a0, row[5]);
     const ramp = cut / (foot ? SLOPE_FOOT : SLOPE_CAR);
     const R = vw + WALL_T / 2 + OUT_FULL + OUT_FADE + COPING;
     let s0 = Infinity, s1 = -Infinity, l0 = Infinity, l1 = -Infinity;
