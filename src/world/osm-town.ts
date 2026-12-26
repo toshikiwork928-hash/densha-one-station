@@ -9,6 +9,7 @@ import { groveContacts } from './field/garden-trees';
 import { minatoFrame, senshuParcel } from './field/minato-spans';
 import { apartmentCopings } from './field/railside';
 import { buildTracksideMidrise, buildMidriseBase, markMidriseOrigin, midriseOrigin, midriseKind, chooseMidrises, priorBuildingModel, type MidriseEntry } from './shinimamiya-midrise';
+import {midRange} from './field/senshu-mid';
 import { lineOf } from '../route';
 import { routeArchitecture, massTile, photoTile } from '../render/suwa-materials';
 import { representativeBalcony, residentialCandidate, railFacingWall } from './scenery-balcony';
@@ -1022,6 +1023,37 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
   }
   groveContacts(ctx,roots);
+  const senshu=midRange(ctx),haruki=northSection(kishiwada,route);
+  const south=northSection(izumisano,route);
+  if(senshu){
+    // Short drainage channels beside developed parcels. Skip river banks,
+    // crossing approaches, station forecourts, fields and sloping ground.
+    for(let s=senshu.from+4;s<senshu.to-4;s+=4.35)for(const side of [-1,1]){
+      // Sparse OSM footprints at the Haruki approach and north of Tsuda.
+      // Retain open plots. Use only the edge adjoining the railway.
+      const strip=!!(haruki&&Math.abs(s-haruki.mapS(2640))<83||
+                     south&&Math.abs(s-south.mapS(1600))<89);
+      for(const dist of strip?[10,15,21]:[8,13,19,25]){
+        const l=span(s)[side<0?0:1]+side*dist,g=gap(s,l);
+        if(!strip&&!occ.has(ck(s,l+side*6))||g<7||inReserved(s-3,s+3,l-1,l+1)||
+           nearLine(s-3,s+3,l-1,l+1)||underNear(s,l,3)||blocked(s-3,s+3,l-1,l+1,g-1)||
+           inSea(s,l,3)||T.riverNear(s,l,3)||waterFootprint(s,l,2.3,1,polys)||
+           forecourt(s,l,4.25,1.7,0)||neighbours([s,l,4.25,1.7,0])||
+           roadBlocksFootprint(s,l,4.25,1.7,0)||viaducts.obstructs(s,l,4.25,1.7,0,1.1))continue;
+        const y=T.terrainY(s,l);
+        if([-2,0,2].some(ds=>[-.6,.6].some(dl=>Math.abs(T.terrainY(s+ds,l+dl)-y)>.01)))continue;
+        const p=track.at(s,l,0);
+        const garden=dist>8&&Math.floor(s/4.35)%(strip?3:4)===0&&!inReserved(s-3,s+3,l-3,l+3)&&
+          !nearLine(s-3,s+3,l-3,l+3)&&!blocked(s-3,s+3,l-3,l+3,g-3)&&
+          !waterFootprint(s,l,2.4,2.4,polys)&&!neighbours([s,l,4.3,4.6,0])&&
+          !forecourt(s,l,4.3,4.6,0)&&!roadBlocksFootprint(s,l,4.3,4.6,0)&&
+          !viaducts.obstructs(s,l,4.3,4.6,0,3.5)&&
+          ![-2,0,2].some(ds=>[-2.1,2.1].some(dl=>Math.abs(T.terrainY(s+ds,l+dl)-y)>.016));
+        northPart(ctx.scene,garden?'Garden':'Border',M(p.x,y,p.z,-track.trackAt(s).phi+(side>0?Math.PI:0),1,1,1));
+        break;
+      }
+    }
+  }
   const discarded=new GeoBatch();
   discarded.add=()=>{};
   for (const row of buildings) {
@@ -1056,15 +1088,16 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     b.parent = parent;
     const h = hash(Math.round(s * 7), Math.round(lat * 3));
     const existing=priorBuildingModel(near,type,w,d,lv);
+    const local=senshu&&s>=senshu.from&&s<=senshu.to&&g<85&&existing!=='house'&&(type==='a'||type==='c'&&lv>=3);
     const q=minato?.physical(s)??0, byMinato=senshuParcel(q);
-    if((byMinato||northFrame&&(s-n0)*(s-n1)<=0) && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
+    if(local||(byMinato||northFrame&&(s-n0)*(s-n1)<=0) && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
       const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
       const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry);
       // Narrow yards between Suminoe and Kishinosato. Inset only where
       // the full oriented lot would cross another wall or the street.
       // A shallow setback keeps the adjoining roof and fence clear.
       // The rail viaduct gradients do not imply sloping parcels below.
-      const compact=byMinato?g<(q<5580?62:74):!!northFrame&&g<58&&(s-northFrame.mapS(3210))*(s-northFrame.mapS(6010))<=0;
+      const compact=byMinato?g<(q<5580?62:74):local||!!northFrame&&g<58&&(s-northFrame.mapS(3210))*(s-northFrame.mapS(6010))<=0;
       const fits=(inset:number)=>{
         const u=w-inset*2,v=d-inset*2;
         return u>3&&v>3&&!neighbours(row,inset)&&!viaducts.obstructs(s,lat,u,v,a,Math.max(12,lv*3.1+4))&&
@@ -1267,9 +1300,18 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const openings = streetOpenings(lanes, (s, l) => !underNear(s, l, 2) && !T.riverNear(s, l, 3));
   // 河岸の道路は近景の白線を描く範囲より先でも橋の高欄と干渉しうる。
   // 立体交差・河川上の別桁には丁字路を作らない。
+  // 近木川の河岸。川の溝は河岸の平面交差にも広がるため、深さだけで
+  // 街路の合流を棄却しない。実際に中心線が交差する側に限って高欄を分割。
+  const kogi=(s:number)=>south&&Math.abs(s-south.mapS(4033))<110;
   const riverJoins = streetOpenings(lanes, (s, l) =>
-    !underNear(s, l, 2) && T.riverNear(clampS(s), l, 16) && T.riverDepth(clampS(s), l) < 2.5, 320, 1);
+    !underNear(s, l, 2) && T.riverNear(clampS(s), l, 16) && (!!kogi(s)||T.riverDepth(clampS(s), l) < 2.5), 320, 1);
   continueBankJoins(lanes, riverJoins);
+  // 西岸の斜交部では曲線内側の 1 m が実空間で約 0.8 m になる。
+  // 交点の両端で高欄を後退させ、車道の角を確保する。
+  if(south)for(const [lane,openings] of riverJoins){
+    if(!lane.pc.some((s,i)=>i%2===0&&Math.abs(s-south.mapS(4037.2))<.1&&Math.abs(lane.pc[i+1]-south.mapL(-227.1))<.1))continue;
+    for(const opening of openings){opening.from-=1.32;opening.to+=1.32;}
+  }
   for (const lane of lanes) {
     const { pc, cls, w, first, last } = lane;
     const b = K.chunks.at(pc[0]); b.parent = null;
@@ -1288,13 +1330,15 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     });
     // 勾配のある区間を横切る場合は、道路の両縁も地面に沿わせる。
     const crossGrade: number[] = [];
+    // 井原里東側の大きく折れる取付道路を、大阪市内と同じ面取りで接続。
+    const ihara=south&&w>=8&&pc.some((s,i)=>i%2===0&&Math.abs(s-south.mapS(6400.8))<.1&&Math.abs(pc[i+1]-south.mapL(174.7))<.1);
     const envelope = paveRoad(b, road, sl, w, cls, (i, nx, nz) => {
       const s = sl[i][0], t = track.trackAt(s);
       const tilt = (nx * t.rz - nz * t.rx) * (ground(s + 1) - ground(s - 1)) * .5;
       // 路面は進行方向と直交する法線 (-tz,tx)、車のローカル +X はその逆。
       crossGrade[i] = -tilt / (Math.hypot(nx,nz) || 1);
       return tilt;
-    }, first, last, openings.get(lane),w>=7&&(
+    }, first, last, openings.get(lane),!!ihara||w>=7&&(
       !!northFrame&&Math.abs(pc[0]-northFrame.mapS(5100))<5100 ||
       !!minato&&senshuParcel(minato.physical(pc[0]))));
     reserveRoad(ctx, road, envelope);
@@ -1373,6 +1417,10 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   for (const { type, pts, s0, s1 } of polys) {
     const col = AREA_COL[type];
     if (!col || pts.length < 6) continue;
+    // 津田川の西側に重複する5頂点の水域。広い三角形が河床の上を
+    // 横断していたため、既存の連続する70頂点の河道・水面を優先する。
+    if(type==='water'&&south&&pts.length===10&&
+       pts.some((s,i)=>i%2===0&&Math.abs(s-south.mapS(1697.5))<.1&&Math.abs(pts[i+1]-south.mapL(11.8))<.1))continue;
     if (type === 'water' && riverKeys.has(areaKey(pts))) continue; // 川の水面は地形側（terrain.ts）で、溝の形に沿って作る
     const poly: [number, number][] = [];
     for (let i = 0; i < pts.length; i += 2) poly.push([pts[i], pts[i + 1]]);
@@ -1401,10 +1449,11 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       }
     }
     upFacing(out, true);
-    const meadow = estuary && (Math.abs((s0+s1)/2-estuary.s)<425 || lawns.some(p=>s1>=p.from && s0<=p.to)) && ['grass','wood','park'].includes(type);
+    const midLot=senshu&&(s0+s1)/2>senshu.from&&(s0+s1)/2<senshu.to;
+    const meadow = midLot&&['grass','wood','park'].includes(type)||estuary && (Math.abs((s0+s1)/2-estuary.s)<425 || lawns.some(p=>s1>=p.from && s0<=p.to)) && ['grass','wood','park'].includes(type);
     const q=minato?.physical((s0+s1)/2)??0;
-    const surface=senshuParcel(q) && type==='lot'?'minato-lot':
-      senshuParcel(q) && (type==='school'||type==='pitch')?'minato-soil':meadow?'grass-look':'road';
+    const surface=(midLot||senshuParcel(q)) && type==='lot'?'minato-lot':
+      (midLot||senshuParcel(q)) && (type==='school'||type==='pitch')?'minato-soil':meadow?'grass-look':'road';
     if (out.length) b.addTris(surface, out, meadow?new THREE.Color(col).multiplyScalar(.78):col);
     if (type === 'lot' && pts !== wakayama?.lot) parking.lot(b, pts, out);
     if (type === 'wood' || type === 'park' || type === 'shrine' || type === 'grave') treeAreas.push({ type, pts });

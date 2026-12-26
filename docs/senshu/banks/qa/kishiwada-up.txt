@@ -1,0 +1,26 @@
+before baseline
+検査開始 kishiwada-up local
+kishiwada-up local: 違反 0 群（三角形 0、標本 0、24494ms）
+建築限界の違反なし
+{ matched: 1860001, tested: 0 }
+after candidate
+検査開始 kishiwada-up local
+bank panels [ [ 2791.9400000000005, 17, 21 ], [ 5301.9400000000005, 16, 16 ] ]
+water 3
+[
+  { land: 212, river: 0, deck: 364, station: 76 },
+  { land: 252, river: 28, deck: 0, station: 80 },
+  { land: 137, river: 0, deck: 0, station: 80 },
+  { land: 384, river: 76, deck: 370, station: 40 }
+] {
+  max: 0,
+  contacts: 0,
+  misses: 0,
+  parcels: 985,
+  spans: 838,
+  stations: 276
+}
+kishiwada-up local: 違反 0 群（三角形 842819、標本 298296、26857ms）
+建築限界の違反なし
+{ matched: 1807662, tested: 842819 }
+0

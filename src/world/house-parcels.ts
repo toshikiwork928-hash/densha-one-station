@@ -1,3 +1,4 @@
+import {midRange} from './field/senshu-mid';
 import { minatoFrame } from './field/minato-spans';
 // 地籍ではなく、描画した建物と生活道路から推定した敷地。走行中は再計算しない。
 // 近い隣棟との隙間を二分し、舗装の縁でも切る。塀や進入路は接道した辺にだけ作る。
@@ -102,7 +103,7 @@ export function buildParcels(
   roadBlocksWall?: (x: number, z: number, len: number, wid: number, angle: number) => boolean,
 ) {
   const stats = { lots: 0, paths: 0, walls: 0, triangles: 0 };
-  const frame=minatoFrame(ctx.route);
+  const frame=minatoFrame(ctx.route),senshu=midRange(ctx);
   const quality=routeArchitecture(ctx), hedgeBudget=new Map<number,number>();
   const tone = new Color();
   const grid = new Map<number, Box[]>(), houses: Box[] = [];
@@ -147,7 +148,8 @@ export function buildParcels(
     const garden = h.kind === 'h' && (seed + Math.abs(district)) % 10 < 8;
     const large = h.kind === 'i' || h.kind === 'c' || h.kind === 'a' && h.u > 8;
     const distanceAlong=frame?.physical(h.s)??0;
-    const viaduct=distanceAlong>=7810 && distanceAlong<=10600 && distance<77;
+    const localLot=senshu&&h.s>senshu.from&&h.s<senshu.to;
+    const viaduct=(localLot||distanceAlong>=7810 && distanceAlong<=10600) && distance<77;
     const palette = garden ? lawn : large ? paving : gravel;
     const neighbors = index(h, false);
     const corner = (u: number, v: number) => ({ s: h.s + h.x * u - h.y * v, l: h.l + h.y * u + h.x * v });
@@ -204,7 +206,7 @@ export function buildParcels(
           normals.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
           colors.push(tone.r * .40, tone.g * .42, tone.b * .45, tone.r, tone.g, tone.b, tone.r, tone.g, tone.b);
         }
-        if (tris.length) b.addColored(garden && quality && distance<=82?'grass-look':'body', tris, normals, colors);
+        if (tris.length) b.addColored(garden && quality && distance<=82?'grass-look':localLot?'minato-soil':'body', tris, normals, colors);
         stats.triangles += tris.length / 9;
         return;
       }

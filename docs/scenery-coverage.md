@@ -20,9 +20,18 @@
 * 空港線の駅照明は泉佐野・りんくうタウン・関西空港に限定。紀ノ川と和歌山市の駅構内は隣接区間からも見える。[残り13駅間](south-three/scope.jpg)の未検収の制作は `scenery/izumisano-south` の `b9df1e2` に保持。
 * 既存の建築限界判定と道路の残件、泉佐野停車時に「前方斜め」で上屋が視界を遮る現象が残る。スマホ幅はエミュレーションで、物理端末の表示・操作・性能は未検証。
 
-## 泉大津〜堺の9駅間
+## 泉大津〜浜寺公園の配信と泉大津〜泉佐野の完成
 
-浜寺公園〜石津川の2駅間、石津川〜堺の2駅間に続き、[泉大津〜浜寺公園の5駅間](takaishi-kit.md)を `a398924` から main `ac8c52c` に統合。[Actions 51969508641](https://github.com/toshikiwork928-hash/densha-one-station/actions/runs/51969508641) の build と deploy が成功し、公開物41件のSHA-256が[統合検査時の記録](takaishi/integration.json)と一致した。配信確認はこの9駅間、大阪8駅間、南部3駅間の計20駅間。残る28駅間に登録のみの桜ヶ丘を含む。直通経路の既存道路不具合、端末実機での速度は別途確認が必要。
+泉大津〜浜寺公園の5駅間は main `ac8c52c` で [Pagesの配信成功](https://github.com/toshikiwork928-hash/densha-one-station/actions/runs/51969508641)を確認した。同じソースから再生成した全41ファイルと[公開物のSHA-256](senshu/release/ac8c52c.sha256)が一致した。これまでの配信確認は泉大津〜堺9駅間、堺〜なんば8駅間、空港線2駅間、紀ノ川〜和歌山市1駅間の計20駅間。
+
+泉大津〜泉佐野の10駅間は地域版 `cea78e2` で制作・検収完了。上記20駅間を含めて制作済みは30/48駅間。この10駅間の配信は未確認。残る制作対象は泉佐野〜紀ノ川と和歌山市〜和歌山港の計13駅間、橋本〜極楽橋の4駅間、架空の1駅間。
+
+* [10駅間の制作表・実景資料・再生成手順](senshu/banks/README.md)と[初回の比較](senshu/README.md)。2021年度の航空写真と駅資料を参照し、中間9駅、線路沿いの戸建て・集合住宅・敷地、高架、[河川橋5地点の水面と護岸](senshu/banks/Senshu-Final-Rivers.webp)を更新。泉大津と泉佐野の駅設備にはそれぞれ中央と南部の改修を維持した。
+* 39組の定点と9組の追加比較は中央・南部の最終統合前。両地域を統合した `1ebbbd0` で[通常入口の上下](senshu/banks/Senshu-Final-Entry.webp)をPCと393pxで計40件検査し、地域4経路となんば〜泉佐野の上下で[道路](senshu/banks/qa/roads.jsonl)を検査。地域4経路の建築限界は差分のみ、構造物同士の接触は敷地・駅・桁・高架壁など検査対象内で確認した。[統合回帰の記録](senshu/release/README.md)も参照。
+* 近木川の離れた側道付近は水上で道路が交差する簡略地形と単色の水面が残る。河川敷の砂州、植生、遠景の建物や個々の外装は簡略化。井原里〜泉佐野の夜雨で住宅地側の路面が暗い。スマホ幅はブラウザで再現した。物理端末の表示、操作、速度、メモリ、初期読込時間は未検証。
+## 南端の4駅間の地域候補
+
+[みさき公園〜紀ノ川の3駅間と和歌山市〜和歌山港](kyoshi/README.md) は地域候補で昼夜・上下・PCとスマホ幅の比較を実施。空港線および紀ノ川〜和歌山市の配信記録を保持。南端4駅間は配信済みの数には含めない。
 
 ## 判定単位
 
@@ -52,16 +61,16 @@
 |岸里玉出〜天下茶屋|8|[2017年度・現地資料](north/README.md)|市街地の中層建物、天下茶屋駅の覆屋と側壁|[上下起動・沿線・駅構内の比較](north/ground/README.md)|7db8067 配信確認済み|
 |天下茶屋〜新今宮|8|[2017年度・現地資料](north/README.md)|高架沿いの街区、新今宮駅の柱間と覆屋の内壁|[上下起動・街区・駅構内の比較](north/ground/README.md)|7db8067 配信確認済み|
 |新今宮〜なんば|8|[2017年度・現地資料](north/README.md)|なんば駅の採光屋根と座席、段状庭園と妻面|[上下起動・庭園・駅構内の比較](north/ground/README.md)|7db8067 配信確認済み|
-|泉大津〜忠岡|12|[2021年度の1地点](senshu-houses.md)|住宅部材の適用域、全長未確認|上下各1固定視点、全長走行未|住宅はe60a102で比較済|
-|忠岡〜春木|12|[2021年度の1地点](senshu-houses.md)|住宅部材の適用域、全長未確認|専用街区対応後に320幅北行き4視点、PC北行きと393幅南行き、夕雨・夜雨を比較|住宅はe60a102で比較済|
-|春木〜和泉大宮|12|[2021年度の1地点](senshu-houses.md)|抽出範囲に戸建て候補なし、要現地照合|上下各1固定視点、全長走行未|住宅はe60a102で比較済|
-|和泉大宮〜岸和田|12|[2021年度の1地点](senshu-houses.md)|住宅部材の適用域、全長未確認|上下各1固定視点、全長走行未|住宅はe60a102で比較済|
-|岸和田〜蛸地蔵|10|[2021年度の1地点](senshu-houses.md)|住宅部材の適用域、全長未確認|上下各1固定視点、全長走行未|住宅はe60a102で比較済|
-|蛸地蔵〜貝塚|10|[2021年度の1地点](senshu-houses.md)|住宅部材の適用域、全長未確認|上下各1固定視点、全長走行未|住宅はe60a102で比較済|
-|貝塚〜二色浜|10|[2021年度の1地点](senshu-houses.md)|住宅部材の適用域、全長未確認|上下各1固定視点、全長走行未|住宅はe60a102で比較済|
-|二色浜〜鶴原|10|[2021年度の1地点](senshu-houses.md)|住宅部材の適用域、全長未確認|上下各1固定視点、全長走行未|住宅はe60a102で比較済|
-|鶴原〜井原里|10|[2021年度の1地点](senshu-houses.md)|抽出範囲に戸建て候補なし、要現地照合|上下各1固定視点、全長走行未|住宅はe60a102で比較済|
-|井原里〜泉佐野|10|[2021年度の1地点](senshu-houses.md)|抽出範囲に戸建て候補なし、要現地照合|上下各1固定視点、全長走行未|住宅はe60a102で比較済|
+|泉大津〜忠岡|12|[2021年度・駅と沿線](senshu/README.md)|大津川の桁・護岸と水面、高架、忠岡の上屋|[PC](senshu/banks/Senshu-Final-A-PC.webp)・[上り320px](senshu/banks/Senshu-Final-A-Up.webp)・[夜雨393px](senshu/banks/Senshu-Final-A-Rain.webp)|cea78e2 制作完了・配信前|
+|忠岡〜春木|12|[2021年度・駅と沿線](senshu/README.md)|住宅際の低木・石積み、空地、春木の木質天井|[PC](senshu/banks/Senshu-Final-A-PC.webp)・[上り320px](senshu/banks/Senshu-Final-A-Up.webp)・[夜雨393px](senshu/banks/Senshu-Final-A-Rain.webp)|cea78e2 制作完了・配信前|
+|春木〜和泉大宮|12|[2021年度・駅と沿線](senshu/README.md)|春木川の曲がる護岸、和泉大宮の板天井と白壁|[PC](senshu/banks/Senshu-Final-A-PC.webp)・[上り320px](senshu/banks/Senshu-Final-A-Up.webp)・[夜雨393px](senshu/banks/Senshu-Final-A-Rain.webp)|cea78e2 制作完了・配信前|
+|和泉大宮〜岸和田|12|[2021年度・駅と沿線](senshu/README.md)|高架沿いの駐車場、岸和田の窓帯と床|[PC](senshu/banks/Senshu-Final-A-PC.webp)・[上り320px](senshu/banks/Senshu-Final-A-Up.webp)・[夜雨393px](senshu/banks/Senshu-Final-A-Rain.webp)|cea78e2 制作完了・配信前|
+|岸和田〜蛸地蔵|10|[2021年度・駅と沿線](senshu/README.md)|集合住宅の接地、蛸地蔵の対向式ホーム|[PC](senshu/banks/Senshu-Final-B-PC.webp)・[上り320px](senshu/banks/Senshu-Final-B-Up.webp)・[夜雨393px](senshu/banks/Senshu-Final-B-Rain.webp)|cea78e2 制作完了・配信前|
+|蛸地蔵〜貝塚|10|[2021年度・駅と沿線](senshu/README.md)|津田川の二重水面解消、鋼桁、貝塚の階段開口|[PC](senshu/banks/Senshu-Final-B-PC.webp)・[上り320px](senshu/banks/Senshu-Final-B-Up.webp)・[夜雨393px](senshu/banks/Senshu-Final-B-Rain.webp)|cea78e2 制作完了・配信前|
+|貝塚〜二色浜|10|[2021年度・駅と沿線](senshu/README.md)|近木川の護岸と道路取付部、二色浜の上屋|[PC](senshu/banks/Senshu-Final-B-PC.webp)・[上り320px](senshu/banks/Senshu-Final-B-Up.webp)・[夜雨393px](senshu/banks/Senshu-Final-B-Rain.webp)|cea78e2 制作完了・配信前|
+|二色浜〜鶴原|10|[2021年度・駅と沿線](senshu/README.md)|見出川の水際、住宅際の排水帯と鶴原の上屋|[PC](senshu/banks/Senshu-Final-B-PC.webp)・[上り320px](senshu/banks/Senshu-Final-B-Up.webp)・[夜雨393px](senshu/banks/Senshu-Final-B-Rain.webp)|cea78e2 制作完了・配信前|
+|鶴原〜井原里|10|[2021年度・駅と沿線](senshu/README.md)|農地と住宅の境界、井原里付近の交差点|[PC](senshu/banks/Senshu-Final-B-PC.webp)・[上り320px](senshu/banks/Senshu-Final-B-Up.webp)・[夜雨393px](senshu/banks/Senshu-Final-B-Rain.webp)|cea78e2 制作完了・配信前|
+|井原里〜泉佐野|10|[2021年度・駅と沿線](senshu/README.md)|曲線高架と集合住宅の足元、井原里の屋根|[PC](senshu/banks/Senshu-Final-B-PC.webp)・[上り320px](senshu/banks/Senshu-Final-B-Up.webp)・[夜雨393px](senshu/banks/Senshu-Final-B-Rain.webp)|cea78e2 制作完了・配信前|
 |泉佐野〜羽倉崎|4|未|未|未|未|
 |羽倉崎〜吉見ノ里|4|未|未|未|未|
 |吉見ノ里〜岡田浦|4|未|未|未|未|

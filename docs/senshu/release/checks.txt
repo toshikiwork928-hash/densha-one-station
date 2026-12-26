@@ -1,0 +1,37 @@
+verify:routes 0
+verify:stages 0
+verify:real-diagram 0
+verify:izumisano 0
+verify:haruki-layout 0
+verify:minato-city 0
+verify:critical 0
+> densha-one-station@0.2.0 verify:stages
+> esbuild scripts/verify-stage-selection.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-stage-selection.mjs --log-level=warning && node node_modules/.cache/verify-stage-selection.mjs
+{ oldPairs: 9029, choices: 101, pairs: 5928 }
+{
+  waitingStarts: 19,
+  timedPassers: 20,
+  semiExpress: [ '1702', '0202', '3808', '2108' ]
+}
+{"directions":30,"choices":405,"pairs":12851,"presets":1136,"single":2232,"partial":8792,"fromWait":916,"toWait":858,"passed":22692,"byLine":{"shiokaze":11563,"airport":1208,"mountain":80}}
+> densha-one-station@0.2.0 verify:real-diagram
+> esbuild scripts/verify-real-diagram-times.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-real-diagram-times.mjs --log-level=warning && node node_modules/.cache/verify-real-diagram-times.mjs
+Weekday 1717 / 4302: station calls, clocks, Haruki bay, formations and scheduled overtakes OK
+real diagram connection times: OK
+> densha-one-station@0.2.0 verify:izumisano
+> esbuild scripts/verify-izumisano.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-izumisano.mjs --log-level=warning && node node_modules/.cache/verify-izumisano.mjs
+泉佐野の配線検査 OK（下り・上り × 5種別: 線路4本・島式3面・端1.7m・走行線・番線・ドア側・分岐器制限）
+> densha-one-station@0.2.0 verify:haruki-layout
+> esbuild scripts/verify-haruki-layout.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-haruki-layout.mjs --log-level=warning && node node_modules/.cache/verify-haruki-layout.mjs
+{
+  layouts: 12,
+  posts: 180,
+  pairs: 6,
+  minPoleClearance: 2.8999999999999986
+}
+> densha-one-station@0.2.0 verify:minato-city
+> esbuild scripts/verify-minato-city.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-minato-city.mjs --log-level=warning --loader:.css=empty && node node_modules/.cache/verify-minato-city.mjs
+{"id":"shiokaze","low":true,"samples":[180,176,144,122],"across":[87,87,107,112,110,72,140,120,56,56],"intervals":[43,38,55,53,50,55,40,36,49,30,50,46,39,38],"classes":{"Paving":457,"Tree":179,"Yard":159,"Court":363,"Tile":399,"Flat":15,"Arcade":33,"Estate":72,"Hip":346,"High":1,"Tower":2},"overlap":0,"gap":0,"street":0,"triangles":1811260,"hits":0}
+{"id":"shiokaze","low":false,"samples":[180,176,144,122],"across":[87,87,107,112,110,72,140,120,56,56],"intervals":[43,38,55,53,50,55,40,36,49,30,50,46,39,38],"classes":{"Paving":457,"Tree":179,"Yard":159,"Court":363,"Tile":399,"Flat":15,"Arcade":33,"Estate":72,"Hip":346,"High":1,"Tower":2},"overlap":0,"gap":0,"street":0,"triangles":3456196,"hits":0}
+{"id":"shiokaze-up","low":true,"samples":[191,167,142,109],"across":[76,81,104,102,85,88,109,135,42,65],"intervals":[46,35,57,58,57,46,43,34,46,26,41,44,32,44],"classes":{"Paving":457,"Tree":129,"Yard":145,"Court":355,"Estate":72,"Tile":356,"Hip":391,"Tower":2,"Flat":15,"Arcade":30,"High":1},"overlap":0,"gap":0,"street":0,"triangles":1767030,"hits":0}
+{"id":"shiokaze-up","low":false,"samples":[191,167,142,109],"across":[76,81,104,102,85,88,109,135,42,65],"intervals":[46,35,57,58,57,46,43,34,46,26,41,44,32,44],"classes":{"Paving":457,"Tree":129,"Yard":145,"Court":355,"Estate":72,"Tile":356,"Hip":391,"Tower":2,"Flat":15,"Arcade":30,"High":1},"overlap":0,"gap":0,"street":0,"triangles":3381690,"hits":0}
