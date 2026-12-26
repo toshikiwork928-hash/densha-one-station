@@ -1,0 +1,24 @@
+before baseline
+検査開始 kishiwada-up local
+kishiwada-up local: 違反 0 群（三角形 0、標本 0、16220ms）
+建築限界の違反なし
+{ matched: 1860001, tested: 0 }
+after candidate
+検査開始 kishiwada-up local
+[
+  { land: 212, river: 0, deck: 364, station: 76 },
+  { land: 252, river: 28, deck: 0, station: 80 },
+  { land: 61, river: 0, deck: 0, station: 80 },
+  { land: 384, river: 76, deck: 370, station: 40 }
+] {
+  max: 0,
+  contacts: 0,
+  misses: 0,
+  parcels: 909,
+  spans: 838,
+  stations: 276
+}
+kishiwada-up local: 違反 0 群（三角形 680648、標本 298296、43650ms）
+建築限界の違反なし
+{ matched: 1810891, tested: 680648 }
+0

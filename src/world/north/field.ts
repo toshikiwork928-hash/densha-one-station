@@ -6,24 +6,28 @@ import * as THREE from 'three';
 import type {GameContext} from '../../core/context';
 import {readFieldGlb, fieldMaterials} from '../field/hamadera';
 
-type Module='CourtBase'|'Paving'|'Plinth'|'Yard'|'Girder'|'Tree'|'Plaza'|'End'|'Store'|'Shelter'|Home|'Tenga'|'Shin'|'Terrace'|'Sky'|'Vending'|'Plate'|'Soffit'|'Wall'|'Bench'|'Bridge'|'Balcony'|'Bay';
+type Module='Ash'|'Ivory'|'Enamel'|'River'|'Border'|'CourtBase'|'Paving'|'Plinth'|'Yard'|'Girder'|'Tree'|'Plaza'|'End'|'Store'|'Shelter'|Home|'Tenga'|'Shin'|'Terrace'|'Sky'|'Vending'|'Plate'|'Soffit'|'Wall'|'Bench'|'Bridge'|'Balcony'|'Bay';
 type Group={name:Module; matrices:THREE.Matrix4[]; parent:THREE.Object3D};
 type Kit={low:boolean; meshes:Map<string,THREE.Mesh>; groups:Map<string,Group>};
 const kits=new WeakMap<THREE.Scene,Kit>();
 
 export async function loadNorth(ctx:GameContext,low:boolean) {
-  if(!ctx.route.coastalLandmarks?.some(m=>m.label==='大和川橋梁'))return;
+  const north=ctx.route.coastalLandmarks?.some(m=>m.label==='大和川橋梁');
+  const mid=ctx.route.stations.some(st=>['忠岡','春木','和泉大宮','岸和田','蛸地蔵','貝塚','二色浜','鶴原','井原里'].includes(st.name));
+  if(!north&&!mid)return;
   try {
-    const root=await readFieldGlb(low ? new URL('../field/north-city-lite.glb.gz',import.meta.url)
+    const urls=[];
+    if(mid)urls.push(low?new URL('../field/senshu-mid-lite.glb.gz',import.meta.url):new URL('../field/senshu-mid.glb.gz',import.meta.url));
+    if(north)urls.push(low ? new URL('../field/north-city-lite.glb.gz',import.meta.url)
                                   : new URL('../field/north-city.glb.gz',import.meta.url));
     const meshes=new Map<string,THREE.Mesh>(),materials=new Set<THREE.MeshStandardMaterial>();
-    root.traverse(o=>{
+    for(const root of await Promise.all(urls.map(url=>readFieldGlb(url))))root.traverse(o=>{
       if(o instanceof THREE.Mesh){meshes.set(o.name,o);materials.add(o.material);}
     });
     fieldMaterials(ctx,low,materials);
     // Separate night light from the window shader. Only the milk-glass
     // strip on the cable tray uses cell 7 in these two meshes.
-    for(const key of ['Shell_Tenga','Shell_Shin']){
+    for(const key of ['Shell_Tenga','Shell_Shin','Shell_Ash','Shell_Ivory','Shell_Enamel']){
       const part=meshes.get(key); if(!part)continue;
       const mat=part.material=(part.material as THREE.MeshStandardMaterial).clone();
       const night={value:0};
@@ -43,7 +47,7 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
     }
     // Warm scattered roadway light beneath the crossing. Preserve the
     // Hamadera window shader on houses and the station lights above.
-    for(const key of ['Shell_Soffit','Shell_Bridge','Shell_Plate','Shell_Plaza']){
+    for(const key of ['Shell_River','Shell_Soffit','Shell_Bridge','Shell_Plate','Shell_Plaza']){
       const mesh=meshes.get(key); if(!mesh)continue;
       const m=mesh.material=(mesh.material as THREE.MeshStandardMaterial).clone();
       const steel=key==='Shell_Bridge'||key==='Shell_Plate';
@@ -54,7 +58,7 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
     }
     kits.set(ctx.scene,{low,meshes,groups:new Map()});
   } catch(e) {
-    console.warn('大阪の近景を読み込めないため標準の景観を使用',e);
+    console.warn('大阪・泉州の近景を読み込めないため標準の景観を使用',e);
   }
 }
 

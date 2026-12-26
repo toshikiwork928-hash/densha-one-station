@@ -3,6 +3,7 @@ import { northPart } from './north/field';
 import { mountEntry } from './field/station-entries';
 import { planBench } from './field/seating';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE, TURNOUT_EDGE } from './platform-level';
+import {midStation,midRoof} from './field/senshu-mid';
 import { cullByDistance } from './cull';
 import { recordStationFoot, stationFinish, stationFootMesh, type StationFoot } from './station-finish';
 // 駅（ホーム・上屋・駅名標・ベンチ・柵・駅舎・駅前広場・人）。route.stations から生成
@@ -201,7 +202,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const plat = new THREE.Mesh(new THREE.BoxGeometry(6.6 - edge, PLATFORM_TOP, len), platMat);
   plat.position.set(X(-(6.6 + edge) / 2), PLATFORM_TOP / 2, 0); grp.add(plat);
   plat.userData.platformStation = sta.name;
-  if(northStation(sta.name)) northSlab(ctx,plat,len*.7,false);
+  if(northStation(sta.name)||midStation(sta.name)) northSlab(ctx,plat,len*.7,false);
   else registerPlatformFloor(ctx, plat);
   const b = GeoBatch.station();
   const arch = architectureOf(sta.name);
@@ -222,6 +223,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
       box(-4.3, roofY, 0, 4.6, .14, rl, arch ? arch.roofColor : 0x6b7680);
       box(-4.3, roofY - .13, 0, 4.4, .12, rl, 0xdcdcd8);
     }
+    midRoof(ctx,grp,sta.name,X(-4.3),roofY,4.6,rl,arch?.supportSpacing??10);
     if (arch) addCanopyBraces(b, X(-5), 4.2, rl, arch);
     box(-2.0, roofY - .2, 0, .1, .35, rl, arch ? arch.roofColor : 0x6b7680);
     for (let z = -rl / 2 + 4; z <= rl / 2 - 4; z += arch ? arch.supportSpacing : 10) {
@@ -438,9 +440,10 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   }
   // 上屋（中央の柱1列）
   const rl = len * (sakai ? .85 : sta.layout === 'hamadera' ? .7 : (arch && arch.kind !== 'hall' ? arch.roofRatio : (opt.roof ?? .7)));
-  if(northStation(sta.name)) for(const f of floors) northSlab(ctx,f,rl,arch?.kind==='hall');
+  if(northStation(sta.name)||midStation(sta.name)) for(const f of floors) northSlab(ctx,f,rl,arch?.kind==='hall');
   if (!sakai && !opt.indoor && arch?.kind !== 'hall') {
     const roofY = arch ? arch.Yroof : 4.35;
+    midRoof(ctx,grp,sta.name,0,roofY,PW-.8,rl,arch?.supportSpacing??10,above?accessZ:undefined);
     if(northStation(sta.name)&&arch?.roofShape==='butterfly') {
       for(let z=-rl/2+5;z<=rl/2-5;z+=10)
         northPart(ctx.scene,'Bay',M(0,roofY,z,0,(PW-.8)/5.2,1,1),grp);

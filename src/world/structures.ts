@@ -3,6 +3,7 @@ import { sectionFrame as deckSection } from './section-frame';
 // 構造物（route.structures）: トンネル（坑口・覆工・照明）、高架橋、橋梁＋川。トンネル出入りを tunnel イベントで通知
 import { groundRange, deckFinish, northPart } from './north/field';
 import { northEdge } from './north/corridor';
+import {midEdge} from './field/senshu-mid';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import { ChunkedBatch, GeoBatch, M, P } from './batch';
@@ -80,6 +81,7 @@ export function buildStructures(ctx: GameContext): void {
   const shoulders = new ChunkedBatch(400);
   const strip=deckSection(deckBase,route);
   const d0=strip?.mapS(0)??0,d1=strip?.mapS(10100)??0;
+  const mid=midEdge(ctx);
   const trim = northEdge(ctx, s => shoulders.at(s));
   const lining = new THREE.MeshLambertMaterial({ color: 0x5d5a55, side: THREE.DoubleSide });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe2b0, toneMapped: false });
@@ -173,6 +175,7 @@ export function buildStructures(ctx: GameContext): void {
             const [left, right] = bounds(s), a = side < 0 ? left : right - .25, b = a + .25;
             return [[a, .02], [a, wallH], [b, wallH], [b, .02]];
           }, s0, s1, 2, concrete);
+          if (!st.open) mid?.(s0,s1,side,bounds,bridge);
           if (!bridge && !st.open) trim?.(s0,s1,side,bounds);
           wall.name = 'viaduct-parapet';
           scene.add(wall);
