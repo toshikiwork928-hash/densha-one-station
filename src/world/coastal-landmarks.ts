@@ -1,6 +1,7 @@
 // 南海本線の目印。道路の跨線橋（路面電車の跨線橋は hankai-tram.ts）、鋼橋、描画専用支線。
 // 走行経路・信号・分岐器制御は持たず、路線データに指定した位置だけに置く。
 import * as THREE from 'three';
+import { ishizugawaSteel } from './field/ishizugawa';
 import { reserveRoad } from './road-verge';
 import type { GameContext } from '../core/context';
 import { GeoBatch, M, P } from './batch';
@@ -92,6 +93,19 @@ function truss(ctx: GameContext, b: GeoBatch, st: Landmark, edges?: [number, num
   if (edges) { if (style) curvedTruss(ctx, b, st, edges[0], edges[1], steel, style); else trussSpan(ctx, b, st, edges[0], edges[1], steel); return; }
   // 線路の横位置（route.trackProfiles）。上下線が 7m 以上離れる所は単線のトラスを線路ごとに
   const lats = ctx.route.tracks.map(c => c + islandOffset(ctx.route, c, st.s)).sort((a, z) => a - z);
+  if (st.label === '石津川橋梁' && st.length === 90 && lats.length === 2 && Math.abs(lats[1]-lats[0]-4) < .01) {
+    const dir = (st.reversed ?? ctx.route.id.endsWith('-up')) ? -1 : 1;
+    const center = (lats[0] + lats[1])/2;
+    const place = ([s,x,h]: [number,number,number]) => ctx.track.at(st.s + dir*s, center + dir*x, h);
+    ishizugawaSteel((a,z,w,d,c) => {
+      if (a[0] === z[0] && a[1] === z[1]) {
+        const p = place(a);
+        b.add('coastal', P.box, M(p.x, p.y+(z[2]-a[2])/2, p.z, -ctx.track.trackAt(st.s).phi, w, z[2]-a[2], d), c);
+      } else if (a[2] === z[2]) strip(b, place(a), place(z), w, d, c);
+      else beam(b, place(a), place(z), w, c, d);
+    }, ctx.renderer?.shadowMap?.enabled === false);
+    return;
+  }
   if (lats[lats.length - 1] - lats[0] > 7) {
     // 線路ごとの形式（trussStyles は route.tracks の横位置の小さい線から。向きが反転した側は逆順）
     const rev = st.reversed ?? ctx.route.id.endsWith('-up'), styles = st.trussStyles && (rev ? [...st.trussStyles].reverse() : st.trussStyles);
