@@ -2,6 +2,7 @@ import { namba as northBase } from '../route/routes/namba';
 import {sectionFrame as northSection} from './section-frame';
 import { groundRange, fitHome, northPart, northNeighbours } from './north/field';
 import { northPlant } from './north/corridor';
+import { groveContacts } from './field/garden-trees';
 import { minatoFrame, senshuParcel } from './field/minato-spans';
 import { apartmentCopings } from './field/railside';
 import { buildTracksideMidrise, buildMidriseBase, markMidriseOrigin, midriseOrigin, midriseKind, chooseMidrises, priorBuildingModel, type MidriseEntry } from './shinimamiya-midrise';
@@ -960,6 +961,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const p=track.at(s,l,0), axis=dirAt(s,a);
     return shoulders?.intersectsBuilding(p.x,p.z,w,d,Math.atan2(axis.z,axis.x));
   };
+  const roots:THREE.Matrix4[]=[];
   const yards=[];
   if(northFrame)yards.push({
     ranges:[[260,1475],[3295,5915]], rev:northFrame.rev, byMinato:false,
@@ -967,26 +969,29 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     lateral:(distance:number)=>northFrame.mapL(2+distance)
   });
   if(minato)yards.push({
-    ranges:[[272,855],[3400,3930],[4050,4730],[7940,9150],[9460,10530]], rev:minato.dir<0, byMinato:true,
+    ranges:[[272,940],[1130,1900],[2160,3120],[3400,3930],[4050,4730],[5050,5510],[7940,9150],[9460,10530]], rev:minato.dir<0, byMinato:true,
     position:minato.routeS, lateral:(distance:number)=>2+distance*minato.dir
   });
   for(const f of yards){
     const previous=new Map<number,{x:number,z:number,phi:number}>();
     for(const [a,b] of f.ranges)for(let base=a;base<b;base+=7){
       const s=f.position(base);
-      if(s===undefined||!elevated(s)||underHill(s,2))continue;
+      const garden=f.byMinato && base<5580;
+      if(s===undefined||(!garden&&!elevated(s))||underHill(s,2))continue;
       for(const side of [-1,1]){
         for(const dist of [17,24,31,38,45]){
           const l=f.lateral(side*dist),g=gap(s,l);
           if(g<8||g>41||!occ.has(ck(s,l))&&!occ.has(ck(s,l+side*7))&&!occ.has(ck(s+7,l)))continue;
-          if(f.byMinato && base<5580 && g>30)continue;
+          // A local garden needs no new access road. Keep sightlines at
+          // crossings and leave all reserved school/park parcels intact.
+          if(garden && (g>30||hash(base,side)<.49||route.crossings?.some(c=>Math.abs(c.s-s)<38)))continue;
           if(f.byMinato && (besideRoad(s,l,7.1,6.95,0)||
              [-3.5,0,3.5].some(ds=>[-3.5,0,3.5].some(dl=>inArea(s+ds,l+dl)))))continue;
           if(inReserved(s-4,s+4,l-4,l+4)||nearLine(s-4,s+4,l-4,l+4)||underNear(s,l,4)||
              blocked(s-4,s+4,l-4,l+4,g-4)||inSea(s,l,4)||T.riverNear(s,l,4)||
              waterFootprint(s,l,3.3,3.2,polys)||forecourt(s,l,7.1,6.95,0)||
              neighbours([s,l,7.1,6.95,0])||roadBlocksFootprint(s,l,7.1,6.95,0)||
-             viaducts.obstructs(s,l,7.1,6.95,0,1.5))continue;
+             viaducts.obstructs(s,l,7.1,6.95,0,garden?7:1.5))continue;
           const y=T.terrainY(s,l);
           if([-3,3].some(ds=>[-3,3].some(dl=>Math.abs(T.terrainY(s+ds,l+dl)-y)>.018)))continue;
           const p=track.at(s,l,0);
@@ -999,12 +1004,18 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
             if(spacing<3.45*(1+Math.abs(Math.cos(d)))+3.35*Math.abs(Math.sin(d))+.015)continue;
           }
           previous.set(side,{x:p.x,z:p.z,phi});
-          northPart(ctx.scene,'Yard',M(p.x,y,p.z,-phi+(f.rev?Math.PI:0),1,1,1),ctx.scene,f.byMinato);
+          if(garden){
+            const k=.56+.33*hash(base*3,side+2);
+            if(northPart(ctx.scene,'Tree',M(p.x,y,p.z,-phi+(side<0?Math.PI:0),k,k,k),ctx.scene,true)){
+              roots.push(M(p.x,y+.073,p.z,0,7*k,7*k,1,-Math.PI/2));
+            }
+          }else northPart(ctx.scene,'Yard',M(p.x,y,p.z,-phi+(f.rev?Math.PI:0),1,1,1),ctx.scene,f.byMinato);
           break;
         }
       }
     }
   }
+  groveContacts(ctx,roots);
   const discarded=new GeoBatch();
   discarded.add=()=>{};
   for (const row of buildings) {
