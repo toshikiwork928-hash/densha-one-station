@@ -1,3 +1,4 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three';
 import { readFieldGlb } from './hamadera';
 import type { PreparedModel } from '../assets';
@@ -114,10 +115,19 @@ export function southLandscape(ctx:GameContext) {
   if(!parts)return;
   function model(id:string,tree=false):PreparedModel {
     const mesh=parts!.get('Shell_'+id)!;
-    const geo=mesh.geometry as THREE.BufferGeometry;
+    const shell=mesh.geometry as THREE.BufferGeometry;
+    const tips=tree&&parts!.get('Detail_'+id);
+    // Match the Ishizu garden batch. Restrict the additional leaf geometry
+    // to near views on the Kyoshi pass, keep the far crown in the same atlas.
+    const detailed=tips && ctx.route.stations.some(st=>st.name==='孝子');
+    const geo=detailed ? mergeGeometries([shell,tips.geometry]) : shell;
     const map=(mesh.material as THREE.MeshStandardMaterial).map!;
     geo.computeBoundingBox();
     const size=geo.boundingBox!.getSize(new THREE.Vector3());
+    if(detailed){
+      const b=geo.boundingBox!;
+      size.set(2*Math.max(-b.min.x,b.max.x),b.max.y,2*Math.max(-b.min.z,b.max.z));
+    }
     const lod=tree?(parts!.get('Shell_Low')!.geometry as THREE.BufferGeometry).clone()
       .scale(size.x/1.44,size.y/2.125,size.z/1.47):undefined;
     return {size,flat:null,textured:[{key:'south',map,geo}],lod};

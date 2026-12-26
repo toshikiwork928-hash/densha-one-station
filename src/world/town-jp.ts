@@ -647,7 +647,12 @@ export function buildTown(ctx: GameContext): TownResult {
       // Keep exactly the same town RNG sequence for later buildings and furniture.
       if(conifer){for(let i=0;i<9;i++)rnd();}
       else {rnd();rnd();const count=5+Math.floor(rnd()*3);for(let i=0;i<count*6;i++)rnd();}
-      trees.push({s,lat,y,k:h/(conifer?2.088:2.147),grove:conifer?1:0});
+      // At the cutting crest keep the full leaf tips inside the original
+      // road and river reservation, even with a rotated asymmetric crown.
+      const scale=h/(conifer?2.286:2.152);
+      const groveScale=route.stations.some(st=>st.name==='孝子')
+        ? Math.min(scale,radius/(conifer?.87:1.11)) : h/(conifer?2.088:2.147);
+      trees.push({s,lat,y,k:groveScale,grove:conifer?1:0});
       return;
     }
     b.add('body', TRUNK, M(x, y + h * .2, z, 0, .4 * k, h * .4, .4 * k), 0x5a4636);

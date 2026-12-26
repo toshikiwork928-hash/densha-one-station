@@ -44,6 +44,7 @@ if(spans)views.airport=[[2363,1,1,4,87,5],[2470,1,1,4,120,4],[2470,-69,-20,3,57,
  try{
  for(const [id,points] of Object.entries(views)){
  if(scope && scope!=='all'&&!id.includes(scope))continue;
+ if(process.env.FIRST_WET&&quay)points.push([11190,1,-9,4.1,28]);
  const p=await b.newPage({viewport:pc?{width:1152,height:648}:{width:800,height:450}});
  p.on('pageerror',e=>console.error(e.message));
  p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,750))});
@@ -64,12 +65,15 @@ if(spans)views.airport=[[2363,1,1,4,87,5],[2470,1,1,4,120,4],[2470,-69,-20,3,57,
  await p.waitForFunction(([w,h])=>__densha.renderer.domElement.width===w&&__densha.renderer.domElement.height===h,[width,height]);
  for(const [i,[s,lat=1,llat=2,y=3.7,a=27,ly=2.2]] of points.entries()){
  const key=id+'-'+i+'-'+width+((kino||field)&&night?'-rain':'');
- if(fs.existsSync(out+'/'+key+'.jpg'))continue;
+ if(process.env.FIRST_WET && (!night||(i!==0&&!(quay&&i===8))))continue;
+ if(fs.existsSync(out+'/'+key+'.jpg')&&!process.env.FIRST_WET)continue;
  const v={s,lat,y,ls:s+a,llat,ly};
- if(kino&&night&&![0,1,5].includes(i))continue;
+ if(kino&&night&&![0,1,5,8].includes(i))continue;
  const data=await p.evaluate(({v,night,width,height})=>{
- const c=__densha;c.state.train.s=v.s-25;window.__inspectCam=v;
+ const c=__densha;window.__inspectCam=v;
  c.events.emit('envChange',{weather:night?'rain':'clear',timeOfDay:night?'night':'noon',intensity:.6});
+ // syncClock resets the train when a title-scene capture changes time of day.
+ c.state.train.s=v.s-25;
  const draw=c.renderer.render;c.renderer.render=()=>{};
  try{nextFrame();nextFrame()}finally{c.renderer.render=draw}
  if(night&&c.light.night<.99) for(let n=0;n<60;n++)c.events.emit('frame',{dt:.5,time:(n+1)*.5,state:'title'});
@@ -77,8 +81,9 @@ if(spans)views.airport=[[2363,1,1,4,87,5],[2470,1,1,4,120,4],[2470,-69,-20,3,57,
  const el=c.renderer.domElement;
  if(c.camera.position.distanceTo(c.track.at(v.s,v.lat,v.y))>.01||c.renderer.getContext().isContextLost())throw Error('invalid capture '+JSON.stringify([v,c.camera.position]));
  if(el.width!==width||el.height!==height)throw Error('viewport');
+ if(Math.abs(c.state.train.s-(v.s-25))>.002)throw Error('train reset');
  const jpg=el.toDataURL('image/jpeg',.9).split(',')[1],{calls,triangles}=c.renderer.info.render;
- return {jpg,calls,triangles,ms:Math.round(performance.now()-t),light:Math.round(c.light.night*1000)/1000,cam:c.camera.position.toArray(),fov:c.camera.fov};
+ return {trainS:c.state.train.s,jpg,calls,triangles,ms:Math.round(performance.now()-t),light:Math.round(c.light.night*1000)/1000,cam:c.camera.position.toArray(),fov:c.camera.fov};
  },{v,night,width,height});
  const {jpg,...stats}=data;
  fs.writeFileSync(out+'/'+key+'.jpg',Buffer.from(jpg,'base64'));

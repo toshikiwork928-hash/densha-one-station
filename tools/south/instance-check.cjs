@@ -55,7 +55,7 @@ async function inspect(){
   }
  });
  if(!result.South_Shell_Home0&&!result.South_Shell_Joint)throw Error('regional asset not loaded');
- const samples=await (await import('/src/debug/clearance.ts')).checkClearance(ctx,{filter:/^(South_|station-bench-)/,max:500});
+ const samples=await (await import('/src/debug/clearance.ts')).checkClearance(ctx,{filter:/(South_|station-bench-)/,max:500});
  return {route:ctx.route.id,tested,instances,hits,result,samples};
 }
 (async()=>{

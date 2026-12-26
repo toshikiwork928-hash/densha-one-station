@@ -1,11 +1,28 @@
 """Reuse Hamadera's complete binary/normal/UV/colour checks for both LODs."""
 from pathlib import Path
+from math import isfinite
 template=Path('tools/hamadera/verify.py').read_text()
 exec(template[:template.index(' # Structural bounds')].replace('hamadera','south')+"""
  assert len(j['meshes'])==(22 if n.endswith('lite') else 41)
  for m in j['meshes']:
+  # Inspect actual binary streams, independent of the declared bounds.
+  def values(i,fmt):
+   attr=a[i];view=j['bufferViews'][attr['bufferView']]
+   start=28+struct.unpack_from('<I',glb,12)[0]+view.get('byteOffset',0)+attr.get('byteOffset',0)
+   step=view.get('byteStride',struct.calcsize(fmt))
+   return [struct.unpack_from(fmt,glb,start+k*step) for k in range(attr['count'])]
+  prim=m['primitives'][0]
+  ix=prim['indices']
+  points=values(prim['attributes']['POSITION'],'<fff')
+  normals=values(prim['attributes']['NORMAL'],'<fff')
+  assert len(points)==len(normals) and all(.999<sum(v*v for v in norm)<1.001 for norm in normals),m['name']
+  assert all(isfinite(v) for pt in points for v in pt)
+  indices=values(ix,{5123:'<H',5125:'<I'}[a[ix]['componentType']])
+  assert len(indices)%3==0 and all(i<len(points) for i, in indices)
   name=m['name'].split('_')[1]
   p=a[m['primitives'][0]['attributes']['POSITION']]
+  for k,axis in enumerate(zip(*points)):
+   assert abs(min(axis)-p['min'][k])<1e-5 and abs(max(axis)-p['max'][k])<1e-5
   x,y,z=p['min'];X,Y,Z=p['max']
   if name.startswith('Home'):
    assert -.01<=x+4 and X<=5.18 and -4<=z<Z<=4 and y>=-.12 and Y*.96<7.4

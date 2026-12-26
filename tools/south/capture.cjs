@@ -40,6 +40,7 @@ const routes={
    return el.width===width && el.height===height;
  },{width,height},{timeout:30000});
  for(const [i,target] of points.entries()){
+ if(process.env.FIRST_WET && (!night||i!==0))continue;
  if(retry && i>0)break;
  if(rinku && i>0)break;
  const s=rinku?await p.evaluate(()=>{
@@ -48,8 +49,9 @@ const routes={
  }):(up?info[0]-target:target)-55;
  const data=await p.evaluate(({s,night})=>{
  const c=__densha;
- c.state.train.s=s;
  c.events.emit('envChange',{weather:night?'rain':'clear',timeOfDay:night?'night':'noon',intensity:.6});
+ // syncClock resets the train when a title-scene capture changes time of day.
+ c.state.train.s=s;
  // The frame handlers cull from the previous camera. Settle after each jump
  // without sending extra frames to the GPU, including the weather transition.
  const draw=c.renderer.render;
@@ -62,9 +64,10 @@ const routes={
  nextFrame();
  const canvas=c.renderer.domElement;
  if(c.renderer.getContext().isContextLost()||c.cameraMode!=='cab')throw Error('cab');
+ if(Math.abs(c.state.train.s-(s))>.002)throw Error('train reset');
  const jpg=canvas.toDataURL('image/jpeg',.85).split(',')[1];
  const {calls,triangles}=c.renderer.info.render;
- return {jpg,calls,triangles,ms:Math.round(performance.now()-t),light:Math.round(c.light.night*1000)/1000,cam:c.camera.position.toArray()};
+ return {trainS:c.state.train.s,jpg,calls,triangles,ms:Math.round(performance.now()-t),light:Math.round(c.light.night*1000)/1000,cam:c.camera.position.toArray()};
  },{s,night});
  const {jpg,...stats}=data,key=id+'-'+(rinku?'rinku':i)+'-'+width;
  fs.writeFileSync(out+'/'+key+'.jpg',Buffer.from(jpg,'base64'));
