@@ -20,6 +20,7 @@ export type HallProfile = {
   kind: 'hall';
   roofColor: number;
   wallColor: number;
+  darkTruss?: boolean;
   roofOpening?: number;
   roofOpeningOffsets?: number[];
   /** 'split-roof': 線路とホームの上を複数に分けた屋根で覆い、外周は腰壁と帯窓だけで上を開ける（泉佐野）。未指定は外周壁のある山形の大屋根 */
@@ -29,7 +30,7 @@ export type HallProfile = {
 export type StationArchitectureProfile = CanopyProfile | HallProfile;
 
 const HALLS: Record<string, HallProfile> = {
-  '新今宮': { kind: 'hall', roofColor: 0x59646e, wallColor: 0x7b858c },
+  '新今宮': { kind: 'hall', darkTruss: true, roofColor: 0x59646e, wallColor: 0x7b858c },
   '天下茶屋': { kind: 'hall', roofColor: 0x79838a, wallColor: 0xd2d0c8, roofOpening: 3.5, roofOpeningOffsets: [-5.2, 5.2] },
   // 泉佐野: 白い丸柱と鉄骨の分割屋根、縁に透光帯、外側の線路の脇は白〜薄灰色のパネル壁と帯窓で上は開く（docs/izumisano-station-reference.md 4・6章）
   '泉佐野': { kind: 'hall', style: 'split-roof', roofColor: 0xa9b1b5, wallColor: 0xe9e8e2 },
@@ -144,6 +145,17 @@ export function addHallArchitecture(b: GeoBatch, bounds: HallBounds, profile: Ha
       const dy=roofAt(right)-roofAt(left);
       b.add('body',P.box,M((left+right)/2,roofAt((left+right)/2)-.4,q,0,
         Math.hypot(right-left,dy),.11,.14,0,Math.atan2(dy,right-left)),0xd5d6c6);
+    }
+  }
+  if (profile.darkTruss) {
+    // Dark enclosed JR interchange, continuous purlins and diagonals over the running lines.
+    for (const side of [-1,1]) for (let k=1;k<=3;k++) {
+      const x=mid+side*k*width/8;
+      b.add('body',P.box,M(x,roofAt(x)-.34,z,0,.2,.31,len),0x4c5050);
+      for (let q=bounds.from+4; q<=bounds.to-4; q+=10) {
+        const tip=x-side*width/8, dy=roofAt(tip)-9.65;
+        b.add('body',P.box,M((tip+x)/2,9.4+dy/2,q,0,Math.hypot(tip-x,dy),.115,.13,0,Math.atan2(dy,tip-x)),0x686f72);
+      }
     }
   }
   // 線路上の柱を避け、両外周の柱から三角形の鉄骨を渡す。
