@@ -12,6 +12,7 @@ const edges: Record<string, Edge> = {
   '尾崎': [0.33, 0.29, 0x809052, 0x7c7564],
   '鳥取ノ荘': [0.51, 0.39, 0x738549, 0x817660],
   '箱作': [0.78, 0.49, 0x697f46, 0x726e52],
+  '淡輪': [0.68, 0.45, 0x687f45, 0x706953],
 };
 export function southVerge(route: Route, lite: boolean) {
   const reverse = route.id.endsWith('-up');
