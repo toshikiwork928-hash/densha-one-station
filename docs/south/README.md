@@ -38,3 +38,34 @@ Blender 4.3.2 で `blender -b --factory-startup -t 2 --python-exit-code 1 --pyth
 |和歌山大学前〜紀ノ川|57372/26121|学校・グラウンドと丘陵の林|
 |紀ノ川〜和歌山市〜和歌山港|57374/26125, 57372/26129|大河川の河川敷と護岸、港湾部の長い直線岸壁|
 |空港線|57393/26086|海面のみ。連絡橋の部材寸法はこの写真では確認できない|
+
+## 観察資料の補足
+
+* [箱作〜淡輪、復刻色サザンの撮影例](https://kantetsu-guide.blog.jp/archives/559484.html)。7000系先頭の曲線写真。錆色のレール側面、褐色の砕石と濃い沿線植生の対比を確認。2021年度より古い資料なので当時の編成や支柱の並びを移植せず、緑の濃さを決める補助とした。線形、列車は現行ゲームを使う。
+* [連絡橋の施工者の写真](https://arsbridge.jp/service-info/3614/) はA1〜P2の下面。暗い桁と明るい縁、外側の点検設備を観察。中央トラスの径間の証明には用いない。[2021年度の橋上道路](https://cyberjapandata.gsi.go.jp/xyz/nendophoto2021/16/57395/26086.png) は海面上を斜めに通る直線と影を確認。下層の横構の断面・鋼材幅はゲーム既設の節点を基準にした推定。
+* [和歌山市の鉄道史資料](https://www.city.wakayama.wakayama.jp/_res/projects/default_project/_page_/001/065/607/0711-2.pdf#page=2) は紀ノ川橋梁の経緯の参考。現在のトラス形式・寸法の根拠には使っていない。
+
+## 再検査
+
+依存関係はロックファイルを使い `npm ci --ignore-scripts`。Node 24 と Chromium、Playwright、Python 3 と Pillow を使用。基点と地域版の別ディレクトリでそれぞれ Vite 開発サーバーを起動。下記の `qa` は地域版の tools/south の絶対パス。比較元も同じスクリプトを使用する。
+
+```sh
+npm run build
+npm run verify:critical
+npm run verify:scenery
+npm run verify:izumisano
+npm run verify:airport-jr
+npm run verify:routes
+npm run verify:stages
+bash "$qa/verify.sh" izumisano-misaki izumisano-misaki-up misaki-wakayamako misaki-wakayamako-up airport airport-up > "$out/clearance.log" 2>&1
+bash "$qa/road-detail.sh" > "$out/roads.log"
+node "$qa/capture.cjs" "$port" "$out"
+node "$qa/entry.cjs" "$port" "$out/entry.jpg"
+# 両方の結果を集めてから
+python "$qa/compare.py" "$old" "$old" "$new" "$new" docs/south/pairs
+python "$qa/audit.py" "$old/clearance.log" "$new/clearance.log" "$old/roads.log" "$new/roads.log" docs/south
+```
+
+* 本体の verify:clearance は基点で document.createElementNS がなく TextureLoader が停止する。検査用の一時コピーで画像ロードだけ空の Texture に代替し、判定範囲・標本間隔・形状を保った。道路の対象は既存 verify-road-scene が捕捉する町・踏切とランドマークで、独自の鉄道橋全体の検査ではない。road-detail.sh は表示件数の上限だけ外す。
+* `?inspect=1` の運転台へ移動後、前のカメラ位置による距離カリングを残さないため、描画を省いた更新を1回行ってから記録。夜雨は既存の環境切替イベントを送り照明遷移後に撮影する。旧版・新版とも方向別に同じ距離・座標を照合。雨粒の配置や動く物体のピクセル一致を前提にしない。テスト専用のフレーム制御はゲームには含めない。
+* 変更対象は静的な景観のみ。島式の一部で既存の上屋長比から変更がある。出入口や階段、座席への動線は全数実測していない。実機のFPS、持続発熱、全列車・全編成・直通全経路の端末試験は未確認。

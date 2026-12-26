@@ -14,14 +14,14 @@ const routes={
  if(only&&!id.includes(only))continue;
  const p=await browser.newPage({viewport:{width:800,height:450}});
  p.on('pageerror',e=>console.error(e.message));
- await p.addInitScript(n=>{window.name=n;
- localStorage.setItem('densha.env.v1',JSON.stringify({quality:'low',timeOfDay:window.name==='night'?'night':'noon',weather:window.name==='night'?'rain':'clear'}));
+ await p.addInitScript(()=>{
+ localStorage.setItem('densha.env.v1',JSON.stringify({quality:'low',timeOfDay:'noon',weather:'clear'}));
  const raf=window.requestAnimationFrame.bind(window);
  window.requestAnimationFrame=f=>f.name==='loop'?(window.nextFrame=f,0):raf(f);
- },process.argv[5]||"day");
+ });
  console.log('loading',id);
- await p.goto('http://localhost:'+port+'/?inspect=1&route='+id,{timeout:180000});
- await p.waitForFunction(()=>window.__densha?.assetsReady&&window.nextFrame&&document.querySelector('.scene-inspector'),null,{timeout:180000});
+ await p.goto('http://localhost:'+port+'/?inspect=1&route='+id,{timeout:420000});
+ await p.waitForFunction(()=>window.__densha?.assetsReady&&window.nextFrame&&document.querySelector('.scene-inspector'),null,{timeout:420000});
  const info=await p.evaluate(()=>{
  const c=__densha;
  document.querySelector('.scene-inspector').style.display='none';
@@ -29,7 +29,7 @@ const routes={
  return [c.track.length,c.route.stations.map(s=>s.name),performance.now(),performance.getEntriesByType('resource').reduce((a,x)=>a+x.transferSize,0)];
  });
  console.log(id,info);
- for(const [width,height,night] of (process.argv[5]==='night'?[[393,852,true]]:[[800,450,false],[320,568,false]])){
+ for(const [width,height,night] of [[800,450,false],[320,568,false],[393,852,true]]){
  await p.setViewportSize({width,height});
  for(const [i,target] of points.entries()){
  const s=(up?info[0]-target:target)-55;
@@ -37,12 +37,20 @@ const routes={
  const c=__densha;
  c.state.train.s=s;
  c.events.emit('envChange',{weather:night?'rain':'clear',timeOfDay:night?'night':'noon',intensity:.6});
+ // The frame handlers cull from the previous camera. Settle after each jump
+ // without sending extra frames to the GPU, including the weather transition.
+ const draw=c.renderer.render;
+ c.renderer.render=()=>{};
+ try{nextFrame()}finally{c.renderer.render=draw}
+ if(night && c.light.night<.99){
+   for(let n=0;n<60;n++) c.events.emit('frame',{dt:.5,time:(n+1)*.5,state:'title'});
+ }
  const t=performance.now();
  nextFrame();
  const canvas=c.renderer.domElement;
  const jpg=canvas.toDataURL('image/jpeg',.85).split(',')[1];
  const {calls,triangles}=c.renderer.info.render;
- return {jpg,calls,triangles,ms:Math.round(performance.now()-t),light:c.light.night,cam:c.camera.position.toArray()};
+ return {jpg,calls,triangles,ms:Math.round(performance.now()-t),light:Math.round(c.light.night*1000)/1000,cam:c.camera.position.toArray()};
  },{s,night});
  const {jpg,...stats}=data,key=id+'-'+i+'-'+width;
  fs.writeFileSync(out+'/'+key+'.jpg',Buffer.from(jpg,'base64'));
