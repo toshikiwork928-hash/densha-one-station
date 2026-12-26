@@ -4,15 +4,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { GameContext } from '../../core/context';
 import { fieldAnchor, hamaderaFrame } from './placement';
 
-export async function loadHamadera(ctx:GameContext, low:boolean) {
-  // 通しコースも、区間データから引き継いだ阪堺跨線橋の位置・向きと踏切を照合。
-  const mark=fieldAnchor(ctx.route);
-  if (!mark) return;
+export async function readFieldGlb(asset:URL) {
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),12000);
   try {
-    const asset=low ? new URL('./hamadera-lite.glb.gz',import.meta.url)
-                    : new URL('./hamadera.glb.gz',import.meta.url);
     const response=await fetch(asset,{signal:controller.signal});
     if(!response.ok) throw Error('GLB '+response.status);
     const blob=await response.blob();
@@ -21,7 +16,20 @@ export async function loadHamadera(ctx:GameContext, low:boolean) {
     const bytes=magic[0]===31 && magic[1]===139
       ? await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
       : await blob.arrayBuffer();
-    const {scene:root}=await new GLTFLoader().parseAsync(bytes,'');
+    return (await new GLTFLoader().parseAsync(bytes,'')).scene;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function loadHamadera(ctx:GameContext, low:boolean) {
+  // 通しコースも、区間データから引き継いだ阪堺跨線橋の位置・向きと踏切を照合。
+  const mark=fieldAnchor(ctx.route);
+  if (!mark) return;
+  try {
+    const asset=low ? new URL('./hamadera-lite.glb.gz',import.meta.url)
+                    : new URL('./hamadera.glb.gz',import.meta.url);
+    const root=await readFieldGlb(asset);
     const {sign}=mark;
     const t = ctx.track.trackAt(mark.s);
     root.name = 'Hamadera_2021';
@@ -70,7 +78,5 @@ export async function loadHamadera(ctx:GameContext, low:boolean) {
     hamaderaFrame.set(ctx.route,{s:mark.s,sign});
   } catch(e) {
     console.warn('浜寺の近景を読み込めないため、標準の景観に戻します',e);
-  } finally {
-    clearTimeout(timeout);
   }
 }

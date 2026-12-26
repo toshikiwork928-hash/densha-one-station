@@ -1,3 +1,4 @@
+import { planBench } from './field/seating';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE } from './platform-level';
 import { stationFinish } from './station-finish';
 // 南海本線 堺〜難波（route.id = 'namba'）専用の景観: 頭端式の難波駅（9面8線のホーム・大屋根・コンコース・高架下の店舗）と周囲の大型ビル
@@ -127,9 +128,11 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
     // ベンチ
     for (let s = PS0 + 24; s < PS1 - 30; s += 30) {
       if (p.edges.length === 2) for (const sx of [-1, 1]) {
+        if (planBench(active,[floor],p.cx+sx*.55,mid-s,sx,0x2a6aa8)) continue;
         bx(det, 'body', s, p.cx + sx * .55, 1.55 + PLATFORM_RISE, .45, .06, 2.2, 0x2a6aa8); bx(det, 'body', s, p.cx + sx * .32, 1.85 + PLATFORM_RISE, .06, .45, 2.2, 0x2a6aa8);
       } else {
         const o = p.cx - p.edges[0] * 2.2;
+        if (planBench(active,[floor],o,mid-s,p.edges[0],0x2a6aa8)) continue;
         bx(det, 'body', s, o, 1.55 + PLATFORM_RISE, .45, .06, 2.2, 0x2a6aa8); bx(det, 'body', s, o - p.edges[0] * .22, 1.85 + PLATFORM_RISE, .06, .45, 2.2, 0x2a6aa8);
       }
     }

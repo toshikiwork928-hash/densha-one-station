@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "verify:8300": "esbuild scripts/verify-8300-cab.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-8300.mjs --log-level=warning && node node_modules/.cache/verify-8300.mjs",
     "verify:gokurakubashi": "esbuild scripts/verify-gokurakubashi-platform.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-gokurakubashi-platform.mjs --log-level=warning && node node_modules/.cache/verify-gokurakubashi-platform.mjs",
+    "verify:seating": "esbuild scripts/verify-seating.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/seat.mjs && node node_modules/.cache/seat.mjs",
     "verify:boarding": "esbuild scripts/verify-scenery-pilot-boarding.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-boarding.mjs --log-level=warning && node node_modules/.cache/verify-boarding.mjs",
     "verify:door-motion": "esbuild scripts/verify-door-motion.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-door-motion.mjs --log-level=warning && node node_modules/.cache/verify-door-motion.mjs",
     "verify:vehicles": "esbuild scripts/verify-vehicles.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-vehicles.mjs --log-level=warning && node node_modules/.cache/verify-vehicles.mjs",

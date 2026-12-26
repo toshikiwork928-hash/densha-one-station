@@ -1,3 +1,4 @@
+import { planBench } from './field/seating';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE, TURNOUT_EDGE } from './platform-level';
 import { cullByDistance } from './cull';
 import { recordStationFoot, stationFinish, stationFootMesh, type StationFoot } from './station-finish';
@@ -239,7 +240,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   // ベンチ・自販機・ごみ箱・時計
   const fixture: FixtureBox = (x,y,z,w,h,d,col) => box(x,y + PLATFORM_RISE,z,w,h,d,col);
   for (let z = -rl / 2 + 8; z <= rl / 2 - 8; z += 16) {
-    benchSeats(fixture, -5.4, z, 1, 0x2a6aa8);
+    if (!planBench(ctx,[plat],X(-5.4),z,sx,0x2a6aa8)) benchSeats(fixture, -5.4, z, 1, 0x2a6aa8);
   }
   for (const z of [-rl / 2 + 3, rl / 2 - 14]) vendingMachine(fixture, -6, z, 1);
   box(-4.3, 3.7, 0, .1, .5, .5, 0x222222);
@@ -446,7 +447,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     if (access(z) || (sakai && sakaiOpenings.some(o => Math.abs(z - o.z) < o.depth / 2 + 1))) continue;
     if (below && Math.abs(z - (Math.round((z + 78) / 12) * 12 - 78)) < 1.5) continue;
     const bench = above ? 0xe78043 : below ? 0xc8beb0 : 0x2a6aa8;
-    benchSeats(fixture, sx * .55, z, sx, bench);
+    if (!planBench(ctx,floors,sx*.55,z,sx,bench)) benchSeats(fixture, sx * .55, z, sx, bench);
   }
   for (const z of [-rl / 2 + 3, rl / 2 - 14]) vendingMachine(fixture, 0, z, z < 0 ? -1 : 1);
   box(0, 3.7, below || above ? 22 : 6, .5, .5, .1, 0x222222);
