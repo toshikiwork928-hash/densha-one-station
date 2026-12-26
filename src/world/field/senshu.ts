@@ -98,3 +98,48 @@ export function houseFinish(b:GeoBatch,w:number,d:number,h:number,rise:number,ax
     }
   }
 }
+
+// Sky and street bounce after sunset. A mixed batch can also contain station
+// shops, glass and homes outside the corridor. Only marked opaque surfaces
+// participate. Reuse the draw and the existing material's diffuse map and AO.
+export function addSenshuBounce(group:THREE.Group) {
+  const gain={value:0};
+  const variants=new Map<THREE.Material,THREE.Material>();
+  group.traverse(mesh=>{
+    if(!(mesh instanceof THREE.Mesh) || (mesh.name!=='photoFacade' && mesh.name!=='photoRoof'))return;
+    const g:THREE.BufferGeometry=mesh.geometry;
+    const ranges:{tag:string;first:number;count:number}[]|undefined=g.userData.partRanges;
+    if(!ranges?.some(r=>r.tag==='senshu-shell'))return;
+    const mask=new Uint8Array(g.attributes.position.count);
+    for(const r of ranges) if(r.tag==='senshu-shell')mask.fill(255,r.first,r.first+r.count);
+    g.setAttribute('skyBounce',new THREE.BufferAttribute(mask,1,true));
+    const others=ranges.filter(r=>r.tag!=='senshu-shell');
+    if(others.length)g.userData.partRanges=others;
+    else delete g.userData.partRanges;
+    const base:THREE.Material=mesh.material;
+    let mat=variants.get(base);
+    if(!mat) {
+      mat=base.clone();
+      variants.set(base,mat);
+      const prior=base.onBeforeCompile, key=base.customProgramCacheKey();
+      mat.customProgramCacheKey=()=>key+'|senshu-sky-1';
+      mat.onBeforeCompile=(shader,renderer)=>{
+        prior.call(base,shader,renderer);
+        shader.uniforms.senshuNight=gain;
+        shader.vertexShader='attribute float skyBounce; varying float vBounce;\n'+
+          shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBounce = skyBounce * (0.85 + 0.15 * normal.y);');
+        shader.fragmentShader='varying float vBounce; uniform float senshuNight;\n'+
+          shader.fragmentShader.replace('#include <lights_fragment_end>',`
+            #include <lights_fragment_end>
+            reflectedLight.indirectDiffuse += senshuNight * vBounce * diffuseColor.rgb
+              * vec3(0.044, 0.057, 0.079);
+          `);
+      };
+    }
+    mesh.material=mat;
+  });
+  return (night:number,tunnel:number)=>{
+    const dusk=THREE.MathUtils.smoothstep(night,.54,1);
+    gain.value=dusk*(1-THREE.MathUtils.clamp(tunnel,0,1));
+  };
+}

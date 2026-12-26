@@ -1,4 +1,4 @@
-import { houseFinish, ridgeDetail, senshuRange } from './field/senshu';
+import { addSenshuBounce, houseFinish, ridgeDetail, senshuRange } from './field/senshu';
 import { houseJamb, houseSiding, houseTrim, houseLower, houseUpper } from './house-relief';
 import { routeArchitecture, massTile, photoTile } from '../render/suwa-materials';
 // 日本の街並み（手続き生成）: 住宅・アパート・マンション・商店・コンビニ・自販機・ブロック塀・電柱と電線・
@@ -193,9 +193,10 @@ function house(k: Kit, w: number, d: number): void {
   const rRoof = (roof >> 16) & 255, bRoof = roof & 255;
   const roofTile = rRoof-bRoof>9 ? 9 : bRoof-rRoof>9 ? 7 : 6;
   // 中性化した屋根テクスチャを旧版の塗装色に掛ける。
+  const shellTag=k.senshu?'senshu-shell':undefined;
   const roofTone = new THREE.Color(roof).multiplyScalar(1.43).getHex();
   const roofPart = (part: BasePart, transform: THREE.Matrix4) => k.photoDetail
-    ? k.b.add('photoRoof',part,transform,roofTone,photoTile(roofTile))
+    ? k.b.add('photoRoof',part,transform,roofTone,photoTile(roofTile),shellTag)
     : k.shell('roof',part,transform,roof);
   const hipAxis = rt>=.5 && k.senshu ? w>=d : ridgeX;
   const hip = k.senshu ? ridgeDetail(k.b,w,d,H,rh,hipAxis,rt>=.5,roof,k.deepWindow) : undefined;
@@ -256,10 +257,10 @@ function house(k: Kit, w: number, d: number): void {
         // The texture and existing openings continue through the split.
         const split=(2.96-base)/h,v=uv[1]+(uv[3]-uv[1])*split;
         const lower=new THREE.Color(tint).multiply(new THREE.Color(neutral===8?0x89766b:0x888f94));
-        k.b.add('photoFacade',houseLower,M(tx,base+h*split/2,tz,ry,span,h*split,1),lower,[uv[0],uv[1],uv[2],v]);
-        k.b.add('photoFacade',houseUpper,M(tx,2.96+h*(1-split)/2,tz,ry,span,h*(1-split),1),tint,[uv[0],v,uv[2],uv[3]]);
+        k.b.add('photoFacade',houseLower,M(tx,base+h*split/2,tz,ry,span,h*split,1),lower,[uv[0],uv[1],uv[2],v],shellTag);
+        k.b.add('photoFacade',houseUpper,M(tx,2.96+h*(1-split)/2,tz,ry,span,h*(1-split),1),tint,[uv[0],v,uv[2],uv[3]],shellTag);
       }else{
-        k.b.add('photoFacade',houseSiding,M(tx,center,tz,ry,span,h,1),tint,uv);
+        k.b.add('photoFacade',houseSiding,M(tx,center,tz,ry,span,h,1),tint,uv,shellTag);
       }
     }
     houseTrim(k.b,w,d,wall,floors===2,k.rearBays);
@@ -898,7 +899,9 @@ export function buildTown(ctx: GameContext): TownResult {
 
   // 夜: 窓・看板・自販機を点灯
   const day = new THREE.Color(0x3a434c), night = new THREE.Color(0xffffff);
-  onLight(ctx, f => {
+  const bounce=addSenshuBounce(group);
+  onLight(ctx, (f,tunnel) => {
+    bounce(f,tunnel);
     (mats.lit as THREE.MeshBasicMaterial).color.copy(day).lerp(night, f);
     (mats.sign as THREE.MeshLambertMaterial).emissiveIntensity = .05 + f * .85;
   });

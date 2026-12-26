@@ -1,8 +1,9 @@
 import { houseTrim } from '../src/world/house-relief';
 import assert from 'node:assert/strict';
 import { ROUTES } from '../src/route';
-import { GeoBatch } from '../src/world/batch';
-import { hipSections, houseFinish, ridgeDetail, senshuRange } from '../src/world/field/senshu';
+import * as THREE from 'three';
+import { M, P, GeoBatch } from '../src/world/batch';
+import { addSenshuBounce, hipSections, houseFinish, ridgeDetail, senshuRange } from '../src/world/field/senshu';
 
 const hits=new Map<string,number>();
 for (const route of Object.values(ROUTES)) {
@@ -53,4 +54,32 @@ for (const w of [5.8, 9, 12]) {
     vertices++;
   }
   assert(vertices>0);
+}
+
+// A single draw can include both a house and an unrelated facade.
+{
+  const group=new THREE.Group(), base=new THREE.MeshLambertMaterial();
+  const build=(mixed:boolean)=>{
+    const batch=new GeoBatch();
+    batch.add('photoFacade',P.plane,M(0,0,0),0xffffff,undefined,'kept');
+    if(mixed)batch.add('photoFacade',P.plane,M(1,0,0),0xffffff,undefined,'senshu-shell');
+    return batch.build({photoFacade:base},group)[0];
+  };
+  const mixed=build(true), unmarked=build(false);
+  const update=addSenshuBounce(group);
+  assert.equal(unmarked.material,base);
+  assert(!unmarked.geometry.hasAttribute('skyBounce'));
+  assert.notEqual(mixed.material,base);
+  const mask=mixed.geometry.getAttribute('skyBounce');
+  assert.equal(mask.count,P.plane.count*2);
+  for(let i=0;i<mask.count;i++)assert.equal(mask.getX(i),Number(i>=P.plane.count));
+  assert.deepEqual(mixed.geometry.userData.partRanges,[{tag:'kept',first:0,count:P.plane.count}]);
+  const shader={...THREE.ShaderLib.lambert,uniforms:{}} as THREE.WebGLProgramParametersWithUniforms;
+  (mixed.material as THREE.Material).onBeforeCompile(shader,{} as THREE.WebGLRenderer);
+  assert.match(shader.fragmentShader,/senshuNight \* vBounce/);
+  assert.match(shader.vertexShader,/vBounce = skyBounce/);
+  for(const [night,tunnel,expected] of [[0,0,0],[.54,0,0],[1,0,1],[1,1,0],[1,.6,.4]]){
+    update(night,tunnel);
+    assert.equal(shader.uniforms.senshuNight.value,expected);
+  }
 }
