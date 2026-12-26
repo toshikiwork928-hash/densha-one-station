@@ -8,6 +8,7 @@ import { representativeBalcony, residentialCandidate, railFacingWall } from './s
 // データの座標はデータを作ったコース（'namba' = 堺 → なんば など）のもの。走るコース（下り・通しコース）へは、
 // 共通の駅の位置をそろえて s を写し、向きが逆なら横位置を鏡像にする（osmFor）。
 // ctx.rng は使わない（独自の乱数）。出典: © OpenStreetMap contributors（ODbL）
+import { fieldContains, hamaderaFrame } from './field/placement';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import { createRng } from '../core/rng';
@@ -624,7 +625,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       const g = gap(ps, pl);
       const atGate = g < 28 && nearbyGates.some(({ c, lo, hi }) => Math.abs(c.s - ps) < 58 && pl > lo - 10 && pl < hi + 10);
       if (tunnel && T.cutDepth(clampS(ps), pl) > 3.5) { cur.push(ps, pl); return; }
-      const bad = underHill(ps, pl) || inSea(ps, pl, 2) || (!elevated(ps) && (atGate || g < w / 2 + 3) && T.cutDepth(clampS(ps), pl) < 1) || blocked(ps - 1, ps + 1, pl - 1, pl + 1, Math.max(0, g - w / 2), true) || inReserved(ps - 1, ps + 1, pl - 1, pl + 1, true);
+      const bad = (fieldContains(ctx,ps,pl) && !atGate) || underHill(ps, pl) || inSea(ps, pl, 2) || (!elevated(ps) && (atGate || g < w / 2 + 3) && T.cutDepth(clampS(ps), pl) < 1) || blocked(ps - 1, ps + 1, pl - 1, pl + 1, Math.max(0, g - w / 2), true) || inReserved(ps - 1, ps + 1, pl - 1, pl + 1, true);
       if (bad) { if (cur.length >= 4) pieces.push(cur); cur = []; } else cur.push(ps, pl);
     };
     sample(pts[0], pts[1]);
@@ -848,7 +849,10 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     return allowed && !viaducts.obstructs(s, l, 2.4, 2.4, 0, 11) ? T.terrainY(s, l) : undefined;
   }, clearSpan) : undefined;
   // 建物を置けても、敷地の端が線路・橋脚・用水路・校庭などにかかる場合は地表を残す。
-  const buildings = [...osmB, ...filler];
+  const footprints = [...osmB, ...filler];
+  const buildings = hamaderaFrame.has(route)
+    ? footprints.filter(([s,l,len,w])=>!fieldContains(ctx,s,l,Math.min(10,Math.max(len,w)*.5)))
+    : footprints;
   const occupiedAreas = new Map<number, typeof polys>();
   for (const q of polys) if (NOFILL.has(q.type)) {
     for (let i = Math.floor((q.s0 - 40) / 64); i <= Math.floor((q.s1 + 40) / 64); i++) {
@@ -1239,7 +1243,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   // 建物・道路の配置に使う乱数とは分け、木の本数が変わっても街区は変えない。
   const garden = createRng(874);
   for (const side of [-1, 1]) for (let s = S0 + 30; s < S1 && nT < TREE_MAX; s += 44 + garden() * 54) {
-    if (district?.within(s, 10) || route.noInfill?.some(z => s > z.from && s < z.to) || T.nearCrossing(s, 12) || T.nearStation(s, 14) || T.structureAt(s, 6)) continue;
+    if (fieldContains(ctx,s,2) || district?.within(s, 10) || route.noInfill?.some(z => s > z.from && s < z.to) || T.nearCrossing(s, 12) || T.nearStation(s, 14) || T.structureAt(s, 6)) continue;
     const edge = span(s)[side < 0 ? 0 : 1];
     const cluster: TreeSpot[] = [];
     const center = edge + side * (10 + 11 * garden());

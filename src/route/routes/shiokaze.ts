@@ -163,7 +163,8 @@ export const shiokaze: Route = {
   // OSM の道路橋は sakai-izumiotsu.json の highways（s=2009〜2436）で描く。
   // 道路橋を専用目印で重ねると、同じ橋が二重になるため road-overpass は置かない。
   coastalLandmarks: [
-    { kind: 'tram-overpass', s: 6310, length: 864, label: '阪堺電軌' },
+    // 令和3年度空中写真。諏訪ノ森3号踏切の浜寺公園側（景観用の概算距離）。
+    { kind: 'tram-overpass', s: 6118, length: 864, label: '阪堺電軌' },
     { kind: 'steel-bridge', s: 7307, length: 90, label: '石津川橋梁' },
     // 羽衣の3番線（高師浜線）。s = 島式ホームの泉大津側の端。3線並行のまま約300m高架を進み、のち海側（西）へ離れる（配線略図 011_03）。
     { kind: 'branch', s: stations[4].platform.from, length: 760, side: -1, direction: -1, label: '高師浜線' },
