@@ -6,7 +6,7 @@ await build({entryPoints:['scripts/check-clearance.ts'],outfile,bundle:true,exte
  b.onLoad({filter:/check-clearance\.ts$/},({path})=>{
  let text=readFileSync(path,'utf8').split('const all = process.argv')[0];
  text=text.replace('env: null!', 'env: {fog:{color:0}}').replace('  buildTerrain(ctx);', '  offline();await loadNorth(ctx,!!process.env.LITE);await loadSeating(ctx,!!process.env.LITE);buildTerrain(ctx);')
-   .replace('  placeScenery(ctx,','  installSeating(ctx);finishNorth(ctx);audit(ctx);return; placeScenery(ctx,');
+   .replace('  placeScenery(ctx,','  finishNorth(ctx);installSeating(ctx);audit(ctx);return; placeScenery(ctx,');
  return {contents:text+`
  import {audit} from '../tools/north/block-audit';
  import {offline} from '../tools/north/offline';

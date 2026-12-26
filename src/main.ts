@@ -78,8 +78,8 @@ ctx.state.sel.routeId = route.id; // 選択の保存（路線ごと）に使う
 
 await Promise.all([loadHamadera(ctx,settings.quality==='low'),loadNorth(ctx,settings.quality==='low'),loadSeating(ctx,settings.quality==='low')]);
 const world = buildWorld(ctx);
-installSeating(ctx);
 finishNorth(ctx);
+installSeating(ctx);
 const game = createGame(ctx, selection => {
   if (lineFromHash()?.id !== lineOf(route.id)?.id) return false;
   saveSelection(selection);

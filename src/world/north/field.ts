@@ -1,3 +1,7 @@
+import {platformClearance} from '../platform-clearance';
+import {stationFootMesh,type StationFoot} from '../station-finish';
+import {PLATFORM_TOP} from '../platform-level';
+import {cullByDistance} from '../cull';
 import * as THREE from 'three';
 import type {GameContext} from '../../core/context';
 import {readFieldGlb, fieldMaterials} from '../field/hamadera';
@@ -57,8 +61,10 @@ export function northPart(scene:THREE.Scene,name:Module,m:THREE.Matrix4,parent:T
 export function finishNorth(ctx:GameContext){
   const kit=kits.get(ctx.scene);
   if(!kit)return;
+  fitFixtures(ctx,kit);
   const chunks:{o:THREE.InstancedMesh;center:THREE.Vector3;limit:number}[]=[];
   for(const {name,matrices,parent} of kit.groups.values()){
+    if(!matrices.length)continue;
     for(const detail of [false,true]){
       const part=kit.meshes.get((detail?'Detail_':'Shell_')+name);
       if(!part)continue;
@@ -148,4 +154,85 @@ export function northNeighbours(ctx:GameContext,rows:number[][]){
    if(bins.get(i)?.some(b=>b!==a&&Math.abs(b.x-a.x)<r+b.a+b.b&&overlap(a,b)))return true;
   return false;
  };
+}
+
+// Follow the exact two-vertex chords of the existing elevated deck. Cell 11
+// is the same stained jointed concrete used on the Hamadera approaches.
+export function deckFinish(scene:THREE.Scene,mesh:THREE.Mesh,from:number,to:number,
+                           bounds:(s:number)=>[number,number],start:number,end:number){
+ const part=kits.get(scene)?.meshes.get('Shell_Wall');
+ const map=(part?.material as THREE.MeshStandardMaterial|undefined)?.map;
+ if(!map||from<start||to>end)return mesh;
+ const g=mesh.geometry,n=g.attributes.position.count;
+ const coords=new Float32Array(n*3);
+ for(let i=0;i<n;i+=2){
+   const s=Math.min(from+i,to),[a,b]=bounds(s);
+   coords.set([a+.25,s-from,b-a-.5,b-.25,s-from,b-a-.5],i*3);
+ }
+ g.setAttribute('slabCoord',new THREE.BufferAttribute(coords,3));
+ const m=new THREE.MeshLambertMaterial({color:0xa69e8f,side:THREE.DoubleSide});
+ m.customProgramCacheKey=()=> 'north-deck-v1';
+ m.onBeforeCompile=shader=>{
+   shader.uniforms.deckAtlas={value:map};
+   shader.vertexShader='attribute vec3 slabCoord; varying vec3 slabST;\n'+shader.vertexShader.replace(
+     '#include <begin_vertex>','#include <begin_vertex>\n slabST=slabCoord;');
+   shader.fragmentShader='uniform sampler2D deckAtlas; varying vec3 slabST;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+     #include <color_fragment>
+     vec2 st=slabST.xy;
+     vec2 uv=st/vec2(5.6,7.5);
+     vec2 cell=(vec2(3.,1.)+.045+.91*fract(uv))*.25;
+     vec3 stone=textureGrad(deckAtlas,cell,dFdx(uv)*.2275,dFdy(uv)*.2275).rgb;
+     float seam=abs(mod(st.y+6.,12.)-6.);
+     float edge=abs(mod(st.x+2.8,5.6)-2.8);
+     float wear=sin(st.x*1.8+.27*sin(st.y*.47))+sin(st.x*4.7+.12*st.y);
+     float width=max(.024,fwidth(st.y));
+     diffuseColor.rgb*=mix(stone,vec3(.76),smoothstep(.25,1.8,width))*(1.+wear*.041);
+     diffuseColor.rgb*=1.-.39*(1.-smoothstep(.01,.04+width,seam))*min(1.,.11/width);
+     diffuseColor.rgb*=.78+.22*smoothstep(.025,.44,edge);
+   `);
+ };
+ mesh.material=m;
+ return mesh;
+}
+
+// Only move along the same platform. The front or back of a seat must
+// never project across the island edge, a column or a stair enclosure.
+function fitFixtures(ctx:GameContext,kit:Kit){
+ const clearance=platformClearance(ctx);
+ const reserved=new Map<THREE.Object3D,{x:number;z:number;w:number;d:number}[]>();
+ for(const group of kit.groups.values()){
+  const {name,parent}=group;
+  if(name!=='Vending'&&name!=='Bench')continue;
+  const vending=name==='Vending',w=vending?.39:.29,d=vending?.48:.79;
+  const floors=parent.children.filter((o):o is THREE.Mesh<THREE.BoxGeometry>=>
+   o instanceof THREE.Mesh&&o.geometry instanceof THREE.BoxGeometry&&!!o.userData.platformStation);
+  const feet:StationFoot[]=[];
+  if(!reserved.has(parent))reserved.set(parent,[]);
+  const occupied=reserved.get(parent)!;
+  group.matrices=group.matrices.filter(m=>{
+   const x=m.elements[12],origin=m.elements[14];
+   for(const dz of [0,1.3,-1.3,2.6,-2.6,3.9,-3.9,5.2,-5.2]){
+    const z=origin+dz;
+    if(occupied.some(b=>Math.abs(x-b.x)<w+b.w+.08&&Math.abs(z-b.z)<d+b.d+.08))continue;
+    const slab=floors.find(f=>Math.abs(x-f.position.x)+w+.12<f.geometry.parameters.width/2&&
+      Math.abs(z-f.position.z)+d+.15<f.geometry.parameters.depth/2);
+    if(!slab)continue;
+    const u=x-slab.position.x,v=z-slab.position.z;
+    if(clearance.obstacles(slab).some(b=>b.x0<u+w+.06&&b.x1>u-w-.06&&b.z0<v+d+.08&&b.z1>v-d-.08))continue;
+    m.elements[14]=z;
+    occupied.push({x,z,w,d});
+    const proxy=new THREE.Mesh(new THREE.BoxGeometry(w*2,vending?1.83:.8,d*2));
+    proxy.visible=false;
+    proxy.position.set(x,PLATFORM_TOP+(vending?.915:.4),z);
+    proxy.name='north-fixture-clearance';
+    parent.add(proxy);
+    if(vending)feet.push({x,z,w:.76,d:.91});
+    else for(const end of [-.52,.52])feet.push({x,z:z+end,w:.39,d:.11});
+    return true;
+   }
+   return false;
+  });
+  const contact=stationFootMesh(feet,floors.map(f=>({x:f.position.x,z:f.position.z,w:f.geometry.parameters.width,d:f.geometry.parameters.depth})));
+  if(contact){parent.add(contact);contact.updateWorldMatrix(true,false);cullByDistance(ctx,contact,85);}
+ }
 }

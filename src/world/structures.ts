@@ -1,5 +1,7 @@
+import { namba as deckBase } from '../route/routes/namba';
+import { sectionFrame as deckSection } from './section-frame';
 // 構造物（route.structures）: トンネル（坑口・覆工・照明）、高架橋、橋梁＋川。トンネル出入りを tunnel イベントで通知
-import { northPart } from './north/field';
+import { deckFinish, northPart } from './north/field';
 import { northEdge } from './north/corridor';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -76,6 +78,8 @@ export function buildStructures(ctx: GameContext): void {
   const list = route.structures ?? [];
   const batch = new GeoBatch();
   const shoulders = new ChunkedBatch(400);
+  const strip=deckSection(deckBase,route);
+  const d0=strip?.mapS(0)??0,d1=strip?.mapS(10100)??0;
   const trim = northEdge(ctx, s => shoulders.at(s));
   const lining = new THREE.MeshLambertMaterial({ color: 0x5d5a55, side: THREE.DoubleSide });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe2b0, toneMapped: false });
@@ -133,7 +137,8 @@ export function buildStructures(ctx: GameContext): void {
       const holes = accessHoles.filter(h => h.start < st.to && h.end > st.from);
       if (!holes.length) {
         scene.add(extrudeFn(track, s => { const [a, b] = bounds(s); return [[a, .02], [a, -1.1], [b, -1.1], [b, .02]]; }, st.from, st.to, 2, concrete));
-        scene.add(extrudeFn(track, s => { const [a, b] = bounds(s); return [[a + .25, .02], [b - .25, .02]]; }, st.from, st.to, 2, concrete));
+        const deck=extrudeFn(track, s => { const [a, b] = bounds(s); return [[a + .25, .02], [b - .25, .02]]; }, st.from, st.to, 2, concrete);
+        scene.add(bridge?deck:deckFinish(scene,deck,st.from,st.to,bounds,Math.min(d0,d1),Math.max(d0,d1)));
       }
       const breaks = [...new Set([st.from, st.to, ...holes.flatMap(h =>
         [Math.max(st.from, h.start), Math.min(st.to, h.end)])])].sort((a,b) => a-b);

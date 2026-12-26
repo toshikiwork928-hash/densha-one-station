@@ -1,6 +1,7 @@
 // Called by delta.mjs on the real scene before the standard clearance walk.
 import assert from 'node:assert/strict';
-import {Raycaster,InstancedMesh, Matrix4, Vector3} from 'three';
+import {platformClearance} from '../../src/world/platform-clearance';
+import {Mesh,BoxGeometry,Raycaster,InstancedMesh, Matrix4, Vector3} from 'three';
 import {OBB} from 'three/addons/math/OBB.js';
 import {getTerrain} from '../../src/world/terrain';
 import type {GameContext} from '../../src/core/context';
@@ -17,6 +18,15 @@ export function audit(ctx:GameContext){
  const points=Array.from({length:Math.ceil(track.length/2)},(_,j)=>track.trackAt(j*2));
  let groundMiss=0,buildingContacts=0,badFeet=0,hallGap=0;
  scene.updateMatrixWorld(true);
+ const floors:Mesh<BoxGeometry>[]=[];
+ let fixtures=0;
+ scene.traverse(o=>{
+   if(o.name==='north-fixture-clearance')o.userData.boardingReference=true;
+   if(o instanceof Mesh&&o.geometry instanceof BoxGeometry&&o.userData.platformStation)
+     floors.push(o as Mesh<BoxGeometry>);
+ });
+ const fixed=platformClearance(ctx);
+ const stationBoxes:OBB[]=[];
  scene.traverse(o=>{
   if(!(o instanceof InstancedMesh)||!o.name.startsWith('North_Shell_'))return;
   const name=o.name.slice('North_Shell_'.length);
@@ -30,7 +40,16 @@ export function audit(ctx:GameContext){
    box.center.copy(g.boundingBox!.getCenter(new Vector3()).applyMatrix4(world));
    if(name==='Sky')sky.push(box);
    if(name==='Terrace')beds.push(box);
-   if(name==='Bench'&&Math.abs(m.elements[13]-PLATFORM_TOP)>.001)badFeet++;
+   if(name==='Bench'||name==='Vending'){
+    stationBoxes.push(box);
+    const a=g.boundingBox!.clone().applyMatrix4(m);
+    const slab=floors.find(f=>f.parent===o.parent&&Math.abs(m.elements[12]-f.position.x)+box.halfSize.x<=f.geometry.parameters.width/2&&
+      Math.abs(m.elements[14]-f.position.z)+box.halfSize.z<=f.geometry.parameters.depth/2);
+    if(!slab||Math.abs(a.min.y-PLATFORM_TOP)>.001){badFeet++;continue;}
+    const hits=fixed.obstacles(slab).filter(q=>q.x0<a.max.x-slab.position.x-.005&&q.x1>a.min.x-slab.position.x+.005&&
+      q.z0<a.max.z-slab.position.z-.005&&q.z1>a.min.z-slab.position.z+.005);
+    if(hits.length){fixtures++; console.log('fixture',slab.userData.platformStation,name,m.elements[12],m.elements[14],hits.length)}
+   }
    if(name==='Tenga'||name==='Shin'){
     const b=g.boundingBox!.clone().applyMatrix4(m);
     if(Math.abs(b.min.y-1.10)>.01||b.max.y>9.3)hallGap++;
@@ -59,7 +78,11 @@ export function audit(ctx:GameContext){
     }));
   }
  }
- const stats={route:route.id,parts,counts,groundMiss,buildingContacts,badFeet,hallGap,skyContacts:pairs(sky),bedContacts:pairs(beds)};
+ scene.traverse(o=>{if(o.name==='north-fixture-clearance')delete o.userData.boardingReference});
+ const stats={fixtures,fixturePairs:pairs(stationBoxes),route:route.id,parts,counts,groundMiss,buildingContacts,badFeet,hallGap,skyContacts:pairs(sky),bedContacts:pairs(beds)};
  console.log('NORTH_AUDIT',JSON.stringify(stats));
+ assert(counts.every(n=>n>0),'No northern buildings in at least one section');
+ for(const [key,n] of Object.entries({fixtures,fixturePairs:stats.fixturePairs,groundMiss,buildingContacts,badFeet,hallGap,skyContacts:stats.skyContacts,bedContacts:stats.bedContacts}))
+   assert.equal(n,0,key);
  assert(parts.Shin&&parts.Tenga&&parts.Terrace&&parts.Sky&&parts.Bench);
 }

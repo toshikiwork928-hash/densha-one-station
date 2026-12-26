@@ -1,0 +1,8 @@
+namba-izumisano 272 0 10.987 1.337
+izumisano-namba 276 0 10.987 1.337
+namba 272 0 10.987 1.337
+namba-up 272 0 10.987 1.337
+namba-kishiwada-up 272 0 10.987 1.337
+kishiwada-namba 272 0 10.987 1.337
+airport-namba 272 0 10.987 1.337
+airport-namba-up 272 0 10.987 1.337

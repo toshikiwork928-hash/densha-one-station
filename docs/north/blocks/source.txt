@@ -1,0 +1,4 @@
+SOURCE 4.3.2 39 39 [('Relief', (768, 768), True), ('Surface', (768, 768), True)]
+Read blend: "tools/hamadera/hamadera.blend"
+SOURCE 4.3.2 46 46 [('Relief', (768, 768), True), ('Surface', (768, 768), True)]
+Read blend: "tools/north/north-city.blend"

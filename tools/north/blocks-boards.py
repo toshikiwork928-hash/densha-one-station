@@ -1,0 +1,42 @@
+"""Compare unmodified Chromium output from blocks.py and review.py."""
+import sys
+from PIL import Image,ImageDraw,ImageFont
+from pathlib import Path
+before,after,up0,up1,ref,down0,down1,out=map(Path,sys.argv[1:9])
+out.mkdir(parents=True,exist_ok=True)
+labels='堺 七道 住ノ江 住吉大社 粉浜 岸里玉出 天下茶屋 新今宮 なんば'.split()
+dest=Path('docs/north/blocks')
+def sheet(filename,title,items,w,h,cols=1,group='左  5a5a77f     /     右  地域候補'):
+    col=w*2+26;pitch=h+73
+    page=Image.new('RGB',(col*cols+14,pitch*((len(items)+cols-1)//cols)+109),'#eff3f4')
+    draw=ImageDraw.Draw(page)
+    def text(x,y,label,size=23,color='#102635'):
+        draw.text((x,y),label,font=ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',size),anchor='lt',fill=color)
+    draw.rectangle((0,0,page.width,93),fill='#112937')
+    text(22,16,title,32,'white');text(22,62,group+'    ・    ゲーム内の定点比較',19,'#8edfc8')
+    for i,(label,src,dst) in enumerate(items):
+        x=16+i%cols*col;y=106+i//cols*pitch
+        text(x,y,label)
+        for j,f in enumerate([src,dst]):
+            img=Image.open(f)
+            assert abs(img.width/img.height-w/h)<.01
+            page.paste(img.resize((w,h),Image.Resampling.LANCZOS),(x+j*(w+5),y+40))
+    page.save(out/f'{filename}.jpg',quality=94,subsampling=0)
+    page.save(dest/f'{filename}.webp',quality=87)
+def pair(label,k):
+    return label,before/(k+'.jpg'),after/(k+'.jpg')
+def seg(i):
+    return labels[i]+' → '+labels[i+1]
+sheet('Osaka-Streets','沿線と街区　堺 → なんば　昼・晴天',[pair(seg(i),str(i)) for i in range(8)],640,360,2)
+sheet('Osaka-Halls','覆屋・採光部と段状の屋上　昼・晴天',[pair(label,key) for label,key in [('天下茶屋','hallA'),('新今宮','hallB'),('なんば　天窓','sky'),('なんば　屋上緑化','garden')]],960,540)
+sheet('Osaka-Reference','浜寺の公開モデルと北部　960 × 540　昼・晴天',[(label,ref/(k+'.jpg'),after/(j+'.jpg')) for label,k,j in [('街区　同じ注視距離と高さ','residential','0'),('高架沿いの住宅','residential','5'),('ホーム　同じ注視距離と高さ','roof','hallA')]],900,506,group='左  浜寺公園〜諏訪ノ森     /     右  大阪北部')
+for width,w,h,cols,note in [(960,600,375,2,'PC　昼・晴天'),(320,240,517,4,'320px　昼・晴天'),(393,294,639,4,'393px　夜・雨')]:
+    sheet('Osaka-Route-'+str(width),'堺 → なんば　'+note,[(seg(i),up0/f'{i}-{width}.jpg',up1/f'{i}-{width}.jpg') for i in range(8)],w,h,cols)
+for tag in ['mid','arrival']:
+    sheet('Osaka-Reverse-'+tag,'なんば → 堺　320px　昼・晴天　'+('中間' if tag=='mid' else '到着側'),[(labels[i+1]+' → '+labels[i],down0/f'{i}-namba-up-320-{tag}.jpg',down1/f'{i}-namba-up-320-{tag}.jpg') for i in reversed(range(8))],240,517,4)
+if len(sys.argv)>9:
+    adjusted=Path(sys.argv[9])
+    sheet('Osaka-Shichido','七道　配置修正後の確認　昼・晴天',
+          [('座面と脚、柱との間隔',adjusted/'seat.jpg',adjusted/'bench.jpg'),
+           ('ホームと線路',adjusted/'platform.jpg',after/'1.jpg')],800,450,
+          group='地域候補    ・    七道の専用席と駅北側')

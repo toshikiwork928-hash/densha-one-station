@@ -15,6 +15,7 @@ with sync_playwright() as pw:
         if any(arg.startswith("--width=") for arg in sys.argv) and f"--width={w}" not in sys.argv:continue
         tab = browser.new_page(viewport={'width':w, 'height':h}, is_mobile=w<500, has_touch=w<500)
         tab.route('https://**', lambda r:r.abort())
+        tab.on('console',lambda m:print('ERR',m.text[:450],flush=True) if ('Shader Error' in m.text or '大阪の近景' in m.text or '駅の座席は従来' in m.text) else None)
         tab.on('pageerror', lambda e:print('ERR', str(e)[:160], flush=True))
         cfg = dict(quality='low' if w<500 else 'mid', timeOfDay='night' if w==393 else 'noon',
                    weather='rain' if w==393 else 'clear', intensity=.6)

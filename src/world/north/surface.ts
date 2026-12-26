@@ -1,15 +1,19 @@
+import type {GameContext} from '../../core/context';
 import * as THREE from 'three';
 export const northStation=(name:string)=>['堺','七道','住ノ江','住吉大社','粉浜','岸里玉出','天下茶屋','新今宮','今宮戎','萩ノ茶屋'].includes(name);
 
-export function northSlab(mesh:THREE.Mesh<THREE.BoxGeometry>,length:number,hall=false){
+export function northSlab(ctx:GameContext,mesh:THREE.Mesh<THREE.BoxGeometry>,length:number,hall=false){
   const m=new THREE.MeshLambertMaterial({name:'platform-slab',color:hall?0xbcb7ad:0xb3aea5});
+  const dusk={value:0};
+  ctx.events.on('frame',()=>{dusk.value=ctx.light.night});
   m.userData.northPaving=true;
   const offset=mesh.position.z;
   m.customProgramCacheKey=()=> 'north-slab-v1';
   m.onBeforeCompile=shader=>{
+    shader.uniforms.lampDusk=dusk;
     shader.uniforms.canopy={value:[length/2,offset,hall?1:0]};
     shader.vertexShader='varying vec3 slabP;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n slabP=position;');
-    shader.fragmentShader='uniform vec3 canopy;varying vec3 slabP;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    shader.fragmentShader='uniform float lampDusk;uniform vec3 canopy;varying vec3 slabP;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       vec2 p=slabP.xz+vec2(0.,canopy.y);
       float cover=mix(1.-smoothstep(canopy.x-1.,canopy.x+1.,abs(p.y)),1.,canopy.z);
@@ -26,6 +30,10 @@ export function northSlab(mesh:THREE.Mesh<THREE.BoxGeometry>,length:number,hall=
       float pooled=length(vec2((abs(p.x)-.55)*1.82,rowZ*.87));
       diffuseColor.rgb*=1.-cover*.39*(1.-smoothstep(.1,.96,pooled));
       if(slabP.y<.735)diffuseColor.rgb*=.45+.23*smoothstep(-.64,.7,slabP.y);
+    `).replace('#include <emissivemap_fragment>',`
+      #include <emissivemap_fragment>
+      float pool=1.-smoothstep(1.,6.,length(vec2(p.x*1.24,mod(p.y+canopy.x,10.)-5.)));
+      totalEmissiveRadiance+=diffuseColor.rgb*lampDusk*cover*(.135+.25*pool)*vec3(.94,.99,1.);
     `);
   };
   mesh.material=m;

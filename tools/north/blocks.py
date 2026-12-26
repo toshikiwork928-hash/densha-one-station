@@ -17,6 +17,8 @@ else:
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
  t=b.new_page(viewport={'width':960,'height':540})
+ files=[]
+ t.on('response',lambda r: files.append([r.url.split('/')[-1],r.status]) if '.glb.gz' in r.url and ('north-city' in r.url or 'platform-bench' in r.url or 'hamadera' in r.url) else None)
  t.route('https://**',lambda r:r.abort())
  t.on('pageerror',lambda e:print('ERR',str(e)[:256],flush=True))
  t.on('console',lambda m: print(m.text[:450],flush=True) if m.type=='error' and 'CERT_AUTHORITY' not in m.text or '大阪の近景' in m.text else None)
@@ -24,7 +26,7 @@ with sync_playwright() as p:
  window.q=[];window.requestAnimationFrame=f=>q.push(f);window.tick=()=>q.splice(0).forEach(f=>f(performance.now()));""")
  t.goto(f'http://localhost:{port}/?inspect=1&route={route}',wait_until='domcontentloaded',timeout=300000)
  t.wait_for_function("window.__densha?.assetsReady && document.querySelector('.scene-inspector')",polling=500,timeout=300000)
- print('assets',t.evaluate("()=>performance.getEntriesByType('resource').filter(e=>e.name.includes('.glb.gz')).map(e=>[e.name.split('/').at(-1),e.duration])"),flush=True)
+ print('assets',files,flush=True)
  for name in sys.argv[3:] or cams:
     row=t.evaluate("""([s,lat,y,ls,llat,ly])=>{
       const c=__densha,r=c.renderer;

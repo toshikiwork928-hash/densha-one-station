@@ -27,9 +27,10 @@ for (const tag of ['before','after']) {
         if(tag==='after' && path.endsWith('/scripts/check-clearance.ts') && process.env.NORTH_ASSETS){
           source="import {audit} from '../tools/north/block-audit';import {loadSeating,installSeating} from '../src/world/field/seating';import {offline} from '../tools/north/offline';import {loadNorth,finishNorth} from '../src/world/north/field';\n"+
             source.replace('  buildTerrain(ctx);', '  offline(); await loadSeating(ctx,process.env.NORTH_ASSETS==="lite"); await loadNorth(ctx,process.env.NORTH_ASSETS==="lite"); buildTerrain(ctx);')
-              .replace('  placeScenery(ctx,','  installSeating(ctx);finishNorth(ctx);audit(ctx); if(!ctx.scene.getObjectByName("North_Shell_Bridge")) throw Error("missing GLB"); placeScenery(ctx,');
+              .replace('  placeScenery(ctx,','  finishNorth(ctx);installSeating(ctx);audit(ctx); if(!ctx.scene.getObjectByName("North_Shell_Bridge")) throw Error("missing GLB"); placeScenery(ctx,');
         }
-        const contents=source.replace('createElement: () => canvas()', 'createElementNS: () => sink, createElement: () => canvas()')
+        if(!source.includes('createElementNS:')) source=source.replace('createElement: () => canvas()', 'createElementNS: () => sink, createElement: () => canvas()');
+        const contents=source
           .replace('env: null!', 'env: {fog:{color:0}}')
           .replace('tris++; split(', 'if (!globalThis.northDifference(a,b,c)) return; tris++; split(')
           .replace('if ((o as THREE.BatchedMesh).isBatchedMesh) {', 'if ((o as THREE.BatchedMesh).isBatchedMesh) { return;');

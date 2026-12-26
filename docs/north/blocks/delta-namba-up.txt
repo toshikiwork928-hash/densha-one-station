@@ -1,0 +1,6 @@
+after candidate
+検査開始 namba-up local
+NORTH_AUDIT {"fixtures":0,"fixturePairs":0,"route":"namba-up","parts":{"Vending":38,"Shin":48,"Tenga":48,"Bay":124,"Bench":18,"Wall":7899,"Plate":184,"Bridge":2,"Soffit":21,"Balcony":1383,"Court":267,"Estate":109,"Arcade":28,"Tower":37,"Tile":278,"Flat":131,"Hip":270,"High":1,"Office":1,"Sky":192,"Terrace":164,"Store":23,"Shelter":8},"counts":[188,164,87,82,148,104,215,134],"groundMiss":0,"buildingContacts":0,"badFeet":0,"hallGap":0,"skyContacts":0,"bedContacts":0}
+namba-up local: 違反 0 群（三角形 5077176、標本 374256、93022ms）
+建築限界の違反なし
+{ matched: 3366997, tested: 5077176 }
