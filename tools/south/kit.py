@@ -89,7 +89,19 @@ def vendor(c):
     box(.369,y,z+.185,.036,.039,.019,0xede0c2)
   for j in range(6):box(.339,0,.10+j*.017,.015,.78,.008,0x592e35)
 
+# Supply a local parcel origin to the existing Hamadera dwelling modeller.
+# Suppress the site apron/hedges outside the old footprint. The OSM verge,
+# roads and contact shadow are already present in the receiving scene.
+exec(source[source.index('def taper('):source.index('# Measurements')])
+plots=[];north=[];shells=[]
+house=source[source.index('def dwelling('):source.index('tram=[]')]
+house=house.replace('local(x,s,a);begin(', 'local(10*(index-94));begin(')
+house=house.replace("begin(int((s-6010)//70) if not outside else 'Blocks'+str(int((s-5700)//120)))","begin('Home'+str(index-100))")
+house=house.replace('if station_end:', 'if False:').replace('if side==2 and not apt:continue','')
+exec(house)
 for fine in (False,True):
+ for i,kind in enumerate(['house','villa','flat']):
+  dwelling(100+i,(6118,-5,8,8,2,kind))
  for j,(key,fn,args) in enumerate([('Seat',seats,[0x397fb3]),('Apricot',seats,[0xdf834f]),('Sand',seats,[0xc5bfad]),('Joint',joint,[]),('Red',vendor,[0xb9302e]),('Blue',vendor,[0x28518a])]):
   begin(key);local(j*10)
   fn(*args)

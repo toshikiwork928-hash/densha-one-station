@@ -1,3 +1,5 @@
+import { southFixtures } from './field/south';
+import { southHomes } from './south-houses';
 import { buildTracksideMidrise, buildMidriseBase, markMidriseOrigin, midriseOrigin, midriseKind, chooseMidrises, priorBuildingModel, type MidriseEntry } from './shinimamiya-midrise';
 import { lineOf } from '../route';
 import { routeArchitecture, massTile, photoTile } from '../render/suwa-materials';
@@ -890,6 +892,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
   }
   const midrises=chooseMidrises(midriseRows);
+  const southern=southHomes(route);
+  const lots=new Map<number,ReturnType<typeof southFixtures>>();
   for (const row of buildings) {
     const [s, lat, len, wid, angDeg, lv0, tc] = row;
     const a = angDeg * Math.PI / 180;
@@ -922,7 +926,17 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     b.parent = parent;
     const h = hash(Math.round(s * 7), Math.round(lat * 3));
     const existing=priorBuildingModel(near,type,w,d,lv);
-    if(existing==='house') {K.house(K.kit(b,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));continue;}
+    if(existing==='house') {
+      let target=b;
+      if(type==='h' && g<42 && g>7 && w>=5.4 && w<=13 && d>=6 && d<=12 && southern(s)){
+        const group=Math.floor(s/240);
+        if(!lots.has(group))lots.set(group,southFixtures(ctx,ctx.scene));
+        // Keep the random stream of the previous house for the next lots.
+        if(lots.get(group)!.home(h<.39?0:h<.78?1:2,parent,w,d))target=new GeoBatch();
+      }
+      K.house(K.kit(target,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));
+      continue;
+    }
     if(existing==='apartment') {K.apartment(K.kit(b,rnd,s,type,g,reliefFace),w,d);continue;}
     if(existing==='shop') {K.shop(K.kit(b,rnd,s,type,g,reliefFace),w,d);continue;}
     if(existing==='mansion') {K.mansion(K.kit(b,rnd,s,type,g,reliefFace),w,d,lv);continue;}
@@ -989,6 +1003,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
   }
 
+  for(const lot of lots.values())lot.build();
   // ================= 地面: 道路・公園・緑地・川 =================
   // 道路が川の溝（水面の多角形の内側と、橋の下の溝）にかかる所は橋にする: 溝の深さ 0 → 1.5m で路面を地面から 0.5m 持ち上げ、
   // 持ち上げた所に橋桁・高欄、桁の下と地面の間に橋台（隙間が 2m 以下）または橋脚を作る。多角形の外では地面の高さに戻る
