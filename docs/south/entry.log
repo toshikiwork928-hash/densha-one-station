@@ -13,3 +13,41 @@
   4,
   'local'
 ]
+[data-line=shiokaze] namba-izumisano
+[data-section=izumisano-wakayamako] namba-izumisano
+[data-dir=izumisano-wakayamako-up] izumisano-wakayamako
+#go:enabled izumisano-wakayamako-up
+[
+  'izumisano-wakayamako-up',
+  'run',
+  3019.873254307687,
+  3.8676196674153416,
+  4,
+  'local'
+]
+[data-line=airport] namba-izumisano
+[data-dir=airport-namba] airport-namba-up
+[data-service=local] airport-namba
+[data-local=airport] airport-through
+#go:enabled airport
+[
+  'airport',
+  'run',
+  160.26273459801934,
+  3.6235204128220793,
+  4,
+  'local'
+]
+[data-line=airport] namba-izumisano
+[data-dir=airport-namba-up] airport-namba-up
+[data-service=local] airport-namba-up
+[data-local=airport-up] airport-through-up
+#go:enabled airport-up
+[
+  'airport-up',
+  'run',
+  650.26273459802,
+  3.6235204128220793,
+  4,
+  'local'
+]

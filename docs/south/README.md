@@ -61,6 +61,9 @@ bash "$qa/verify.sh" izumisano-misaki izumisano-misaki-up misaki-wakayamako misa
 bash "$qa/road-detail.sh" > "$out/roads.log"
 node "$qa/capture.cjs" "$port" "$out"
 node "$qa/entry.cjs" "$port" "$out/entry.jpg"
+for route in izumisano-wakayamako-up airport airport-up; do
+  node "$qa/entry.cjs" "$port" "$out/$route.jpg" "$route"
+done
 # 両方の結果を集めてから
 python "$qa/compare.py" "$old" "$old" "$new" "$new" docs/south/pairs
 python "$qa/audit.py" "$old/clearance.log" "$new/clearance.log" "$old/roads.log" "$new/roads.log" docs/south
@@ -72,7 +75,7 @@ python "$qa/audit.py" "$old/clearance.log" "$new/clearance.log" "$old/roads.log"
 
 ## 通常入口と描画
 
-* [基点・停車時](entry-before.jpg) と [地域版・発車後](entry-after.jpg) は通常入口で南海本線、泉佐野〜和歌山市・和歌山港、出発を選んだ。800×480、昼晴れ、低画質、和歌山市行き普通4両。地域版は停車時間を開発用の時間送りで進め N → W 4回、P4で14km/hを確認。[実行記録](entry.log)。旧版は停車中までのため、この2枚を同条件差分には使わない。上りと空港線は景観確認入口での描画試験。
+* [基点・停車時](entry-before.jpg) と [地域版・発車後](entry-after.jpg) は通常入口で南海本線、泉佐野〜和歌山市・和歌山港、出発を選んだ。800×480、昼晴れ、低画質、和歌山市行き普通4両。地域版は停車時間を開発用の時間送りで進め N → W 4回、P4で14km/hを確認。[実行記録](entry.log)。旧版は停車中までのため、この2枚を同条件差分には使わない。追加の通常入口の確認結果を以下に記載。
 * 旧版 fae752a → 地域版 ed400c8 の Vite 本体JS は 3,402.59 → 3,410.98 kB（gzip 814.67 → 818.08 kB）。両方とも大きいチャンクの警告あり。Blenderファイル・検査画像を配信アセットに含めない。道路検査の全点ログは6経路でバイト一致。厳格判定は既存違反あり。
 * 交差橋の初稿で高架の関数に入った部品を 5a84602 で JR 橋に移した。初稿単独を取り込まない。撮影位置変更前のカリングが残った初回の画面と統計は採用していない。
 * [JR跨線橋・下り1135m、左右比較](pairs/izumisano-misaki-0-800.jpg)。左の旧版に対して、右の地域版では桁端の縦材が12mあたり4本、下縁に濃い帯と下面の縦桁が見える。位置・カメラは同じで、800px画像の桁上端はどちらもおよそ129px。上面の線路や橋脚位置はそのまま。実橋の補剛間隔の測量値は未確認。
@@ -105,3 +108,9 @@ Chromium で画面遷移から assetsReady と検査画面・フレーム待機�
 ### 支障検査
 
 [建築限界と道路の判定表・元データ](checks.md)。上下6経路の普通列車で建築限界の検出は合計3,992群。道路は未舗装11,306点、支障146点。全て基点と同じ行・同じ件数で、追加0・解消0。既存の検出が残るため厳格判定は不合格。経路をまたぐ重複を含み、現実の危険箇所数を表す数値ではない。建築限界の比較は形状確定時の 5a84602 を使用し、その後の ed400c8 は地面の頂点色のみ変更。
+
+### 通常入口の追加確認
+
+地域版で普通4両を選択して発車。[本線上り・和歌山市](entry-up.jpg) は約14km/h、[空港線下り・泉佐野](entry-airport.jpg) と [空港線上り・関西空港](entry-airport-up.jpg) は各約13km/hで走行状態を確認。いずれも開発用の時間送りを使用。空港線はメニュー遷移中の自動再描画を検査側で止め、発車後に2回描画。実時間の読込や動画の滑らかさの証明には使わない。
+
+空港線は運転エリアのボタンを探した初回の検査がタイムアウトした。既存の dispatchMenu に従い、路線選択 → 方向 → 普通 → 普通のダイヤ（泉佐野発着）→ 出発の順にボタンを操作して再検査した。[選択と走行状態の記録](entry.log) の末尾3件が追加分。
