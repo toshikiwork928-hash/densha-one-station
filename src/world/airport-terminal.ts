@@ -1,3 +1,4 @@
+import { southFixtures } from './field/south';
 // 関西国際空港連絡橋。中央は道路の下を鉄道が通るトラス、両端は道路が線路の脇へ開く。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -69,6 +70,7 @@ export function buildAirportTerminal(ctx: GameContext): void {
   const roadAt = (s: number, side: number) => airportLinkRoadLat(bridge, s, side);
   for (let i = 0; i < count; i++) {
     const start = from+i*span, parts = new AirportParts();
+    const fittings=southFixtures(ctx,scene);
     const central = i >= 4 && i < count-4;
     for (let k = 0; k < 6; k++) {
       const s = start+k*span/6, t = s+span/6;
@@ -84,7 +86,9 @@ export function buildAirportTerminal(ctx: GameContext): void {
           for (const h of [-1.45,8.45]) parts.span(truss(s,h),truss(t,h),.65,.72,steel);
           parts.span(truss(s,-1.45),truss(s,8.65),.52,.52,steel);
           // 節点板・上弦材下端の縁。既存インスタンスと同じ鋼材・コンクリート色。
-          parts.span(truss(s,7.16),truss(s,8.65),.61,1.42,steel);
+          const node=truss(s,7.88);
+          if (!fittings.place('Joint',node.x,node.y,node.z,-track.trackAt(s).phi))
+            parts.span(truss(s,7.16),truss(s,8.65),.61,1.42,steel);
           parts.span(truss(s,8.04),truss(t,8.04),.91,.12,steel);
           parts.span(truss(s,-1.6),truss(s,.47),.61,1.38,steel);
           const walk = (q:number,h:number) => track.at(q,lat-side*.64,h);
@@ -127,6 +131,7 @@ export function buildAirportTerminal(ctx: GameContext): void {
     }
     parts.span(track.at(start,-4,-1.55),track.at(start,8,-1.55),3.2,1.35,steel);
     parts.draw(scene,'airport-link-bridge');
+    fittings.build();
   }
   const terrain = getTerrain(base), supports = new AirportParts();
   const approach = new THREE.Group();

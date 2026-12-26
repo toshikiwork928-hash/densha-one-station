@@ -1,3 +1,4 @@
+import { southFixtures } from './field/south';
 import { PLATFORM_TOP } from './platform-level';
 // みさき公園駅（南海本線・盛土上の島式2面5線）の駅舎・地下道の口・ホームの階段/エスカレーター/エレベーター。5番線に停まっている 7100系は misaki-park-train.ts。
 // 線路・ホームの形は route/routes/misaki-park.ts（泉佐野〜みさき公園と みさき公園〜和歌山港で共通）。このモジュールは描画だけで、走行・当たり判定には関わらない。
@@ -129,6 +130,7 @@ function plazas(ctx: GameContext, grp: THREE.Group, b: GeoBatch, gy: number,
     const envelope = paveRoad(b,path,points,width,3,()=>0);
     reserve(points,envelope);
   };
+  const fittings=southFixtures(ctx,grp,'みさき公園');
   const loop = (side:number, door:number, run:number) => {
     const x = door+side*16;
     const arc = (d:number, sign:number) => Array.from({length:15},(_,i): [number,number] =>
@@ -153,16 +155,18 @@ function plazas(ctx: GameContext, grp: THREE.Group, b: GeoBatch, gy: number,
     // 列車からも見える乗り場の上屋・ベンチ・路線色の縁取り
     for (const s of [-1,1]) {
       const d = s*(run-3), l=door+side*3.7;
-      for (const a of [-4,0,4]) box(l,d+a,.21,.17,.17,2.77,0x737b79);
+      for (const a of [-4,0,4]) box(l,d+a,.144,.17,.17,2.836,0x737b79);
       box(l,d,2.92,3.7,10,.25,0xd0d1cc);
       box(l+side*1.86,d,2.92,.08,10,.18,side>0?0x39898d:0x385578);
-      box(l,d+.15,.44,.5,4,.24,0x84593c);
-      box(l+side*1.25,d-3.6,.21,.09,.09,2.4,0x6e6961);
+      if(!fittings.place('Apricot',X(l+side*.45),gy+.144,Z(d),west*side<0?Math.PI:0))
+        box(l+side*.45,d,.144,.5,2.12,.33,0x84593c);
+      box(l+side*1.25,d-3.6,.144,.09,.09,2.466,0x6e6961);
       box(l+side*1.25,d-3.6,2.03,.14,.73,.66,0x3c676d);
     }
   };
   loop(1,w,19);
   loop(-1,e,14);
+  fittings.build();
 
   // 東口。2区間で元の地図の端がずれるので、どちらも残っている道路の内側へ取り付ける。
   // 通し運転の境界では北側が泉佐野側の座標、南側が和歌山側の座標になる。
