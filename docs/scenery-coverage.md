@@ -67,10 +67,10 @@
 |吉見ノ里〜岡田浦|4|[2021年度・資料](south-nine/README.md)|樫井川、草地と駅上屋|[下り昼](south-nine/town-day.jpg)・[上り夜雨](south-nine/town-rain.jpg)|地域版比較済・未配信|
 |岡田浦〜樽井|4|[2021年度・資料](south-nine/README.md)|沿線住宅・路肩と待避線|[下り昼](south-nine/town-day.jpg)・[上り夜雨](south-nine/town-rain.jpg)|地域版比較済・未配信|
 |樽井〜尾崎|4|[2021年度・資料](south-nine/README.md)|男里川・尾崎側の道路支障解消|[下り昼](south-nine/town-day.jpg)・[上り夜雨](south-nine/town-rain.jpg)|地域版比較済・未配信|
-|尾崎〜鳥取ノ荘|4|未|未|未|未|
-|鳥取ノ荘〜箱作|4|未|未|未|未|
-|箱作〜淡輪|4|未|未|未|未|
-|淡輪〜みさき公園|4|未|未|未|未|
+|尾崎〜鳥取ノ荘|4|[2021年度・資料](south-nine/README.md)|道路際の住宅と植栽|[下り昼](south-nine/shore-day.jpg)・[上り夜雨](south-nine/shore-rain.jpg)|地域版比較済・未配信|
+|鳥取ノ荘〜箱作|4|[2021年度・資料](south-nine/README.md)|側溝と駅上屋、道路橋の高欄|[下り昼](south-nine/shore-day.jpg)・[上り夜雨](south-nine/shore-rain.jpg)|地域版比較済・未配信|
+|箱作〜淡輪|4|[2021年度・資料](south-nine/README.md)|茶屋川と沿岸の水際|[下り昼](south-nine/shore-day.jpg)・[上り夜雨](south-nine/shore-rain.jpg)|地域版比較済・未配信|
+|淡輪〜みさき公園|4|[2021年度・資料](south-nine/README.md)|番川、駅前広場とバス停|[下り昼](south-nine/shore-day.jpg)・[上り夜雨](south-nine/shore-rain.jpg)|地域版比較済・未配信|
 |みさき公園〜孝子|4|未|未|未|未|
 |孝子〜和歌山大学前|4|未|未|未|未|
 |和歌山大学前〜紀ノ川|4|未|未|未|未|
