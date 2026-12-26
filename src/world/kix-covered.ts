@@ -9,6 +9,9 @@ export interface KixCoveredBox {
   ceiling: number;
 }
 
+// 終点駅中心基準。既存のJR分岐（-740 m）までに複線箱を抜ける。
+export const KIX_BOX={from:-920,to:-740,left:-3.2,right:7.2,ceiling:6.6};
+
 /** 下り基準の区間を、reverseRoute 後は駅中心と横位置の鏡像へ変換する。 */
 export function kixCoveredBoxes(route: Route): KixCoveredBox[] {
   if (!route.airportBridge) return [];
@@ -22,5 +25,8 @@ export function kixCoveredBoxes(route: Route): KixCoveredBox[] {
     from: c + (reversed ? -b : a),
     to: c + (reversed ? -a : b), left, right, ceiling,
   });
-  return [span(-720, -540, 6.15), span(-180, 130, 6.8)];
+  const bore=span(KIX_BOX.from,KIX_BOX.to,KIX_BOX.ceiling);
+  bore.left=KIX_BOX.left;
+  bore.right=KIX_BOX.right;
+  return [bore, span(-180, 130, 6.8)];
 }

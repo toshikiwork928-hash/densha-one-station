@@ -48,7 +48,7 @@
 
 第1期島の埋立地は、駅と滑走路に沿った海岸線を地図から写し、外周に護岸を設けました。北東端の護岸はゲームの連絡橋の位置に合わせています。空港島へ渡ると線路は高架を下り、関西空港駅の手前で掘割に入ります。高架が終わる位置と護岸の高さはゲーム用の近似です。[第1期島の海岸線](https://www.openstreetmap.org/way/131098515)
 
-関西空港駅へ向かう列車は、島内道路の下をくぐり、一度空が見える掘割を通って、人工地盤下のホームに入ります。道路をくぐる区間と駅の入口は地図の線路データに合わせました。勾配、擁壁の高さ、梁や照明の間隔はゲーム用の近似です。[島内道路の設計資料](https://archiveservier-airportreview-s3.s3-ap-northeast-1.amazonaws.com/target/target4/1994%E5%B9%B490%E5%8F%B7/1994%E5%B9%B4_090%E5%8F%B7_%E3%80%8C%E5%B3%B6%E5%86%85%E9%81%93%E8%B7%AF%E3%80%8D.pdf)・[道路の下を通る線路](https://www.openstreetmap.org/way/394999728)・[駅の屋内を通る線路](https://www.openstreetmap.org/way/394999741)
+関西空港駅へ向かう列車は、島内道路の下をくぐり、一度空が見える掘割を通って、人工地盤下のホームに入ります。[駐車場線のボックスカルバート](kix/README.md)は、ゲームのJR分岐の手前に収まるよう従来位置から200 m泉佐野寄りへ補正しました。勾配、擁壁の高さ、梁や照明の間隔はゲーム用の近似です。[島内道路の設計資料](https://archiveservier-airportreview-s3.s3-ap-northeast-1.amazonaws.com/target/target4/1994%E5%B9%B490%E5%8F%B7/1994%E5%B9%B4_090%E5%8F%B7_%E3%80%8C%E5%B3%B6%E5%86%85%E9%81%93%E8%B7%AF%E3%80%8D.pdf)・[道路の下を通る線路](https://www.openstreetmap.org/way/394999728)・[駅の屋内を通る線路](https://www.openstreetmap.org/way/394999741)
 
 ### 離合と先行列車
 

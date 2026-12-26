@@ -8,7 +8,7 @@ import { readFieldGlb } from './hamadera';
 import type { PreparedModel } from '../assets';
 import type { GameContext } from '../../core/context';
 
-type Part='Warren'|'Sakura'|'SakuraB'|'Levee'|'LocalBridge'|'Kyoshi'|'Yard'|'Hedge'|'Rinku'|'Ticket'|'Industrial'|'Bank'|'Brick'|'Ashlar'|'Shoe'|'Quay'|'Spire'|'Node'|'Walk'|'Bush'|'Rib'|'Home0'|'Home1'|'Home2'|'Tree'|'Pier'|'Joint'|'Red'|'Blue';
+type Part='Bore'|'MeshWall'|'ParkingPier'|'Mouth'|'RinkuBoard'|'Warren'|'Sakura'|'SakuraB'|'Levee'|'LocalBridge'|'Kyoshi'|'Yard'|'Hedge'|'Rinku'|'Ticket'|'Industrial'|'Bank'|'Brick'|'Ashlar'|'Shoe'|'Quay'|'Spire'|'Node'|'Walk'|'Bush'|'Rib'|'Home0'|'Home1'|'Home2'|'Tree'|'Pier'|'Joint'|'Red'|'Blue';
 const regions=new WeakMap<THREE.Scene,Map<string,THREE.Mesh>>();
 export function releaseStation(ctx:GameContext,name:string){
   return regions.has(ctx.scene) && (litConcourse(ctx.route,name)||['孝子','和歌山大学前','紀ノ川','和歌山市','和歌山港'].includes(name));
@@ -33,6 +33,11 @@ export async function loadSouth(ctx:GameContext,low:boolean) {
       if(!(o instanceof THREE.Mesh))return;
       parts.set(o.name,o);
     });
+    if(ctx.route.airportBridge){
+      const airport=await readFieldGlb(low?new URL('./kix-lite.glb.gz',import.meta.url):new URL('./kix.glb.gz',import.meta.url))
+        .catch(err=>console.warn('関空の土木部材は代替形状を使用',err));
+      airport?.traverse(o=>{if(o instanceof THREE.Mesh)parts.set(o.name,o)});
+    }
     if(valley||ctx.route.stations.some(s=>s.name==='羽倉崎')){
       const edges=await Promise.all([
         readFieldGlb(low?new URL('./south-edge-lite.glb.gz',import.meta.url):new URL('./south-edge.glb.gz',import.meta.url)),
@@ -104,10 +109,12 @@ export async function loadSouth(ctx:GameContext,low:boolean) {
 export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:string,shaftWidth=1) {
   const parts=!station||releaseStation(ctx,station)?regions.get(ctx.scene):undefined;
   const poses=new Map<Part,THREE.Matrix4[]>();
-  function place(id:Part,x:number,y:number,z:number,angle:number,height=1){
+  function place(id:Part,x:number,y:number,z:number,angle:number,height=1,pitch=0){
     if(!parts?.has('Shell_'+id))return false;
     if(!poses.has(id))poses.set(id,[]);
-    poses.get(id)!.push(new THREE.Matrix4().makeRotationY(angle).scale(id==='Walk'||id==='Bank'?new THREE.Vector3(height,1,1):id.startsWith('Sakura')||id==='Bush'||id==='Tree'||id==='Spire'?new THREE.Vector3().setScalar(height):new THREE.Vector3(id==='Ashlar'||id==='Shoe'?shaftWidth:1,height,1)).setPosition(x,y,z));
+    const pose=new THREE.Matrix4().makeRotationY(angle);
+    if(pitch)pose.multiply(new THREE.Matrix4().makeRotationX(pitch));
+    poses.get(id)!.push(pose.scale(id==='Walk'||id==='Bank'?new THREE.Vector3(height,1,1):id.startsWith('Sakura')||id==='Bush'||id==='Tree'||id==='Spire'?new THREE.Vector3().setScalar(height):new THREE.Vector3(id==='Ashlar'||id==='Shoe'?shaftWidth:1,height,1)).setPosition(x,y,z));
     return true;
   }
   function yard(hedge:boolean,x:number,y:number,z:number,angle:number,w:number,d:number){

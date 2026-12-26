@@ -1,3 +1,5 @@
+import { getTerrain } from './terrain';
+import { KIX_BOX } from './kix-covered';
 import { kixFinish } from './field/kix-finish';
 import { southFixtures } from './field/south';
 import { stationFinish } from './station-finish';
@@ -28,17 +30,82 @@ export function buildKixStation(ctx: GameContext): void {
     }
   }
   const concrete = 0xa0a7a4, fascia = 0x899496;
-  slab('body', -950, 130, -17, 26, -.55, -.25, 0x777977);
-  for (let a = -950; a < -180; a += 12) {
-    const b = Math.min(-180, a + 12);
-    const height = 6.55 * THREE.MathUtils.smoothstep((a + b) / 2, -950, -720);
-    for (const [left, right, outside] of [[-17.8, -17, -1], [26, 26.8, 1]]) {
-      slab('body', a, b, left, right, -.55, height, concrete);
-      const edge = outside < 0 ? left : right;
-      slab('body', a, b, Math.min(edge, edge + outside * 13), Math.max(edge, edge + outside * 13), -.60, height - .10, fascia);
+  const civil=southFixtures(ctx,group);
+  const {from,to}=KIX_BOX;
+  // The rail compartment of section ③, between the U walls and the JR throat.
+  function part(id:'Bore'|'Mouth'|'MeshWall'|'ParkingPier',ds:number,x:number,y:number,flip=false){
+    const s=center+ds,p=ctx.track.at(s,x,y);
+    return civil.place(id,p.x,p.y,p.z,-ctx.track.trackAt(s).phi+(flip?Math.PI:0),1,
+      (flip?-1:1)*Math.atan(ctx.track.gradeAt(s)/1000));
+  }
+  slab('bed', -950,130,-17,26,-.55,-.16,0x706f68);
+  for(let ds=from;ds<to;ds+=10){
+    if(!part('Bore',ds+5,2,0)){
+      slab('body',ds,ds+10,-4,8,6.6,7.5,concrete);
+      for(const x of [-4,7.2])slab('body',ds,ds+10,x,x+.8,-.4,6.6,concrete);
+    }
+    for(const x of [-2.87,6.87])
+      slab('light',ds+4.4,ds+5.6,x-.09,x+.09,5.16,5.21,0xfff3cf);
+  }
+  part('Mouth',from,2,0);
+  part('Mouth',to,2,0,true);
+  // The 21.25 m parking access deck crosses above the twin tracks. The
+  // approach fills support the deck beyond the outside faces of the box.
+  // Compress the mapped diagonal to fit before the JR turnout. End the
+  // approaches on the island surface, outside the railway retaining walls.
+  const ground=getTerrain(ctx);
+  const start=from-162, finish=to+198;
+  const smooth=THREE.MathUtils.smoothstep;
+  const asphalt=new THREE.MeshLambertMaterial({color:0x616566,side:THREE.DoubleSide});
+  const curb=new THREE.MeshLambertMaterial({color:0xa8aaa5,side:THREE.DoubleSide});
+  const paint=new THREE.MeshLambertMaterial({color:0xe1e0d8,side:THREE.DoubleSide});
+  for(const [l,r] of [[-13,-4],[8,17]])slab('body',from,to,l,r,-.5,7.5,concrete);
+  function profile(s:number){
+    const d=s-center;
+    const x=-16+44*smooth(d,from-12,to+18);
+    const fill=smooth(d,start,from)*(1-smooth(d,to,finish));
+    const h=ground.terrainY(s,x)-ctx.track.trackAt(s).y;
+    return {x,h:d>=from-3&&d<=to+3?8.07:h,y:THREE.MathUtils.lerp(h+.105,7.58,fill),w:5.8+4.825*fill};
+  }
+  const strip=(mat:THREE.Material,fn:(p:ReturnType<typeof profile>)=>[number,number][])=>{
+    const mesh=extrudeFn(ctx.track,s=>fn(profile(s)),center+start,center+finish,3,mat);
+    mesh.name='KixParkingAccess';group.add(mesh);
+  };
+  strip(asphalt,({x,y,w})=>[[x-w,y],[x+w,y]]);
+  for(const side of [-1,1]){
+    strip(curb,({x,y,w,h})=>{
+      const edge=x+side*w;
+      return [[edge,h-.6],[edge,y+.67],[edge-side*.33,y+.67],[edge-side*.33,y]];
+    });
+    strip(paint,({x,y,w})=>[[x+side*(w-.87),y+.018],[x+side*(w-.72),y+.018]]);
+    strip(paint,({x,y})=>[[x+side*.08,y+.018],[x+side*.2,y+.018]]);
+  }
+  // Walls flare with the existing JR turnouts. One 10 m mesh panel per
+  // pour, on the coping, never on the running lines or in the box.
+  for(let a=-950;a<-180;a+=10){
+    if(a>=from&&a<to)continue;
+    const d=a+5;
+    const h=d<from?6.4*THREE.MathUtils.smoothstep(d,-960,from):
+      6.4-3.85*THREE.MathUtils.smoothstep(d,to,-585);
+    for(const side of [-1,1]){
+      const x=side<0?-3.2-13.8*THREE.MathUtils.smoothstep(d,to,-370):
+        7.2+18.8*THREE.MathUtils.smoothstep(d,to-40,-290);
+      const lo=x+(side<0?-.8:0),hi=lo+.8;
+      slab('body',a,a+10,lo,hi,-.46,h,concrete);
+      slab('body',a,a+10,side<0?lo-5:hi,side<0?lo:hi+5,-.56,h-.12,fascia);
+      slab('body',a,a+10,x+(side<0?0:-.66),x+(side<0?.66:0),-.17,.24,0x89877e);
+      slab('body',a,a+.085,lo-.025,hi+.025,.24,h,0x676f70);
+      if(d>to||h>1)part('MeshWall',d,x+side*.38,h);
     }
   }
-  slab('body', -720, -540, -17.8, 26.8, 6.15, 6.95, concrete);
+  // Parking deck immediately ahead of the platforms, open sides and two
+  // outside pier lines. Centre pier line begins only after the JR split.
+  for(let ds=-172;ds<-105;ds+=12){
+    for(const x of [-14,7,24])part('ParkingPier',ds,x,0);
+    slab('body',ds-.54,ds+.54,-17,26,6.24,6.8,0x93968e);
+    for(const x of [-14,7,24])slab('body',ds-6,ds+6,x-.47,x+.47,6.36,6.8,0xacaea9);
+  }
+  civil.build();
   const left = -17.8, right = 26.8, end = 130;
   for (const [lo, hi] of [[left, -17], [26, right]]) {
     slab('body', -180, end, lo, hi, -.55, 2.35, concrete);
@@ -105,6 +172,7 @@ export function buildKixStation(ctx: GameContext): void {
   })]));
   batch.build({
     ...signMats, glass,
+    bed:stationFinish(new THREE.MeshLambertMaterial({vertexColors:true}), 'shell'),
     body: kixFinish(ctx,center,new THREE.MeshLambertMaterial({vertexColors:true, emissive:0x596160})),
     column: stationFinish(new THREE.MeshLambertMaterial({vertexColors:true, emissive:0x757775}), 'shell'),
     light: new THREE.MeshBasicMaterial({vertexColors:true}),

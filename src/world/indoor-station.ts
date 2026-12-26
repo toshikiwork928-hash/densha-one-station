@@ -158,8 +158,11 @@ function buildHall(ctx: GameContext, sta: Station, box: HallBox): void {
   }
   // 壁の駅名板（両壁、45m ごと）
   for (let k = -3; k <= 3; k++) {
-    const s = sc + k * 45;
+    // Wall pilasters are centred on integer 15 m bays.
+    const s = sc + k * 45 + PITCH / 2;
     if (s < from + 8 || s > to - 8) continue;
+    for(const x of [left+.037,right-.037])
+      put(body,'body',s,x,5.6,0,.078,2,6.68,COL.housing);
     signs.parent = frame(s);
     signs.add('signA', P.plane, M(left + .08, 5.6, 0, Math.PI / 2, 6.6, 1.93, 1));
     signs.add('signB', P.plane, M(right - .08, 5.6, 0, -Math.PI / 2, 6.6, 1.93, 1));
@@ -185,6 +188,8 @@ function buildHall(ctx: GameContext, sta: Station, box: HallBox): void {
     put(outside, 'body', s, x, y + 1.1, 0, 3.0, .2, 2.0, 0x6d7479);
   }
   for (const s of [sc - 40, sc + 40]) {
+    for(const x of [left-SKIN-.095,right+SKIN+.095])
+      put(outside,'body',s,x,8.6,0,.2,2.54,8.56,COL.housing);
     outSigns.parent = frame(s);
     outSigns.add('signB', P.plane, M(left - SKIN - .2, 8.6, 0, -Math.PI / 2, 8.5, 2.48, 1));
     outSigns.add('signA', P.plane, M(right + SKIN + .2, 8.6, 0, Math.PI / 2, 8.5, 2.48, 1));

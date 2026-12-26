@@ -166,12 +166,16 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   }
   // 駅名標（島式は吊り下げ、両面。片面は線路側の面だけ）。左を向く面は 次→前、右を向く面は 前→次
   for (const p of PLATS) for (const s of [9850, 9930, 10010]) {
+    const axis = p.cx + (p.edges.length === 2 ? 0 : p.edges[0] * 1.8);
+    bx(det, 'body', s, axis, 6.3, .088, 1.03, 3.44, 0x404448);
+    for (const ds of [-1.22, 1.22]) {
+      bx(det, 'body', s + ds, axis, 7.85, .06, 2.1, .06, 0x777d84);
+      if (axis !== p.cx) bx(det, 'body', s + ds, (axis + p.cx)/2, 8.91, 1.92, .12, .09, 0x656c74);
+    }
     if (p.edges.length === 2) {
-      bx(det, 'body', s, p.cx, 7.85, .06, 2.1, .06, 0x777d84);
       pl(det, 'signA', s, p.cx - .05, 6.3, 'L', 3.4, 1.0); pl(det, 'signB', s, p.cx + .05, 6.3, 'R', 3.4, 1.0);
     } else {
       const e = p.edges[0], lat = p.cx + e * 1.8;
-      bx(det, 'body', s, lat, 7.85, .06, 2.1, .06, 0x777d84);
       if (e > 0) pl(det, 'signB', s, lat + .05, 6.3, 'R', 3.4, 1.0); else pl(det, 'signA', s, lat - .05, 6.3, 'L', 3.4, 1.0);
     }
   }

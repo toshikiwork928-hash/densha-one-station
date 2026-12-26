@@ -952,7 +952,7 @@ export function buildTown(ctx: GameContext): TownResult {
   if (MT) buildMountainScenery(ctx, MT, approaches, { chunks, trees, kit: (b, r) => new Kit(b, r, atlas), house, farmhouse });
   const group = new THREE.Group(); group.name = 'town'; scene.add(group);
   // 遠方のチャンクは距離で非表示（家屋は 1.6km 先でほぼ点、電線は 900m 先で見えない）
-  if(minatoFrame(route)||midRange(ctx)){
+  if(route.airportBridge||minatoFrame(route)||midRange(ctx)){
     // One continuous, metre-based texture across chunk boundaries. Keep
     // the original parcel colour, triangulation, grade and parking spaces.
     const map=groundFinish();

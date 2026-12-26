@@ -261,7 +261,12 @@ export function createCabCamera(ctx: GameContext): CabCamera {
       if (mode === 'outside') {
         // ホームと駅舎は進行左側にあるので、外部視点は線路間〜右側から撮る（屋根・駅舎で列車が隠れないように）
         if (outsideVariant === 0) { // 後方斜め上から追従
-          camPos.copy(at(s - L - 16, 2.2, 6));
+          // 関空の人工地盤下だけ、ホーム上の曲面天井と吊り金具を避ける。
+          const rear = s - L - 16;
+          const kix = route.airportBridge && route.stations.find(st => st.name === '関西空港');
+          const clear = kix ? THREE.MathUtils.smoothstep(
+            Math.abs(rear - (kix.platform.from + kix.platform.to) / 2), 145, 215) : 1;
+          camPos.copy(at(rear, THREE.MathUtils.lerp(-.58, 2.2, clear), THREE.MathUtils.lerp(5.28, 6, clear)));
           camLook.copy(at(s + 30, 0, 1.5));
         } else if (outsideVariant === 1) { // 顔と側面を見る。街側へ出ず、屋根の上から先頭車を撮る。
           setFov(45);

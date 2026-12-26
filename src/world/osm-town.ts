@@ -633,6 +633,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const gates = crossingSpans(ctx), middle = (L0 + L1) / 2;
   for (const { c } of gates) approaches.set(c.id, [false, false]);
   const lanes: Street[] = [];
+  const kix = bridge && route.stations.find(st=>st.name==='関西空港');
+  const kixCenter=kix?(kix.platform.from+kix.platform.to)/2:0;
   const shopping = landmarkReservations(route).filter(z => z.kind === 'sakai-platplat');
   for (const r of data.roads) {
     const cls = r[0] as number, w = drawnRoadWidth(cls, r[1] as number);
@@ -673,7 +675,12 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
          T.trackY(ps)-T.terrainY(ps,pl)>7.5&&!inReserved(ps-1,ps+1,pl-1,pl+1,true)){
         cur.push(ps,pl);return;
       }
-      const bad = (fieldContains(ctx,ps,pl) && !atGate) || underHill(ps, pl) || inSea(ps, pl, 2) || (!elevated(ps) && (atGate || g < w / 2 + 3) && T.cutDepth(clampS(ps), pl) < 1) || blocked(ps - 1, ps + 1, pl - 1, pl + 1, Math.max(0, g - w / 2), true) || inReserved(ps - 1, ps + 1, pl - 1, pl + 1, true);
+      // The grade-separated parking approach is drawn by buildKixStation.
+      const ds=(ps-kixCenter)*(bridge?.islandAtStart?-1:1);
+      const lat=bridge?.islandAtStart?4-pl:pl;
+      const onCut=kix&&ds>=-955&&ds<-180&&lat>-10-14*THREE.MathUtils.smoothstep(ds,-740,-370)-w/2
+        &&lat<14+19*THREE.MathUtils.smoothstep(ds,-780,-290)+w/2;
+      const bad = onCut || (fieldContains(ctx,ps,pl) && !atGate) || underHill(ps, pl) || inSea(ps, pl, 2) || (!elevated(ps) && (atGate || g < w / 2 + 3) && T.cutDepth(clampS(ps), pl) < 1) || blocked(ps - 1, ps + 1, pl - 1, pl + 1, Math.max(0, g - w / 2), true) || inReserved(ps - 1, ps + 1, pl - 1, pl + 1, true);
       if (bad) { if (cur.length >= 4) pieces.push(cur); cur = []; } else cur.push(ps, pl);
     };
     sample(pts[0], pts[1]);
@@ -1530,11 +1537,12 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
     upFacing(out, true);
     const midLot=senshu&&(s0+s1)/2>senshu.from&&(s0+s1)/2<senshu.to;
+    const islandLot=bridge&&(bridge.islandAtStart?s1<bridge.from:s0>bridge.to);
     const meadow = midLot&&['grass','wood','park'].includes(type)||estuary && (Math.abs((s0+s1)/2-estuary.s)<425 || lawns.some(p=>s1>=p.from && s0<=p.to)) && ['grass','wood','park'].includes(type);
     const q=minato?.physical((s0+s1)/2)??0;
     // Use the actual land-use polygon. No grass on parking, water, pitches
     // or the airport apron; no new offset plane over a road or bridge.
-    const surface=type==='grass'?'mapped-grass':(midLot||senshuParcel(q)) && type==='lot'?'minato-lot':
+    const surface=type==='grass'?'mapped-grass':(islandLot||midLot||senshuParcel(q)) && type==='lot'?'minato-lot':
       (midLot||senshuParcel(q)) && (type==='school'||type==='pitch')?'minato-soil':meadow?'grass-look':'road';
     if (out.length) b.addTris(surface, out, meadow?new THREE.Color(col).multiplyScalar(.78):col);
     if (type === 'lot' && pts !== wakayama?.lot) parking.lot(b, pts, out);
