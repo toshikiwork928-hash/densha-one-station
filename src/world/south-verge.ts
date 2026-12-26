@@ -17,6 +17,7 @@ const edges: Record<string, Edge> = {
   '孝子': [0.83, 0.55, 0x536839, 0x615a46],
   '和歌山大学前': [0.58, 0.42, 0x677d48, 0x726750],
   '紀ノ川': [0.28, 0.31, 0x858948, 0x776c5a],
+  '和歌山市': [0.37, 0.27, 0x808348, 0x797465],
 };
 export function southVerge(route: Route, lite: boolean) {
   const reverse = route.id.endsWith('-up');
