@@ -182,7 +182,8 @@ async function run(id: string) {
     }
     console.log(JSON.stringify({ id, crossings: nearEnds.length / 2, linkedApproachSides: approachesByCrossing.size, checkedPaths, pathProbes, pathBlocks, medianProbes, strips: captured, probes: todo.length,
       colors: [...colors].map(c => c.toString(16)), holes: holes.length, blocks: blocks.length,
-      firstHoles: holes.slice(0, 3), firstBlocks: blocks.slice(0, 5) }));
+      firstHoles: args.includes('--all-findings') ? holes : holes.slice(0, 3),
+      firstBlocks: args.includes('--all-findings') ? blocks : blocks.slice(0, 5) }));
     if (frame) {
       assert(samples.length > 0, 'no drivable surfaces near the field model');
       writeFileSync(`node_modules/.cache/${id}-field.json`, JSON.stringify({ samples, holes, blocks }));
@@ -201,7 +202,7 @@ async function run(id: string) {
 
 const args = process.argv.slice(2);
 if (args.includes('--help')) {
-  console.log('verify-road-scene [--field-probes] [--fixtures] [--strict] [--list] [...route ids]; defaults to all routes. Set SCENERY_QUERY for URL flags.');
+  console.log('verify-road-scene [--all-findings] [--field-probes] [--fixtures] [--strict] [--list] [...route ids]; defaults to all routes. Set SCENERY_QUERY for URL flags.');
 } else if (args.includes('--list')) {
   console.log(Object.keys(ROUTES).join('\n'));
 } else {
