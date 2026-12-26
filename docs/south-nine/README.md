@@ -104,3 +104,7 @@ python tools/south/land-roads.py .
 main `ac8c52c2c72e67974292f281f791c2f7b7b9a296` の泉大津〜浜寺公園を地域版 `f70ee62` に取り込んだ。進捗表では公開済み3駅間の表記と中央5駅間を main から継承し、9駅間の地域検査欄を追加。取り込み前後での[上下の CPU 形状](integrated-geometry.jsonl)は各方向で同一。JR の修正後を基準にした。新しい[夜の泉佐野の視界](night-entry.jpg)と[通常入口の操作結果](night-entry.json)は、通し経路の普通を通常入口で起動した記録。320・393px、外部の取得失敗0。開発環境でのスマホ幅の検証であり物理端末の評価は含めない。
 
 [取り込み後の回帰記録](integrated.log.gz)。build、verify:stages、verify:scenery、verify:critical、地域の範囲検査、通常入口を確認した。
+
+## 住宅敷地・池・遠景の追加検収
+
+[9駅間の前回との差、浜寺との比較、再生成と測点検査](edges/README.md)。従来の住宅と駅を維持した地域版。公開は保留。

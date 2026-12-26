@@ -2,7 +2,7 @@
 from PIL import Image,ImageDraw,ImageFont
 from pathlib import Path
 import sys,json,statistics,os
-out=Path('docs/south-nine')
+out=Path('docs/south-nine')/('edges' if os.getenv('EDGE') else '.')
 dirs=list(map(Path,sys.argv[1:3]))
 logs=[{r['key']:r for r in map(json.loads,open(d/'views.jsonl'))} for d in dirs]
 names='泉佐野 羽倉崎 吉見ノ里 岡田浦 樽井 尾崎 鳥取ノ荘 箱作 淡輪 みさき公園'.split()
@@ -21,7 +21,7 @@ for group in sys.argv[3:] or groups:
    a,b=names[j:j+2]
    y=row*(h+50)+10
    draw.text((12,y),(b+' → '+a+'　上り 夜雨 393px' if up else a+' → '+b+'　下り 昼 1152px'),font=font)
-   draw.text((w*2+26,y),'駅間中央・着駅構内　各 左 61ebe45 ／ 右 更新後',font=font,fill='#9bdcc8')
+   draw.text((w*2+26,y),'駅間中央・着駅構内　各 左 '+('前回' if os.getenv('EDGE') else '61ebe45')+' ／ 右 更新後',font=font,fill='#9bdcc8')
    for offset in range(2):
     key=f"{route}{'-up' if up else ''}-{2*i+offset}-"+('393-rain' if up else '1152')
     before,after=[data[key] for data in logs]

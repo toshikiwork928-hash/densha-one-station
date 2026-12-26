@@ -56,3 +56,18 @@ if which=='live':
    im.paste(Image.open(fn).resize(size,Image.Resampling.LANCZOS),(x,y+28))
  im.save(dest/'through.jpg',quality=92)
  (dest/'through.json').write_text(json.dumps(run,indent=1))
+if which=='edges':
+ dest=dest/'edges'
+ previous,ref,after=data('../last/after'),data('../last/ref'),data('after')
+ rows=[]
+ for i in (6,12,16):
+  k=f'izumisano-misaki-{i}-1152'
+  for field in ['cam','v','fov','light','trainS']:assert previous[k][field]==after[k][field]
+  a=list(ref)[0]
+  for field in ['fov','light']:assert ref[a][field]==after[k][field]
+  for field in ['y','ly']:assert ref[a]['v'][field]==after[k]['v'][field]
+  assert ref[a]['v']['ls']-ref[a]['v']['s']==after[k]['v']['ls']-after[k]['v']['s']==38
+  rows.append([path('../last/after',k),path('after',k)])
+ cells('focus',['前回','更新後'],['岡田浦〜樽井','鳥取ノ荘〜箱作','淡輪〜みさき公園'],rows,1152,648)
+ cells('reference',['浜寺公園〜諏訪ノ森','更新後'],['岡田浦〜樽井','鳥取ノ荘〜箱作','淡輪〜みさき公園'],
+       [[path('../last/ref',a),row[1]] for row in rows],640,360)
