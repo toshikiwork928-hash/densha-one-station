@@ -87,7 +87,7 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
     v.group.visible = true;
     for (const c of v.cars) c.setDoors(doors && !!side, side ?? undefined, side ? openness : 0);
     place(v, head, lane);
-    if (side && doors && openness === 1 && left > 0) boarding.push({train:v.group,station:index,left});
+    if (side && doors && openness === 1 && left > 0) boarding.push({train:v.group,station:index,left:left-DOOR_TRAVEL});
   }
 
   // 優等列車で堺・泉大津を終着にするとき: 終着駅の普通の番線（待避線、堺は3番線・1番線）に普通が止まっている（時間帯によらず）

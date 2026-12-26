@@ -1,5 +1,6 @@
+import { platformBoardingTrains } from './scenery-pilot-boarding';
 import { hamaderaPlatformSide } from '../route/hamadera-layout';
-import { dwellingDoors } from '../core/door-motion';
+import { DOOR_TRAVEL, dwellingDoors } from '../core/door-motion';
 import { front7169ForRoute } from '../route/vehicle-direction';
 // 対向列車は列車番号と実際の発車時刻を持つ。到着時刻・閉そくはゲーム用の推定。
 // 描画距離と運行を分離し、プレイヤーの位置・種別に発車や本数を依存させない。
@@ -457,6 +458,10 @@ export function createTimetableOncoming(ctx: GameContext, trafficLivery: Traffic
         pa.copy(ctx.track.at(s - bogie, traffic.laneAt(o, s - bogie), .38));
         pb.copy(ctx.track.at(s + bogie, traffic.laneAt(o, s + bogie), .38));
         placeCar(car.object, pa, pb); car.setDoors(o.stopped && !!side, side ?? undefined, side ? openness : 0); s0 += car.length;
+      }
+      if (point && side && openness === 1 && o.v === 0 && o.station != null) {
+        platformBoardingTrains(ctx, true).push({train: view.group, station: o.station,
+          left: point.depart + o.delay - clock - DOOR_TRAVEL});
       }
       const tail = o.head + o.length, distance = o.head > ps ? o.head - ps : tail > ps ? 0 : ps - tail;
       proximity = Math.max(proximity, Math.max(0, 1 - distance / 60) * Math.min(1, (ctx.state.train.v + o.v) / 8));

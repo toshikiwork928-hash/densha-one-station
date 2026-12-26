@@ -106,7 +106,9 @@ export function animatePassengerDoors(shell: THREE.Mesh<THREE.BufferGeometry,Sid
           motion.material.emissiveIntensity = opened.emissiveIntensity;
           motion.material.envMapIntensity = opened.envMapIntensity;
           active = motion.material;
-        } else active = amount < .5 ? closed : opened;
+        }
+        // Without a usable animation sheet the closed material stays in place
+        // until fully open. Never expose a boardable sill halfway through travel.
       }
     }
     shell.material = flipped ? [l ? active : closed, r ? active : closed] : [r ? active : closed, l ? active : closed];

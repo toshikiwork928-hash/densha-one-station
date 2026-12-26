@@ -1,3 +1,4 @@
+import { platformEnd } from './platform-end';
 import { northPart } from './north/field';
 import { terminalPaving } from "./north/surface";
 import { planBench } from './field/seating';
@@ -116,6 +117,8 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
     solid(det, 'body', PS0, PS1, deck.cx - deck.w / 2, deck.cx + deck.w / 2, top0, PLATFORM_TOP, 0xc9c5bc);
     const floor = boardingReference(paving, deck.w, PLATFORM_TOP - top0, PS1 - PS0, deck.cx, (PLATFORM_TOP + top0) / 2, 0);
     floor.userData.platformStation = sta.name;
+    platformEnd(det, floor, 1, false, true); // PS0 のみ。PS1 は改札・コンコースへ続く。
+    platformEnd(det, floor, -1, true);
     for (const e of p.edges) {
       const ex = p.cx + e * p.w / 2;
       // As on the other platforms, keep the wearing surfaces without subpixel side walls.
@@ -156,12 +159,10 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
     for (let k = 0; k < n; k++) {
       const s = PS1 - 8 - rnd() * 180, sampled = Math.floor(rnd() * p.edges.length);
       // 各面に先着客を残す。乱数列は同じにして什器や景観の配置には触れない。
-      const e = p.edges[k < p.edges.length ? k : sampled];
+      const e = p.edges[k < 6 ? k % p.edges.length : sampled];
       const lat = p.cx + e * (1.1 + rnd() * 1.1), v = track.at(s, lat, PLATFORM_TOP);
-      det.parent = new THREE.Matrix4().makeRotationY(-phiAt(s)).setPosition(v);
       const ry = rnd() < .7 ? (e > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6;
-      waitingPerson(det, rnd, 0, 0, ry, active, sta.name, [floor], e, v, ry - phiAt(s));
-      det.parent = null;
+      waitingPerson(rnd, active, sta.name, [floor], e, v, ry - phiAt(s));
     }
   }
   // 駅名標（島式は吊り下げ、両面。片面は線路側の面だけ）。左を向く面は 次→前、右を向く面は 前→次

@@ -1,4 +1,16 @@
 // 既存客が開いている客用扉まで歩く。UV、ホーム側、柱・端、時間とリセットを検査する。
+import { readFileSync } from 'node:fs';
+import { installSeating, loadSeating } from '../src/world/field/seating';
+import { loadNorth, finishNorth } from '../src/world/north/field';
+import { loadKoya, finishKoya } from '../src/world/field/koya';
+import { loadSouth } from '../src/world/field/south';
+import { buildWakayamadaigakumae } from '../src/world/wakayamadaigakumae';
+import { P } from '../src/world/batch';
+import { platformClearance } from '../src/world/platform-clearance';
+import { insidePlatform } from '../src/world/platform-end';
+import { trackLines } from '../src/route/service';
+import { loopTracks } from '../src/world/track-mesh';
+import { coastalThirdTracks } from '../src/world/coastal-stations';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import type { GameContext } from '../src/core/context';
@@ -14,7 +26,7 @@ import { nambaFrame } from '../src/world/namba-frame';
 import { buildCatenary } from '../src/world/catenary';
 import { loadOsmFor, releaseOsmData } from '../src/world/osm-town';
 import { placeCar } from '../src/world/emu';
-import { paintedDoorSill, pilotBoarding, registerWaitingPassenger } from '../src/world/scenery-pilot-boarding';
+import { paintedDoorSill, pilotBoarding, platformBoardingTrains, registerWaitingPassenger } from '../src/world/scenery-pilot-boarding';
 import type { pilotActors } from '../src/world/scenery-pilot-actors';
 import { buildCommuterCar, paintCommuterSide, YTOP } from '../src/world/trains/commuter';
 import { paint7100Side } from '../src/world/trains/c7100-side';
@@ -36,6 +48,7 @@ const sink: any = new Proxy(function () {}, {
 Object.assign(globalThis, { window:{innerWidth:393,innerHeight:850,devicePixelRatio:1}, location:{search:''},
   document:{createElement:()=>({width:0,height:0,getContext:()=>sink})}, matchMedia:()=>({matches:false}) });
 
+const { bogieOffset } = await import("../src/world/train-models");
 const kinds = ['commuter-new','commuter-old','commuter-7100-restored','commuter-6300','commuter-1000','commuter-2000',
   'commuter-2300','commuter-8000','commuter-9000','limited','limited-30000','southern-10000','southern-12000'] as const;
 function model(k: TrainKind, head: boolean, open: boolean) {
@@ -102,16 +115,32 @@ function testTrain(ctx: GameContext, parts: TrainKind[]) {
     at(s: number) {
       for (const {car,length} of cars) {
         s -= length/2;
-        placeCar(car,ctx.track.pathAt(s+length*.36,0,.38),ctx.track.pathAt(s-length*.36,0,.38));
+        placeCar(car,ctx.track.pathAt(s+bogieOffset(length),0,.38),ctx.track.pathAt(s-bogieOffset(length),0,.38));
         s -= length/2;
       }
     },
     train,
   };
 }
+const traces: {off:boolean; start:number; end:number; door:number}[] = [];
 type Body = { p: THREE.Vector3; coat: number; swing: number; step: number };
 function driver(ctx: GameContext, state: {t:number}) {
-  const draw = pilotBoarding(ctx); let p: THREE.Vector3, bodies: Body[] = [];
+  const clear = platformClearance(ctx);
+  const draw = pilotBoarding(ctx, clear, (p, j) => {
+    const {edge, entry, shell, material} = j.slot;
+    assert(shell.material[material].userData.doorsOpen);
+    assert.equal(j.points[p.alighted ? 0 : j.points.length-1], entry);
+    assert.equal(j.points[p.alighted ? 1 : j.points.length-2], edge);
+    assert(Math.abs(entry.z - edge.z) < .09, 'cross at the painted opening');
+    assert(j.start + j.length / j.pace <= state.t + ctx.state.dwellT - .799);
+    const points = p.alighted ? j.points.slice().reverse() : j.points;
+    for (let i=1;i<points.length;i++) {
+      assert(insidePlatform(p.slab, points[i-1].z));
+      assert(clear.boardingSegment(p.slab,points[i-1],points[i],i===points.length-1));
+    }
+    const start = j.start, end = j.start + j.length / j.pace;
+    traces.push({off:!!p.alighted,start,end,door:j.slot.ordinal});
+  }); let p: THREE.Vector3, bodies: Body[] = [];
   const actors = {place(x:THREE.Vector3){p=x.clone();},walk(coat:number,_stride:number,swing:number,_bag:boolean,_t:number,step:number){bodies.push({p,coat,swing,step});}} as ReturnType<typeof pilotActors>;
   return (t:number) => {
     bodies = []; state.t = t;
@@ -125,8 +154,8 @@ function driver(ctx: GameContext, state: {t:number}) {
 // side, moving/closed train, or a visually unreachable sill beyond the edge.
 {
   const {ctx,state,scene,events,camera} = create('shiokaze');
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(5,1.1,95)); floor.position.x = 4.2;
-  floor.position.y=.55; floor.rotation.y=.015;
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(5,1.51,95)); floor.position.x = 4.2;
+  floor.position.y=.755; floor.rotation.y=.015;
   floor.material.name='platform-slab'; const platform = new THREE.Group(); scene.add(platform); platform.add(floor);
   const station = ctx.route.stations[0];
   const {doors,train} = testTrain(ctx,['commuter-new','commuter-old']);
@@ -134,13 +163,24 @@ function driver(ctx: GameContext, state: {t:number}) {
   const d = (model('commuter-new',true,true)[1].passengerDoors!)[1];
   const z = paintedDoorSill(shell.geometry,0,d)!.z;
   train.children[0].position.y = .38;
+  train.children[1].position.set(0,.38,20);
   function waiting(x:number,z:number,coat:number){
-    assert(registerWaitingPassenger(ctx,station.name,[floor],-1,floor.localToWorld(new THREE.Vector3(x,.55,z)),0,coat,false));
+    assert(registerWaitingPassenger(ctx,station.name,[floor],-1,floor.localToWorld(new THREE.Vector3(x,.755,z)),0,coat,false));
   }
   waiting(.15,z,0x111111);
   waiting(-.68,z+4.08,0xff1111);
   const post = new THREE.Mesh(new THREE.BoxGeometry(.71,3,2.09)); post.position.set(-.68,1, z+4.08); floor.add(post);
   camera.position.set(7,3,z);
+  const barrier = new THREE.Mesh(new THREE.BoxGeometry(.1,3,95));
+  barrier.position.set(-1.68,1,0); floor.add(barrier);
+  // The pillar is handled at placement, and a separate barrier blocks the
+  // entire route. Neither the hidden column nor the rail may be crossed.
+  const blocked = driver(ctx,state);
+  doors(true); events.emit('doorOpen',{index:0,station});
+  assert.equal(blocked(0).length,2);
+  assert(blocked(2).every(p => p.swing === 0));
+  assert(blocked(8).every(p=>!new THREE.Box3().setFromObject(post).containsPoint(p.p)));
+  floor.remove(barrier);
   const draw = driver(ctx,state);
   const start = () => { state.t=0; events.emit('reset', undefined as never); events.emit('doorOpen',{ index:0,station }); };
   start(); doors(false);
@@ -149,33 +189,144 @@ function driver(ctx: GameContext, state: {t:number}) {
   assert(draw(1.4).every(x=>x.swing===0),'moving');
   state.train.v=0; start(); doors(undefined);
   assert(draw(1.4).every(x=>x.swing===0),'closed');
+  for (const car of train.children) car.position.y+=.38;
+  start(); doors(true);
+  assert(draw(1.4).every(x=>x.swing===0),'excessive step');
+  for (const car of train.children) { car.position.y-=.38; car.position.x-=.45; }
+  start();
+  assert(draw(1.4).every(x=>x.swing===0),'excessive horizontal gap');
+  for (const car of train.children) car.position.x+=.45;
+  state.dwellT=1; start();
+  assert(draw(.4).every(x=>x.swing===0),'insufficient time');
+  state.dwellT=16;
   start(); doors(true);
   const pre = draw(.1), during = draw(2);
   assert.equal(pre.length,2);
   assert(during.some(p=>p.coat===0x111111&&p.swing>0));
   assert.deepEqual(during.map(x=>x.p.toArray()),draw(2).map(x=>x.p.toArray()),'paused');
-  assert.deepEqual(draw(10).map(p=>p.coat),[0xff1111],'the path blocked by a column stays put; the other guest disappears at the open sill');
+  assert(!draw(10).some(p=>p.coat===0x111111),'walk into an open door');
   start(); assert.equal(draw(.1).length,2,'new play restores the original waiting crowd');
   events.emit('doorClose',{index:0,station}); state.doors='closing';
   assert(draw(3).every(x=>x.swing===0),'after close');
+  for (const phase of ['result','run']) {
+    events.emit('reset',undefined as never);
+    state.state=phase; state.doors='closed';
+    traces.length=0; draw(0); draw(4);
+    assert.equal(traces.length,0,'no player movement at an unopened goal or pass');
+  }
+  for(const opposite of [false,true]) {
+    const ai=train.clone(); scene.add(ai);
+    const calls=platformBoardingTrains(ctx,opposite);
+    events.emit('reset',undefined as never);
+    calls.push({train:ai,station:0,left:12});
+    traces.length=0; draw(0);
+    assert.equal(traces.length,0,'hidden train');
+    ai.visible=true; draw(.1);
+    assert(traces.some(t=>t.off),'an arriving visible AI train can unload');
+    assert(traces.every(t=>t.end<=11.31),'clear before AI close');
+    calls.length=0; draw(.3);
+    assert(draw(.5).every(p=>p.swing===0),'withdrawn train cannot take passengers');
+    scene.remove(ai);
+  }
 }
 
-for (const [id, serviceKind, target, cars] of [
+const full = process.argv.includes('--all');
+const request = globalThis.fetch;
+// The field mesh is real. No browser is required to decode leaf or seat colours.
+if (full) THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
+if (full) Object.assign(globalThis, {self:globalThis, createImageBitmap:async()=>({width:1,height:1}),
+  fetch:(url:URL|string)=>String(url).startsWith('blob:') ? request(url) :
+    new Response(readFileSync('src/world/field/'+String(url).split('/').pop()))});
+
+function guards(ctx:GameContext) {
+  const {route,track,scene}=ctx;
+  scene.updateMatrixWorld(true);
+  let count=0, minimum=Infinity;
+  // Locate the upper rails in the emitted batch, independent of floor metadata.
+  const rails = new Set<THREE.Vector3>();
+  scene.traverse(mesh=>{
+    if (!(mesh instanceof THREE.Mesh)) return;
+    const vertices = mesh.geometry.attributes.position;
+    const v = new THREE.Vector3();
+    for(const first of mesh.geometry.userData.platformRails ?? []) {
+      assert(!mesh.geometry.userData.partRanges,'platform must not use facade UVs');
+      const count=P.box.count;
+      const box = new THREE.Box3();
+      for(let i=first;i<first+count;i++) box.expandByPoint(v.fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld));
+      const size = box.getSize(v);
+      if(size.y>.058 && size.y<.09 && Math.hypot(size.x,size.z)>1)
+        rails.add(box.getCenter(new THREE.Vector3()));
+    }
+  });
+  const lines = trackLines(route);
+  const loops = loopTracks(ctx);
+  const point = new THREE.Vector3();
+  scene.traverse(o=>{
+    if (!(o instanceof THREE.Mesh) || !o.userData.platformStation || !(o.geometry instanceof THREE.BoxGeometry)) return;
+    const station = route.stations.find(x=>x.name===o.userData.platformStation)!;
+    const {depth,width,height}=o.geometry.parameters;
+    const ends:number[]=o.userData.platformEnds;
+    assert(ends,station.name);
+    const inv = o.matrixWorld.clone().invert();
+    for (const end of ends) {
+      const z = end*(depth/2-.32);
+      const access = station.name==='なんば' && end===-1 ||
+        station.name==='極楽橋' && end===(route.id==='mountain'?-1:1) ||
+        ['高野下','九度山','紀伊神谷'].includes(station.name) && end===1;
+      if (access) continue;
+      count++;
+      const center = new THREE.Vector3(0,height/2,z).applyMatrix4(o.matrixWorld);
+      const top = new THREE.Vector3(0,height/2+1.17,z).applyMatrix4(o.matrixWorld);
+      const match = [...rails].find(p=>p.distanceTo(top)<.02);
+      assert(match,route.id+' '+station.name+' missing rail '+end+' '+top.toArray());
+      rails.delete(match);
+      let s0 = (station.platform.from+station.platform.to)/2;
+      for(let n=0;n<5;n++){
+        const t=track.trackAt(s0);
+        s0+=(center.x-t.x)*t.rz-(center.z-t.z)*t.rx;
+      }
+      const active = [...lines.filter(l=>l.from<=s0&&l.to>=s0), ...loops.filter(l=>l.z.inFrom<=s0 && l.z.outTo>=s0),
+        ...coastalThirdTracks(route,station).filter(l=>l.from<=s0&&l.to>=s0)];
+      for(const l of active) {
+        point.copy(track.at(s0,l.lat(s0),0)).applyMatrix4(inv);
+        if(Math.abs(point.z-z)>.8) continue;
+        const gap=Math.abs(point.x)-width/2+.335;
+        minimum=Math.min(minimum,gap);
+        assert(gap>=1.55,route.id+' '+station.name+' track clearance '+gap);
+      }
+    }
+  });
+  assert.equal(rails.size,0,route.id+' unexpected or duplicate end rails');
+  console.log('guards',route.id,count,minimum);
+}
+
+const standard = [
   ['shiokaze','local'], ['shiokaze-up','local'], ['namba','local'], ['namba-up','local'],
   ['misaki-wakayamako','local','和歌山市'], ['misaki-wakayamako-up','local','和歌山市'],
   ['airport','local'], ['airport-up','local'],
   ['kishiwada-namba','semiExpress','泉大津'], ['mountain','local'],
   ['mountain','local','極楽橋',2], ['mountain','local','極楽橋',4],
   ['mountain-up','local','極楽橋',2], ['mountain-up','local','極楽橋',4],
-] as const) {
+] as const;
+const selected=process.argv.slice(2).filter(id=>ROUTES[id]);
+const matrix = (selected.length?selected:Object.keys(ROUTES)).flatMap(id =>
+  [false,true].map(low => [id, ROUTES[id].services?.find(s=>s.id==='local')?.id ?? ROUTES[id].services?.[0]?.id, undefined, undefined,low] as const));
+for (const [id, serviceKind, target, cars, low] of full ? matrix : standard) {
   if (!ROUTES[id]) continue;
   const {ctx,state,track,events,camera,route,service} = create(id,serviceKind,cars);
-  await loadOsmFor(route);
+  if(full) {
+    Object.assign(ctx,{renderer:{shadowMap:{enabled:false},capabilities:{getMaxAnisotropy:()=>1}},envState:{weather:'clear'}});
+    await Promise.all([loadSeating(ctx,!!low),loadSouth(ctx,!!low),loadNorth(ctx,!!low),loadKoya(ctx,!!low)]);
+  } else await loadOsmFor(route);
   buildStations(ctx); buildWakayamashi(ctx); buildCatenary(ctx);
   const nc = nambaFrame(ctx);
   if (nc) buildNambaTerminal(nc,ctx);
+  if(full){
+    buildWakayamadaigakumae(ctx);
+    finishKoya(ctx,[]); finishNorth(ctx); installSeating(ctx); guards(ctx);
+  }
   releaseOsmData();
-  const {at,doors} = testTrain(ctx,Array.from({length:service.cars},(_,i)=>i===service.cars-1&&service.kind==='commuter-new'?'commuter-1000':service.kind));
+  const {at,doors} = testTrain(ctx,Array.from({length:service?.cars ?? 5},(_,i)=>!service?'commuter-new':i===service.cars-1&&service.kind==='commuter-new'?'commuter-1000':service.kind));
   const frame = driver(ctx,state);
   const served: string[] = [], skipped: string[] = [];
   for (let i=0;i<route.stations.length;i++) {
@@ -186,11 +337,16 @@ for (const [id, serviceKind, target, cars] of [
     state.target=i;state.t=0;
     events.emit('reset',undefined as never);
     events.emit('doorOpen',{index:i,station});
+    traces.length=0;
     frame(0);
+    const off=traces.filter(t=>t.off), on=traces.filter(t=>!t.off);
+    assert(off.length<=2 && on.length<=8);
+    assert(Math.max(...off.map(t=>t.end)) < Math.min(...on.map(t=>t.start)));
+    console.log('call',id,low?'lite':'full',station.name,station.platform.side,on.length,off.length,on.map(t=>t.door).join(','));
     let moved = 0;
     for (let j=1;j<=52;j++) moved += frame(j*.2).filter(x=>x.swing>0).length;
     frame(18);
-    if (moved) served.push(station.name);
+    if (moved && on.length) served.push(station.name);
     else skipped.push(station.name);
   }
   console.log(id,{cars,served,skipped});

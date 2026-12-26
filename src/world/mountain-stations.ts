@@ -1,3 +1,4 @@
+import { platformEnd } from './platform-end';
 import { koyaPiece } from './field/koya';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE } from './platform-level';
 // 山岳線の駅: 起点の町の駅（島式＋副線の片面ホーム・駅舎・跨線橋）、交換駅（島式＋小さな木造駅舎・構内踏切）、
@@ -21,7 +22,7 @@ const VERMILION = 0xc8402c, WOOD = 0x6b4f38, WALL = 0xe6dfcf, ROOF = 0x4a5560, C
 
 /** 線路基準の配置ヘルパ（s・横位置・絶対標高） */
 class Put {
-  b = new GeoBatch();
+  b = GeoBatch.station();
   constructor(private ctx: GameContext) {}
   yaw(s: number) { return -this.ctx.track.trackAt(s).phi; }
   pos(s: number, lat: number) { const t = this.ctx.track.trackAt(s); return { x: t.x + t.rx * lat, z: t.z + t.rz * lat }; }
@@ -110,7 +111,7 @@ function townStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: Stat
 /** 交換駅: 島式ホーム（上屋は短い）＋山側の小さな木造駅舎、ホーム端の構内踏切 */
 function passingStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: StationYard, prev: string, next: string): void {
   const sc = (sta.platform.from + sta.platform.to) / 2, y0 = T.trackY(sc), sp = sta.island?.spread ?? 4.2;
-  buildIsland(ctx, sta, prev, next, 0, islandWidth(sta), { stairs: false, roof: .4 });
+  buildIsland(ctx, sta, prev, next, 0, islandWidth(sta), { stairs: false, roof: .4, accessEnd: 1 });
   const P3 = new Put(ctx), side = y.side;
   // 駅舎の庇（壁から1.6m）まで走行線から2m以上離す。
   const bs = sta.platform.from + 16, bl = side * (sp + 3.4 + 4.5);
@@ -141,7 +142,6 @@ function haltStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: Stat
   const s0 = sta.platform.from, s1 = sta.platform.to, sc = (s0 + s1) / 2, side = y.side, len = s1 - s0;
   const P3 = new Put(ctx), y0 = T.trackY(sc), c = side * (4.9 + PLATFORM_EDGE) / 2;
   const width = 4.9 - PLATFORM_EDGE;
-  P3.b = GeoBatch.station();
   const floors: BoardingSlab[] = [];
   for (let s = s0; s < s1; s += 10) {
     const e = Math.min(s1, s + 10), m = (s + e) / 2, yy = T.trackY(m), l = e - s + .05;
@@ -156,6 +156,9 @@ function haltStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: Stat
     ctx.scene.add(segment);
     const floor = boardingReference(segment, width, PLATFORM_TOP, l, c, PLATFORM_TOP / 2, 0);
     floor.userData.platformStation = sta.name; floors.push(floor);
+    floor.userData.platformEnds = [];
+    if (s === s0) platformEnd(P3.b, floor, 1, true); // 階段側
+    if (e === s1) platformEnd(P3.b, floor, -1, false, true);
     registerPlatformTrim(ctx, segment, e - s, [{ tactile: side * 2.3, white: side * (PLATFORM_EDGE + .1), whiteHalfWidth: .1 }]);
   }
   for (let s = s0; s <= s1; s += 2.5) P3.box(s, side * 4.85, T.trackY(s) + 1.6 + PLATFORM_RISE, .06, 1.0, .06, 0x6b7076);
@@ -191,9 +194,7 @@ function haltStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: Stat
   const rnd = ctx.rng;
   for (let k = 0; k < 3; k++) {
     const s = sc + (rnd() - .5) * len * .6, p = P3.pos(s, side * (3.0 + rnd())), y = T.trackY(s) + PLATFORM_TOP, ry = rnd() * 6;
-    P3.b.parent = new THREE.Matrix4().makeTranslation(0, y, 0);
-    waitingPerson(P3.b, rnd, p.x, p.z, ry, ctx, sta.name, floors, -side, new THREE.Vector3(p.x, y, p.z), ry);
-    P3.b.parent = null;
+    waitingPerson(rnd, ctx, sta.name, floors, -side, new THREE.Vector3(p.x, y, p.z), ry);
   }
   P3.build();
 }
@@ -202,7 +203,7 @@ function haltStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: Stat
 function terminalStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: StationYard, prev: string, next: string): void {
   const { route } = ctx;
   const pw = islandWidth(sta), dir = y.endDir;
-  buildIsland(ctx, sta, prev, next, 0, pw, { stairs: false, roof: .85, followGrade: true });
+  buildIsland(ctx, sta, prev, next, 0, pw, { stairs: false, roof: .85, followGrade: true, accessEnd: -dir });
   const sEnd = dir > 0 ? route.extent.to : route.extent.from;
   const platEnd = dir > 0 ? sta.platform.to : sta.platform.from;
   const P3 = new Put(ctx), y0 = T.trackY(sEnd), side = y.side;

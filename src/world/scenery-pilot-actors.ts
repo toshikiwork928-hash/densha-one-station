@@ -28,9 +28,29 @@ export function pilotActors() {
   const profile = commuterProfile(MAX_WALKERS);
   const lamps = new THREE.MeshBasicMaterial();
   const world = new THREE.Matrix4(), tmp = new THREE.Matrix4(), color = new THREE.Color();
+  // The platform lamps are baked into the floor. Add their soft reflected
+  // light to passengers only, without changing the street or adding lights.
+  let stationLight = 0, fill = 0;
+  for (const mat of [lit, profile.material]) {
+    const compile = mat.onBeforeCompile.bind(mat), key = mat.customProgramCacheKey();
+    mat.customProgramCacheKey = () => key + ':platform-light';
+    mat.onBeforeCompile = (shader, renderer) => {
+      compile(shader, renderer);
+      shader.vertexShader = 'attribute float platformLight; varying float vFill;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFill = platformLight;');
+      shader.fragmentShader = 'varying float vFill;\n' +
+        shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+          #include <emissivemap_fragment>
+          totalEmissiveRadiance += vFill * diffuseColor.rgb * (.72 + .28 * normal.y);
+        `);
+    };
+  }
   function batch(name: string, geo: THREE.BufferGeometry, mat: THREE.Material, max: number) {
     const mesh = new THREE.InstancedMesh(geo, mat, max);
     mesh.name = name;
+    const lighting = mat === lit || mat === profile.material
+      ? new THREE.InstancedBufferAttribute(new Float32Array(max), 1).setUsage(THREE.DynamicDrawUsage) : undefined;
+    if (lighting) geo.setAttribute('platformLight', lighting);
     mesh.frustumCulled = false; // 移動のたびに変わる境界球ではなく、表示対象を手前で絞る。
     mesh.castShadow = mesh.receiveShadow = mat === lit || mat === profile.material;
     if (mat === profile.material) mesh.customDepthMaterial = profile.depth;
@@ -42,6 +62,7 @@ export function pilotActors() {
     mesh.count = 0;
     group.add(mesh);
     return (pose: THREE.Matrix4, tint: number) => {
+      lighting?.setX(mesh.count, fill);
       mesh.setMatrixAt(mesh.count, tmp.multiplyMatrices(world, pose));
       mesh.setColorAt(mesh.count++, color.setHex(tint));
     };
@@ -65,6 +86,7 @@ export function pilotActors() {
     group,
     begin(night: number) {
       people = 0;
+      stationLight = .29 * night;
       lamps.color.setScalar(.55 + 1.4 * night);
       for (const mesh of meshes) mesh.count = 0;
     },
@@ -77,13 +99,16 @@ export function pilotActors() {
       for (const mesh of meshes) {
         mesh.visible = mesh.count > 0;
         if (!mesh.visible) continue;
+        const lights = mesh.geometry.attributes.platformLight;
+        if (lights) lights.needsUpdate = true;
         for (const buf of [mesh.instanceMatrix, mesh.instanceColor!]) {
           buf.clearUpdateRanges(); buf.addUpdateRange(0, mesh.count * buf.itemSize); buf.needsUpdate = true;
         }
       }
     },
     // +Z を正面とする。傾斜は車と影にのみ適用し、歩行者は上体をまっすぐ保つ。
-    place(p: THREE.Vector3, yaw: number, pitch: number, car: boolean, contact = true, roll = 0) {
+    place(p: THREE.Vector3, yaw: number, pitch: number, car: boolean, contact = true, roll = 0, platform = false) {
+      fill = platform ? stationLight : 0;
       world.copy(M(p.x, p.y, p.z, yaw, 1, 1, 1, pitch, roll));
       if (contact) shade(M(0, .012, 0, 0, car ? 2.65 : .86, car ? 5.35 : 1.15, 1, -Math.PI / 2), 0xffffff);
       if (!car) world.copy(M(p.x, p.y, p.z, yaw));

@@ -86,7 +86,7 @@ export function buildSakaiConcourse(ctx: GameContext, sta: Station, ground: numb
   if (islands.length !== 2) return;
   const { from, to } = sta.platform, center = (from + to) / 2;
   const south = sakaiSouthSign(ctx.route), mid = (islands[0] + islands[1]) / 2;
-  const group = new THREE.Group(), b = new GeoBatch();
+  const group = new THREE.Group(), b = GeoBatch.station();
   group.name = '堺駅・改札階と番線案内';
   group.position.copy(ctx.track.at(center, mid, 0));
   group.rotation.y = -ctx.track.trackAt(center).phi;
