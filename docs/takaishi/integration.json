@@ -8,11 +8,13 @@
     "routeLog": "1f39fdb7dd2e18099d6e088074ef38cdc642d598afcb1c77279b15279fa2043b"
   },
   "combinedTests": [
+    "airportBase",
     "build",
     "critical",
     "field",
     "ishizu",
     "joined-phone",
+    "kishiwadaBase",
     "minato",
     "otherBaseline",
     "prod",
@@ -2115,8 +2117,201 @@
           "二色浜"
         ]
       ]
+    },
+    {
+      "id": "airport-namba",
+      "firstHoles": [
+        [
+          -14884,
+          26,
+          "りんくうタウン"
+        ],
+        [
+          -14884,
+          26,
+          "りんくうタウン"
+        ],
+        [
+          -14884,
+          26,
+          "りんくうタウン"
+        ]
+      ],
+      "firstBlocks": [
+        [
+          -9429,
+          107,
+          "二色浜"
+        ],
+        [
+          -9429,
+          105,
+          "二色浜"
+        ],
+        [
+          -9474,
+          126,
+          "二色浜"
+        ],
+        [
+          -9484,
+          147,
+          "二色浜"
+        ],
+        [
+          -9414,
+          226,
+          "二色浜"
+        ]
+      ]
+    },
+    {
+      "id": "airport-namba-up",
+      "firstHoles": [
+        [
+          -14445,
+          444,
+          "りんくうタウン"
+        ],
+        [
+          -14440,
+          438,
+          "りんくうタウン"
+        ],
+        [
+          -14445,
+          444,
+          "りんくうタウン"
+        ]
+      ],
+      "firstBlocks": [
+        [
+          -9430,
+          103,
+          "二色浜"
+        ],
+        [
+          -9430,
+          101,
+          "二色浜"
+        ],
+        [
+          -9470,
+          130,
+          "二色浜"
+        ],
+        [
+          -9480,
+          151,
+          "二色浜"
+        ],
+        [
+          -9415,
+          230,
+          "二色浜"
+        ]
+      ]
     }
   ],
   "sampleLegend": "[q in m, track distance in m, closest station by chainage] at 5 m resolution, rounded. Only first reported cases.",
-  "sampleOnly": true
+  "sampleOnly": true,
+  "integratedCode": "13c5f0d",
+  "affectedThroughRoutes": {
+    "namba-izumisano": {
+      "reported": {
+        "holes": 3,
+        "blocks": 33,
+        "pathBlocks": 7
+      },
+      "matchedSamplesAgainst61ebe45": true
+    },
+    "izumisano-namba": {
+      "reported": {
+        "holes": 3,
+        "blocks": 31,
+        "pathBlocks": 6
+      },
+      "matchedSamplesAgainst61ebe45": true
+    },
+    "shiokaze": {
+      "reported": {
+        "holes": 0,
+        "blocks": 0,
+        "pathBlocks": 0
+      },
+      "matchedSamplesAgainst61ebe45": false
+    },
+    "shiokaze-up": {
+      "reported": {
+        "holes": 0,
+        "blocks": 0,
+        "pathBlocks": 0
+      },
+      "matchedSamplesAgainst61ebe45": false
+    },
+    "nankai-through": {
+      "reported": {
+        "holes": 0,
+        "blocks": 0,
+        "pathBlocks": 0
+      },
+      "matchedSamplesAgainst61ebe45": false
+    },
+    "nankai-through-up": {
+      "reported": {
+        "holes": 0,
+        "blocks": 0,
+        "pathBlocks": 0
+      },
+      "matchedSamplesAgainst61ebe45": false
+    },
+    "namba-kishiwada-up": {
+      "reported": {
+        "holes": 0,
+        "blocks": 0,
+        "pathBlocks": 0
+      },
+      "matchedSamplesAgainst61ebe45": false
+    },
+    "kishiwada-namba": {
+      "reported": {
+        "holes": 1,
+        "blocks": 0,
+        "pathBlocks": 0
+      },
+      "matchedSamplesAgainst61ebe45": true
+    },
+    "sakai-izumisano-up": {
+      "reported": {
+        "holes": 3,
+        "blocks": 33,
+        "pathBlocks": 7
+      },
+      "matchedSamplesAgainst61ebe45": true
+    },
+    "izumisano-sakai": {
+      "reported": {
+        "holes": 3,
+        "blocks": 31,
+        "pathBlocks": 6
+      },
+      "matchedSamplesAgainst61ebe45": true
+    },
+    "airport-namba": {
+      "reported": {
+        "holes": 51,
+        "blocks": 33,
+        "pathBlocks": 7
+      },
+      "matchedSamplesAgainst61ebe45": true
+    },
+    "airport-namba-up": {
+      "reported": {
+        "holes": 51,
+        "blocks": 31,
+        "pathBlocks": 6
+      },
+      "matchedSamplesAgainst61ebe45": true
+    }
+  }
 }
