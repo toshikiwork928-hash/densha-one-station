@@ -30,7 +30,10 @@ def pair(label,k):
 def seg(i):
     return labels[i]+' → '+labels[i+1]
 if districts:
-    if '--ground' in sys.argv:
+    if '--reverse' in sys.argv:
+        for tag in ['mid','arrival']:
+            sheet('Osaka-Reverse-'+tag,'なんば → 堺　320px　昼・晴天　'+('中間' if tag=='mid' else '到着側'),[(labels[i+1]+' → '+labels[i],down0/f'{i}-namba-up-320-{tag}.jpg',down1/f'{i}-namba-up-320-{tag}.jpg') for i in reversed(range(8))],240,517,4)
+    elif '--ground' in sys.argv:
         before,after=down0,down1
         sheet('Osaka-Ground','住ノ江〜岸里玉出　地上からの確認',
               [pair(label,key) for key,label in [('nagao','長居公園通付近'),('west','住ノ江〜住吉大社　東側'),('sumiyoshi','住吉大社〜粉浜　西側'),('junction','住吉大社〜粉浜　東側'),('kohama','粉浜〜岸里玉出　西側'),('east','粉浜〜岸里玉出　東側')]],640,360,2)

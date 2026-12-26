@@ -52,3 +52,12 @@ tools/north/ 内の Python スクリプトで旧新に対して blocks.py PORT O
 |393×852 夜雨|277→304|76.4万→85.9万|
 
 通常のスマホ幅でも三角形数の増加がある。ソフトウェアレンダリングのため実機での速度評価には使えない。
+
+## 最終検査 aef934c
+
+- [ビルド・必須回帰](build.txt) は npm run build と npm run verify:critical。main 77af46f を含み、git merge-tree で競合なし。地域ブランチ内でのみ確認。
+- [大和川](river.txt) は tools/north/crossing.ts を通常・軽量で各8経路。各行は経路、対象三角形数、下限を割った数、最低高さ、鉄橋の検査上端9.65mからの余裕。最低高さ10.987mで余裕1.337m。
+- [道路](road-final.txt) の標準検査は連続する車道をつないだ結果、732経路211,335標本と731経路211,260標本。補助検査は各573点。住宅の張り出しを加えた検査は[通常GLB](roads-glb.txt)で実施。
+- [通常入口PC](pc.txt)・[スマホ幅](mobile.txt) は通常の区間選択から上下各8回を開始して両端駅と状態を確認し、タイトルに戻る。各方向の最初の区間は手動で描画を進めた。[PC上り](pc-namba.webp)・[PC下り](pc-namba-up.webp)・[393px上り](mobile-namba.webp)・[393px下り](mobile-namba-up.webp) は3D画面。全駅間のダイヤ走破や全フレームの目視検査はしていない。
+- [逆方向の中間](Osaka-Reverse-mid.webp)と[到着側](Osaka-Reverse-arrival.webp)は最終形と公開系77af46fの320px比較。[座標と描画量](down.csv)。capture.py PORT OUT --down で撮り、blocks-boards.py の地上旧・新にこの結果を渡して --districts --reverse を指定。
+- [建築限界](clearance.txt) は NORTH_ASSETS=full node --max-old-space-size=5200 tools/north/delta.mjs 公開系ディレクトリ --route=namba --service=local --all と逆方向 namba-up。追加・変更した静的三角形の標準0.4m検査。既存同一面と BatchedMesh を除く。軽量は LITE=1 node tools/north/sites.mjs namba と逆方向で[地盤・近接・支持位置](lite.txt)を確認。

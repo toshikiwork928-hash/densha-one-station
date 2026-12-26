@@ -1,0 +1,22 @@
+before baseline
+検査開始 namba local
+namba local: 違反 0 群（三角形 0、標本 0、67024ms）
+建築限界の違反なし
+{ matched: 3648694, tested: 0 }
+after candidate
+検査開始 namba local
+NORTH_AUDIT {"fixtures":0,"fixturePairs":0,"route":"namba","parts":{"Vending":38,"Bay":124,"Bench":18,"Tenga":48,"Shin":48,"Wall":7891,"Plate":184,"Girder":11,"Bridge":2,"Soffit":21,"Balcony":1383,"Arcade":28,"Estate":110,"Court":271,"Tile":287,"Hip":278,"Flat":140,"Tower":39,"Office":1,"High":1,"Sky":192,"End":74,"Terrace":164,"Tree":50,"Store":23,"Plaza":25,"Shelter":8},"counts":[192,173,90,86,162,108,210,135],"groundMiss":0,"buildingContacts":0,"badFeet":0,"hallGap":0,"skyContacts":0,"bedContacts":0}
+namba local: 違反 0 群（三角形 5711648、標本 4934660、227210ms）
+建築限界の違反なし
+{ matched: 3294338, tested: 5711648 }
+before baseline
+検査開始 namba-up local
+namba-up local: 違反 0 群（三角形 0、標本 0、14964ms）
+建築限界の違反なし
+{ matched: 3626769, tested: 0 }
+after candidate
+検査開始 namba-up local
+NORTH_AUDIT {"fixtures":0,"fixturePairs":0,"route":"namba-up","parts":{"Vending":38,"Shin":48,"Tenga":48,"Bay":124,"Bench":18,"Wall":7899,"Girder":11,"Plate":184,"Bridge":2,"Soffit":21,"Balcony":1383,"Court":268,"Estate":110,"Arcade":28,"Tower":39,"Tile":285,"Flat":140,"Hip":269,"High":1,"Office":1,"Sky":192,"End":74,"Terrace":164,"Tree":50,"Store":23,"Plaza":25,"Shelter":8},"counts":[188,164,92,87,157,104,215,134],"groundMiss":0,"buildingContacts":0,"badFeet":0,"hallGap":0,"skyContacts":0,"bedContacts":0}
+namba-up local: 違反 0 群（三角形 5685945、標本 4934660、72969ms）
+建築限界の違反なし
+{ matched: 3279352, tested: 5685945 }

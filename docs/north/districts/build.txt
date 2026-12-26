@@ -1,0 +1,23 @@
+npm run build
+dist/assets/platform-bench-lite.glb-Chjplr2g.gz       44.38 kB
+dist/assets/platform-bench.glb-DJB6KBOx.gz            75.59 kB
+dist/assets/north-city-lite.glb-iu2zne2-.gz          896.12 kB
+dist/assets/north-city.glb-BvEY4up9.gz             2,024.06 kB
+dist/assets/index-9LRmEESe.js                      3,436.91 kB │ gzip: 829.56 kB
+✓ built in 37.31s
+npm run verify:critical
+> densha-one-station@0.2.0 verify:critical
+> densha-one-station@0.2.0 verify:vehicles
+> densha-one-station@0.2.0 verify:roof-seams
+> densha-one-station@0.2.0 verify:classic-cooler
+> densha-one-station@0.2.0 verify:cab-weather
+OK: 13 cab shells × three quality modes × rain/snow = 78 cases
+OK: 20 actual storage-size changes released old storage; same dimensions preserved
+> densha-one-station@0.2.0 verify:intercar-gangways
+> densha-one-station@0.2.0 verify:door-motion
+> densha-one-station@0.2.0 verify:boarding
+> densha-one-station@0.2.0 verify:platform-door-sides
+> densha-one-station@0.2.0 verify:side-display-corners
+{ variants: 6, checks: 128, centerTextUV: 'unchanged' }
+> densha-one-station@0.2.0 verify:stop-hud
+exit 0
