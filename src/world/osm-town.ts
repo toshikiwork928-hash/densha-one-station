@@ -1463,9 +1463,16 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
         for (const [i, j, k] of tri) out.push(V[i].x, V[i].y, V[i].z, V[j].x, V[j].y, V[j].z, V[k].x, V[k].y, V[k].z);
       }
     }
+    if(type==='water' && gardenFrame){
+      // The loader reverses area rings for inbound trains. Restore the
+      // source winding for the bank normal only, never for the water mesh.
+      const ring=gardenFrame.rev?reversePairs(pts):pts;
+      if(Math.abs(ring[0]-gardenFrame.mapS(17165.1))<.2 && Math.abs(ring[1]-gardenFrame.mapL(-11.2))<.2){
+        upFacing(out,true);
+        if(tannowaPond(ctx,ring,out,ground))continue;
+      }
+    }
     upFacing(out, true);
-    if(type==="water" && gardenFrame && Math.abs(pts[0]-gardenFrame.mapS(17165.1))<.2 &&
-        Math.abs(pts[1]-gardenFrame.mapL(-11.2))<.2 && tannowaPond(ctx,pts,out,ground))continue;
     const meadow = estuary && (Math.abs((s0+s1)/2-estuary.s)<425 || lawns.some(p=>s1>=p.from && s0<=p.to)) && ['grass','wood','park'].includes(type);
     const q=minato?.physical((s0+s1)/2)??0;
     const surface=senshuParcel(q) && type==='lot'?'minato-lot':
