@@ -51,8 +51,9 @@ export function mountField(ctx:GameContext,root:THREE.Group,low:boolean,curtains
     const m:THREE.MeshStandardMaterial=o.material;
     materials.add(m);
     const fine=o.name.startsWith('Detail_');
-    o.geometry.computeBoundingSphere();
-    const {center,radius}=o.geometry.boundingSphere;
+    const volume=o instanceof THREE.InstancedMesh ? o : o.geometry;
+    volume.computeBoundingSphere();
+    const {center,radius}=volume.boundingSphere!;
     chunks.push({o,p:center.clone().applyMatrix4(o.matrixWorld),r:radius,fine});
     o.receiveShadow=!low;
     o.castShadow=!low && !fine && o.name!=='Shell_Streets';

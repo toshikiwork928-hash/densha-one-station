@@ -10,7 +10,8 @@ export async function loadEntries(ctx:GameContext,low:boolean){
   try {
     const catalog=await readFieldGlb(low?new URL('./station-entries-lite.glb.gz',import.meta.url)
                                      :new URL('./station-entries.glb.gz',import.meta.url));
-    if(!keys.every(s=>catalog.getObjectByName('Shell_'+s)))throw Error('incomplete station kit');
+    if(!keys.every(s=>catalog.getObjectByName('Shell_'+s)&&catalog.getObjectByName('Shell_Court'+s)))throw Error('incomplete station kit');
+    if(![0,1].every(i=>catalog.getObjectByName('Shell_Verge'+i)))throw Error('incomplete verge kit');
     kits.set(ctx,{catalog,low});
   }catch(e){console.warn('石津川と諏訪ノ森は従来の入口を使用します',e);}
 }
@@ -41,6 +42,22 @@ export function mountEntry(ctx:GameContext,station:string,grp:THREE.Group,sx:num
   root.scale.x=sx;
   root.updateMatrixWorld(true);
   mountField(ctx,root,kit.low,false);
+  const forecourt=new THREE.Group();
+  forecourt.name='StationCourt_'+keys[i];
+  forecourt.position.copy(root.position);
+  forecourt.quaternion.copy(root.quaternion);
+  forecourt.scale.copy(root.scale);
+  const stone=mat.clone();
+  for(const prefix of ['Shell_Court','Detail_Court']){
+    const part=kit.catalog.getObjectByName(prefix+keys[i])?.clone() as THREE.Mesh|undefined;
+    if(!part)continue;
+    part.material=stone;
+    part.position.x-=i===3 ? 220 : 100+32*i;
+    forecourt.add(part);
+  }
+  forecourt.updateMatrixWorld(true);
+  mountField(ctx,forecourt,kit.low,false);
+  stone.metalness=0;
   mat.metalness=.035;
   const night={value:0},lamp={value:new THREE.Vector3(20*i+1.3+setback,2.96,center)};
   ctx.events.on('frame',()=>{night.value=ctx.light.night*(1-ctx.light.tunnel);});
@@ -58,5 +75,46 @@ export function mountEntry(ctx:GameContext,station:string,grp:THREE.Group,sx:num
         #endif
         totalEmissiveRadiance+=entryNight*(vec3(.018,.022,.034)+vec3(1.,.91,.73)*light)*diffuseColor.rgb;`);
   };
-  return {center:z+center,high,setback};
+  // Eastern Suwa has a projecting canopy. Its sign sits on the fascia
+  // instead of disappearing behind it when viewed from pavement level.
+  return {center:z+center,high,setback,westLoop:i===0,fascia:i===3};
+}
+
+// A replacement for an existing accepted footing. Keep the wire mesh,
+// posts, crossing and track reservations, and place no additional fence.
+export function stationVerge(ctx:GameContext) {
+  const kit=kits.get(ctx);
+  const a=ctx.route.stations.find(st=>st.name==='諏訪ノ森')?.platform;
+  const b=ctx.route.stations.find(st=>st.name==='石津川')?.platform;
+  if(!kit||!a||!b)return;
+  const start=Math.min(a.to,b.to), end=Math.max(a.from,b.from);
+  const batches=new Map<number,THREE.Matrix4[]>();
+  return {
+    place(s:number,side:number,matrix:THREE.Matrix4){
+      if(s<start+3 || s>end-3)return false;
+      const variant=(Math.floor(s/6)+(side===1?1:0))%2;
+      const id=2*Math.floor((s-start)/120)+variant;
+      if(!batches.has(id))batches.set(id,[]);
+      batches.get(id)!.push(matrix.clone());
+      return true;
+    },
+    finish(){
+      for(const [id,poses] of batches){
+        const variant=id%2;
+        const root=new THREE.Group();
+        root.name='FieldFenceBase_'+id;
+        for(const layer of ['Shell_','Detail_']){
+          const mesh=kit.catalog.getObjectByName(layer+'Verge'+variant) as THREE.Mesh|undefined;
+          if(!mesh)continue;
+          const geo=mesh.geometry.clone().translate(-230-10*variant,0,0);
+          const mat=(mesh.material as THREE.MeshStandardMaterial).clone();
+          const batch=new THREE.InstancedMesh(geo,mat,poses.length);
+          batch.name=mesh.name;
+          poses.forEach((pose,i)=>batch.setMatrixAt(i,pose));
+          root.add(batch);
+        }
+        mountField(ctx,root,kit.low,false);
+      }
+    }
+  };
 }

@@ -80,8 +80,10 @@ async function probe(id:string,low:boolean) {
       }
       assert(end-start>4 && end-start<8);
       const sign=localFloor.parent!.children.find(o=>o instanceof THREE.Mesh &&
-        o.geometry instanceof THREE.PlaneGeometry && o.geometry.parameters.width===3.57);
+        o.geometry instanceof THREE.PlaneGeometry && o.geometry.parameters.width===5.48);
       assert(sign && Math.abs((start+end)/2-sign.position.z)<.001,group.name+' entrance sign');
+      const court=scene.getObjectByName(group.name.replace('FieldEntry_','StationCourt_'));
+      assert(court && court.children.length===(low?1:2) && court.matrixWorld.equals(group.matrixWorld));
       assert(gap>.28);
       console.log('floor gap',key,gap);
     }

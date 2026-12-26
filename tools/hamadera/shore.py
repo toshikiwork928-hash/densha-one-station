@@ -9,10 +9,21 @@ def shore(begin,local,face,box,shrub,fine):
     for side,line in zip((-1,1),edges):
         rng=random.Random(7216+side)
         begin('South' if side<0 else 'North')
+        # The western return runs along the river, then parallel to the
+        # bridge support. Tighten the wall in the pinch between the two.
+        def offset(x,y):
+            if side>0 or x<=-18 or x>=-10:return (0,side)
+            if y< -35:return (.16+.32*max(0,min(1,(-y-46)/9)),0)
+            t=max(0,min(1,(-x-10)/4.652))
+            return (.16*t,t-1)
         for j,((x,y),(u,v)) in enumerate(zip(line,line[1:])):
             # Keep the stone apron buried at both ends, including the opposite route grid.
             def point(t,b,h):
-                return (x+(u-x)*t,y+(v-y)*t+side*b,h-9)
+                dx,dy=offset(x,y);du,dv=offset(u,v)
+                q=x+(u-x)*t
+                # Bury the last few courses in the existing western slope.
+                fade=max(0,min(1,(-q-56)/10)) if side<0 else 0
+                return (q+b*(dx+(du-dx)*t),y+(v-y)*t+b*(dy+(dv-dy)*t),h-9-1.52*fade**2)
             def strip(a,b,c,d,tone,i=15,l=0,r=1):
                 q=[point(l,a,b),point(r,a,b),point(r,c,d),point(l,c,d)]
                 face(q if side>0 else [q[1],q[0],q[3],q[2]],tone,i)
@@ -41,7 +52,7 @@ def shore(begin,local,face,box,shrub,fine):
                     strip(.175,-2.654,3.595,-.199,0x6a675e,15,.48,.51)
                     strip(3.8,.082,4.48,.082,0x777367,15,.48,.51)
             # Small tufts only on the embankment seam. No new freestanding trees.
-            if j%5 in (1,2,3) and not (-12<x<5):
+            if j%5 in (1,2,3) and -56<=x and not (-12<x<5):
                 if not fine:
                     shrub(*point(.45,3.67,-.137),.16+rng.random()*.122,rng)
                 else:

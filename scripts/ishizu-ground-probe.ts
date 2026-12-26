@@ -36,10 +36,17 @@ async function run(id: string) {
   let high=-Infinity,foot=Infinity,hits=0,span=0,near=Infinity;
   let oldGap=Infinity,headroom=Infinity,bankGap=Infinity,bankHits=0;
   const nearestPoint:number[]=[];
-  const lips=banks.flatMap((line,j)=>line.slice(1).map(([x,y],i)=>{
-    const [x0,y0]=line[i],side=j*2-1,dx=x-x0,dy=y-y0;
+  // Match the bend and the narrower masonry beside the southern bearing.
+  const crowns=banks.map((line,j)=>line.map(([x,y])=>{
+    if(j || x<=-18 || x>=-10)return [x,y+(j*2-1)*4.5];
+    if(y< -35)return [x+4.5*(.16+.32*Math.max(0,Math.min(1,(-y-46)/9))),y];
+    const k=Math.max(0,Math.min(1,(-x-10)/4.652));
+    return [x+.16*k*4.5,y+(k-1)*4.5];
+  }));
+  const lips=crowns.flatMap(line=>line.slice(1).map(([x,y],i)=>{
+    const [x0,y0]=line[i],dx=x-x0,dy=y-y0;
     return (a:number,b:number)=>{
-      const u=a-x0,v=b-y0-side*4.5;
+      const u=a-x0,v=b-y0;
       const k=Math.max(0,Math.min(1,(u*dx+v*dy)/(dx*dx+dy*dy)));
       return Math.hypot(u-dx*k,v-dy*k);
     };

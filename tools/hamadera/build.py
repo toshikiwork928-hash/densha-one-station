@@ -30,7 +30,7 @@ if seats or shore or grove or entries:
  # darken narrow edges or tilt the normal towards a black texel.
  tex[:,:,:3]=.97
  nrm[:,:,:3]=(.5,.5,1)
-for i in ([0,1,3,5,6,7,8,10,11,14,15] if entries else [3,9,13,15] if shore or grove else [10,15] if seats else [1,10,15] if ishizu else range(16)):
+for i in ([0,1,3,5,6,7,8,9,10,11,12,13,14,15] if entries else [3,9,13,15] if shore or grove else [10,15] if seats else [1,10,15] if ishizu else range(16)):
  grit=grain(N);dust=grain(24)*.008+grit*.026+grain(12)*.012
  v=1+dust;h=grit*.03
  if i in (0,1,2,3): # lime render, fibre cement, clinker, masonry
@@ -57,7 +57,7 @@ for i in ([0,1,3,5,6,7,8,10,11,14,15] if entries else [3,9,13,15] if shore or gr
  elif i==11:
   d=lines(x,4,.029)+lines(y,3,.019);v-=.15*d+.24*np.exp(-8*y);h-=.25*d
  elif i==12: # gravel
-  v=.87+grit*.11+grain(64)*.08;h=grit*.22
+  v=.87+(grit*.07+grain(48)*.034 if entries else grit*.11+grain(64)*.08);h=grit*(.08 if entries else .22)
  elif i==13: # reed
   v=.54+.5*y+dust
  elif i==14: # tinted panel
@@ -467,8 +467,9 @@ def station_edges():
     face(pts,col,13);face(pts[::-1],col,13)
 
 if entries:
+ build_courts=runpy.run_path(str(root/'forecourt.py'))['forecourts']
  build_entries=runpy.run_path(str(root/'entries.py'))['entries']
-if grove:
+if grove or entries:
  build_grove=runpy.run_path(str(root/'grove.py'))['grove']
 if shore:
  build_shore=runpy.run_path(str(root/'shore.py'))['shore']
@@ -479,6 +480,7 @@ if seats:
 for fine in [False,True]:
  if entries:
   build_entries(begin,local,face,box,fine)
+  build_courts(begin,local,face,box,shrub,build_grove,fine)
   # The road curves into the south corner of the old west station hall.
   # Set the west facade back 0.94 m, taking depth only from the solid rear bay.
   verts=data[('Detail_' if fine else 'Shell_')+'IshizuWest'][0]

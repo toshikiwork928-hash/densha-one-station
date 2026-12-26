@@ -3,6 +3,7 @@ import { houseJamb, houseSiding, houseTrim, houseLower, houseUpper } from './hou
 import { routeArchitecture, massTile, photoTile } from '../render/suwa-materials';
 // 日本の街並み（手続き生成）: 住宅・アパート・マンション・商店・コンビニ・自販機・ブロック塀・電柱と電線・
 // 線路沿いの道路・田畑・竹林・農家。チャンク単位でジオメトリを結合して描画コールを抑える
+import { stationVerge } from './field/station-entries';
 import * as THREE from 'three';
 import { FONT } from '../core/config';
 import { mobileDisplay } from '../env/settings';
@@ -680,6 +681,7 @@ export function buildTown(ctx: GameContext): TownResult {
       mansion: (k, w, d, f) => mansion(k as Kit, w, d, f), shop: (k, w, d) => shop(k as Kit, w, d),
     }, trees).approaches;
   }
+  const verge=stationVerge(ctx);
   // 線路境界の金網と上桟。パネルの両端で地表を取り、坂でも支柱の足元を地面に合わせる。
   for (const sd of [-1, 1]) for (let from = S0; from + 6 <= S1; from += 6) {
     const to = from + 6, s = from + 3, lat = fenceLat(sd, s, osm ? 3.8 : 7.8);
@@ -696,13 +698,16 @@ export function buildTown(ctx: GameContext): TownResult {
     const yaw = Math.atan2(-dz, dx), tilt = Math.atan2(dy, Math.hypot(dx, dz));
     const len = Math.hypot(dx, dy, dz), x = (x0 + x1) / 2, y = (y0 + y1) / 2, z = (z0 + z1) / 2;
     const b = chunks.at(s); b.parent = null;
-    b.add('body', P.box, M(x, y + .07, z, yaw, len, .19, .16, 0, tilt), 0x99998e);
+    const useKit=verge && Math.abs(T.terrainY(s,lat)-y)<.035 &&
+      verge.place(s,sd,M(x,y,z,yaw,len/6,1,1,0,tilt));
+    if(!useKit)b.add('body', P.box, M(x, y + .07, z, yaw, len, .19, .16, 0, tilt), 0x99998e);
     b.add('wireMesh', P.plane, M(x, y + .83, z, yaw, len, 1.38, 1, 0, tilt), 0x84928b);
     b.add('body', P.box, M(x, y + 1.54, z, yaw, len, .060, .060, 0, tilt), 0x788880);
     for (const t of [0, .5]) {
       b.add('body', P.box, M(x0 + dx * t, y0 + dy * t + .8, z0 + dz * t, yaw, .070, 1.6, .070), 0x76867e);
     }
   }
+  verge?.finish();
   for (const sd of osm ? [] : [-1, 1]) {
     // ---- 線路沿いの道路・電柱・電線・柵 ----
     // 九度山の片面ホームは線路から5m以内。両側の生活道（中心13m）だけ通し、電柱・車は駅前に出さない。

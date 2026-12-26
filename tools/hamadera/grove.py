@@ -2,8 +2,8 @@
 from math import cos, sin, pi
 from random import Random
 
-def grove(begin,local,face,shrub,fine):
-    for v in (0,1):
+def grove(begin,local,face,shrub,fine,variants=(0,1)):
+    for v in variants:
         # Author variants apart for the occlusion bake. The runtime recentres each trunk.
         local(6*v)
         begin('Tree'+str(v))

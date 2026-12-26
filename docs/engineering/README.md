@@ -28,3 +28,5 @@ F09 の石津川は[橋梁の調査と再生成](../ishizugawa-survey.md)を参�
 F09 の石津川橋梁の周囲は[両岸の位置と素材の再生成](../ishizugawa-survey.md#両岸の位置と素材の再生成)を参照。
 
 F09 の石津川・諏訪ノ森の駅前については[駅舎の切替と出典](../ishizu-entries.md)を参照。
+
+F09　[駅前広場、柵、道路接続の検査](../ishizu-entries.md#駅前の仕上げ)、[河岸の折れと天端](../ishizugawa-survey.md#西側の折れと天端)。

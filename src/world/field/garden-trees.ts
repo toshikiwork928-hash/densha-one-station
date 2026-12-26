@@ -40,7 +40,9 @@ export async function loadGardenTrees(ctx:GameContext,low:boolean) {
 // Neither coordinates, random stream nor the permitted canopy radius can expand.
 export function gardenTree(ctx:GameContext,s:number,lat:number,old:PreparedModel,k:number) {
   const area=models.get(ctx);
-  if(!area || Math.abs(area.s-s)>425 || Math.abs(lat)>98 || k*old.size.y<2.4)return;
+  if(!area || Math.abs(lat)>98 || k*old.size.y<2.4)return;
+  if(Math.abs(area.s-s)>425 && !ctx.route.stations.some(st=>
+    (st.name==='石津川'||st.name==='諏訪ノ森') && s>=st.platform.from && s<=st.platform.to))return;
   const model=area.trees[Math.abs(Math.floor(13*s+lat*7))%2];
   return {model,k:k*Math.min(old.size.y/model.size.y,
     Math.hypot(old.size.x,old.size.z)/Math.hypot(model.size.x,model.size.z))};

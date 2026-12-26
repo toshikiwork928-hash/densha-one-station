@@ -21,10 +21,22 @@ for n in [asset,asset+'-lite']:
  assert j['materials'][0]['pbrMetallicRoughness']['baseColorTexture']
  if asset=='station-entries':
   names=['IshizuWest','IshizuEast','SuwaWest','SuwaEast']
-  assert set(m['name'] for m in j['meshes'])=={prefix+t for prefix in (['Shell_'] if n.endswith('lite') else ['Shell_','Detail_']) for t in names}
+  assert set(m['name'] for m in j['meshes'])=={prefix+t for prefix in (['Shell_'] if n.endswith('lite') else ['Shell_','Detail_']) for t in names+['Court'+n for n in names]+['Verge0','Verge1']}
   for m in j['meshes']:
    prefix,name=m['name'].split('_')
    pos=a[m['primitives'][0]['attributes']['POSITION']]
+   if name.startswith('Verge'):
+    off=230+10*int(name[-1])
+    assert pos['min'][0]-off>=-3.01 and pos['max'][0]-off<=3.01
+    assert pos['min'][2]>-.5 and pos['max'][2]<.5
+    assert pos['min'][1]>=-.04 and pos['max'][1]<.36
+    continue
+   if name.startswith('Court'):
+    off=220 if name=='CourtSuwaEast' else 100+32*names.index(name[5:])
+    assert pos['min'][0]-off>=(-41.501 if off==220 else -17.801) and pos['max'][0]-off<.74
+    assert pos['min'][2]>=-28.01 and pos['max'][2]<=28.01
+    assert pos['min'][1]>-.12 and pos['max'][1]<5.5
+    continue
    index=names.index(name)
    assert pos['min'][0]-20*index>=-2.39 and pos['max'][0]-20*index<=10.29
    if name=='IshizuWest':assert pos['min'][0]>=.56
