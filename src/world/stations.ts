@@ -1,3 +1,4 @@
+import { terraceStation } from './field/minato-spans';
 import { litConcourse } from './field/south-scope';
 import { concourseLight } from './field/concourse-light';
 import { southFixtures,releaseStation } from './field/south';
@@ -223,7 +224,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const fittings=southFixtures(ctx,grp,sta.name);
   // 上屋（屋根・梁・柱）
   const rl = len * (arch && arch.kind !== 'hall' ? arch.roofRatio : .62);
-  if(sta.name==='石津川')northSlab(ctx,plat,rl);
+  if(sta.name==='石津川'||terraceStation(sta.name))northSlab(ctx,plat,rl);
   if (arch?.kind !== 'hall') {
     const roofY = arch ? arch.Yroof : 4.35;
     const fitted=!arch?.roofShape && fitPlatform(ctx,sta.name,grp,'RailRoof',rl,[X(-4.3)],[roofY],4.6);
@@ -454,7 +455,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   const fittings=southFixtures(ctx,grp,sta.name);
   // 上屋（中央の柱1列）
   const rl = len * (sakai ? .85 : sta.layout === 'hamadera' ? .7 : (arch && arch.kind !== 'hall' ? arch.roofRatio : (opt.roof ?? .7)));
-  if(sta.name==='湊')for(const floor of floors)northSlab(ctx,floor,rl);
+  if(sta.name==='湊'||terraceStation(sta.name))for(const floor of floors)northSlab(ctx,floor,rl);
   if(northStation(sta.name)) for(const f of floors) northSlab(ctx,f,rl,arch?.kind==='hall');
   if (!sakai && !opt.indoor && arch?.kind !== 'hall') {
     const roofY = arch ? arch.Yroof : 4.35;

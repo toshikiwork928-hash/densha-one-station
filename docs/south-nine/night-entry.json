@@ -1,0 +1,190 @@
+{
+  "id": "izumisano-wakayamako",
+  "service": "local",
+  "stageId": "all",
+  "timeOfDay": "night",
+  "dist": false,
+  "url": "http://localhost:8892/",
+  "errors": [],
+  "warnings": [
+    "[.WebGL-0xdfc0040f400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0xdfc0040f400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0xdfc0040f400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0xdfc0040f400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "frames": [],
+  "touch": [
+    {
+      "size": [
+        320,
+        568
+      ],
+      "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "lost": false,
+      "buttons": [
+        [
+          "up",
+          56.796875,
+          58,
+          true
+        ],
+        [
+          "down",
+          56.796875,
+          58,
+          true
+        ],
+        [
+          "ats",
+          56.796875,
+          58,
+          true
+        ],
+        [
+          "eb",
+          56.796875,
+          58,
+          true
+        ],
+        [
+          "cam",
+          56.796875,
+          58,
+          true
+        ]
+      ],
+      "notches": [
+        "B4",
+        "B3",
+        "B4"
+      ],
+      "view": "俯瞰追従"
+    },
+    {
+      "size": [
+        393,
+        852
+      ],
+      "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "lost": false,
+      "buttons": [
+        [
+          "up",
+          76,
+          64,
+          true
+        ],
+        [
+          "down",
+          76,
+          64,
+          true
+        ],
+        [
+          "ats",
+          76,
+          48,
+          true
+        ],
+        [
+          "eb",
+          76,
+          44,
+          true
+        ],
+        [
+          "cam",
+          76,
+          44,
+          true
+        ]
+      ],
+      "notches": [
+        "B4",
+        "B3",
+        "B4"
+      ],
+      "view": "前方斜め"
+    }
+  ],
+  "assets": 0,
+  "heap": {
+    "usedSize": 986490468,
+    "totalSize": 1067528192,
+    "embedderHeapUsedSize": 27767744,
+    "backingStorageSize": 522037454
+  },
+  "loaded": 52.2,
+  "path": "泉佐野\n23:00:00 発\n30.2 km\n途中停車 12駅\n和歌山市\n23:39:00 着",
+  "actual": "izumisano-wakayamako",
+  "actualStage": "all",
+  "actualService": "local",
+  "fromStation": "泉佐野",
+  "toStation": "和歌山市",
+  "stations": [
+    [
+      "泉佐野",
+      150
+    ],
+    [
+      "羽倉崎",
+      2239.5
+    ],
+    [
+      "吉見ノ里",
+      3550
+    ],
+    [
+      "岡田浦",
+      4957.5
+    ],
+    [
+      "樽井",
+      6757.5
+    ],
+    [
+      "尾崎",
+      9250
+    ],
+    [
+      "鳥取ノ荘",
+      10757.5
+    ],
+    [
+      "箱作",
+      12757.5
+    ],
+    [
+      "淡輪",
+      16357.5
+    ],
+    [
+      "みさき公園",
+      18050
+    ],
+    [
+      "孝子",
+      22457.5
+    ],
+    [
+      "和歌山大学前",
+      24150
+    ],
+    [
+      "紀ノ川",
+      27750
+    ],
+    [
+      "和歌山市",
+      30350
+    ],
+    [
+      "和歌山港",
+      33150
+    ]
+  ],
+  "start": 150,
+  "end": 30350,
+  "ok": true,
+  "seconds": 68.9
+}

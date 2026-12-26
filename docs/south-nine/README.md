@@ -98,3 +98,9 @@ python tools/south/land-roads.py .
 * [実際の通し経路の8地点](through.jpg)と[描画量](through.json)。下り昼と上り夜雨は位置が異なる。右の距離は和歌山港側から測った値で、撮影範囲は両方向とも泉佐野〜みさき公園。通し下りの起動は支承調整前で、上りは調整後。通常入口の通しモデルで[配置後の走行限界検査](through-instances.json.gz)は下り中画質と上り低画質で19,404配置、22,397,380頂点。検出0。
 * `LOCAL_ONLY=1 node tools/south/views.cjs PORT DIR girder land` と `LOCAL_ONLY=1 THROUGH=1 SAMPLE=0,6,12,17 node tools/south/views.cjs PORT DIR all land`。上りは後者に PHONE=1 を追加。DIR/placed をあらかじめ作ると配置検査も保存。比較用 ROOT に jrOld、jrNew、live を置き、`python tools/south/land-detail.py ROOT girder` と live で一覧を生成。
 * [ビルド・回帰ログ](tests.log.gz)。分離直後の build、verify:stages、verify:scenery、verify:critical、verify:izumisano、verify:airport-jr に成功。通しモデル調整後に build と verify:scenery、支承変更後にも build に成功。Vite のチャンク容量警告が残る。道路の予約帯・既存の限界判定と物理端末の性能は引き続き別課題。候補未配信。
+
+## 中央の更新取り込み
+
+main `ac8c52c2c72e67974292f281f791c2f7b7b9a296` の泉大津〜浜寺公園を地域版 `f70ee62` に取り込んだ。進捗表では公開済み3駅間の表記と中央5駅間を main から継承し、9駅間の地域検査欄を追加。取り込み前後での[上下の CPU 形状](integrated-geometry.jsonl)は各方向で同一。JR の修正後を基準にした。新しい[夜の泉佐野の視界](night-entry.jpg)と[通常入口の操作結果](night-entry.json)は、通し経路の普通を通常入口で起動した記録。320・393px、外部の取得失敗0。開発環境でのスマホ幅の検証であり物理端末の評価は含めない。
+
+[取り込み後の回帰記録](integrated.log.gz)。build、verify:stages、verify:scenery、verify:critical、地域の範囲検査、通常入口を確認した。

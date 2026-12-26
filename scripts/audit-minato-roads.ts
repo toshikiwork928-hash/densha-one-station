@@ -1,4 +1,4 @@
-import { minatoFrame, minatoSupport } from '../src/world/field/minato-spans';
+import { terraceColumns, minatoFrame, minatoSupport } from '../src/world/field/minato-spans';
 import assert from 'node:assert/strict';
 import { coastalDeckBounds } from '../src/world/structures';
 // Survey only. Mirror the pillar generation in structures.ts and measure
@@ -44,7 +44,7 @@ async function run(id: string) {
   buildCoastalLandmarks(ctx);buildStationLandmarks(ctx);buildTown(ctx);
   stop();
   const physical=(s:number)=>7307+sign*(s-marker.s);
-  const stations=['石津川','湊','堺'].map(name=>route.stations.find(t=>t.name===name)!.platform)
+  const stations=(process.env.SOUTH_PIERS?['泉大津','高石','浜寺公園']:['石津川','湊','堺']).map(name=>route.stations.find(t=>t.name===name)!.platform)
     .map(p=>physical((p.from+p.to)/2));
   // A separating axis for either box suffices. Use road reservation width,
   // not arbitrary centreline buffers or the parking stall exclusions.
@@ -64,6 +64,9 @@ async function run(id: string) {
     if(q<stations[0]||q>=stations[2]||route.reserved?.some(k=>k.noPiers&&s>k.from&&s<k.to))continue;
     const [left,right]=bounds(s), c=(left+right)/2;
     const columns=[left+1.7+Math.max(0,west),right-1.7+Math.min(0,west),...(right-left>18?[c-3.6,c+3.6]:[])];
+    terraceColumns(fitFrame,s,[left,right],columns);
+    const order=columns.slice().sort((a,b)=>a-b);
+    assert(order.every((l,i)=>l>=left+.5&&l<=right-.5&&(!i||l-order[i-1]>1.25)));
     if(fit)assert(s-last>=13 && s-last<=25 && columns[1]-columns[0]>=5);
     last=s;
     for(const l of columns){
