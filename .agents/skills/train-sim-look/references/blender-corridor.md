@@ -50,3 +50,5 @@
 生成後は同じ引数で tools/hamadera/verify.py を実行する。GLB検査は道路・地盤・視認性の検査を代替しない。検査用カメラの近景と通常運転を区別し、端末幅ごとに同条件で確認する。駅前の面が道路に届いても文字が庇に隠れたり、車道に縁石が出たりすれば直す。未接続の実在道路を想像で補わない。
 
 高架区間は [石津川〜湊〜堺](../../../../docs/minato-hall.md) で使った `tools/hamadera/railside.py` の高欄・上屋・縁・水切りを `--entries` で再生成する。実景の壁越しに何が見えるかを運転台で先に確認し、連続断面は床版・開口に合わせる。既存の駅固有形状に一律適用しない。縁下の建築限界は `verify:railside`、道路確保幅は `audit:minato-roads` で別々に検査する。広げるときは検査の物理区間も一緒に更新する。
+
+高架上から見える市街地は [石津川〜湊〜堺の記録](../../../../docs/minato-city.md) と大阪の `tools/north/north-city.blend` を起点にする。再生成は `blender -b --factory-startup --python-exit-code 1 -P tools/north/finish.py` の後に `python3 tools/north/verify.py`。用途を確認した既存街区に fitHome の外接寸法で収め、校庭・公園・駐車場・水域には外構を補わない。道路は曲がり角と両端を含む最大予約幅、建物は庇・植込み込みで判定する。GLB検査の後も営業列車から見た両側の昼・夜雨と、低解像度で黒く抜ける地面がないかを実画像で調べる。
