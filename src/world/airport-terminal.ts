@@ -176,7 +176,7 @@ export function buildAirportApproach(ctx: GameContext) {
     const continuation = track.at(last.s + inward, last.lat + last.slope * inward, 0);
     setTangent(profile.length-1, continuation.sub(track.at(last.s,last.lat,0)));
     // 数cmの縁が開かないよう、路面だけを両岸の桁にほんの少し重ねる。
-    const cover = (q: typeof tip, sign: number) => ({ ...q, x: q.x + q.nz * sign * .16, z: q.z - q.nx * sign * .16, y: q.y + .006 });
+    const cover = (q: typeof tip, sign: number) => ({ ...q, x: q.x + q.nz * sign * .82, z: q.z - q.nx * sign * .82, y: q.y + .006 });
     const startCover = cover(profile[0],1), endCover = cover(tip,-1);
     if (inward < 0) profile.reverse();
     let distance = 0;
@@ -198,7 +198,7 @@ export function buildAirportApproach(ctx: GameContext) {
     for (let i = 1; i < profile.length; i++) {
       const a = profile[i-1], b = profile[i], length = Math.hypot(a.x-b.x, a.z-b.z);
       sweepDeck(pavement, a, b, distance, length);
-      if(length>.3)reserveRoad(ctx,[a,b],a.radius+b.radius);
+      if(a.s!==b.s)reserveRoad(ctx,[a,b],a.radius+b.radius);
       distance += length;
       if (i % 6 === 0 && (a.l < -9 || a.l > 13)) {
         const top = new THREE.Vector3(a.x, a.y - 1.8, a.z), foot = top.clone();
