@@ -2,7 +2,8 @@
 const {chromium}=require('playwright'),fs=require('node:fs');
 const [port,out,scope]=process.argv.slice(2);
 const detail=process.argv[5]==='detail';
-const pc=process.argv[5]==='pc'||detail;
+const ramps=process.argv[5]==='ramps';
+const pc=process.argv[5]==='pc'||detail||ramps;
 const views={
  shiokaze:[[5958,-1,-9],[6070],[6490]],
  'izumisano-misaki':[[1140],[2610,1,10],[4244],[6538],[8544,-1,-9],[9646,-1,-9],[12633,-1,-9],[14530,2,19,13,78],[17798],[3195,-1,-9],[8150]],
@@ -14,6 +15,7 @@ if(pc){
  views['misaki-wakayamako'].push([15134,12,95,16,42]);
  views.airport.push([1880,-20,-58,21,60]);
 }
+if(ramps)views.airport=[[2250,139,-14,83,168,5],[2538,-108,1,61,45,6],[2363,1,1,4,87,5]];
 if(detail){
  views.airport=[[8977.45,1.83,-.05,2.91,1.55,2.02],[4447.3,-1.35,-3.7,6.58,2.7,7.66],[8982.9,-2.86,-.6,2.68,1.1,2.44]];
 }

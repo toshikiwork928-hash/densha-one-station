@@ -9,7 +9,7 @@ def save(file,x):
  (out/file).write_text(json.dumps(x,ensure_ascii=False,indent=1)+'\n')
 sites=load('decks')
 assert len(sites)==3
-updated=load('decks4')
+updated=load('decks6')
 assert len(updated)==2
 save('decks.json',dict(beforeRamp=sites[0],candidate=sites[1:]+updated))
 for d in updated:

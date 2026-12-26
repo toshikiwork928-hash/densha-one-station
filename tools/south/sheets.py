@@ -64,3 +64,9 @@ if (before.parent/'d0/views.jsonl').exists():
  sheet('南部重点地点-駅設備と鋼材.jpg','関西空港駅のホームと連絡橋の細部',1152,1,1056,
   [('airport-0','関西空港　成形座席と鋼製脚'),('airport-1','連絡橋　上弦材の接合部'),('airport-2','関西空港　自販機と周辺の設備')],'中画質')
  (report/'detail.json').write_text(json.dumps([dict(old=old[k],new=new[k]) for k in old],indent=1)+'\n')
+if (before.parent/'j1/views.jsonl').exists():
+ before,after=before.parent/'j0',before.parent/'j1'
+ old,new=read(before),read(after)
+ sheet('南部重点地点-りんくうJCT.jpg','りんくうJCT　道路と鉄道の高さ',1152,1,1056,
+  [('airport-0','駅側から　ループと本線の交差'),('airport-1','海側の取付道路と合流部'),('airport-2','線路階　橋の下を通過')])
+ (report/'junction.json').write_text(json.dumps([dict(old=old[k],new=new[k]) for k in old],indent=1)+'\n')

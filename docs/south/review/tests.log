@@ -1,0 +1,741 @@
+npm run build
+dist/assets/south-lite.glb-DuYbtCWv.gz               584.30 kB
+dist/assets/south.glb-C1a4HrEK.gz                  1,427.69 kB
+dist/assets/index-C6QLksuU.js                      3,429.50 kB │ gzip: 827.20 kB
+✓ built in 15.90s
+routes 0
+stages 0
+critical 0
+scenery 0
+airport-jr 0
+izumisano 0
+
+> densha-one-station@0.2.0 verify:routes
+
+実ダイヤの開始・発着・通過順序を全2589ステージで確認
+泉佐野〜和歌山市・和歌山港の上下4時間帯で全25運行が完走
+TOP種別・保存復元・入力選択・泉大津待機普通の配置を確認
+みさき公園〜和歌山港（上下）の駅・線形・終着・種別チェック成功
+みさき公園駅（島式2面5線・多奈川線の分岐）の定義チェック成功
+{"route":"shiokaze","service":"local","state":"result","s":10748.238609669,"time":1210,"ats":0,"overspeed":0,"stops":9,"final":["1132.8 banner この先 分岐器制限 45km/h（あと 590m） @9870","1138.2 banner 次は 堺、堺です @9950","1210.0 arrive 堺 @10748"]}
+  終着入線 local: 入線区間の最高速 43.6km/h 番線案内=true
+{"route":"shiokaze","service":"airport","state":"result","s":10778.228947516218,"time":674,"ats":0,"overspeed":0,"stops":2,"final":["590.6 banner 湊 通過（+17秒） @9580","613.6 banner 次は 堺、堺です @9980","674.4 arrive 堺 @10778"]}
+  終着入線 airport: 入線区間の最高速 75.9km/h 番線案内=true
+{"route":"shiokaze-up","service":"local","state":"result","s":11128.234784358447,"time":1330,"ats":0,"overspeed":0,"stops":9,"final":["1248.1 banner この先 分岐器制限 45km/h（あと 590m） @10290","1251.6 banner 次は 泉大津、泉大津です @10330","1329.6 arrive 泉大津 @11128"]}
+  終着入線 local: 入線区間の最高速 40.8km/h 番線案内=true
+{"route":"shiokaze-up","service":"airport","state":"result","s":11158.23932050261,"time":556,"ats":0,"overspeed":0,"stops":2,"final":["499.6 banner 次は 泉大津、泉大津です @10360","504.0 banner 松ノ浜 通過（+13秒） @10460","556.0 arrive 泉大津 @11158"]}
+  終着入線 airport: 入線区間の最高速 67.8km/h 番線案内=true
+{"route":"mountain","service":"local","state":"result","s":8545.238299038521,"time":1209,"ats":0,"overspeed":0,"stops":4,"final":["1092.3 banner 次は 極楽橋、極楽橋です @7747","1119.0 banner この先 分岐器制限 30km/h（あと 426m） @7934","1209.0 arrive 極楽橋 @8545"]}
+{"route":"mountain-up","service":"local","state":"result","s":8594.197709811826,"time":1248,"ats":0,"overspeed":0,"stops":4,"final":["1183.5 banner この先 分岐器制限 35km/h（あと 408m） @8001","1218.4 banner ここから 45km/h @8395","1247.6 arrive 橋本 @8594"]}
+運行・終着ATS・復路標高チェック成功
+普通6両・急行8両・空港急行8両の待避運行成功
+{"route":"kishiwada","service":"local","state":"result","time":487,"ats":0,"overspeed":0,"stops":4}
+{"route":"kishiwada","service":"airport","state":"result","time":366,"ats":0,"overspeed":0,"stops":2}
+{"route":"kishiwada-up","service":"local","state":"result","time":493,"ats":0,"overspeed":0,"stops":4}
+{"route":"kishiwada-up","service":"airport","state":"result","time":342,"ats":0,"overspeed":0,"stops":2}
+{"route":"izumisano","service":"local","state":"result","time":712,"ats":0,"overspeed":0,"stops":6}
+{"route":"izumisano","service":"airport","state":"result","time":511,"ats":0,"overspeed":0,"stops":2}
+{"route":"izumisano","service":"southern","state":"result","time":404,"ats":0,"overspeed":0,"stops":1}
+{"route":"izumisano","service":"limited","state":"result","time":534,"ats":0,"overspeed":0,"stops":1}
+{"route":"izumisano-up","service":"local","state":"result","time":749,"ats":0,"overspeed":0,"stops":6}
+{"route":"izumisano-up","service":"airport","state":"result","time":544,"ats":0,"overspeed":0,"stops":2}
+{"route":"izumisano-up","service":"southern","state":"result","time":403,"ats":0,"overspeed":0,"stops":1}
+{"route":"izumisano-up","service":"limited","state":"result","time":427,"ats":0,"overspeed":0,"stops":1}
+{"route":"nankai-through-up","service":"local","state":"result","time":1987,"ats":0,"overspeed":0,"stops":13}
+  待避 高石: 普通の停止から優等列車の到着まで 23.4秒
+  待避 泉大津: 普通の停止から優等列車の到着まで 25.0秒
+{"route":"nankai-through-up","service":"airport","state":"result","time":941,"ats":0,"overspeed":0,"stops":4}
+{"route":"nankai-through-up","service":"southern","state":"result","time":740,"ats":0,"overspeed":0,"stops":1}
+{"route":"nankai-through-up","service":"limited","state":"result","time":705,"ats":0,"overspeed":0,"stops":1}
+{"route":"nankai-through","service":"local","state":"result","time":2110,"ats":0,"overspeed":0,"stops":13}
+  待避 泉大津: 普通の停止から優等列車の到着まで 25.0秒
+  待避 高石: 普通の停止から優等列車の到着まで 22.9秒
+{"route":"nankai-through","service":"airport","state":"result","time":1035,"ats":0,"overspeed":0,"stops":4}
+{"route":"nankai-through","service":"southern","state":"result","time":821,"ats":0,"overspeed":0,"stops":1}
+{"route":"nankai-through","service":"limited","state":"result","time":821,"ats":0,"overspeed":0,"stops":1}
+{"route":"misaki-wakayamako","service":"local","state":"result","time":898,"ats":0,"overspeed":0,"stops":4}
+{"route":"misaki-wakayamako","service":"southern","state":"result","time":793,"ats":0,"overspeed":0,"stops":2}
+{"route":"misaki-wakayamako-up","service":"local","state":"result","time":1121,"ats":0,"overspeed":0,"stops":4}
+{"route":"misaki-wakayamako-up","service":"southern","state":"result","time":977,"ats":0,"overspeed":0,"stops":2}
+泉大津〜岸和田・堺〜岸和田・みさき公園〜和歌山港（上下）の完走・サザンの放送チェック成功
+{"route":"namba","service":"local","state":"result","time":992,"ats":0,"overspeed":0,"stops":8}
+{"route":"namba","service":"airport","state":"result","time":631,"ats":0,"overspeed":0,"stops":3}
+{"route":"namba","service":"southern","state":"result","time":643,"ats":0,"overspeed":0,"stops":3}
+{"route":"namba","service":"limited","state":"result","time":668,"ats":0,"overspeed":0,"stops":3}
+堺〜難波（5種別）チェック成功
+{"route":"namba-up","service":"local","state":"result","time":1031,"ats":0,"overspeed":0,"stops":8}
+{"route":"namba-up","service":"airport","state":"result","time":606,"ats":0,"overspeed":0,"stops":3}
+{"route":"namba-up","service":"southern","state":"result","time":608,"ats":0,"overspeed":0,"stops":3}
+{"route":"namba-up","service":"limited","state":"result","time":641,"ats":0,"overspeed":0,"stops":3}
+なんば〜堺（下り・5種別）チェック成功
+airport/morning/local 548 りんくうタウン → 関西空港
+airport/morning/airport 553 りんくうタウン → 関西空港
+airport/morning/limited 530 りんくうタウン → 関西空港
+airport/noon/local 548 りんくうタウン → 関西空港
+airport/noon/airport 506 りんくうタウン → 関西空港
+airport/noon/limited 530 りんくうタウン → 関西空港
+airport/evening/local 548 りんくうタウン → 関西空港
+airport/evening/airport 613 りんくうタウン → 関西空港
+airport/evening/limited 530 りんくうタウン → 関西空港
+airport/night/local 548 りんくうタウン → 関西空港
+airport/night/airport 553 りんくうタウン → 関西空港
+airport/night/limited 530 りんくうタウン → 関西空港
+airport-up/morning/local 486 りんくうタウン → 泉佐野
+airport-up/morning/airport 573 りんくうタウン → 泉佐野
+airport-up/morning/limited 514 りんくうタウン → 泉佐野
+airport-up/noon/local 486 りんくうタウン → 泉佐野
+airport-up/noon/airport 573 りんくうタウン → 泉佐野
+airport-up/noon/limited 517 りんくうタウン → 泉佐野
+airport-up/evening/local 486 りんくうタウン → 泉佐野
+airport-up/evening/airport 539 りんくうタウン → 泉佐野
+airport-up/evening/limited 574 りんくうタウン → 泉佐野
+airport-up/night/local 486 りんくうタウン → 泉佐野
+airport-up/night/airport 572 りんくうタウン → 泉佐野
+airport-up/night/limited 514 りんくうタウン → 泉佐野
+airport-through/morning/local 1283 蛸地蔵 → 貝塚 → 二色浜 → 鶴原 → 井原里 → 泉佐野 → りんくうタウン → 関西空港
+airport-through/morning/airport 1069 貝塚 → 泉佐野 → りんくうタウン → 関西空港
+airport-through/morning/limited 932 りんくうタウン → 関西空港
+airport-through/noon/local 1283 蛸地蔵 → 貝塚 → 二色浜 → 鶴原 → 井原里 → 泉佐野 → りんくうタウン → 関西空港
+airport-through/noon/airport 1012 貝塚 → 泉佐野 → りんくうタウン → 関西空港
+airport-through/noon/limited 1069 泉佐野 → りんくうタウン → 関西空港
+airport-through/evening/local 1283 蛸地蔵 → 貝塚 → 二色浜 → 鶴原 → 井原里 → 泉佐野 → りんくうタウン → 関西空港
+airport-through/evening/airport 1153 貝塚 → 泉佐野 → りんくうタウン → 関西空港
+airport-through/evening/limited 983 泉佐野 → りんくうタウン → 関西空港
+airport-through/night/local 1283 蛸地蔵 → 貝塚 → 二色浜 → 鶴原 → 井原里 → 泉佐野 → りんくうタウン → 関西空港
+airport-through/night/airport 1034 貝塚 → 泉佐野 → りんくうタウン → 関西空港
+airport-through/night/limited 1009 泉佐野 → りんくうタウン → 関西空港
+airport-through-up/morning/local 1228 りんくうタウン → 泉佐野 → 井原里 → 鶴原 → 二色浜 → 貝塚 → 蛸地蔵 → 岸和田
+airport-through-up/morning/airport 1179 りんくうタウン → 泉佐野 → 貝塚 → 岸和田
+airport-through-up/morning/limited 1060 りんくうタウン → 泉佐野 → 岸和田
+airport-through-up/noon/local 1228 りんくうタウン → 泉佐野 → 井原里 → 鶴原 → 二色浜 → 貝塚 → 蛸地蔵 → 岸和田
+airport-through-up/noon/airport 1144 りんくうタウン → 泉佐野 → 貝塚 → 岸和田
+airport-through-up/noon/limited 966 りんくうタウン → 泉佐野 → 岸和田
+airport-through-up/evening/local 1228 りんくうタウン → 泉佐野 → 井原里 → 鶴原 → 二色浜 → 貝塚 → 蛸地蔵 → 岸和田
+airport-through-up/evening/airport 1218 りんくうタウン → 泉佐野 → 貝塚 → 岸和田
+airport-through-up/evening/limited 1026 りんくうタウン → 泉佐野 → 岸和田
+airport-through-up/night/local 1228 りんくうタウン → 泉佐野 → 井原里 → 鶴原 → 二色浜 → 貝塚 → 蛸地蔵 → 岸和田
+airport-through-up/night/airport 1095 りんくうタウン → 泉佐野 → 貝塚 → 岸和田
+airport-through-up/night/limited 514 りんくうタウン → 泉佐野
+airport-namba/morning/airport 2894 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 春木 → 岸和田 → 貝塚 → 泉佐野 → りんくうタウン → 関西空港
+airport-namba/morning/limited 2449 新今宮 → 天下茶屋 → 泉佐野 → りんくうタウン → 関西空港
+airport-namba/noon/airport 2596 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 春木 → 岸和田 → 貝塚 → 泉佐野 → りんくうタウン → 関西空港
+airport-namba/noon/limited 2449 新今宮 → 天下茶屋 → 堺 → 岸和田 → 泉佐野 → りんくうタウン → 関西空港
+airport-namba/evening/airport 3014 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 春木 → 岸和田 → 貝塚 → 泉佐野 → りんくうタウン → 関西空港
+airport-namba/evening/limited 2268 新今宮 → 天下茶屋 → 堺 → 岸和田 → 泉佐野 → りんくうタウン → 関西空港
+airport-namba/night/airport 2593 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 春木 → 岸和田 → 貝塚 → 泉佐野 → りんくうタウン → 関西空港
+airport-namba/night/limited 2389 新今宮 → 天下茶屋 → 堺 → 岸和田 → 泉佐野 → りんくうタウン → 関西空港
+airport-namba-up/morning/airport 3151 りんくうタウン → 泉佐野 → 貝塚 → 岸和田 → 春木 → 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+airport-namba-up/morning/limited 2951 りんくうタウン → 泉佐野 → 岸和田 → 堺 → 天下茶屋 → 新今宮 → なんば
+airport-namba-up/noon/airport 2851 りんくうタウン → 泉佐野 → 貝塚 → 岸和田 → 春木 → 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+airport-namba-up/noon/limited 2494 りんくうタウン → 泉佐野 → 岸和田 → 堺 → 天下茶屋 → 新今宮 → なんば
+airport-namba-up/evening/airport 3130 りんくうタウン → 泉佐野 → 貝塚 → 岸和田 → 春木 → 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+airport-namba-up/evening/limited 2591 りんくうタウン → 泉佐野 → 岸和田 → 堺 → 天下茶屋 → 新今宮 → なんば
+airport-namba-up/night/airport 3071 りんくうタウン → 泉佐野 → 貝塚 → 岸和田 → 春木 → 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+airport-namba-up/night/limited 2253 りんくうタウン → 泉佐野 → 天下茶屋 → 新今宮 → なんば
+namba-kishiwada-up/morning/local 3440 新今宮 → 天下茶屋 → 岸里玉出 → 粉浜 → 住吉大社 → 住ノ江 → 七道 → 堺 → 湊 → 石津川 → 諏訪ノ森 → 浜寺公園 → 羽衣 → 高石 → 北助松 → 松ノ浜 → 泉大津 → 忠岡 → 春木 → 和泉大宮 → 岸和田
+namba-kishiwada-up/morning/express 1843 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 岸和田
+namba-kishiwada-up/morning/airport 1805 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 春木 → 岸和田
+namba-kishiwada-up/morning/southern 1627 新今宮 → 天下茶屋 → 堺 → 岸和田
+namba-kishiwada-up/morning/limited 248 新今宮 → 天下茶屋
+namba-kishiwada-up/noon/local 3128 新今宮 → 天下茶屋 → 岸里玉出 → 粉浜 → 住吉大社 → 住ノ江 → 七道 → 堺 → 湊 → 石津川 → 諏訪ノ森 → 浜寺公園 → 羽衣 → 高石 → 北助松 → 松ノ浜 → 泉大津 → 忠岡 → 春木 → 和泉大宮 → 岸和田
+namba-kishiwada-up/noon/airport 1566 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 春木 → 岸和田
+namba-kishiwada-up/noon/southern 1365 新今宮 → 天下茶屋 → 堺 → 岸和田
+namba-kishiwada-up/noon/limited 1365 新今宮 → 天下茶屋 → 堺 → 岸和田
+namba-kishiwada-up/evening/local 2883 新今宮 → 天下茶屋 → 岸里玉出 → 粉浜 → 住吉大社 → 住ノ江 → 七道 → 堺 → 湊 → 石津川 → 諏訪ノ森 → 浜寺公園 → 羽衣 → 高石 → 北助松 → 松ノ浜 → 泉大津 → 忠岡 → 春木 → 和泉大宮 → 岸和田
+namba-kishiwada-up/evening/express 1522 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 岸和田
+namba-kishiwada-up/evening/airport 1691 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 春木 → 岸和田
+namba-kishiwada-up/evening/southern 1390 新今宮 → 天下茶屋 → 堺 → 岸和田
+namba-kishiwada-up/evening/limited 1279 新今宮 → 天下茶屋 → 堺 → 岸和田
+namba-kishiwada-up/night/local 3047 新今宮 → 天下茶屋 → 岸里玉出 → 粉浜 → 住吉大社 → 住ノ江 → 七道 → 堺 → 湊 → 石津川 → 諏訪ノ森 → 浜寺公園 → 羽衣 → 高石 → 北助松 → 松ノ浜 → 泉大津 → 忠岡 → 春木 → 和泉大宮 → 岸和田
+namba-kishiwada-up/night/express 1485 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 岸和田
+namba-kishiwada-up/night/airport 1541 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 春木 → 岸和田
+namba-kishiwada-up/night/southern 1318 新今宮 → 天下茶屋 → 堺 → 岸和田
+namba-kishiwada-up/night/limited 1365 新今宮 → 天下茶屋 → 堺 → 岸和田
+kishiwada-namba/morning/local 3371 和泉大宮 → 春木 → 忠岡 → 泉大津 → 松ノ浜 → 北助松 → 高石 → 羽衣 → 浜寺公園 → 諏訪ノ森 → 石津川 → 湊 → 堺 → 七道 → 住ノ江 → 住吉大社 → 粉浜 → 岸里玉出 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/morning/express 1596 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/morning/airport 1951 春木 → 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/morning/southern 1715 堺 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/morning/limited 1870 堺 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/morning/semiExpress 3065 忠岡 → 泉大津 → 松ノ浜 → 北助松 → 高石 → 羽衣 → 浜寺公園 → 諏訪ノ森 → 石津川 → 湊 → 堺 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/noon/local 3451 和泉大宮 → 春木 → 忠岡 → 泉大津 → 松ノ浜 → 北助松 → 高石 → 羽衣 → 浜寺公園 → 諏訪ノ森 → 石津川 → 湊 → 堺 → 七道 → 住ノ江 → 住吉大社 → 粉浜 → 岸里玉出 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/noon/airport 1686 春木 → 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/noon/southern 1483 堺 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/noon/limited 1508 堺 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/evening/local 3211 和泉大宮 → 春木 → 忠岡 → 泉大津 → 松ノ浜 → 北助松 → 高石 → 羽衣 → 浜寺公園 → 諏訪ノ森 → 石津川 → 湊 → 堺 → 七道 → 住ノ江 → 住吉大社 → 粉浜 → 岸里玉出 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/evening/express 1786 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/evening/airport 1690 春木 → 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/evening/southern 1415 堺 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/evening/limited 1545 堺 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/night/local 3151 和泉大宮 → 春木 → 忠岡 → 泉大津 → 松ノ浜 → 北助松 → 高石 → 羽衣 → 浜寺公園 → 諏訪ノ森 → 石津川 → 湊 → 堺 → 七道 → 住ノ江 → 住吉大社 → 粉浜 → 岸里玉出 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/night/express 1691 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/night/airport 1750 春木 → 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/night/southern 1452 堺 → 天下茶屋 → 新今宮 → なんば
+kishiwada-namba/night/limited 1343 新今宮 → なんば
+sakai-izumisano-up/morning/local 2980 湊 → 石津川 → 諏訪ノ森 → 浜寺公園 → 羽衣 → 高石 → 北助松 → 松ノ浜 → 泉大津 → 忠岡 → 春木 → 和泉大宮 → 岸和田 → 蛸地蔵 → 貝塚 → 二色浜 → 鶴原 → 井原里 → 泉佐野
+sakai-izumisano-up/morning/express 1660 羽衣 → 泉大津 → 岸和田 → 貝塚 → 泉佐野
+sakai-izumisano-up/morning/airport 1556 羽衣 → 泉大津 → 春木 → 岸和田 → 貝塚 → 泉佐野
+sakai-izumisano-up/morning/southern 1540 岸和田 → 泉佐野
+sakai-izumisano-up/noon/local 2717 湊 → 石津川 → 諏訪ノ森 → 浜寺公園 → 羽衣 → 高石 → 北助松 → 松ノ浜 → 泉大津 → 忠岡 → 春木 → 和泉大宮 → 岸和田 → 蛸地蔵 → 貝塚 → 二色浜 → 鶴原 → 井原里 → 泉佐野
+sakai-izumisano-up/noon/airport 1471 羽衣 → 泉大津 → 春木 → 岸和田 → 貝塚 → 泉佐野
+sakai-izumisano-up/noon/southern 1159 岸和田 → 泉佐野
+sakai-izumisano-up/noon/limited 1254 岸和田 → 泉佐野
+sakai-izumisano-up/evening/local 2777 湊 → 石津川 → 諏訪ノ森 → 浜寺公園 → 羽衣 → 高石 → 北助松 → 松ノ浜 → 泉大津 → 忠岡 → 春木 → 和泉大宮 → 岸和田 → 蛸地蔵 → 貝塚 → 二色浜 → 鶴原 → 井原里 → 泉佐野
+sakai-izumisano-up/evening/express 1421 羽衣 → 泉大津 → 岸和田 → 貝塚 → 泉佐野
+sakai-izumisano-up/evening/airport 1711 羽衣 → 泉大津 → 春木 → 岸和田 → 貝塚 → 泉佐野
+sakai-izumisano-up/evening/southern 1217 岸和田 → 泉佐野
+sakai-izumisano-up/evening/limited 1137 岸和田 → 泉佐野
+sakai-izumisano-up/night/local 2592 湊 → 石津川 → 諏訪ノ森 → 浜寺公園 → 羽衣 → 高石 → 北助松 → 松ノ浜 → 泉大津 → 忠岡 → 春木 → 和泉大宮 → 岸和田 → 蛸地蔵 → 貝塚 → 二色浜 → 鶴原 → 井原里 → 泉佐野
+sakai-izumisano-up/night/express 1420 羽衣 → 泉大津 → 岸和田 → 貝塚 → 泉佐野
+sakai-izumisano-up/night/airport 1414 羽衣 → 泉大津 → 春木 → 岸和田 → 貝塚 → 泉佐野
+sakai-izumisano-up/night/southern 1100 岸和田 → 泉佐野
+sakai-izumisano-up/night/limited 1196 岸和田 → 泉佐野
+izumisano-sakai/morning/local 3133 井原里 → 鶴原 → 二色浜 → 貝塚 → 蛸地蔵 → 岸和田 → 和泉大宮 → 春木 → 忠岡 → 泉大津 → 松ノ浜 → 北助松 → 高石 → 羽衣 → 浜寺公園 → 諏訪ノ森 → 石津川 → 湊 → 堺
+izumisano-sakai/morning/express 1542 貝塚 → 岸和田 → 泉大津 → 羽衣 → 堺
+izumisano-sakai/morning/airport 1719 貝塚 → 岸和田 → 春木 → 泉大津 → 羽衣 → 堺
+izumisano-sakai/morning/southern 1422 岸和田 → 堺
+izumisano-sakai/morning/limited 1540 岸和田 → 堺
+izumisano-sakai/noon/local 3130 井原里 → 鶴原 → 二色浜 → 貝塚 → 蛸地蔵 → 岸和田 → 和泉大宮 → 春木 → 忠岡 → 泉大津 → 松ノ浜 → 北助松 → 高石 → 羽衣 → 浜寺公園 → 諏訪ノ森 → 石津川 → 湊 → 堺
+izumisano-sakai/noon/airport 1599 貝塚 → 岸和田 → 春木 → 泉大津 → 羽衣 → 堺
+izumisano-sakai/noon/southern 1242 岸和田 → 堺
+izumisano-sakai/noon/limited 1266 岸和田 → 堺
+izumisano-sakai/evening/local 2593 井原里 → 鶴原 → 二色浜 → 貝塚 → 蛸地蔵 → 岸和田 → 和泉大宮 → 春木 → 忠岡 → 泉大津 → 松ノ浜 → 北助松 → 高石 → 羽衣 → 浜寺公園 → 諏訪ノ森 → 石津川 → 湊 → 堺
+izumisano-sakai/evening/express 1626 貝塚 → 岸和田 → 泉大津 → 羽衣 → 堺
+izumisano-sakai/evening/airport 1719 貝塚 → 岸和田 → 春木 → 泉大津 → 羽衣 → 堺
+izumisano-sakai/evening/southern 1147 岸和田 → 堺
+izumisano-sakai/evening/limited 1206 岸和田 → 堺
+izumisano-sakai/night/local 2650 井原里 → 鶴原 → 二色浜 → 貝塚 → 蛸地蔵 → 岸和田 → 和泉大宮 → 春木 → 忠岡 → 泉大津 → 松ノ浜 → 北助松 → 高石 → 羽衣 → 浜寺公園 → 諏訪ノ森 → 石津川 → 湊 → 堺
+izumisano-sakai/night/express 1686 貝塚 → 岸和田 → 泉大津 → 羽衣 → 堺
+izumisano-sakai/night/airport 1660 貝塚 → 岸和田 → 春木 → 泉大津 → 羽衣 → 堺
+izumisano-sakai/night/southern 1207 岸和田 → 堺
+namba-izumisano/morning/local 4359 新今宮 → 天下茶屋 → 岸里玉出 → 粉浜 → 住吉大社 → 住ノ江 → 七道 → 堺 → 湊 → 石津川 → 諏訪ノ森 → 浜寺公園 → 羽衣 → 高石 → 北助松 → 松ノ浜 → 泉大津 → 忠岡 → 春木 → 和泉大宮 → 岸和田 → 蛸地蔵 → 貝塚 → 二色浜 → 鶴原 → 井原里 → 泉佐野
+namba-izumisano/morning/express 2440 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 岸和田 → 貝塚 → 泉佐野
+namba-izumisano/morning/airport 2336 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 春木 → 岸和田 → 貝塚 → 泉佐野
+namba-izumisano/morning/southern 2200 新今宮 → 天下茶屋 → 堺 → 岸和田 → 泉佐野
+namba-izumisano/morning/limited 1918 新今宮 → 天下茶屋 → 泉佐野
+namba-izumisano/noon/local 3857 新今宮 → 天下茶屋 → 岸里玉出 → 粉浜 → 住吉大社 → 住ノ江 → 七道 → 堺 → 湊 → 石津川 → 諏訪ノ森 → 浜寺公園 → 羽衣 → 高石 → 北助松 → 松ノ浜 → 泉大津 → 忠岡 → 春木 → 和泉大宮 → 岸和田 → 蛸地蔵 → 貝塚 → 二色浜 → 鶴原 → 井原里 → 泉佐野
+namba-izumisano/noon/airport 2096 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 春木 → 岸和田 → 貝塚 → 泉佐野
+namba-izumisano/noon/southern 1784 新今宮 → 天下茶屋 → 堺 → 岸和田 → 泉佐野
+namba-izumisano/noon/limited 1914 新今宮 → 天下茶屋 → 堺 → 岸和田 → 泉佐野
+namba-izumisano/evening/local 3978 新今宮 → 天下茶屋 → 岸里玉出 → 粉浜 → 住吉大社 → 住ノ江 → 七道 → 堺 → 湊 → 石津川 → 諏訪ノ森 → 浜寺公園 → 羽衣 → 高石 → 北助松 → 松ノ浜 → 泉大津 → 忠岡 → 春木 → 和泉大宮 → 岸和田 → 蛸地蔵 → 貝塚 → 二色浜 → 鶴原 → 井原里 → 泉佐野
+namba-izumisano/evening/express 2080 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 岸和田 → 貝塚 → 泉佐野
+namba-izumisano/evening/airport 2396 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 春木 → 岸和田 → 貝塚 → 泉佐野
+namba-izumisano/evening/southern 1842 新今宮 → 天下茶屋 → 堺 → 岸和田 → 泉佐野
+namba-izumisano/evening/limited 1738 新今宮 → 天下茶屋 → 堺 → 岸和田 → 泉佐野
+namba-izumisano/night/local 3792 新今宮 → 天下茶屋 → 岸里玉出 → 粉浜 → 住吉大社 → 住ノ江 → 七道 → 堺 → 湊 → 石津川 → 諏訪ノ森 → 浜寺公園 → 羽衣 → 高石 → 北助松 → 松ノ浜 → 泉大津 → 忠岡 → 春木 → 和泉大宮 → 岸和田 → 蛸地蔵 → 貝塚 → 二色浜 → 鶴原 → 井原里 → 泉佐野
+namba-izumisano/night/express 2080 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 岸和田 → 貝塚 → 泉佐野
+namba-izumisano/night/airport 2039 新今宮 → 天下茶屋 → 堺 → 羽衣 → 泉大津 → 春木 → 岸和田 → 貝塚 → 泉佐野
+namba-izumisano/night/southern 1725 新今宮 → 天下茶屋 → 堺 → 岸和田 → 泉佐野
+namba-izumisano/night/limited 1856 新今宮 → 天下茶屋 → 堺 → 岸和田 → 泉佐野
+izumisano-namba/morning/local 4511 井原里 → 鶴原 → 二色浜 → 貝塚 → 蛸地蔵 → 岸和田 → 和泉大宮 → 春木 → 忠岡 → 泉大津 → 松ノ浜 → 北助松 → 高石 → 羽衣 → 浜寺公園 → 諏訪ノ森 → 石津川 → 湊 → 堺 → 七道 → 住ノ江 → 住吉大社 → 粉浜 → 岸里玉出 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/morning/express 2255 貝塚 → 岸和田 → 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/morning/airport 2551 貝塚 → 岸和田 → 春木 → 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/morning/southern 2256 岸和田 → 堺 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/morning/limited 2411 岸和田 → 堺 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/noon/local 4472 井原里 → 鶴原 → 二色浜 → 貝塚 → 蛸地蔵 → 岸和田 → 和泉大宮 → 春木 → 忠岡 → 泉大津 → 松ノ浜 → 北助松 → 高石 → 羽衣 → 浜寺公園 → 諏訪ノ森 → 石津川 → 湊 → 堺 → 七道 → 住ノ江 → 住吉大社 → 粉浜 → 岸里玉出 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/noon/airport 2251 貝塚 → 岸和田 → 春木 → 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/noon/southern 1903 岸和田 → 堺 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/noon/limited 1953 岸和田 → 堺 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/evening/local 3896 井原里 → 鶴原 → 二色浜 → 貝塚 → 蛸地蔵 → 岸和田 → 和泉大宮 → 春木 → 忠岡 → 泉大津 → 松ノ浜 → 北助松 → 高石 → 羽衣 → 浜寺公園 → 諏訪ノ森 → 石津川 → 湊 → 堺 → 七道 → 住ノ江 → 住吉大社 → 粉浜 → 岸里玉出 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/evening/express 2411 貝塚 → 岸和田 → 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/evening/airport 2411 貝塚 → 岸和田 → 春木 → 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/evening/southern 1835 岸和田 → 堺 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/evening/limited 1991 岸和田 → 堺 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/night/local 4111 井原里 → 鶴原 → 二色浜 → 貝塚 → 蛸地蔵 → 岸和田 → 和泉大宮 → 春木 → 忠岡 → 泉大津 → 松ノ浜 → 北助松 → 高石 → 羽衣 → 浜寺公園 → 諏訪ノ森 → 石津川 → 湊 → 堺 → 七道 → 住ノ江 → 住吉大社 → 粉浜 → 岸里玉出 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/night/express 2351 貝塚 → 岸和田 → 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/night/airport 2470 貝塚 → 岸和田 → 春木 → 泉大津 → 羽衣 → 堺 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/night/southern 1871 岸和田 → 堺 → 天下茶屋 → 新今宮 → なんば
+izumisano-namba/night/limited 1714 天下茶屋 → 新今宮 → なんば
+尾崎の急行 morning: 18.1秒停車
+尾崎の急行 evening: 19.2秒停車
+尾崎の急行 night: 18.1秒停車
+全区間・4時間帯の383運行チェック成功
+
+> densha-one-station@0.2.0 verify:stages
+
+{ oldPairs: 9029, choices: 101, pairs: 5928 }
+{
+  waitingStarts: 19,
+  timedPassers: 20,
+  semiExpress: [ '1702', '0202', '3808', '2108' ]
+}
+{"directions":30,"choices":405,"pairs":12851,"presets":1136,"single":2232,"partial":8792,"fromWait":916,"toWait":858,"passed":22692,"byLine":{"shiokaze":11563,"airport":1208,"mountain":80}}
+
+> densha-one-station@0.2.0 verify:critical
+> npm run verify:vehicles && npm run verify:roof-seams && npm run verify:classic-cooler && npm run verify:cab-weather && npm run verify:intercar-gangways && npm run verify:door-motion && npm run verify:boarding && npm run verify:platform-door-sides && npm run verify:side-display-corners && npm run verify:stop-hud
+
+
+> densha-one-station@0.2.0 verify:vehicles
+
+8000系7編成・対向列車17本の組成、進行方向、車号、前面と屋上機器を確認しました。
+特急ラピートα・特急ラピートβの車両候補と妻面176点を確認しました。
+
+> densha-one-station@0.2.0 verify:roof-seams
+
+{"results":[{"kind":"head","gaps":0,"maxMM":0,"sample":[]},{"kind":"mid","gaps":0,"maxMM":0,"sample":[]},{"kind":"pan","gaps":0,"maxMM":0,"sample":[]}],"floatingFlange":0,"tapered":[{"kind":"head","detached":0},{"kind":"mid","detached":0},{"kind":"pan","detached":0}]}
+
+> densha-one-station@0.2.0 verify:classic-cooler
+
+{
+  cars: 44,
+  coolers: 336,
+  templateVertices: 1578,
+  sharedWidth: 1.2558000087738037
+}
+
+> densha-one-station@0.2.0 verify:cab-weather
+
+OK: 13 cab shells × three quality modes × rain/snow = 78 cases
+OK: 20 actual storage-size changes released old storage; same dimensions preserved
+
+> densha-one-station@0.2.0 verify:intercar-gangways
+
+{
+  registered: 15,
+  representativeFormations: 36,
+  articulatedPairs: 166,
+  placementChecks: 498
+}
+
+> densha-one-station@0.2.0 verify:door-motion
+
+{
+  closeTimeline: [ 1, 0.84375, 0.5, 0.15624999999999956, 0 ],
+  headAndMidVariants: 32,
+  sideFacingTests: 128
+}
+
+> densha-one-station@0.2.0 verify:boarding
+
+shiokaze {
+  cars: undefined,
+  served: [
+    '泉大津',   '松ノ浜',
+    '北助松',   '高石',
+    '羽衣',     '浜寺公園',
+    '諏訪ノ森', '石津川',
+    '湊',       '堺'
+  ],
+  skipped: []
+}
+shiokaze-up {
+  cars: undefined,
+  served: [
+    '堺',       '湊',
+    '石津川',   '諏訪ノ森',
+    '浜寺公園', '羽衣',
+    '高石',     '北助松',
+    '松ノ浜',   '泉大津'
+  ],
+  skipped: []
+}
+namba {
+  cars: undefined,
+  served: [
+    '堺',       '七道',
+    '住ノ江',   '住吉大社',
+    '粉浜',     '岸里玉出',
+    '天下茶屋', '新今宮',
+    'なんば'
+  ],
+  skipped: []
+}
+namba-up {
+  cars: undefined,
+  served: [
+    'なんば',   '新今宮',
+    '天下茶屋', '岸里玉出',
+    '粉浜',     '住吉大社',
+    '住ノ江',   '七道'
+  ],
+  skipped: [ '堺' ]
+}
+misaki-wakayamako { cars: undefined, served: [ '和歌山市' ], skipped: [] }
+misaki-wakayamako-up { cars: undefined, served: [ '和歌山市' ], skipped: [] }
+airport { cars: undefined, served: [ '泉佐野', 'りんくうタウン', '関西空港' ], skipped: [] }
+airport-up { cars: undefined, served: [ '関西空港', 'りんくうタウン', '泉佐野' ], skipped: [] }
+kishiwada-namba { cars: undefined, served: [ '泉大津' ], skipped: [] }
+mountain {
+  cars: undefined,
+  served: [ '橋本', '高野下', '紀伊神谷', '極楽橋' ],
+  skipped: [ '九度山' ]
+}
+mountain { cars: 2, served: [ '極楽橋' ], skipped: [] }
+mountain { cars: 4, served: [ '極楽橋' ], skipped: [] }
+mountain-up { cars: 2, served: [ '極楽橋' ], skipped: [] }
+mountain-up { cars: 4, served: [ '極楽橋' ], skipped: [] }
+painted door sill checks 146
+
+> densha-one-station@0.2.0 verify:platform-door-sides
+
+{
+  routeDirections: 31,
+  variants: 460,
+  playerStops: 2884,
+  parkStops: 44,
+  playerDoorSidesDifferent: 0
+}
+{
+  counterLocal: 608,
+  counterSemi: 6,
+  counterDoorSidesDifferent: 289,
+  counterChanges: {
+    'namba-izumisano': 49,
+    'shiokaze-up': 38,
+    'nankai-through-up': 45,
+    'namba-kishiwada-up': 54,
+    'sakai-izumisano-up': 54,
+    'airport-namba': 49
+  }
+}
+
+> densha-one-station@0.2.0 verify:side-display-corners
+
+{ variants: 6, checks: 128, centerTextUV: 'unchanged' }
+
+> densha-one-station@0.2.0 verify:stop-hud
+
+stop HUD: 14 visibility cases + scoring threshold/sign tests for all modes PASS
+
+> densha-one-station@0.2.0 verify:scenery
+
+樹冠LOD: 全形状の包含球・詳細/遠景境界・遠方再表示の検証成功
+
+> densha-one-station@0.2.0 verify:airport-jr
+
+{
+  "routes": 6,
+  "passes": 31,
+  "missed": 33,
+  "samples": 52018,
+  "cases": [
+    {
+      "id": "airport-up",
+      "time": "morning",
+      "service": "airport",
+      "meet": "rapid-723",
+      "t": 133.5,
+      "s": 3133,
+      "clock": 26773.5
+    },
+    {
+      "id": "airport-up",
+      "time": "noon",
+      "service": "local",
+      "meet": "haruka-1005",
+      "t": 140,
+      "s": 3458,
+      "clock": 36140
+    },
+    {
+      "id": "airport-up",
+      "time": "noon",
+      "service": "airport",
+      "meet": "rapid-957",
+      "t": 198,
+      "s": 4502,
+      "clock": 35958
+    },
+    {
+      "id": "airport-up",
+      "time": "night",
+      "service": "local",
+      "meet": "rapid-2132",
+      "t": 223,
+      "s": 5367,
+      "clock": 77623
+    },
+    {
+      "id": "airport-up",
+      "time": "night",
+      "service": "airport",
+      "meet": "rapid-2115",
+      "t": 160,
+      "s": 3948,
+      "clock": 76660
+    },
+    {
+      "id": "airport-through-up",
+      "time": "morning",
+      "service": "airport",
+      "meet": "rapid-723",
+      "t": 133.5,
+      "s": 3133,
+      "clock": 26773.5
+    },
+    {
+      "id": "airport-through-up",
+      "time": "noon",
+      "service": "local",
+      "meet": "haruka-1005",
+      "t": 140,
+      "s": 3458,
+      "clock": 36140
+    },
+    {
+      "id": "airport-through-up",
+      "time": "noon",
+      "service": "airport",
+      "meet": "rapid-957",
+      "t": 198,
+      "s": 4502,
+      "clock": 35958
+    },
+    {
+      "id": "airport-through-up",
+      "time": "night",
+      "service": "local",
+      "meet": "rapid-2132",
+      "t": 223,
+      "s": 5367,
+      "clock": 77623
+    },
+    {
+      "id": "airport-through-up",
+      "time": "night",
+      "service": "airport",
+      "meet": "rapid-2115",
+      "t": 160,
+      "s": 3948,
+      "clock": 76660
+    },
+    {
+      "id": "airport-namba",
+      "time": "morning",
+      "service": "limited",
+      "meet": "rapid-804",
+      "t": 133.5,
+      "s": 39282,
+      "clock": 29233.5
+    },
+    {
+      "id": "airport-namba",
+      "time": "noon",
+      "service": "airport",
+      "meet": "rapid-1033",
+      "t": 188.5,
+      "s": 40194,
+      "clock": 38133.5
+    },
+    {
+      "id": "airport-namba",
+      "time": "noon",
+      "service": "limited",
+      "meet": "haruka-1114",
+      "t": 268,
+      "s": 42780,
+      "clock": 40468
+    },
+    {
+      "id": "airport-namba",
+      "time": "evening",
+      "service": "airport",
+      "meet": "haruka-1816",
+      "t": 105,
+      "s": 38119,
+      "clock": 65985
+    },
+    {
+      "id": "airport-namba",
+      "time": "night",
+      "service": "airport",
+      "meet": "rapid-2209",
+      "t": 114.5,
+      "s": 38321,
+      "clock": 79974.5
+    },
+    {
+      "id": "airport",
+      "time": "morning",
+      "service": "limited",
+      "meet": "rapid-804",
+      "t": 133.5,
+      "s": 5100,
+      "clock": 29233.5
+    },
+    {
+      "id": "airport",
+      "time": "noon",
+      "service": "local",
+      "meet": "rapid-1002",
+      "t": 167.5,
+      "s": 5007,
+      "clock": 36317.5
+    },
+    {
+      "id": "airport",
+      "time": "noon",
+      "service": "airport",
+      "meet": "rapid-1033",
+      "t": 188.5,
+      "s": 6013,
+      "clock": 38133.5
+    },
+    {
+      "id": "airport",
+      "time": "noon",
+      "service": "limited",
+      "meet": "haruka-1114",
+      "t": 268,
+      "s": 8599,
+      "clock": 40468
+    },
+    {
+      "id": "airport",
+      "time": "evening",
+      "service": "airport",
+      "meet": "haruka-1816",
+      "t": 105,
+      "s": 3938,
+      "clock": 65985
+    },
+    {
+      "id": "airport",
+      "time": "night",
+      "service": "airport",
+      "meet": "rapid-2209",
+      "t": 114.5,
+      "s": 4139,
+      "clock": 79974.5
+    },
+    {
+      "id": "airport-through",
+      "time": "morning",
+      "service": "limited",
+      "meet": "rapid-804",
+      "t": 133.5,
+      "s": 13100,
+      "clock": 29233.5
+    },
+    {
+      "id": "airport-through",
+      "time": "noon",
+      "service": "local",
+      "meet": "haruka-1016",
+      "t": 218.5,
+      "s": 14013,
+      "clock": 37103.5
+    },
+    {
+      "id": "airport-through",
+      "time": "noon",
+      "service": "airport",
+      "meet": "rapid-1033",
+      "t": 188.5,
+      "s": 14013,
+      "clock": 38133.5
+    },
+    {
+      "id": "airport-through",
+      "time": "noon",
+      "service": "limited",
+      "meet": "haruka-1114",
+      "t": 268,
+      "s": 16599,
+      "clock": 40468
+    },
+    {
+      "id": "airport-through",
+      "time": "evening",
+      "service": "local",
+      "meet": "haruka-1746",
+      "t": 218.5,
+      "s": 14013,
+      "clock": 64103.5
+    },
+    {
+      "id": "airport-through",
+      "time": "evening",
+      "service": "airport",
+      "meet": "haruka-1816",
+      "t": 105,
+      "s": 11938,
+      "clock": 65985
+    },
+    {
+      "id": "airport-through",
+      "time": "night",
+      "service": "airport",
+      "meet": "rapid-2209",
+      "t": 114.5,
+      "s": 12139,
+      "clock": 79974.5
+    },
+    {
+      "id": "airport-namba-up",
+      "time": "morning",
+      "service": "airport",
+      "meet": "rapid-723",
+      "t": 133.5,
+      "s": 3133,
+      "clock": 26773.5
+    },
+    {
+      "id": "airport-namba-up",
+      "time": "noon",
+      "service": "airport",
+      "meet": "rapid-957",
+      "t": 198,
+      "s": 4502,
+      "clock": 35958
+    },
+    {
+      "id": "airport-namba-up",
+      "time": "night",
+      "service": "airport",
+      "meet": "rapid-2115",
+      "t": 160,
+      "s": 3948,
+      "clock": 76660
+    }
+  ],
+  "seen": [
+    "airport-up/rapid",
+    "airport-up/haruka",
+    "airport-through-up/rapid",
+    "airport-through-up/haruka",
+    "airport-namba/rapid",
+    "airport-namba/haruka",
+    "airport/rapid",
+    "airport/haruka",
+    "airport-through/rapid",
+    "airport-through/haruka",
+    "airport-namba-up/rapid"
+  ]
+}
+
+> densha-one-station@0.2.0 verify:izumisano
+
+泉佐野の配線検査 OK（下り・上り × 5種別: 線路4本・島式3面・端1.7m・走行線・番線・ドア側・分岐器制限）
+Vite inspect. Load time in ms and Resource Timing transferSize. Resource buffer can truncate. No network speed or FPS comparison.
+main/view.log
+ready shiokaze [ 108196, 8605552 ]
+ready izumisano-misaki [ 105340.20000000019, 8483612 ]
+ready misaki-wakayamako [ 120453.79999999981, 8512380 ]
+ready airport [ 91637.59999999963, 8492396 ]
+main/pc.log
+ready shiokaze [ 107141.6000000001, 8584106 ]
+ready izumisano-misaki [ 121268.69999999925, 8490412 ]
+ready misaki-wakayamako [ 164800, 8605277 ]
+ready airport [ 74506.89999999944, 8583831 ]
+bay2/mobile
+ready izumisano-misaki [ 46829.09999999963, 8401374 ]
+bay2/log
+ready izumisano-misaki [ 44980.10000000056, 8466537 ]
+final/view.log
+ready shiokaze [ 98324.90000000037, 8426840 ]
+ready izumisano-misaki [ 145621, 4135597 ]
+ready misaki-wakayamako [ 118433.39999999944, 8422945 ]
+ready airport [ 79832, 8478936 ]
+new/pc.log
+ready shiokaze [ 114744.30000000075, 8423057 ]
+ready izumisano-misaki [ 81820.29999999981, 8455195 ]
+ready misaki-wakayamako [ 38611.59999999963, 8455195 ]
+ready airport [ 26589.300000000745, 8528815 ]
+new-air/pc.log
+ready airport [ 46988.39999999944, 8398880 ]
+new-air/phone.log
+ready airport [ 38892.89999999944, 181529 ]
+j0/log
+ready airport [ 38757.60000000056, 8493610 ]
+j3/log
+ready airport [ 47235.39999999944, 8446197 ]
