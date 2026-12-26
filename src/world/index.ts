@@ -1,5 +1,6 @@
 // ワールド構築の入口。生成順は ctx.rng の消費順に影響するので変えるときは注意
 import type { GameContext } from '../core/context';
+import { southLandscape } from './field/south';
 import { loadAllAssets } from './assets';
 import { createOncoming, type OncomingSystem } from './oncoming';
 import { buildBackdrop, buildEndBlock, placeScenery, prepareSceneryModels } from './scenery';
@@ -113,6 +114,13 @@ export function buildWorld(ctx: GameContext): World {
     oncoming,
     player,
     async loadAssets() {
+      const local = southLandscape(ctx);
+      if (local) {
+        ctx.events.emit('assetsProgress',{done:1,total:1});
+        placeScenery(ctx,local,town.trees,water);
+        releaseRoadVerge(ctx);
+        return 0;
+      }
       const { loaded, failed, total } = await loadAllAssets((done, n) => ctx.events.emit('assetsProgress', { done, total: n }));
       placeScenery(ctx, prepareSceneryModels(loaded), town.trees, water);
       releaseRoadVerge(ctx);

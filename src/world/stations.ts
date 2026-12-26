@@ -1,4 +1,5 @@
 import { southFixtures } from './field/south';
+import { planBench } from './field/seating';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE, TURNOUT_EDGE } from './platform-level';
 import { cullByDistance } from './cull';
 import { recordStationFoot, stationFinish, stationFootMesh, type StationFoot } from './station-finish';
@@ -208,6 +209,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   box(-2.3, PLATFORM_TOP + .005, 0, .3, .01, len, 0xf2c200);
   box(-edge - .125, PLATFORM_TOP + .004, 0, .25, .008, len, 0xf4f4f4);
   box(-edge - .03, .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
+  const fittings=southFixtures(ctx,grp,sta.name);
   // 上屋（屋根・梁・柱）
   const rl = len * (arch && arch.kind !== 'hall' ? arch.roofRatio : .62);
   if (arch?.kind !== 'hall') {
@@ -220,7 +222,8 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
     if (arch) addCanopyBraces(b, X(-5), 4.2, rl, arch);
     box(-2.0, roofY - .2, 0, .1, .35, rl, arch ? arch.roofColor : 0x6b7680);
     for (let z = -rl / 2 + 4; z <= rl / 2 - 4; z += arch ? arch.supportSpacing : 10) {
-      box(-5.0, roofY - 1.7 + PLATFORM_RISE / 2, z, .2, 3.1 - PLATFORM_RISE, .2, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
+      if (arch || !fittings.place('Pier',X(-5),PLATFORM_TOP,z,0,(roofY-.33-PLATFORM_TOP)/2.51))
+        box(-5.0, roofY - 1.7 + PLATFORM_RISE / 2, z, .2, 3.1 - PLATFORM_RISE, .2, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
       box(-4.3, roofY - .25, z, 4.2, .16, .14, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
     }
   }
@@ -238,14 +241,9 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
     }
   }
   // ベンチ・自販機・ごみ箱・時計
-  const fittings=southFixtures(ctx,grp,sta.name);
   const fixture: FixtureBox = (x,y,z,w,h,d,col) => box(x,y + PLATFORM_RISE,z,w,h,d,col);
   for (let z = -rl / 2 + 8; z <= rl / 2 - 8; z += 16) {
-    if (fittings.place('Seat',X(-5.4),PLATFORM_TOP,z,sx<0?Math.PI:0)) {
-      for(const dz of [-.79,.79])feet.push({x:X(-5.4),z:z+dz,w:.4,d:.105});
-      continue;
-    }
-    benchSeats(fixture, -5.4, z, 1, 0x2a6aa8);
+    if (!planBench(ctx,[plat],X(-5.4),z,sx,0x2a6aa8)) benchSeats(fixture, -5.4, z, 1, 0x2a6aa8);
   }
   for (const z of [-rl / 2 + 3, rl / 2 - 14]) {
     if (!fittings.place(z<0?'Red':'Blue',X(-6),PLATFORM_TOP,z,sx<0?Math.PI:0)) vendingMachine(fixture, -6, z, 1);
@@ -430,6 +428,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     box(e + sx * (lip - .125), PLATFORM_TOP + .004, 0, .25, .008, len, 0xf4f4f4); // 白線
     box(e + sx * (lip - .03), .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
   }
+  const fittings=southFixtures(ctx,grp,sta.name);
   // 上屋（中央の柱1列）
   const rl = len * (sakai ? .85 : sta.layout === 'hamadera' ? .7 : (arch && arch.kind !== 'hall' ? arch.roofRatio : (opt.roof ?? .7)));
   if (!sakai && !opt.indoor && arch?.kind !== 'hall') {
@@ -446,22 +445,18 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     for (const sx of [-1, 1]) box(sx * (PW / 2 - .45), roofY - .2, 0, .1, .35, rl, arch ? arch.roofColor : 0x6b7680);
     for (let z = -rl / 2 + 4; z <= rl / 2 - 4; z += arch ? arch.supportSpacing : 10) {
       if (access(z) || (sakai && sakaiOpenings.some(o => Math.abs(z - o.z) < o.depth / 2 + 1))) continue;
-      box(0, roofY - 1.7 + PLATFORM_RISE / 2, z, .22, 3.1 - PLATFORM_RISE, .22, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
+      if (arch || !fittings.place('Pier',0,PLATFORM_TOP,z,0,(roofY-.33-PLATFORM_TOP)/2.51))
+        box(0, roofY - 1.7 + PLATFORM_RISE / 2, z, .22, 3.1 - PLATFORM_RISE, .22, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
       box(0, roofY - .25, z, PW - 1.2, .16, .14, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
     }
   }
   // ベンチ（背中合わせ）・自販機・時計
-  const fittings=southFixtures(ctx,grp,sta.name);
   const fixture: FixtureBox = (x,y,z,w,h,d,col) => box(x,y + PLATFORM_RISE,z,w,h,d,col);
   for (let z = -rl / 2 + 8; z <= rl / 2 - 8; z += 16) for (const sx of [-1, 1]) {
     if (access(z) || (sakai && sakaiOpenings.some(o => Math.abs(z - o.z) < o.depth / 2 + 1))) continue;
     if (below && Math.abs(z - (Math.round((z + 78) / 12) * 12 - 78)) < 1.5) continue;
     const bench = above ? 0xe78043 : below ? 0xc8beb0 : 0x2a6aa8;
-    if (fittings.place(above?'Apricot':below?'Sand':'Seat',sx*.55,PLATFORM_TOP,z,sx<0?Math.PI:0)) {
-      for(const dz of [-.79,.79])feet.push({x:sx*.55,z:z+dz,w:.4,d:.105});
-      continue;
-    }
-    benchSeats(fixture, sx * .55, z, sx, bench);
+    if (!planBench(ctx,floors,sx*.55,z,sx,bench)) benchSeats(fixture, sx * .55, z, sx, bench);
   }
   for (const z of [-rl / 2 + 3, rl / 2 - 14]) {
     if (!fittings.place(z<0?'Red':'Blue',0,PLATFORM_TOP,z,z<0?Math.PI:0)) vendingMachine(fixture, 0, z, z < 0 ? -1 : 1);

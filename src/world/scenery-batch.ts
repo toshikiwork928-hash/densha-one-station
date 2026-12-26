@@ -28,7 +28,7 @@ export function buildSceneryBatches(ctx: GameContext, items: SceneryItem[], mobi
   };
   for (const { model, pl } of items) {
     if (model.flat) add('flat', null, model.flat, pl, model.lod);
-    for (const t of model.textured) add('tex:' + t.key, t.map, t.geo, pl);
+    for (const t of model.textured) add('tex:' + t.key, t.map, t.geo, pl, t.key==='south' ? model.lod : undefined);
   }
 
   const out: THREE.BatchedMesh[] = [], lods: LodEntry[] = [];
