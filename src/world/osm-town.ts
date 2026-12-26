@@ -1,5 +1,5 @@
 import { buildAirportApproach } from './airport-terminal';
-import { southAtlas, southFixtures } from './field/south';
+import { southAtlas, southFixtures, tannowaPond } from './field/south';
 import { southHomes } from './south-houses';
 import { namba as northBase } from '../route/routes/namba';
 import {sectionFrame as northSection} from './section-frame';
@@ -945,6 +945,34 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const hakotsukuriBank=sectionFrame(izumisanoMisaki,route);
   const gardenFrame=southAtlas(ctx)&&hakotsukuriBank;
   const neighbours=northNeighbours(ctx,buildings,!!gardenFrame);
+  const aprons:{s:number,l:number,u:number,v:number}[]=[];
+  const occupiedYard=(s:number,l:number,u:number,v:number)=>
+    aprons.some(t=>Math.abs(s-t.s)<u+t.u&&Math.abs(l-t.l)<v+t.v);
+  function courtyard(s:number,l:number,a:number,w:number,d:number,sd:number,h:number,y:number,side=false){
+    if(!gardenFrame||T.nearCrossing(s,14)||T.nearStation(s,12)||T.structureAt(s,7))return;
+    const swap=(Math.abs(Math.sin(a))>.7071)!==side,angle=swap?a+Math.PI/2:a;
+    const face=side?(gardenFrame.rev?-1:1)*Math.sign(Math.sin(angle)):-sd*Math.sign(Math.cos(angle)),width=(swap?d:w)*.97;
+    const c=Math.cos(angle),t=Math.sin(angle);
+    for(const depth of [3.4,2.45,1.85]){
+      const r=face*((swap?w:d)/2+depth/2+.1);
+      const q=s-r*t,b=l+r*c;
+      const u=(width*Math.abs(c)+depth*Math.abs(t))/2,v=(width*Math.abs(t)+depth*Math.abs(c))/2;
+      if(gap(q,b)-v<5.2||occupiedYard(q,b,u,v)||underHill(q,b)||underNear(q,b,v)||inSea(q,b,v)||
+         inReserved(q-u,q+u,b-v,b+v)||nearLine(q-u,q+u,b-v,b+v)||blocked(q-u,q+u,b-v,b+v,gap(q,b)-v)||
+         nearRiver(q,b,u,v)||waterFootprint(q,b,u,v,occupiedAreas.get(Math.floor(q/64))??empty)||
+         forecourt(q,b,width,depth,angle)||neighbours([q,b,width,depth,angle*180/Math.PI])||
+         roadBlocksFootprint(q,b,width+.25,depth+.10,angle)||viaducts.obstructs(q,b,width,depth,angle,2)||
+         [-.5,0,.5].some(i=>[-.5,0,.5].some(j=>{
+           const x=q+i*width*c-j*depth*t,z=b+i*width*t+j*depth*c;
+           return inArea(x,z,NOFILL)||Math.abs(T.terrainY(x,z)-y)>.055;
+         })))continue;
+      const p=track.at(q,b,0),axis=dirAt(q,angle+Math.PI/2);
+      lots.get(Math.floor(s/240))!.yard(h>.51,p.x,y,p.z,Math.atan2(face*axis.x,face*axis.z),width,depth);
+      aprons.push({s:q,l:b,u,v});
+      break;
+    }
+  }
+
   // Preserve mapped land uses. Two-bay aprons in residual spaces only,
   // with the fence at the back and a clear access side.
   if(northFrame){
@@ -1091,7 +1119,13 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
         const group=Math.floor(s/240);
         if(!lots.has(group))lots.set(group,southFixtures(ctx,ctx.scene));
         // Keep the random stream of the previous house for the next lots.
-        if(lots.get(group)!.home(h<.39?0:h<.78?1:2,parent,w,d))target=discarded;
+        if(lots.get(group)!.home(h<.39?0:h<.78?1:2,parent,w,d)){
+          target=discarded;
+          if(gardenFrame&&(s-gardenFrame.mapS(180))*(s-gardenFrame.mapS(17700))<0){
+            courtyard(s,lat,a,w,d,sd,h,y);
+            if(g<26) courtyard(s,lat,a,w,d,sd,1,y,true);
+          }
+        }
       }
       K.house(K.kit(target,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));
       continue;
@@ -1189,7 +1223,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       const seed=Math.abs(Math.sin(base*3.77+side)*8027)%1;
       if(seed<.32)continue;
       const l=gardenFrame.mapL(2+side*(11+Math.floor(seed*4)*3)),g=gap(s,l);
-      if(g<8||underHill(s,l)||underNear(s,l,3)||inSea(s,l,3)||T.riverNear(s,l,4)||
+      if(g<8||occupiedYard(s,l,3,3)||underHill(s,l)||underNear(s,l,3)||inSea(s,l,3)||T.riverNear(s,l,4)||
          inReserved(s-3,s+3,l-3,l+3)||nearLine(s-3,s+3,l-3,l+3)||
          blocked(s-3,s+3,l-3,l+3,g-3)||waterFootprint(s,l,3,3,polys)||
          forecourt(s,l,6,6,0)||neighbours([s,l,6,6,0])||roadBlocksFootprint(s,l,6,6,0)||
@@ -1430,6 +1464,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       }
     }
     upFacing(out, true);
+    if(type==="water" && gardenFrame && Math.abs(pts[0]-gardenFrame.mapS(17165.1))<.2 &&
+        Math.abs(pts[1]-gardenFrame.mapL(-11.2))<.2 && tannowaPond(ctx,pts,out,ground))continue;
     const meadow = estuary && (Math.abs((s0+s1)/2-estuary.s)<425 || lawns.some(p=>s1>=p.from && s0<=p.to)) && ['grass','wood','park'].includes(type);
     const q=minato?.physical((s0+s1)/2)??0;
     const surface=senshuParcel(q) && type==='lot'?'minato-lot':

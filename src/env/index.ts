@@ -37,7 +37,9 @@ export function attachEnvSystem(ctx: GameContext): EnvSystem {
   const bridge = ctx.route.airportBridge;
   const heading = bridge ? ctx.track.trackAt((bridge.from + bridge.to) / 2).phi + (bridge.islandAtStart ? Math.PI : 0) : 0;
   const coastalEast = bridge ? new THREE.Vector2(-Math.sin(heading), Math.cos(heading)) : ctx.route.coastalScenery !== false && ctx.route.coastalLandmarks?.length ? new THREE.Vector2(-branchSide, 0) : undefined;
-  const sky = createSkyDome(scene, QUALITY_SPEC[settings.quality].cloudOctaves, ctx.route.theme, coastalEast, wakayamaRidgeFinish(ctx.route)); // 沿岸は東の低丘だけ、山岳線は従来の稜線
+  // The short coastal service shares the four canopy layers of the through train.
+  const coastHills=ctx.route.stations.some(s=>s.name==='羽倉崎')&&ctx.route.stations.some(s=>s.name==='淡輪');
+  const sky = createSkyDome(scene, QUALITY_SPEC[settings.quality].cloudOctaves, ctx.route.theme, coastalEast, coastHills || wakayamaRidgeFinish(ctx.route)); // 沿岸は東の低丘だけ、山岳線は従来の稜線
   const precip = createPrecip(scene, renderer);
   const shield = env.windshield ?? createWindshield();
   const lights = createNightLights(ctx);

@@ -1,10 +1,13 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { cullByDistance } from '../cull';
+import { estuaryWater } from './ishizu-shore';
 import { southName, litConcourse, releaseExtent } from './south-scope';
 import * as THREE from 'three';
 import { readFieldGlb } from './hamadera';
 import type { PreparedModel } from '../assets';
 import type { GameContext } from '../../core/context';
 
-type Part='Rinku'|'Ticket'|'Industrial'|'Bank'|'Brick'|'Ashlar'|'Shoe'|'Quay'|'Spire'|'Node'|'Walk'|'Bush'|'Rib'|'Home0'|'Home1'|'Home2'|'Tree'|'Pier'|'Joint'|'Red'|'Blue';
+type Part='Yard'|'Hedge'|'Rinku'|'Ticket'|'Industrial'|'Bank'|'Brick'|'Ashlar'|'Shoe'|'Quay'|'Spire'|'Node'|'Walk'|'Bush'|'Rib'|'Home0'|'Home1'|'Home2'|'Tree'|'Pier'|'Joint'|'Red'|'Blue';
 const regions=new WeakMap<THREE.Scene,Map<string,THREE.Mesh>>();
 export function releaseStation(ctx:GameContext,name:string){
   return regions.has(ctx.scene) && (litConcourse(ctx.route,name)||name==='紀ノ川'||name==='和歌山市');
@@ -25,6 +28,13 @@ export async function loadSouth(ctx:GameContext,low:boolean) {
       if(!(o instanceof THREE.Mesh))return;
       parts.set(o.name,o);
     });
+    if(ctx.route.stations.some(s=>s.name==='羽倉崎')){
+      const edges=await Promise.all([
+        readFieldGlb(low?new URL('./south-edge-lite.glb.gz',import.meta.url):new URL('./south-edge.glb.gz',import.meta.url)),
+        readFieldGlb(low?new URL('./senshu-bank-lite.glb.gz',import.meta.url):new URL('./senshu-bank.glb.gz',import.meta.url))
+      ]);
+      for(const edge of edges)edge.traverse(o=>{if(o instanceof THREE.Mesh)parts.set(o.name,o)});
+    }
     for(const id of ['Pier','Tree','Bush','Spire','Office','Joint','Red','Blue'])
       if(!parts.has('Shell_'+id))throw Error(id);
     const materials=new Set([...parts.values()].map(o=>o.material as THREE.MeshStandardMaterial));
@@ -63,6 +73,11 @@ export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:str
     if(!poses.has(id))poses.set(id,[]);
     poses.get(id)!.push(new THREE.Matrix4().makeRotationY(angle).scale(id==='Walk'||id==='Bank'?new THREE.Vector3(height,1,1):id==='Bush'||id==='Tree'||id==='Spire'?new THREE.Vector3().setScalar(height):new THREE.Vector3(1,height,1)).setPosition(x,y,z));
     return true;
+  }
+  function yard(hedge:boolean,x:number,y:number,z:number,angle:number,w:number,d:number){
+    const key=hedge?'Hedge':'Yard';
+    if(!poses.has(key))poses.set(key,[]);
+    poses.get(key)!.push(new THREE.Matrix4().makeRotationY(angle).scale(new THREE.Vector3(w/8,1,d/2.5)).setPosition(x,y,z));
   }
   function home(id:0|1|2,parent:THREE.Matrix4,w:number,d:number){
     const key:Part=`Home${id}`;
@@ -103,7 +118,7 @@ export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:str
       });
     }
   }
-  return {place,home,build};
+  return {place,home,yard,build};
 }
 
 // Keep UV and ray-baked vertex colours in a single batch. The shrub prototype
@@ -132,4 +147,52 @@ export function southLandscape(ctx:GameContext) {
 
 export function southAtlas(ctx:GameContext){
   return (regions.get(ctx.scene)?.get('Shell_Home0')?.material as THREE.MeshStandardMaterial|undefined)?.map;
+}
+
+// The railway-facing bank of the pond at Tannowa. Follow the existing
+// polygon chords in both directions. The toe is buried inside the water,
+// the soil lip overlaps dry ground to hide the original water edge.
+export function tannowaPond(ctx:GameContext,points:number[],out:number[],dryY:(s:number)=>number){
+  const parts=regions.get(ctx.scene);
+  if(!parts?.has('Shell_North')||!out.length)return false;
+  const surface=new THREE.BufferGeometry();
+  surface.setAttribute('position',new THREE.Float32BufferAttribute(out,3));
+  surface.computeVertexNormals();
+  const water=new THREE.MeshPhongMaterial({color:0x637d88,specular:0x34413f,shininess:18,side:THREE.DoubleSide});
+  const pond=new THREE.Mesh(surface,water);
+  pond.name='Tannowa-Pond';pond.userData.noShadow=true;
+  const root=new THREE.Object3D();
+  root.position.copy(ctx.track.at(points[0],points[1],0));root.updateMatrixWorld(true);
+  estuaryWater(ctx,root,48,water);
+  ctx.scene.add(pond);cullByDistance(ctx,pond,900);
+  const poly:[number,number][]=[];
+  for(let j=0;j<points.length;j+=2)poly.push([points[j],points[j+1]]);
+  // Clockwise/anticlockwise is preserved on the reverse service.
+  for(const layer of ['Shell','Detail']){
+    const prototype=parts.get(layer+'_North');
+    if(!prototype)continue;
+    const pieces:THREE.BufferGeometry[]=[];
+    poly.forEach(([s,l],i)=>{
+      const [q,b]=poly[(i+1)%poly.length];
+      if(Math.min(Math.abs(l),Math.abs(b))>46)return;
+      const length=Math.hypot(q-s,b-l),n=Math.max(1,Math.round(length/8));
+      const ds=(q-s)/length,dl=(b-l)/length;
+      for(let j=0;j<n;j++){
+        const g=prototype.geometry.clone(),v=g.getAttribute('position');
+        for(let k=0;k<v.count;k++){
+          const along=(j+(v.getX(k)-6)/8)*length/n;
+          const inset=(6.65+v.getZ(k))*.55-.41;
+          const a=s+along*ds-inset*dl,c=l+along*dl+inset*ds;
+          const p=ctx.track.at(a,c,0);
+          v.setXYZ(k,p.x,dryY(a)+.47+(v.getY(k)+9)*.79,p.z);
+        }
+        g.computeVertexNormals();pieces.push(g);
+      }
+    });
+    if(!pieces.length)continue;
+    const bank=new THREE.InstancedMesh(mergeGeometries(pieces),prototype.material,1);
+    bank.name='South_'+layer+'_Pond';
+    ctx.scene.add(bank);cullByDistance(ctx,bank,layer==='Shell'?540:110);
+  }
+  return true;
 }

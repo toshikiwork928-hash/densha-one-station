@@ -23,10 +23,14 @@ export function installIshizuShore(ctx:GameContext,low:boolean,root?:THREE.Group
   root.traverse(o=>{if(o instanceof THREE.Mesh)o.material.metalness=0;});
   // Keep the terrain's water mask. No second sheet, new reflection camera or
   // duplicated sun shadow. Evaluate the ripples in bridge-local metres.
+  estuaryWater(ctx,root);
+}
+
+export function estuaryWater(ctx:GameContext,root:THREE.Object3D,reach?:number,pond?:THREE.MeshPhongMaterial){
   const inv=root.matrixWorld.clone().invert();
   const phase={value:0}, strength={value:0};
-  let mat:THREE.MeshPhongMaterial|undefined;
-  ctx.scene.traverse(o=>{
+  let mat=pond;
+  if(!pond)ctx.scene.traverse(o=>{
     if(o.name!=='river'||!(o instanceof THREE.Mesh)||!(o.material instanceof THREE.MeshPhongMaterial))return;
     const g=o.geometry as THREE.BufferGeometry;
     g.computeBoundingBox();
@@ -56,12 +60,16 @@ export function installIshizuShore(ctx:GameContext,low:boolean,root?:THREE.Group
   water.addEventListener('dispose',()=>noise.dispose());
   water.name='Ishizu-Estuary';
   water.customProgramCacheKey=()=> 'ishizu-estuary-1';
+  if(reach){
+    water.name='Senshu-Estuary';
+    water.customProgramCacheKey=()=> pond?'tannowa-pond-1':'senshu-estuary-1';
+  }
   water.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{riverNoise:{value:noise},riverFrame:{value:inv},riverTime:phase,wind:strength});
+    Object.assign(shader.uniforms,{riverLength:{value:reach??45},riverNoise:{value:noise},riverFrame:{value:inv},riverTime:phase,wind:strength});
     shader.vertexShader='uniform mat4 riverFrame; varying vec3 estuary;\n'+shader.vertexShader
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         estuary=(riverFrame*modelMatrix*vec4(position,1.)).xyz;`);
-    shader.fragmentShader='uniform sampler2D riverNoise; uniform float riverTime,wind; varying vec3 estuary;\n'+shader.fragmentShader
+    shader.fragmentShader='uniform sampler2D riverNoise; uniform float riverTime,wind,riverLength; varying vec3 estuary;\n'+shader.fragmentShader
       .replace('#include <opaque_fragment>',`
         vec2 st=estuary.xz;
         float coverage=1.-smoothstep(70.,119.,length(st));
@@ -75,5 +83,11 @@ export function installIshizuShore(ctx:GameContext,low:boolean,root?:THREE.Group
         vec3 tint=vec3(.8,.76,.55)+vec3(.34,.41,.59)*glint;
         outgoingLight*=mix(vec3(1.),tint*shade*(1.+wind*(chop*1.35+wave*2.45+grain*1.9)),coverage);
         #include <opaque_fragment>`);
+    if(reach)shader.fragmentShader=shader.fragmentShader
+      .replace('abs(st.x+3.6)','abs(st.x)').replace('40.,49.','riverLength-4.,riverLength+4.')
+      .replace('tint*shade*','tint*vec3(.74,1.04,.94)*shade*')
+      .replace('wind*(chop','wind*1.65*(chop');
+    // This water does not pass beneath a railway bridge.
+    if(pond)shader.fragmentShader=shader.fragmentShader.replace('*shade*','*');
   };
 }
