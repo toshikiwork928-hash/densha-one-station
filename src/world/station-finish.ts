@@ -57,7 +57,7 @@ export function recordStationFoot(feet: StationFoot[], x: number, y: number, z: 
     feet.push({ x,z,w,d });
 }
 let shadowMaterial: THREE.MeshBasicMaterial | undefined;
-function stationShadowMaterial() {
+export function stationShadowMaterial() {
   if (shadowMaterial) return shadowMaterial;
   const c = document.createElement('canvas'); c.width = c.height = 32;
   const g = c.getContext('2d')!;

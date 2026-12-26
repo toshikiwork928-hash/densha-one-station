@@ -21,6 +21,10 @@ import { createCabCamera } from './render/camera';
 import { createEnvironment } from './env/environment';
 import { attachEnvSystem } from './env';
 import { loadSeating, installSeating } from './world/field/seating';
+import { loadEntries } from './world/field/station-entries';
+import { loadGardenTrees } from './world/field/garden-trees';
+import { loadIshizuShore, installIshizuShore } from './world/field/ishizu-shore';
+import { loadIshizuBridge } from './world/field/ishizugawa';
 import { loadHamadera } from './world/field/hamadera';
 import { buildWorld } from './world';
 import { setHeadSignViewTime } from './world/trains/front-headsign';
@@ -75,8 +79,10 @@ const ctx: GameContext = {
 };
 ctx.state.sel.routeId = route.id; // 選択の保存（路線ごと）に使う
 
-await Promise.all([loadHamadera(ctx,settings.quality==='low'),loadSeating(ctx,settings.quality==='low')]);
+const lowDetail=settings.quality==='low';
+const [shore]=await Promise.all([loadIshizuShore(ctx,lowDetail),loadGardenTrees(ctx,lowDetail),loadEntries(ctx,lowDetail),loadHamadera(ctx,lowDetail),loadSeating(ctx,lowDetail),loadIshizuBridge(ctx,lowDetail)]);
 const world = buildWorld(ctx);
+installIshizuShore(ctx,lowDetail,shore);
 installSeating(ctx);
 const game = createGame(ctx, selection => {
   if (lineFromHash()?.id !== lineOf(route.id)?.id) return false;
