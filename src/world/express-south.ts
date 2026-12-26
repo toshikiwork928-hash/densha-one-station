@@ -68,7 +68,11 @@ function izumisanoCenterHotel(b: GeoBatch, site: LandmarkSite): void {
 
 function okuwaOzaki(b: GeoBatch, site: LandmarkSite): void {
   const w = site.width, d = site.depth;
-  box(b, 0, 0, 0, w, 10.5, d, 0xe4dcca);
+  // The diagonal approach clips the last metre of the +X,+Z corner.
+  // Recess that bay beneath the upper floor, retaining the roof and lot.
+  box(b, -1.65, 0, 0, w-3.3, 4.8, d, 0xe4dcca);
+  box(b, w/2-1.65, 0, -5.5, 3.3, 4.8, d-11, 0xe4dcca);
+  box(b, 0, 4.8, 0, w, 5.7, d, 0xe4dcca);
   for (const side of [-1, 1]) {
     box(b, side * (w / 2 + .05), 1.1, 0, .14, 3.4, d * .68, 0x6d8285);
     box(b, side * (w / 2 + .3), 4.6, 0, .9, .4, d * .73, 0xc9bdab);

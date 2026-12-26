@@ -14,12 +14,16 @@ def read(f):
 def normalized(group):
  return Counter(re.sub(r' #[0-9a-fA-F]{6}$','',hit) for hit in group['hits'])
 out={}
-for id in ('airport','airport-up','misaki-wakayamako','misaki-wakayamako-up'):
+land=sys.argv[1:2]==["--land"]
+if land:sys.argv.pop(1)
+first="izumisano-misaki" if land else "airport"
+for id in ((first,first+'-up') if land else (first,first+'-up','misaki-wakayamako','misaki-wakayamako-up')):
  base,release=[read(Path(root)/(id+'.log')) for root in sys.argv[1:]]
  additions=normalized(release)-normalized(base)
  removed=normalized(base)-normalized(release)
  print(id,base['count'],release['count'],'added',sum(additions.values()),'removed',sum(removed.values()),
        'raw',sum((Counter(release['hits'])-Counter(base['hits'])).values()))
  out[id]=dict(base=base,release=release,additions=additions,removed=removed)
-with gzip.open('docs/south-three/clearance.json.gz','wt') as f:json.dump(out,f,ensure_ascii=False)
+folder='south-nine' if land else 'south-three'
+with gzip.open(f'docs/{folder}/clearance.json.gz','wt') as f:json.dump(out,f,ensure_ascii=False)
 assert all(not row['additions'] for row in out.values())

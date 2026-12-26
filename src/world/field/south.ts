@@ -1,4 +1,4 @@
-import { litConcourse, releaseExtent } from './south-scope';
+import { southName, litConcourse, releaseExtent } from './south-scope';
 import * as THREE from 'three';
 import { readFieldGlb } from './hamadera';
 import type { PreparedModel } from '../assets';
@@ -9,8 +9,8 @@ const regions=new WeakMap<THREE.Scene,Map<string,THREE.Mesh>>();
 export function releaseStation(ctx:GameContext,name:string){
   return regions.has(ctx.scene) && (litConcourse(ctx.route,name)||name==='紀ノ川'||name==='和歌山市');
 }
-export function allAirport(ctx:GameContext){
-  return !!ctx.route.airportBridge && ctx.route.stations.every(s=>litConcourse(ctx.route,s.name));
+export function allSouth(ctx:GameContext){
+  return ctx.route.stations.every(s=>southName(s.name));
 }
 // Same GLB transport, atlas and shell/detail cutoffs as Hamadera.
 // Prototype positions are relative to the platform (or the bridge node).
@@ -109,7 +109,7 @@ export function southFixtures(ctx:GameContext,parent:THREE.Object3D,station?:str
 // Keep UV and ray-baked vertex colours in a single batch. The shrub prototype
 // replaces individual branches beyond scenery-batch's existing LOD threshold.
 export function southLandscape(ctx:GameContext) {
-  if(!allAirport(ctx))return;
+  if(!allSouth(ctx))return;
   const parts=regions.get(ctx.scene);
   if(!parts)return;
   function model(id:string,tree=false):PreparedModel {

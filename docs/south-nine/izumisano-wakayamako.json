@@ -1,0 +1,237 @@
+{
+  "id": "izumisano-wakayamako",
+  "service": "local",
+  "stageId": "all",
+  "timeOfDay": "noon",
+  "dist": false,
+  "url": "http://localhost:8892/",
+  "errors": [
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+    "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID',\n+   'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID'\n+ ]\n- []\n\n    at run (/workspace/nine/scripts/south-touch-BseTse.cjs:431:12)\n    at async /workspace/nine/scripts/south-touch-BseTse.cjs:445:25"
+  ],
+  "warnings": [
+    "[.WebGL-0x1cfc00d75400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "素材 45/45 件の読込に失敗。簡易モデルで代替",
+    "[.WebGL-0x1cfc00d75400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x1cfc00d75400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x1cfc00d75400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "frames": [],
+  "touch": [
+    {
+      "size": [
+        320,
+        568
+      ],
+      "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "lost": false,
+      "buttons": [
+        [
+          "up",
+          56.796875,
+          58,
+          true
+        ],
+        [
+          "down",
+          56.796875,
+          58,
+          true
+        ],
+        [
+          "ats",
+          56.796875,
+          58,
+          true
+        ],
+        [
+          "eb",
+          56.796875,
+          58,
+          true
+        ],
+        [
+          "cam",
+          56.796875,
+          58,
+          true
+        ]
+      ],
+      "notches": [
+        "B4",
+        "B3",
+        "B4"
+      ],
+      "view": "俯瞰追従"
+    },
+    {
+      "size": [
+        393,
+        852
+      ],
+      "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "lost": false,
+      "buttons": [
+        [
+          "up",
+          76,
+          64,
+          true
+        ],
+        [
+          "down",
+          76,
+          64,
+          true
+        ],
+        [
+          "ats",
+          76,
+          48,
+          true
+        ],
+        [
+          "eb",
+          76,
+          44,
+          true
+        ],
+        [
+          "cam",
+          76,
+          44,
+          true
+        ]
+      ],
+      "notches": [
+        "B4",
+        "B3",
+        "B4"
+      ],
+      "view": "前方斜め"
+    }
+  ],
+  "assets": 0,
+  "heap": {
+    "usedSize": 132801756,
+    "totalSize": 281047040,
+    "embedderHeapUsedSize": 26183048,
+    "backingStorageSize": 520768450
+  },
+  "loaded": 76.9,
+  "path": "泉佐野\n11:14:00 発\n30.2 km\n途中停車 12駅\n和歌山市\n11:56:00 着",
+  "actual": "izumisano-wakayamako",
+  "actualStage": "all",
+  "actualService": "local",
+  "fromStation": "泉佐野",
+  "toStation": "和歌山市",
+  "stations": [
+    [
+      "泉佐野",
+      150
+    ],
+    [
+      "羽倉崎",
+      2239.5
+    ],
+    [
+      "吉見ノ里",
+      3550
+    ],
+    [
+      "岡田浦",
+      4957.5
+    ],
+    [
+      "樽井",
+      6757.5
+    ],
+    [
+      "尾崎",
+      9250
+    ],
+    [
+      "鳥取ノ荘",
+      10757.5
+    ],
+    [
+      "箱作",
+      12757.5
+    ],
+    [
+      "淡輪",
+      16357.5
+    ],
+    [
+      "みさき公園",
+      18050
+    ],
+    [
+      "孝子",
+      22457.5
+    ],
+    [
+      "和歌山大学前",
+      24150
+    ],
+    [
+      "紀ノ川",
+      27750
+    ],
+    [
+      "和歌山市",
+      30350
+    ],
+    [
+      "和歌山港",
+      33150
+    ]
+  ],
+  "start": 150,
+  "end": 30350,
+  "seconds": 109.2
+}

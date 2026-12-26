@@ -10,7 +10,8 @@ const field=process.argv[5]==='field';
 const focus=process.argv[5]==='focus';
 const detail=(gate&&!process.env.PHONE)||kino||process.argv[5]==='detail'||focus;
 const ramps=process.argv[5]==='ramps';
-const pc=process.argv[5]==='pc'||detail||ramps;
+const land=process.argv[5]==='land';
+const pc=land||process.argv[5]==='pc'||detail||ramps;
 const views={
  shiokaze:[[5958,-1,-9],[6070],[6490]],
  'izumisano-misaki':[[1140],[2610,1,10],[4244],[6538],[8544,-1,-9],[9646,-1,-9],[12633,-1,-9],[14530,2,19,13,78],[17798],[3195,-1,-9],[8150]],
@@ -50,6 +51,11 @@ if(outside){
  delete views.airport;delete views.shiokaze;
  for(const key of Object.keys(views))views[key]=[];
 }
+if(land){
+ for(const k of Object.keys(views))delete views[k];
+ views['izumisano-misaki'+(process.env.PHONE?'-up':'')]=[];
+ if(scope==='shiokaze')views.shiokaze=[];
+}
 (async()=>{
  const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']});
  try{
@@ -68,12 +74,18 @@ if(outside){
  localStorage.setItem('densha.env.v1',JSON.stringify({quality,timeOfDay:'noon',weather:'clear'}));
  const raf=window.requestAnimationFrame.bind(window);
  window.requestAnimationFrame=f=>f.name==='loop'&&String(f).includes('healthyFrame')?(window.nextFrame=f,0):raf(f);
- },detail?'mid':'low');
+ },detail||land&&!process.env.PHONE?'mid':'low');
  console.log('loading',id);
  await p.goto('http://localhost:'+port+'/?inspect=1&route='+id,{timeout:420000});
  await p.waitForFunction(()=>window.__densha?.assetsReady&&window.nextFrame&&document.querySelector('.scene-inspector'),null,{timeout:420000});
  console.log('ready',id,await p.evaluate(()=>[performance.now(),performance.getEntriesByType('resource').reduce((a,x)=>a+x.transferSize,0)]));
  if(id!=="shiokaze")console.log("parts",await p.evaluate(()=>{const count={};__densha.scene.traverse(o=>{if(o.name.startsWith("South_"))count[o.name]=(count[o.name]||0)+o.count});return count}));
+ const placed=process.env.PLACED||out+'/placed';
+ if(land&&fs.existsSync(placed)){
+   const r=await p.evaluate(require('./instance-check.cjs'));
+   if(r.route!==id)throw Error(r.route+' instead of '+id);
+   fs.writeFileSync(placed+'/'+id+'-'+(process.env.PHONE?'low':'mid')+'.json',JSON.stringify(r));
+ }
  if(gate){
    const air=id.startsWith('airport'), reverse=id.endsWith('-up');
    const positions=await p.evaluate(({air,reverse})=>{
@@ -88,16 +100,26 @@ if(outside){
    points.push(...positions);
    if(!reverse && !process.env.PHONE)points.push(...(air?[[2503,-10,-33,-3,51,6],[8979,4.2,7,3.7,13,3.75],[4447.3,-1.35,-3.7,6.58,2.7,7.66],[2470,1,1,4,120,4],[1940,106,107,29,42,-3],[8352,91,83,25,45,10]]:[[10995,-39,2,7,87,-2],[11573,8,25,5,24,0]]));
  }
+ if(land&&id==='shiokaze'){
+   points.push(...await p.evaluate(()=>[6070,5958].map(s=>[s,__densha.track.pathLat(s),__densha.track.pathLat(s+38),3.35,38,2.57])));
+ }else if(land)points.push(...await p.evaluate(()=>{
+   const c=__densha,st=c.route.stations,mid=t=>(t.platform.from+t.platform.to)/2;
+   return st.slice(1).flatMap((b,i)=>{
+     const a=st[i];
+     return [(mid(a)+mid(b))/2,mid(b)-54].map(s=>[s,c.track.pathLat(s),c.track.pathLat(s+38),3.35,38,2.57]);
+   });
+ }));
  if(outside)points.push(...await p.evaluate(()=>{
   const st=__densha.route.stations;
   const centre=a=>(a.platform.from+a.platform.to)/2;
   return st.slice(1).flatMap((b,i)=>st[i].name==='紀ノ川'?[]:[[(centre(st[i])+centre(b))/2]]);
  }));
- for(const [width,height,night] of outside?[[640,360,false]]:gate?(process.env.PHONE?[[393,852,false],[393,852,true]]:[[1152,648,false],[1152,648,true]]):kino?[[1152,648,false],[393,852,true]]:field?[[1152,648,false],[320,568,false],[393,852,false],[1152,648,true],[320,568,true],[393,852,true]]:pc?[[1152,648,false]]:[[800,450,false],[320,568,false],[393,852,true]]){
+ for(const [width,height,night] of land?(process.env.PHONE?[[393,852,true]]:[[1152,648,false]]):outside?[[640,360,false]]:gate?(process.env.PHONE?[[393,852,false],[393,852,true]]:[[1152,648,false],[1152,648,true]]):kino?[[1152,648,false],[393,852,true]]:field?[[1152,648,false],[320,568,false],[393,852,false],[1152,648,true],[320,568,true],[393,852,true]]:pc?[[1152,648,false]]:[[800,450,false],[320,568,false],[393,852,true]]){
  await p.setViewportSize({width,height});
  await p.waitForFunction(([w,h])=>__densha.renderer.domElement.width===w&&__densha.renderer.domElement.height===h,[width,height]);
  for(const [i,[s,lat=1,llat=2,y=3.7,a=27,ly=2.2]] of points.entries()){
- const key=id+'-'+i+'-'+width+((kino||field||gate)&&night?'-rain':'');
+ const key=id+'-'+i+'-'+width+((kino||field||gate||land)&&night?'-rain':'');
+ if(land&&process.env.SAMPLE&&!process.env.SAMPLE.split(',').map(Number).includes(i))continue;
  if(gate&&process.env.RELEASE){
   const air=id.startsWith('airport'),up=id.endsWith('-up');
   if(process.env.RELEASE==='mobile'&&(!air||!night||up||![0,2,5].includes(i)))continue;

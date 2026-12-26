@@ -1,5 +1,5 @@
 import { fieldSkin } from './field/south-finish';
-import { allAirport,southAtlas } from './field/south';
+import { allSouth,southAtlas } from './field/south';
 import { wakayamaRidgeFinish, forestRidgeShade } from '../render/wakayama-ridge-finish';
 // 沿線景観: 遠景の山・終端の構造物（同期生成）と、読込素材（木・市街地のビル）の配置
 // 住宅・商店などの近景は town-jp.ts（手続き生成）
@@ -122,7 +122,7 @@ export function buildBackdrop(ctx: GameContext): void {
   g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   const atlasSouth=southAtlas(ctx);
-  if(atlasSouth&&allAirport(ctx))fieldSkin(ctx,m.material,atlasSouth,'ridge');
+  if(atlasSouth&&allSouth(ctx))fieldSkin(ctx,m.material,atlasSouth,'ridge');
   m.name = 'backdrop'; scene.add(m);
 }
 

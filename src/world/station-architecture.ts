@@ -46,13 +46,21 @@ const PLATFORM_WALLS: Record<string, PlatformWallProfile> = {
 };
 
 const CANOPIES: Record<string, CanopyProfile> = {
-  '紀ノ川': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x787473, wallColor: 0xd6d4c9, supportColor: 0x9b988c, roofShape: 'gable', braces: true },
   // Preserve platform furniture and support pitch. The two roof finishes
   // approximate the long, narrow platform covers in FY2021 aerial views.
   '住ノ江': { kind: 'canopy', Yroof: 4.35, roofRatio: .7, supportSpacing: 10, roofColor: 0x605e58, wallColor: 0xaba69c, supportColor: 0xe4e0d1, roofShape: 'butterfly' },
   '粉浜': { kind: 'canopy', Yroof: 4.35, roofRatio: .7, supportSpacing: 10, roofColor: 0x78786d, wallColor: 0xd5d0c0, supportColor: 0xaaa895, roofShape: 'butterfly' },
   '今宮戎': { kind: 'canopy', Yroof: 4.35, roofRatio: .6, supportSpacing: 10, roofColor: 0x898a7c, wallColor: 0xbab8b1, supportColor: 0x85705e, roofShape: 'gable', braces: true },
   '七道': { kind: 'canopy', Yroof: 4.35, roofRatio: .7, supportSpacing: 10, roofColor: 0x716962, wallColor: 0xc2beb2, supportColor: 0xb7b39e, roofShape: 'butterfly' },
+  '羽倉崎': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x827d72, wallColor: 0xddd9cc, supportColor: 0xaaa392, roofShape: 'gable', braces: true },
+  '岡田浦': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x787973, wallColor: 0xd6d4c9, supportColor: 0xaaa699, roofShape: 'gable', braces: true },
+  '樽井': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x7c817e, wallColor: 0xd6d4c9, supportColor: 0xacada2, roofShape: 'gable', braces: true },
+  '尾崎': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x727c80, wallColor: 0xd6d4c9, supportColor: 0xc3c5bb, roofShape: 'gable', braces: true },
+  '鳥取ノ荘': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x8a867d, wallColor: 0xd6d4c9, supportColor: 0xaaab9e, roofShape: 'gable', braces: true },
+  '箱作': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x727976, wallColor: 0xd6d4c9, supportColor: 0xbdbbb0, roofShape: 'gable', braces: true },
+  '淡輪': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x585e59, wallColor: 0xd6d4c9, supportColor: 0x9c9383, roofShape: 'gable', braces: true },
+  'みさき公園': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x838780, wallColor: 0xd6d4c9, supportColor: 0xafb4af, roofShape: 'gable', braces: true },
+  '紀ノ川': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x787473, wallColor: 0xd6d4c9, supportColor: 0x9b988c, roofShape: 'gable', braces: true },
   '浜寺公園': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x796d60, wallColor: 0xb8b2a9, supportColor: 0x686860, roofShape: 'gable', braces: true },
   '諏訪ノ森': { kind: 'canopy', Yroof: 4.35, roofRatio: .62, supportSpacing: 10, roofColor: 0x83817c, wallColor: 0xb8b2a9, supportColor: 0x706e66, roofShape: 'gable', braces: true },
   '岸里玉出': { kind: 'canopy', Yroof: 4.35, roofRatio: .8, supportSpacing: 10, roofColor: 0x79817d, wallColor: 0xdad9cf, supportColor: 0xdad9cf, roofShape: 'butterfly', braces: true },

@@ -164,9 +164,9 @@ function overlap(a:Parcel,b:Parcel){
         Math.abs(x*b.c+z*b.s)<b.a+c*a.a+s*a.b &&
         Math.abs(z*b.c-x*b.s)<b.b+s*a.a+c*a.b;
 }
-export function northNeighbours(ctx:GameContext,rows:number[][]){
+export function northNeighbours(ctx:GameContext,rows:number[][],extraLots=false){
  const bins=new Map<number,Parcel[]>(),lots=new Map<number[],Parcel>();
- if(!kits.has(ctx.scene))return ()=>false;
+ if(!extraLots&&!kits.has(ctx.scene))return ()=>false;
  for(const row of rows){
   const [s,l,w,d,deg]=row;
   if(Math.abs(l)>190)continue;

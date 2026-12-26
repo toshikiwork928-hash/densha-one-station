@@ -1,4 +1,4 @@
-import { releaseExtent } from './south-scope';
+import { southName,releaseRanges } from './south-scope';
 import { rinkuMask } from './rinku-ground';
 import * as THREE from 'three';
 import type { GameContext } from '../../core/context';
@@ -12,8 +12,7 @@ export function fieldSkin(ctx:GameContext, material:THREE.Material, atlas:THREE.
   const mask=kind==='earth'?rinkuMask(ctx):undefined;
   // Shared materials span the entire line. Clip at the two station limits
   // and fade inwards so no unreviewed segment inherits the new treatment.
-  const bounds=releaseExtent(ctx.route);
-  const range=ctx.route.airportBridge&&ctx.route.stations.length===3?undefined:bounds;
+  const ranges=ctx.route.stations.every(s=>southName(s.name))?[]:releaseRanges(ctx.route);
   const dusk={value:0};
   const head=new THREE.Vector3(),axis=new THREE.Vector3();
   if(kind==='rail'||kind==='bed'||kind==='ties')
@@ -24,7 +23,7 @@ export function fieldSkin(ctx:GameContext, material:THREE.Material, atlas:THREE.
       head.copy(ctx.track.pathAt(q,0,0));
       axis.copy(ctx.track.pathAt(q+22,0,0)).sub(head).normalize();
     });
-  material.customProgramCacheKey=()=>key+'-south-4-'+kind+(mask?'-junction':'')+(range?'-river':'');
+  material.customProgramCacheKey=()=>key+'-south-4-'+kind+(mask?'-junction':'')+'-bounds'+ranges.length;
   material.onBeforeCompile=(s,r)=>{
     before.call(material,s,r);
     Object.assign(s.uniforms,{fieldAtlas:{value:atlas},fieldGrain:{value:groundFinish()},fieldNight:dusk});
@@ -47,15 +46,19 @@ export function fieldSkin(ctx:GameContext, material:THREE.Material, atlas:THREE.
         return textureGrad(fieldAtlas,uv,dFdx(q)*.229,dFdy(q)*.229).g;
       }
     `+s.fragmentShader;
-    if(range){
+    const limits=ranges.map((range,i)=>{
       const a=ctx.track.trackAt(range.from),b=ctx.track.trackAt(range.to);
-      Object.assign(s.uniforms,{
-        releaseRadius:{value:range.to-range.from+350},
-        releaseStart:{value:new THREE.Vector4(a.x,a.z,a.rz,-a.rx)},
-        releaseEnd:{value:new THREE.Vector4(b.x,b.z,-b.rz,b.rx)}
-      });
-      s.fragmentShader='uniform float releaseRadius; uniform vec4 releaseStart,releaseEnd;\n'+s.fragmentShader;
-    }
+      const start='releaseStart'+i,end='releaseEnd'+i,radius='releaseRadius'+i;
+      s.uniforms[start]={value:new THREE.Vector4(a.x,a.z,a.rz,-a.rx)};
+      s.uniforms[end]={value:new THREE.Vector4(b.x,b.z,-b.rz,b.rx)};
+      s.uniforms[radius]={value:range.to-range.from+350};
+      s.fragmentShader=`uniform float ${radius}; uniform vec4 ${start},${end};\n`+s.fragmentShader;
+      return `
+        zone=max(zone,smoothstep(0.,20.,min(dot(fieldPos.xz-${start}.xy,${start}.zw),
+                 dot(fieldPos.xz-${end}.xy,${end}.zw)))*
+                 (1.-smoothstep(${radius}-100.,${radius},distance(fieldPos.xz,${start}.xy))));
+      `;
+    });
     if(mask){
       Object.assign(s.uniforms,{deckCover:{value:mask.texture},deckOrigin:{value:mask.origin}});
       s.fragmentShader='uniform sampler2D deckCover; uniform vec2 deckOrigin;\n'+s.fragmentShader;
@@ -106,12 +109,7 @@ export function fieldSkin(ctx:GameContext, material:THREE.Material, atlas:THREE.
       `,
       rail:'',bed:'',ties:''
     };
-    const boundary=range?`
-      float zone=smoothstep(0.,20.,min(dot(fieldPos.xz-releaseStart.xy,releaseStart.zw),
-                                       dot(fieldPos.xz-releaseEnd.xy,releaseEnd.zw)));
-      // On the through route the distant coast folds back between these two planes.
-      zone*=1.-smoothstep(releaseRadius-100.,releaseRadius,distance(fieldPos.xz,releaseStart.xy));
-    `:'float zone=1.;';
+    const boundary=limits.length?'float zone=0.;'+limits.join(''):'float zone=1.;';
     s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',
       '#include <color_fragment>\n'+boundary+'vec3 existingField=diffuseColor.rgb;'+finishes[kind]+
       'diffuseColor.rgb=mix(existingField,diffuseColor.rgb,zone);');

@@ -1,7 +1,7 @@
 import { groundFinish, applyGroundUv } from './ground-finish';
 import { minatoFrame } from './field/minato-spans';
 import { fieldSkin } from './field/south-finish';
-import { allAirport,southAtlas } from './field/south';
+import { allSouth,southAtlas } from './field/south';
 import { rearJoinery, southHomes } from './south-houses';
 import { southVerge } from './south-verge';
 import { addSenshuBounce, houseFinish, ridgeDetail, senshuRange } from './field/senshu';
@@ -646,7 +646,7 @@ export function buildTown(ctx: GameContext): TownResult {
     if (T.riverNear(s, lat, 2 * k) || T.nearCrossing(s, radius + 1) || onPavement(ctx, track.at(s, lat, 0), radius)) return;
     const t = track.trackAt(s), b = chunks.at(s); b.parent = null;
     const x = t.x + t.rx * lat, z = t.z + t.rz * lat, h = (conifer ? 11 : 8) * k * (.85 + rnd() * .3);
-    if(atlasSouth&&allAirport(ctx)){
+    if(atlasSouth&&allSouth(ctx)){
       // Keep exactly the same town RNG sequence for later buildings and furniture.
       if(conifer){for(let i=0;i<9;i++)rnd();}
       else {rnd();rnd();const count=5+Math.floor(rnd()*3);for(let i=0;i<count*6;i++)rnd();}
