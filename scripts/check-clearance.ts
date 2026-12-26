@@ -52,7 +52,8 @@ const sink: any = new Proxy(function () { /* noop */ }, {
 });
 const canvas = () => ({ width: 0, height: 0, style: {}, getContext: () => sink, toDataURL: () => '' });
 (globalThis as any).window = {};
-(globalThis as any).document = { createElement: () => canvas(), getElementById: () => null, head: sink, body: sink };
+(globalThis as any).document = { createElementNS: () => ({ addEventListener() {}, removeEventListener() {} }),
+  createElement: () => canvas(), getElementById: () => null, head: sink, body: sink };
 (globalThis as any).localStorage = { getItem: () => null, setItem() { /* */ }, removeItem() { /* */ } };
 
 function context(source: Route): GameContext {
