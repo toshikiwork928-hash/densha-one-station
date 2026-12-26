@@ -56,3 +56,7 @@ F09 [泉大津〜浜寺公園](../takaishi-kit.md) は minatoFrame で地域を�
 ### F09　空港線と紀ノ川の材質
 
 [適用範囲](../../src/world/field/south-scope.ts)で同じ駅名を含む別経路を区別する。地表・線路は端の接線と到達距離で限定。空港線の[ホーム照明](../../src/world/field/concourse-light.ts)は stationFinish を引き継ぎ、床や点字帯の近景材質にも同じ薄暮係数を渡す。通常・軽量とも[浜寺と共通の生成処理](../south-three/README.md)を使う。
+
+### F09　南端の境界と立体部材
+
+駅名と向きで峠の3駅間を決め、港の施設は既存の港線用の設置点から変換する。field/south.ts は孝子を含む路線だけ坑口GLBを追加し、取得できなければ従来の坑口を使う。切土の材質は対象範囲で分ける。[再生成と検証](../kyoshi/README.md)。

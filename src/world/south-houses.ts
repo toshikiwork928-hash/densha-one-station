@@ -5,6 +5,8 @@ import { photoTile } from '../render/suwa-materials';
 // Keep the treatment within the actual adjacent pair, even on through trains.
 const runs = [
   '紀ノ川 和歌山市',
+  'みさき公園 孝子 和歌山大学前 紀ノ川',
+  '和歌山市 和歌山港',
   '泉佐野 りんくうタウン 関西空港',
 ].map(line => line.split(' '));
 export function southHomes(route:Route) {
@@ -13,7 +15,7 @@ export function southHomes(route:Route) {
     const line=runs.find(line=>line.includes(a.name)&&line.includes(b.name)&&
       Math.abs(line.indexOf(a.name)-line.indexOf(b.name))===1);
     if(!line)return [];
-    const tone=0x7f878b;
+    const tone=line===runs[1]?0x756857:0x7f878b;
     return [{from:(a.platform.from+a.platform.to)/2,to:(b.platform.from+b.platform.to)/2,tone}];
   });
   return (s:number)=>spans.find(q=>q.from<=s&&s<q.to)?.tone;

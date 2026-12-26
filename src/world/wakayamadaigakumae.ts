@@ -1,3 +1,5 @@
+import { southFixtures,southAtlas } from './field/south';
+import { fieldSkin } from './field/south-finish';
 import { PLATFORM_TOP } from './platform-level';
 // 南海本線 みさき公園〜和歌山港（route.id = 'misaki-wakayamako' / '-up'）専用: 和歌山大学前駅（ふじと台）の周辺。座標は下りのもの。上りは world/mw-frame.ts で写す。
 //   橋上駅舎（レンガ調・線路をまたぐ）、ホームへの階段室・エレベーター、駅ビル東館（エスタシオン）、東のペデストリアンデッキ、
@@ -258,6 +260,8 @@ export function buildWakayamadaigakumae(ctx: GameContext): void {
     const mesh = gridAlong(track, sl.s0, sl.s1, 10, s => lats.map(l => { const h = hAt(s, l); return [l, track.trackAt(s).y + h + (h > .05 ? .03 : -.03)] as [number, number]; }),
       new THREE.MeshLambertMaterial({ vertexColors: true }),
       (s, j, out) => out.copy(j < 2 ? grass : forest).multiplyScalar(.78 + (Math.sin(s * .13 + j * 1.7) + 1) * .15));
+    const atlas=southAtlas(ctx), woodland=southFixtures(ctx,westG.g);
+    if(atlas)fieldSkin(ctx,mesh.material as THREE.Material,atlas,'ridge');
     mesh.name = 'wakayamadaigakumae-slope';
     westG.g.add(mesh);
     const cols = [0x3f6a35, 0x4a7a3c, 0x365c30, 0x557f40, 0x2f5530];
@@ -267,12 +271,15 @@ export function buildWakayamadaigakumae(ctx: GameContext): void {
       const ss = s + (rnd() - .5) * 6, ll = lat + (rnd() - .5) * 6, hh = hAt(ss, ll), h = 7 + rnd() * 5, col = cols[Math.floor(rnd() * cols.length)];
       if (hh < .4 && ll > sl.l1) continue;
       const p = track.at(ss, ll, hh);
+      const pine=rnd()<.6;
+      if(woodland.place(pine?'Spire':'Tree',p.x,p.y-.23,p.z,ss,h/(pine?2.088:2.147)))continue;
       cur.b.add('body', P.cyl6, M(p.x, p.y + h * .13, p.z, 0, .5, h * .26, .5), 0x6a4b33);
-      if (rnd() < .6) {
+      if (pine) {
         cur.b.add('body', P.cone4, M(p.x, p.y + h * .4, p.z, 0, h * .5, h * .55, h * .5), col);
         cur.b.add('body', P.cone4, M(p.x, p.y + h * .72, p.z, 0, h * .36, h * .5, h * .36), col);
       } else cur.b.add('body', P.sphere, M(p.x, p.y + h * .62, p.z, 0, h * .6, h * .55, h * .6), col);
     }
+    woodland.build();
   }
 
   // ===================== 東: ペデストリアンデッキ・イオンモール和歌山・立体駐車場 =====================

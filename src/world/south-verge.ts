@@ -4,6 +4,10 @@ import { GeoBatch, M, P } from './batch';
 // 下り始発駅ごとの柵内の帯。密度・草丈・葉色・路肩色。上りも同じ駅間を参照。
 type Edge = [number, number, number, number];
 const edges: Record<string, Edge> = {
+  'みさき公園': [0.87, 0.56, 0x586f39, 0x665d47],
+  '孝子': [0.83, 0.55, 0x536839, 0x615a46],
+  '和歌山大学前': [0.58, 0.42, 0x677d48, 0x726750],
+  '和歌山市': [0.37, 0.27, 0x808348, 0x797465],
   '紀ノ川': [0.28, 0.31, 0x858948, 0x776c5a],
 };
 export function southVerge(route: Route, lite: boolean) {
@@ -13,7 +17,7 @@ export function southVerge(route: Route, lite: boolean) {
   const runs = stations.slice(1).map((st,i) => ({
     a: Math.min((st.platform.from+st.platform.to)/2, (stations[i].platform.from+stations[i].platform.to)/2),
     b: Math.max((st.platform.from+st.platform.to)/2, (stations[i].platform.from+stations[i].platform.to)/2),
-    edge: st.name==='和歌山市'?edges[stations[i].name]:undefined,
+    edge: edges[stations[i].name],
   }));
   return (batch: GeoBatch, s: number, side: number, x: number, y: number, z: number,
     yaw: number, tilt: number, len: number) => {
