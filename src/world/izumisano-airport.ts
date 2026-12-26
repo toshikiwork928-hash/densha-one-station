@@ -4,6 +4,8 @@
 //   分岐から s 470 までは route.extraTracks（本線の床版の延長）が描く。ここは s 470 から先の高架（床版・高欄・橋脚・架線柱・架線・レール）。
 //   JR 関西空港線: 泉佐野駅の約1.1km南西で本線の真上をほぼ直角にまたぐ。橋の長さ・高さ・橋脚の形は資料に無く不明。ゲーム用の概形で、実測値ではない。
 // 建築限界: 空港線の桁は本線の架線の上（桁の下面が本線のレール面から 9.6m 以上）を通り、橋脚は本線の高架の外に立てる。ctx.rng は使わない。
+import web from './south-web.json';
+import { mobileDisplay, loadSettings } from '../env/settings';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import { airportGeometry, JR_HALF_WIDTH, type AirPt } from '../route/routes/izumisano-airport';
@@ -54,7 +56,27 @@ function elevatedLine(ctx: GameContext, b: GeoBatch, pts: AirPt[], opt: { poleSi
     }
     // 床版（桁の区間は鋼桁）と高欄
     const g = girderAt(i) || girderAt(i + 1);
-    if (g) strip(b, at(i, 0, -1.2), at(i + 1, 0, -1.2), 6.6, 2.4, COLOR.girder);
+    if (g) {
+      strip(b, at(i, 0, -1.4), at(i + 1, 0, -1.4), JR_HALF_WIDTH * 2 + 1, 2.8, COLOR.girder);
+      // 桁側面。橋脚と同じ標本を使い、上下とも両側を同じピッチで割る。
+      const edge = JR_HALF_WIDTH + .5, yaw = Math.atan2(W[i+1].x-W[i].x, W[i+1].z-W[i].z);
+      for (const side of [-1, 1]) {
+        for (const y of [-2.75, -.06]) {
+          strip(b, at(i, side*edge, y), at(i+1, side*edge, y), .54, .13, 0x465663);
+        }
+        for (let j=0; j<4; j++) {
+          for (const [x, z, width, length, height, color, fine] of web) {
+            if (fine && lite) continue;
+            const l = side*(edge+x), y = z-1.4;
+            const p = at(i,l,y).lerp(at(i+1,l,y),(j+.5)/4);
+            b.add('air', P.box, M(p.x,p.y,p.z,yaw,width,height,length), color);
+          }
+        }
+      }
+      // 床版の下の縦桁と横桁
+      for (const l of [-4,-1.4,1.4,4]) strip(b,at(i,l,-2.90),at(i+1,l,-2.90),.26,.24,0x465865);
+      strip(b,at(i,-5.5,-2.89),at(i,5.5,-2.89),.22,.19,0x556772);
+    }
     else strip(b, at(i, 0, -.54), at(i + 1, 0, -.54), 6.6, 1.1, COLOR.concrete);
     for (const off of [-3.2, 3.2]) strip(b, at(i, off, .6), at(i + 1, off, .6), .25, 1.15, g ? COLOR.girder : COLOR.concrete);
   }
@@ -103,6 +125,7 @@ function jrBridge(ctx: GameContext, b: GeoBatch, pts: AirPt[]): void {
     const d = dir(i);
     return new THREE.Vector3(W[i].x + d.nx * off, W[i].y + h, W[i].z + d.nz * off);
   };
+  const lite = mobileDisplay() || loadSettings().quality === 'low';
   const [pierL, pierR] = [-13, 17];
   const over = (i: number) => pts[i].lat > pierL - 1 && pts[i].lat < pierR + 1;
   for (let i = 0; i + 1 < pts.length; i++) {
