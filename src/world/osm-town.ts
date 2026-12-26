@@ -2,7 +2,7 @@ import { namba as northBase } from '../route/routes/namba';
 import {sectionFrame as northSection} from './section-frame';
 import { groundRange, fitHome, northPart, northNeighbours } from './north/field';
 import { northPlant } from './north/corridor';
-import { minatoFrame } from './field/minato-spans';
+import { minatoFrame, senshuParcel } from './field/minato-spans';
 import { apartmentCopings } from './field/railside';
 import { buildTracksideMidrise, buildMidriseBase, markMidriseOrigin, midriseOrigin, midriseKind, chooseMidrises, priorBuildingModel, type MidriseEntry } from './shinimamiya-midrise';
 import { lineOf } from '../route';
@@ -951,7 +951,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   // reserveRoad uses the widest end taper along an entire polyline and a
   // miter multiplier capped at 1.25. Include that width for the new lots.
   const shoulders=minato&&physicalStreetIndex(parcelLanes.filter(({pc})=>
-    pc.some((s,i)=>i%2===0&&Math.abs(minato.physical(s)-9205)<1650)
+    pc.some((s,i)=>i%2===0&&(Math.abs(minato.physical(s)-9205)<1650||Math.abs(minato.physical(s)-2845)<2985))
   ).map(lane=>{
     const w=Math.max(lane.w,lane.first,lane.last)*1.25;
     return {...lane,w,first:w,last:w};
@@ -967,7 +967,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     lateral:(distance:number)=>northFrame.mapL(2+distance)
   });
   if(minato)yards.push({
-    ranges:[[7940,9150],[9460,10530]], rev:minato.dir<0, byMinato:true,
+    ranges:[[272,855],[3400,3930],[4050,4730],[7940,9150],[9460,10530]], rev:minato.dir<0, byMinato:true,
     position:minato.routeS, lateral:(distance:number)=>2+distance*minato.dir
   });
   for(const f of yards){
@@ -979,6 +979,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
         for(const dist of [17,24,31,38,45]){
           const l=f.lateral(side*dist),g=gap(s,l);
           if(g<8||g>41||!occ.has(ck(s,l))&&!occ.has(ck(s,l+side*7))&&!occ.has(ck(s+7,l)))continue;
+          if(f.byMinato && base<5580 && g>30)continue;
           if(f.byMinato && (besideRoad(s,l,7.1,6.95,0)||
              [-3.5,0,3.5].some(ds=>[-3.5,0,3.5].some(dl=>inArea(s+ds,l+dl)))))continue;
           if(inReserved(s-4,s+4,l-4,l+4)||nearLine(s-4,s+4,l-4,l+4)||underNear(s,l,4)||
@@ -1038,19 +1039,24 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     b.parent = parent;
     const h = hash(Math.round(s * 7), Math.round(lat * 3));
     const existing=priorBuildingModel(near,type,w,d,lv);
-    const q=minato?.physical(s)??0, byMinato=q>=7810 && q<10600;
+    const q=minato?.physical(s)??0, byMinato=senshuParcel(q);
     if((byMinato||northFrame&&(s-n0)*(s-n1)<=0) && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
       const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
       const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry);
       // Narrow yards between Suminoe and Kishinosato. Inset only where
       // the full oriented lot would cross another wall or the street.
-      const compact=byMinato?g<74:!!northFrame&&g<58&&(s-northFrame.mapS(3210))*(s-northFrame.mapS(6010))<=0;
+      // A shallow setback keeps the adjoining roof and fence clear.
+      // The rail viaduct gradients do not imply sloping parcels below.
+      const compact=byMinato?g<(q<5580?62:74):!!northFrame&&g<58&&(s-northFrame.mapS(3210))*(s-northFrame.mapS(6010))<=0;
       const fits=(inset:number)=>{
         const u=w-inset*2,v=d-inset*2;
         return u>3&&v>3&&!neighbours(row,inset)&&!viaducts.obstructs(s,lat,u,v,a,Math.max(12,lv*3.1+4))&&
           !(byMinato&&besideRoad(s,lat,u,v,a))&&!roadBlocksFootprint(s,lat,u,v,a)&&fitHome(ctx.scene,parent,s,g,u,v,lv,type,face,h,byMinato);
       };
-      if(Math.abs(y-T.terrainY(s,lat))<.09&&(fits(0)||compact&&(fits(.55)||fits(1.05)||(lv>=4&&Math.min(w,d)>=18&&fits(2.5))))){
+      const inSuburb=byMinato&&q<5580;
+      const level=!inSuburb||[-.48,.48].every(i=>[-.48,.48].every(j=>
+        Math.abs(y-T.terrainY(s+i*w*Math.cos(a)-j*d*Math.sin(a),lat+i*w*Math.sin(a)+j*d*Math.cos(a)))<.08));
+      if(level&&Math.abs(y-T.terrainY(s,lat))<.09&&(fits(0)||compact&&(fits(.55)||fits(1.05)||(lv>=4&&Math.min(w,d)>=18&&fits(2.5))))){
         // Keep subsequent lighting and buildings on the original RNG stream.
         if(existing==='house')K.house(K.kit(discarded,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));
         else if(existing==='apartment')K.apartment(K.kit(discarded,rnd,s,type,g,reliefFace),w,d);
@@ -1251,7 +1257,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       return tilt;
     }, first, last, openings.get(lane),w>=7&&(
       !!northFrame&&Math.abs(pc[0]-northFrame.mapS(5100))<5100 ||
-      !!minato&&Math.abs(minato.physical(pc[0])-9205)<1395));
+      !!minato&&senshuParcel(minato.physical(pc[0]))));
     reserveRoad(ctx, road, envelope);
     registerPilotRoad(ctx, road, sl, w, clearSpan, false, crossGrade);
     roadBridge(b, sl, w, road, dy, along, rises, joins);
@@ -1344,8 +1350,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     upFacing(out, true);
     const meadow = estuary && (Math.abs((s0+s1)/2-estuary.s)<425 || lawns.some(p=>s1>=p.from && s0<=p.to)) && ['grass','wood','park'].includes(type);
     const q=minato?.physical((s0+s1)/2)??0;
-    const surface=q>=7810 && q<10600 && type==='lot'?'minato-lot':
-      q>=7810 && q<10600 && (type==='school'||type==='pitch')?'minato-soil':meadow?'grass-look':'road';
+    const surface=senshuParcel(q) && type==='lot'?'minato-lot':
+      senshuParcel(q) && (type==='school'||type==='pitch')?'minato-soil':meadow?'grass-look':'road';
     if (out.length) b.addTris(surface, out, meadow?new THREE.Color(col).multiplyScalar(.78):col);
     if (type === 'lot' && pts !== wakayama?.lot) parking.lot(b, pts, out);
     if (type === 'wood' || type === 'park' || type === 'shrine' || type === 'grave') treeAreas.push({ type, pts });

@@ -1,7 +1,7 @@
 import { namba as deckBase } from '../route/routes/namba';
 import { sectionFrame as deckSection } from './section-frame';
 import { fitWall } from './field/railside';
-import { minatoFrame, minatoSupport } from './field/minato-spans';
+import { minatoFrame, minatoSupport, terraceColumns, senshuParcel } from './field/minato-spans';
 // 構造物（route.structures）: トンネル（坑口・覆工・照明）、高架橋、橋梁＋川。トンネル出入りを tunnel イベントで通知
 import { groundRange, deckFinish, northPart } from './north/field';
 import { northEdge } from './north/corridor';
@@ -142,7 +142,7 @@ export function buildStructures(ctx: GameContext): void {
       // openings. The slab top is never drawn twice or across an opening.
       const deckTop=(lo:number,hi:number)=>{
         const cuts=[lo,hi];
-        if(minato && !bridge && !st.split)for(const q of [7810,10600]){
+        if(minato && !bridge && !st.split)for(const q of [110,5395,7810,10600]){
           const point=minato.routeS(q);
           if(point>lo+.01 && point<hi-.01)cuts.push(point);
         }
@@ -151,7 +151,9 @@ export function buildStructures(ctx: GameContext): void {
           const start=cuts[i-1],end=cuts[i];
           const top=extrudeFn(track, s => { const [a, b] = bounds(s); return [[a + .25, .02], [b - .25, .02]]; }, start,end,2,concrete);
           const q=minato?.physical((start+end)/2)??0;
-          scene.add(q>=7810&&q<=10600&&!bridge&&!st.split?deckFinish(scene,top,start,end,bounds,start,end):bridge?top:deckFinish(scene,top,start,end,bounds,Math.min(d0,d1),Math.max(d0,d1)));
+          const finished=senshuParcel(q)&&!st.split;
+          scene.add(bridge?top:deckFinish(scene,top,start,end,bounds,
+            finished?start:Math.min(d0,d1),finished?end:Math.max(d0,d1)));
         }
       };
       const solidDeck=(a:number,b:number)=>{
@@ -297,7 +299,7 @@ export function buildStructures(ctx: GameContext): void {
           if (route.reserved?.some(z => z.noPiers && s > z.from && s < z.to)) continue;
           const fit = st.split ? undefined : minatoSupport(minato, s);
           const at = fit?.s ?? s;
-          for (const deck of decks) pier(batch, ctx, at, 1.1, false, deck(at), groundRange(strip,s),strip,fit?.west);
+          for (const deck of decks) pier(batch, ctx, at, 1.1, false, deck(at), groundRange(strip,s),strip,fit?.west,st.split?undefined:minato);
         }
       }
     }
@@ -369,7 +371,7 @@ function slimPier(b: GeoBatch, ctx: GameContext, s: number, edges: [number, numb
 }
 
 /** 橋脚（高架はラーメン、橋梁は小判形） */
-function pier(b: GeoBatch, ctx: GameContext, s: number, beamDepth: number, river: boolean, edges: [number, number], apron=false, strip?:ReturnType<typeof deckSection>, west=0): void {
+function pier(b: GeoBatch, ctx: GameContext, s: number, beamDepth: number, river: boolean, edges: [number, number], apron=false, strip?:ReturnType<typeof deckSection>, west=0,terrace?:ReturnType<typeof minatoFrame>): void {
   const [left, right] = edges, c = (left + right) / 2;
   if (river) {
     const T = getTerrain(ctx), t = ctx.track.trackAt(s);
@@ -382,6 +384,7 @@ function pier(b: GeoBatch, ctx: GameContext, s: number, beamDepth: number, river
   const T = getTerrain(ctx), t = ctx.track.trackAt(s), top = T.trackY(s) - beamDepth;
   const columns = [left + 1.7 + Math.max(0,west), right - 1.7 + Math.min(0,west)];
   if (right - left > 18) columns.push(c - 3.6, c + 3.6);
+  terraceColumns(terrace,s,edges,columns);
   // The longitudinal street in eastern Kohama and Suminoe passes inside the
   // projecting edge beam. Keep the column and its footing on the
   // railway side of both the main street and its fork.

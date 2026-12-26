@@ -54,6 +54,8 @@ async function probe(id:string,low:boolean) {
   buildTown(ctx);finishNorth(ctx);scene.updateMatrixWorld(true);
   detach();
   const classes:Record<string,number>={},samples=[0,0,0,0],intervals=Array(14).fill(0);
+  const south=Array.from({length:2741},(_,i)=>track.at(f.routeS(110+i*2),2,0));
+  const across=[0,0,0,0,0,0,0,0,0,0];
   const positions=[];
   for(let q=7800;q<=10620;q+=2)positions.push(track.at(f.routeS(q),2,0));
   type Rect={p:THREE.Vector3;u:THREE.Vector3;v:THREE.Vector3;x:number;z:number;q:number;name:string};
@@ -78,11 +80,25 @@ async function probe(id:string,low:boolean) {
           const t=track.trackAt(f.routeS(q));lat=(p.x-a.x)*t.rx+(p.z-a.z)*t.rz;
         }
       }
+      const isSouth=best>500*500;
+      if(isSouth)for(const [j,a] of south.entries()){
+        const d=(p.x-a.x)**2+(p.z-a.z)**2;
+        if(d<best){
+          best=d;q=110+j*2;
+          const t=track.trackAt(f.routeS(q));lat=(p.x-a.x)*t.rx+(p.z-a.z)*t.rz;
+        }
+      }
       const y=new THREE.Vector3().setFromMatrixPosition(m).y;
       gap=Math.max(gap,Math.abs(y-T.terrainY(f.routeS(q),2+lat)));
+      if(isSouth){
+        assert(q>=110 && q<5582);
+        const k=[1010,2010,3210,4910,5582].findIndex(end=>q<end);
+        across[2*k+(lat*f.dir<0?0:1)]++;
+      }else{
       assert(q>=7808&&q<=10602);
       samples[(q<9310?0:2)+(lat*f.dir<0?0:1)]++;
       intervals[Math.floor((q-7800)/200)]++;
+      }
       const u=new THREE.Vector3().setFromMatrixColumn(m,0),v=new THREE.Vector3().setFromMatrixColumn(m,2);
       const x=size.x*u.length()/2,z=size.z*v.length()/2;
       const lot={p,u:u.normalize(),v:v.normalize(),x,z,q,name};
@@ -112,7 +128,8 @@ async function probe(id:string,low:boolean) {
     }
   });
   const hits=await checkClearance(ctx,{filter:/North_/});
-  console.log(JSON.stringify({id,low,samples,intervals,classes,overlap,gap,street,triangles:hits.tris,hits:hits.hits.length}));
+  console.log(JSON.stringify({id,low,samples,across,intervals,classes,overlap,gap,street,triangles:hits.tris,hits:hits.hits.length}));
+  assert(across.every(n=>n>0));
   assert(hits.tris>0 && samples.every(n=>n>0) && classes.Paving>0);
   assert.equal(hits.hits.length,0);
   assert.equal(overlap,0);

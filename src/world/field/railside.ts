@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type {GameContext} from '../../core/context';
 import {mountField} from './hamadera';
 import {railKit} from './station-entries';
-import {minatoFrame} from './minato-spans';
+import {minatoFrame,senshuParcel,terraceStation} from './minato-spans';
 
 type Name='RailEdge'|'RailRoof'|'RailWall'|'RailCoping';
 const center={RailEdge:318,RailRoof:306,RailWall:324,RailCoping:336};
@@ -26,7 +26,7 @@ function bays(ctx:GameContext,kind:Name,place:(mesh:Source,root:THREE.Group)=>vo
 
 export function fitPlatform(ctx:GameContext,station:string,group:THREE.Group,kind:'RailRoof'|'RailEdge',
     length:number,xs:number[],heightsOrSides:number[],width:number){
-  if(station!=='湊'&&station!=='石津川')return false;
+  if(station!=='湊'&&station!=='石津川'&&!terraceStation(station))return false;
   return bays(ctx,kind,(source,root)=>{
     const n=Math.round(length/10),pitch=length/n;
     const part=source.geometry.clone();
@@ -79,7 +79,9 @@ export function recessEdge(mesh:THREE.Mesh<THREE.BoxGeometry>,side:number){
 export function fitWall(ctx:GameContext,from:number,to:number,side:number,bounds:(s:number)=>[number,number]){
   const frame=minatoFrame(ctx.route);
   if(!frame||!railKit(ctx))return;
-  const a=frame.routeS(7810),b=frame.routeS(10600);
+  // The supplied spans have already been cut at the Hagoromo branch.
+  const local=frame.physical((from+to)/2)<6000;
+  const a=frame.routeS(local?110:7810),b=frame.routeS(local?5395:10600);
   const start=Math.max(from,Math.min(a,b)),end=Math.min(to,Math.max(a,b));
   if(end-start<10)return;
   const station=ctx.route.stations.find(st=>st.name==='湊')!.platform;
@@ -129,7 +131,7 @@ export function apartmentCopings(ctx:GameContext) {
   return {
     add(s:number,gap:number,base:THREE.Matrix4,w:number,d:number,y:number){
       const q=frame.physical(s);
-      if(q<7810||q>10600||gap>110||Math.min(w,d)<8||Math.max(w,d)>34)return;
+      if(!senshuParcel(q)||gap>110||Math.min(w,d)<8||Math.max(w,d)>34)return;
       parts.push(new THREE.Matrix4().makeScale(w/10,1,d/10).setPosition(0,y,0).premultiply(base));
     },
     mount(){
