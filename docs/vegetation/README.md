@@ -1,5 +1,7 @@
 # 全線の独立樹木と空港島の草地
 
+[実ゲーム画像と回帰・負荷](results.md)　[駅間別の検査結果](coverage.md)
+
 比較の基点は 68ea5d2。車両・線形・ダイヤ・駅名標・トンネル・島の構造は対象外。駅間別の資料は[既存の実施表](../scenery-coverage.md)に従う。
 
 ## どこに何を描くか
@@ -32,6 +34,7 @@ Vite で基点と候補をそれぞれ起動し、次のポート・タグを対
 
 ```sh
 node tools/vegetation/views.cjs 4865 phone kit normal
+node tools/vegetation/views.cjs 4865 phone kit night
 node tools/vegetation/views.cjs 4865 pc kit normal
 node tools/vegetation/views.cjs 4865 pc kit park
 ```
