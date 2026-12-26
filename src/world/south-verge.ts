@@ -8,6 +8,7 @@ const edges: Record<string, Edge> = {
   '羽倉崎': [.34, .26, 0x849657, 0x807562],
   '吉見ノ里': [0.51, 0.32, 0x758846, 0x827b66],
   '岡田浦': [0.38, 0.28, 0x8b9457, 0x786e5c],
+  '樽井': [0.58, 0.41, 0x919957, 0x877c69],
 };
 export function southVerge(route: Route, lite: boolean) {
   const reverse = route.id.endsWith('-up');

@@ -4,6 +4,7 @@ import { GeoBatch, M, P } from './batch';
 // Match physical spans in both directions by adjacent stations, never by route offset.
 const styles: Record<string, [number,number]> = {
   '吉見ノ里': [0x596e76, 0x98aaa6],
+  '樽井': [0x4a5e6d, 0xa3afaf],
 };
 
 export function riverDetails(ctx: GameContext, batch: GeoBatch, from:number, to:number,
