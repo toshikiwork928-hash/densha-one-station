@@ -214,11 +214,11 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const arch = architectureOf(sta.name);
   const feet: StationFoot[] = [];
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => { recordStationFoot(feet,X(x),y,z,w,h,d); b.add('body', P.box, M(X(x),y,z,0,w,h,d),col); };
-  // 点字ブロック・白線・ホーム端
+  // 点字帯と白線は天端だけを描く。長さ220m・高さ1cmの側面は低解像度で手前の座席を透過する点を生む。
   registerPlatformTrim(ctx, grp, len, [{ tactile: X(-2.3), white: X(-edge - .125) }]);
   registerDepartureBoard(ctx, grp, sta.name, sc, (opt.lat ?? 0) + X(-1.6), sx, X(-3.55), -len * .23);
-  box(-2.3, PLATFORM_TOP + .005, 0, .3, .01, len, 0xf2c200);
-  box(-edge - .125, PLATFORM_TOP + .004, 0, .25, .008, len, 0xf4f4f4);
+  b.add('body', P.plane, M(X(-2.3), PLATFORM_TOP + .01, 0, 0, .3, len, 1, -Math.PI / 2), 0xf2c200);
+  b.add('body', P.plane, M(X(-edge - .125), PLATFORM_TOP + .008, 0, 0, .25, len, 1, -Math.PI / 2), 0xf4f4f4);
   box(-edge - .03, .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
   // 上屋（屋根・梁・柱）
   const rl = len * (arch && arch.kind !== 'hall' ? arch.roofRatio : .62);
@@ -433,8 +433,8 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     ({ tactile: sx * (PW / 2 - .7), white: sx * (PW / 2 + lip - .125) })));
   for (const sx of [-1, 1]) {
     const e = sx * PW / 2;
-    box(e - sx * .7, PLATFORM_TOP + .005, 0, .3, .01, len, 0xf2c200); // 点字ブロック
-    box(e + sx * (lip - .125), PLATFORM_TOP + .004, 0, .25, .008, len, 0xf4f4f4); // 白線
+    b.add('body', P.plane, M(e - sx * .7, PLATFORM_TOP + .01, 0, 0, .3, len, 1, -Math.PI / 2), 0xf2c200); // 点字ブロック
+    b.add('body', P.plane, M(e + sx * (lip - .125), PLATFORM_TOP + .008, 0, 0, .25, len, 1, -Math.PI / 2), 0xf4f4f4); // 白線
     box(e + sx * (lip - .03), .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
   }
   // 上屋（中央の柱1列）
