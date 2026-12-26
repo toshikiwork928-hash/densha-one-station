@@ -1,0 +1,121 @@
+{
+  "id": "airport",
+  "service": "local",
+  "stageId": "all",
+  "timeOfDay": "night",
+  "dist": true,
+  "url": "http://localhost:8864/",
+  "errors": [],
+  "warnings": [
+    "[.WebGL-0x2ea4001f1c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x2ea4001f1c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x2ea4001f1c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x2ea4001f1c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "frames": [],
+  "touch": [
+    {
+      "size": [
+        320,
+        568
+      ],
+      "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "lost": false,
+      "buttons": [
+        [
+          "up",
+          56.796875,
+          58,
+          true
+        ],
+        [
+          "down",
+          56.796875,
+          58,
+          true
+        ],
+        [
+          "ats",
+          56.796875,
+          58,
+          true
+        ],
+        [
+          "eb",
+          56.796875,
+          58,
+          true
+        ],
+        [
+          "cam",
+          56.796875,
+          58,
+          true
+        ]
+      ],
+      "notches": [
+        "B4",
+        "B3",
+        "B4"
+      ],
+      "view": "俯瞰追従"
+    },
+    {
+      "size": [
+        393,
+        852
+      ],
+      "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "lost": false,
+      "buttons": [
+        [
+          "up",
+          76,
+          64,
+          true
+        ],
+        [
+          "down",
+          76,
+          64,
+          true
+        ],
+        [
+          "ats",
+          76,
+          48,
+          true
+        ],
+        [
+          "eb",
+          76,
+          44,
+          true
+        ],
+        [
+          "cam",
+          76,
+          44,
+          true
+        ]
+      ],
+      "notches": [
+        "B4",
+        "B3",
+        "B4"
+      ],
+      "view": "前方斜め"
+    }
+  ],
+  "assets": 0,
+  "heap": {
+    "usedSize": 67537720,
+    "totalSize": 122859520,
+    "embedderHeapUsedSize": 11085752,
+    "backingStorageSize": 83258523
+  },
+  "loaded": 42.7,
+  "path": "泉佐野\n21:30:00 発\n8.8 km\n途中停車 1駅\n関西空港\n21:38:55 着",
+  "ok": true,
+  "seconds": 351.6
+}

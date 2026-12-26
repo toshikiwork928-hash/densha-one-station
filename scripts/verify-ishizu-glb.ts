@@ -36,18 +36,36 @@ for(const src of Object.values(ROUTES)){
     const sample={flat:null,textured:[],size:new THREE.Vector3(1.4,2,1.4)};
     // The 430 m probe can land in one of the two station frontages.
     // Check the bridge cutoff on both sides and the outer station limits.
-    const ends=src.stations.filter(t=>['石津川','諏訪ノ森'].includes(t.name)).map(t=>t.platform);
+    const ends:{from:number;to:number}[]=src.stations.filter(t=>['石津川','諏訪ノ森'].includes(t.name)).map(t=>t.platform);
     assert.equal(ends.length,2);
+    // The garden kit continues from Ishizugawa through Minato to 110 m
+    // short of Sakai centre. Derive limits independently from station data.
+    const mid=(name:string)=>{
+      const p=src.stations.find(t=>t.name===name)!.platform;
+      return (p.from+p.to)/2;
+    };
+    if(src.stations.some(t=>t.name==='湊')){
+      const start=mid('石津川'), end=mid('堺'), sign=Math.sign(end-start);
+      // Through-route concatenation can put the nominal limit 2e-12 m
+      // outside its physical coordinate. Probe both sides at 1 mm instead.
+      const limit=end-sign*110;
+      const insideLimit=limit-sign*.001;
+      ends.push({from:Math.min(start,insideLimit),to:Math.max(start,insideLimit)});
+      for(const at of [start,mid('湊'),insideLimit])assert(gardenTree(ctx,at,20,sample,2),src.id);
+      assert(!gardenTree(ctx,limit+sign*.001,20,sample,2),src.id);
+      assert(!gardenTree(ctx,limit+sign,20,sample,2),src.id);
+    }
+    const inside=(s:number)=>Math.abs(s-st.s)<=425||ends.some(p=>s>=p.from&&s<=p.to);
     for(const sign of [-1,1]){
       assert(gardenTree(ctx,st.s+sign*425,2,sample,2));
       const probe=st.s+sign*430;
-      assert.equal(!!gardenTree(ctx,probe,2,sample,2),ends.some(p=>probe>=p.from&&probe<=p.to));
+      assert.equal(!!gardenTree(ctx,probe,2,sample,2),inside(probe));
     }
     for(const p of ends){
       const edge=p.from<st.s?p.from:p.to;
       assert(gardenTree(ctx,edge,20,sample,2));
       const beyond=edge+Math.sign(edge-st.s);
-      if(Math.abs(beyond-st.s)>425)assert(!gardenTree(ctx,beyond,20,sample,2));
+      assert.equal(!!gardenTree(ctx,beyond,20,sample,2),inside(beyond),src.id);
     }
     assert(!gardenTree(ctx,Math.max(st.s+425,...ends.map(p=>p.to))+1,12,sample,2));
     assert(!gardenTree(ctx,Math.min(st.s-425,...ends.map(p=>p.from))-1,12,sample,2));
