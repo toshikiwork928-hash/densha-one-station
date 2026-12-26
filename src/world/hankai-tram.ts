@@ -1,3 +1,5 @@
+import { hamaderaFrame } from './field/placement';
+import survey from './field/tram.json';
 // 阪堺線（路面電車）の跨線橋。浜寺公園〜諏訪ノ森の間で南海本線を約20°の斜交で越える（描画専用。走行経路・信号は持たない）。
 // 地上の複線 → 上り勾配（最大 約58‰、盛土は擁壁・高い所は橋脚）→ 南海の真上（レール面 +9.35m の床版）→ 下り勾配 → 地上。
 // 浜寺公園側（s が小さい側）は海側（西）、堺側は内陸側（東）。周りの道路は OpenStreetMap の沿線データ（osm-town.ts）。
@@ -52,7 +54,18 @@ function discs(route: Route): Disc[] | null {
   if (cached !== undefined) return cached;
   const mk = (route.coastalLandmarks ?? []).find(l => l.kind === 'tram-overpass') as Mark | undefined;
   let out: Disc[] | null = null;
-  if (mk) {
+  const field=hamaderaFrame.get(route);
+  if (field) {
+    out=[];
+    for(const path of survey) for(let i=1;i<path.length;i++){
+      const [s,x]=path[i-1], [end,y]=path[i];
+      const n=Math.ceil(Math.hypot(end-s,y-x)/4);
+      for(let k=0;k<=n;k++){
+        const u=s+(end-s)*k/n, v=x+(y-x)*k/n;
+        out.push({s:field.s+field.sign*u,lat:PIVOT_LAT+field.sign*v,r:7.8,span:Math.abs(u)<11.8});
+      }
+    }
+  } else if (mk) {
     out = [];
     const sgn = (mk.reversed ?? route.id.endsWith('-up')) ? -1 : 1;
     const put = (a: number, off: number, r: number, span: boolean) => {
@@ -106,6 +119,7 @@ export function tramBlocks(route: Route, s0: number, s1: number, lat0: number, l
 // ---- 描画 ----
 
 export function buildHankaiTram(ctx: GameContext, st: Mark): void {
+  if(hamaderaFrame.has(ctx.route))return;
   const { track } = ctx, T = getTerrain(ctx);
   const sgn = (st.reversed ?? ctx.route.id.endsWith('-up')) ? -1 : 1;
   const t0 = track.trackAt(st.s), piv = track.at(st.s, PIVOT_LAT, 0);

@@ -1,3 +1,4 @@
+import { shadeTrack } from './field/placement';
 // 線路（バラスト・レール・枕木）
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -247,6 +248,7 @@ export function buildTrackMesh(ctx: GameContext): void {
     matSleeper.color.setHex(0x786d62); // 粒の平均値を補償し、枕木が不自然に暗くならないようにする。
   }
   // 島式1面2線駅の区間は線路が左右へ開く（S字）ので断面を s ごとに求める。それ以外は直線の押し出し
+  shadeTrack(ctx,[matRail,matBallast,matSleeper]);
   const isl = islandZones(route);
   for (const c of route.tracks) {
     let a = TS0;

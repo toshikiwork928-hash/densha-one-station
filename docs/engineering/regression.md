@@ -11,7 +11,7 @@
 | F06 | 待避音と構内放送は独立。停止中・ポーズで走行音を継続しない | npm run verify:announcements（文面・音源/条件用）。走行音の主観確認は別 | 準急で接近→通過→遠ざかる音、接続相手が停車中の無音、日英、効果音と放送の音量操作 |
 | F07、F12 | 悪天候→晴/霧、手動、再プレーで運転台の休止位置と位相が一致 | npm run verify:cab-weather（13形状×3画質×雨雪、寸法変更検査） | 運転台で雨→晴、雪→霧、手動、再プレー。外視点で休止し運転台に戻る。車種・画質変更でWebGL警告が生じないことを `QA_TOOLS=output/browser node scripts/qa-windshield-resize.cjs` でも検査（ローカルブラウザ依存）。 |
 | F08 | ポーズ・リプレイ・タッチで時刻やHUDが壊れない | npm run verify:stop-hud（表示状態・誤差符号・満点境界）。機種別の物理端末は未確認 | PC・スマホの縦画面で運転→停車→結果・リプレイ。タッチとカメラ切替。中央停車HUDと通常距離の排他、警報・通過駅・停車確定の各状態。 |
-| F09 | 道路・鉄道の高さ方向クリアランスと景観負荷 | npm run verify:road-scene / verify:street-network / verify:scenery / benchmark:runtime | 代表区間で道路切れ・貫通、駅・踏切、夜・雨、実機FPS |
+| F09 | 道路・鉄道の高さ方向クリアランスと景観負荷 浜寺区間は python3 tools/hamadera/verify.py と通常起動で橋→3号踏切、逆向きは踏切→橋となることを確認。PC、幅320/393、低品質、雨と夜、未取得時の代替表示が対象。 | npm run verify:road-scene / verify:street-network / verify:scenery / benchmark:runtime | 代表区間で道路切れ・貫通、駅・踏切、夜・雨、実機FPS |
 | F10 | 運転設定だけ保存し、配信アセットはサブパスで解決 | npm run build。選択保存のE2E網羅は未確認 | 再読込で設定復元、過去記録タブなし。公開許可後に通常URLと配信ビルドを照合 |
 
 ## 変更時の作業手順
