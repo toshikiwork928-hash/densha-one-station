@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 // 2021 reference state. The plaza, platform, back-of-house line, and the
 // station's seeded occupants are owned by buildStation. Work inside the
 // existing 26 x 10 footprint and the previous shallow roof projection.
@@ -38,7 +39,7 @@ export function ishizuEntrance(box:Box,high:boolean,east:boolean,lite:boolean){
         part(-.12,3.78,z,.225,.84,.79,0xadada3);
         for (let i=0;i<3;i++)part(-.12,1.79,z+i*.144,.084,3.33,.055,0x979898);
       }
-      return;
+      return center;
     }
     part(-.069,5.92,7.1,.135,3.06,11.8,0xc1bdb1);
     part(-.11,4.37,7.1,.23,.09,11.8,0x786c5e);
@@ -54,7 +55,7 @@ export function ishizuEntrance(box:Box,high:boolean,east:boolean,lite:boolean){
       part(-.82,3.55,0,2.04,.21,8.63,0x859297);
       part(-1.85,3.53,0,.13,.22,8.65,0x566871);
       for(const z of [-4,4])part(-1.54,1.79,z,.19,3.4,.19,0xabaeaa);
-      return;
+      return center;
     }
     part(-.10,3.18,center,.51,.105,half*2+.37,0xa5a49a);
     for(const z of [-8.22,6.13])part(-.11,2.22,z,.127,4.44,.13,0xb6b6ac);
@@ -67,4 +68,47 @@ export function ishizuEntrance(box:Box,high:boolean,east:boolean,lite:boolean){
     for(let i=-1;i<=1;i++)part(-.289,y,z+i*d/4,.058,h,.057,0xc0bfbb);
     if(!lite&&!high)for(let i=-9;i<=9;i++)part(-.34,y,z+i*.15,.034,h,.024,0xafaead);
   }
+  return center;
+}
+
+// One draw for the platform and its station building. The two soffit lamps
+// illuminate the inset, not the track or the boarding slab. Vertex masks let
+// us preserve the shared station finish, including its existing weathering.
+export function entranceLight(mesh:THREE.Mesh,ground:number,center:number){
+  const g:THREE.BufferGeometry=mesh.geometry;
+  const ranges:{tag:string;first:number;count:number}[]=g.userData.partRanges;
+  if(!ranges?.length)return;
+  const mask=new Uint8Array(g.attributes.position.count);
+  for(const part of ranges){
+    if(part.tag==='entry'||part.tag==='lamp')mask.fill(part.tag==='lamp'?2:1,part.first,part.first+part.count);
+  }
+  g.setAttribute('doorway',new THREE.BufferAttribute(mask,1));
+  const other=ranges.filter(r=>r.tag!=='entry'&&r.tag!=='lamp');
+  if(other.length)g.userData.partRanges=other;
+  else delete g.userData.partRanges;
+  const base=mesh.material as THREE.MeshLambertMaterial;
+  const mat=base.clone();
+  const level={value:0}, point={value:new THREE.Vector3(16.2,ground+2.89,center)};
+  mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-doorway';
+  mat.onBeforeCompile=(shader,renderer)=>{
+    base.onBeforeCompile(shader,renderer);
+    shader.uniforms.entryNight=level;
+    shader.uniforms.entryPoint=point;
+    shader.vertexShader='attribute float doorway; varying float vDoorway;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\n vDoorway = doorway;');
+    shader.fragmentShader='uniform float entryNight; uniform vec3 entryPoint; varying float vDoorway;\n'+
+      shader.fragmentShader.replace('#include <lights_fragment_end>',`
+        #include <lights_fragment_end>
+        if (vDoorway > .5) {
+          vec3 dist=vec3(abs(vStationPos.x), vStationPos.yz) - entryPoint;
+          dist.z *= .72;
+          vec3 warm=vec3(1.,.887,.68) * (vDoorway>1.5 ? 1.2 : .72 / (1.+dot(dist,dist)*.69));
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * (vec3(.041,.048,.071) + warm) * entryNight;
+        }
+      `);
+  };
+  mesh.material=mat;
+  return (night:number,tunnel:number)=>{
+    level.value=THREE.MathUtils.smoothstep(night,.38,1)*(1-THREE.MathUtils.clamp(tunnel,0,1));
+  };
 }

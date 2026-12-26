@@ -4,7 +4,7 @@ import { recordStationFoot, stationFinish, stationFootMesh, type StationFoot } f
 // 駅（ホーム・上屋・駅名標・ベンチ・柵・駅舎・駅前広場・人）。route.stations から生成
 // ホーム照明の光源・発光体は環境担当（env/night-lights.ts）
 import * as THREE from 'three';
-import { ishizuEntrance } from './field/ishizu-entrances';
+import { ishizuEntrance, entranceLight } from './field/ishizu-entrances';
 import { stationPlaza } from './station-forecourt';
 import { emitParkedCar } from './parked-car';
 import { FONT } from '../core/config';
@@ -275,6 +275,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const localEntry = !stc && bwU === 26 && !wood && (
     (sta.name === '石津川' && gy < 0) || (sta.name === '諏訪ノ森' && !gy)
   );
+  let entranceCenter:number|undefined;
   const eastEntry = localEntry && ctx.route.stations.findIndex(st=>st.name==='石津川') <
     ctx.route.stations.findIndex(st=>st.name==='諏訪ノ森');
   const linkZ = endPos === 'namba' ? bzs[0] - bwU / 2 - 14 : endPos === 'wakayama' ? bzs[0] + bwU / 2 + 14 : endPos === 'ends' ? 0 : len * .18;
@@ -284,7 +285,10 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   for (let z = -plazaL * .35; z < plazaL * .35; z += 3) box(-28, .103, pz + z, 4.5, .02, .1, 0xeeeeee); // 駐車枠
   for (const bz of bzs) {
     if (localEntry) {
-      ishizuEntrance(box, !!gy, eastEntry, ctx.renderer?.shadowMap?.enabled === false);
+      entranceCenter=ishizuEntrance((x,y,z,w,h,d,color)=>{
+        recordStationFoot(feet,X(x),y,z,w,h,d);
+        b.add('body',P.box,M(X(x),y,z,0,w,h,d),color,undefined,color===0xf1eed7?'lamp':'entry');
+      }, !!gy, eastEntry, ctx.renderer?.shadowMap?.enabled === false);
       continue;
     }
     if (wood) {
@@ -323,7 +327,11 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
     box(-4.1, -.2, 0, 5, .5, len, 0xb9b5ac);
     for (let z = -len / 2 + 5; z < len / 2; z += 15) box(-5.4, gy / 2 - .2, z, .7, -gy, .7, 0xb9b5ac);
   }
-  b.build({ body: bodyMat }, grp);
+  const [body] = b.build({ body: bodyMat }, grp);
+  if(entranceCenter!==undefined){
+    const light=entranceLight(body,gy,entranceCenter);
+    if(light)onLight(ctx,light);
+  }
   const contact = stationFootMesh(feet, [{x:X(-4.1),z:0,w:5,d:len}]);
   if (contact) { grp.add(contact); contact.updateWorldMatrix(true,false); cullByDistance(ctx,contact,85); }
 
@@ -337,15 +345,15 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   }
   const bTex = canvasTex(1024, 192, (g, w, h) => {
     g.fillStyle = '#1d2a5a'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#fff'; g.font = `800 120px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sta.name + '駅', w / 2, h / 2 + 6);
+    g.fillStyle = '#fff'; g.font = `800 ${localEntry ? 151 : 120}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sta.name + '駅', w / 2, h / 2 + 6);
   });
   const bsMat = new THREE.MeshLambertMaterial({ map: bTex, emissive: 0xffffff, emissiveMap: bTex, emissiveIntensity: .05 });
   // 駅舎の正面看板（広場側）と線路側
   if (!opt.minimal) {
-  const signScale = localEntry ? (gy && !eastEntry ? .44 : .27) : 1;
+  const signScale = localEntry ? (gy ? .52 : .45) : 1;
   const signX = !localEntry ? .05 : eastEntry ? (gy ? .32 : 1.94) : .19;
-  const signZ = !eastEntry || !gy ? bzs[0] : -1.83;
-  const signY = localEntry ? (gy ? 3.92 : 3.68) : (wood ? 5.0 : 6.4);
+  const signZ = !eastEntry || !gy ? bzs[0] : -2.2;
+  const signY = localEntry ? (gy ? 3.92 : 3.79) : (wood ? 5.0 : 6.4);
   const front = new THREE.Mesh(new THREE.PlaneGeometry(9 * signScale, 1.7 * signScale), bsMat);
   front.position.set(X(bx - bd / 2 - signX), signY + gy, signZ); front.rotation.y = -sx * Math.PI / 2; grp.add(front);
   const back = new THREE.Mesh(new THREE.PlaneGeometry(9 * signScale, 1.7 * signScale), bsMat);
