@@ -109,3 +109,9 @@ Chromium のソフトウェア描画で画像の読出し・JPEG圧縮を含む�
 ## 最終コードの再検査
 
 大和川トラス修正後の 84d4596 で再度 npm run build と npm run verify:critical が成功。メインJSは3,408.34 kB、gzip 816.68 kB（fae752a 比 +2.01 kB）。.blend と証跡は配信ビルドに含めない。板桁と橋台は既存形状。架線と高架道路を変更していない。上記の全域景観比較と道路診断は初稿8区間が揃った時点、大和川の再比較・上屋の近景・追加面検査はトラス修正後を対象とする。
+
+### 大阪北部の近景再制作（非公開候補）
+[大和川](finish/Yamato.webp)・[七道](finish/Shichido.webp)・[浜寺との対照](finish/Hamadera.webp)。上記の大和川東側写真と七道ホーム写真を参照。ベンチは歩行空間を維持するため既存の向き。高速道路の高さは実測値ではなく、ゲームの高架勾配と桁下の余裕を基に調整。
+浜寺の build.py のメッシュ・UV・AO・材質・書き出し処理を直接使う。Blender 4.3.2 で `blender -b --factory-startup -t 2 --python-exit-code 1 --python tools/north/finish.py`、`python tools/north/verify.py`。編集用は tools/north/north-city.blend。生成結果は [assets.txt](finish/assets.txt)。
+`node_modules/.bin/esbuild tools/north/crossing.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/ncross.mjs` 後に node で実行。軽量版は LITE=1。finish/bridge-*.txt は路線、検査対象三角形数、重なり数、桁下高さ、橋梁包絡上端からの余裕(m)。橋と高速の交差部限定。
+`python tools/north/focus.py PORT OUT` を構造更新版・修正版で実行。浜寺は --hamadera を追加。finish-boards.py OLD NEW HAMADERA OUT で比較表。実機未確認。

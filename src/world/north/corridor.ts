@@ -1,3 +1,4 @@
+import {northPart} from './field';
 import { mobileDisplay } from '../../env/settings';
 import type { GameContext } from '../../core/context';
 import { namba } from '../../route/routes/namba';
@@ -30,6 +31,10 @@ export function northEdge(ctx: GameContext, batch: (s: number) => GeoBatch) {
     for (let s = a; s < b; s += 2) {
       const t = Math.min(b, s + 2);
       if (s < lo || t > hi || Math.abs(edge(t) - edge(s)) > .35) continue;
+      if (t-s>1.99 && Math.abs(edge(t)-edge(s))<.05) {
+        const v=ctx.track.at(s+1,edge(s+1)-side*.294,0);
+        northPart(ctx.scene,'Wall',M(v.x,v.y,v.z,-ctx.track.trackAt(s+1).phi+(side>0?Math.PI:0),1,1,.5));
+      }
       const at = (q: number, inset: number, h: number) =>
         ctx.track.at(q, edge(q) - side * inset, h).toArray();
       const face = (x: number, y: number, u: number, v: number, col: number) => {

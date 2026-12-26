@@ -1,3 +1,4 @@
+import { northPart } from './north/field';
 // 南海本線の目印。道路の跨線橋（路面電車の跨線橋は hankai-tram.ts）、鋼橋、描画専用支線。
 // 走行経路・信号・分岐器制御は持たず、路線データに指定した位置だけに置く。
 import * as THREE from 'three';
@@ -139,6 +140,8 @@ function trussSpan(ctx: GameContext, b: GeoBatch, st: Landmark, left: number, ri
   if (st.label === '大和川橋梁') {
     // May 2017 east elevation: Warren webs, inclined end posts and no internal verticals.
     // The clear wire opening, rail offsets, abutments and span length stay fixed.
+    const p=point(st.s,(left+right)/2,0);
+    if(northPart(ctx.scene,'Bridge',M(p.x,p.y,p.z,-ctx.track.trackAt(st.s).phi)))return;
     const bays=8, pitch=length/bays;
     const dark=0x426a58, flange=0x759480;
     for (const x of [left,right]) {

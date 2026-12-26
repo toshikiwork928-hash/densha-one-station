@@ -8,20 +8,9 @@ export async function loadHamadera(ctx:GameContext, low:boolean) {
   // 通しコースも、区間データから引き継いだ阪堺跨線橋の位置・向きと踏切を照合。
   const mark=fieldAnchor(ctx.route);
   if (!mark) return;
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),12000);
   try {
-    const asset=low ? new URL('./hamadera-lite.glb.gz',import.meta.url)
-                    : new URL('./hamadera.glb.gz',import.meta.url);
-    const response=await fetch(asset,{signal:controller.signal});
-    if(!response.ok) throw Error('GLB '+response.status);
-    const blob=await response.blob();
-    const magic=new Uint8Array(await blob.slice(0,2).arrayBuffer());
-    // Some servers transparently decode gzip. Never decompress those bytes twice.
-    const bytes=magic[0]===31 && magic[1]===139
-      ? await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-      : await blob.arrayBuffer();
-    const {scene:root}=await new GLTFLoader().parseAsync(bytes,'');
+    const root=await fieldGLB(low ? new URL('./hamadera-lite.glb.gz',import.meta.url)
+                    : new URL('./hamadera.glb.gz',import.meta.url));
     const {sign}=mark;
     const t = ctx.track.trackAt(mark.s);
     root.name = 'Hamadera_2021';
@@ -41,6 +30,41 @@ export async function loadHamadera(ctx:GameContext, low:boolean) {
       o.receiveShadow=!low;
       o.castShadow=!low && !fine && o.name!=='Shell_Streets';
     });
+    fieldMaterials(ctx,low,materials);
+    ctx.events.on('frame',()=>{
+      for (const {o,p,r,fine} of chunks) {
+        const d=ctx.camera.position.distanceTo(p)-r;
+        const limit=fine?112:800;
+        o.visible=d<limit+(o.visible?14:0);
+      }
+    });
+    ctx.scene.add(root);
+    hamaderaFrame.set(ctx.route,{s:mark.s,sign});
+  } catch(e) {
+    console.warn('浜寺の近景を読み込めないため、標準の景観に戻します',e);
+  }
+}
+
+export async function fieldGLB(asset:URL) {
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),12000);
+  try {
+    const response=await fetch(asset,{signal:controller.signal});
+    if(!response.ok) throw Error('GLB '+response.status);
+    const blob=await response.blob();
+    const magic=new Uint8Array(await blob.slice(0,2).arrayBuffer());
+    // Some servers transparently decode gzip. Never decompress those bytes twice.
+    const bytes=magic[0]===31 && magic[1]===139
+      ? await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+      : await blob.arrayBuffer();
+    const {scene:root}=await new GLTFLoader().parseAsync(bytes,'');
+    return root;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export function fieldMaterials(ctx:GameContext,low:boolean,materials:Set<THREE.MeshStandardMaterial>) {
     const night={value:0};
     for(const m of materials) {
       if(m.map) m.map.anisotropy=Math.min(low?2:4,ctx.renderer.capabilities.getMaxAnisotropy());
@@ -60,17 +84,5 @@ export async function loadHamadera(ctx:GameContext, low:boolean) {
     ctx.events.on('frame',()=>{
       night.value=ctx.light.night;
       for (const m of materials) m.roughness=ctx.envState.weather==='rain'?.58:.79;
-      for (const {o,p,r,fine} of chunks) {
-        const d=ctx.camera.position.distanceTo(p)-r;
-        const limit=fine?112:800;
-        o.visible=d<limit+(o.visible?14:0);
-      }
     });
-    ctx.scene.add(root);
-    hamaderaFrame.set(ctx.route,{s:mark.s,sign});
-  } catch(e) {
-    console.warn('浜寺の近景を読み込めないため、標準の景観に戻します',e);
-  } finally {
-    clearTimeout(timeout);
-  }
 }

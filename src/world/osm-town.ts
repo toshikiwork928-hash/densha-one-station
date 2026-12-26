@@ -1,3 +1,4 @@
+import { northPart } from './north/field';
 import { northPlant } from './north/corridor';
 import { buildTracksideMidrise, buildMidriseBase, markMidriseOrigin, midriseOrigin, midriseKind, chooseMidrises, priorBuildingModel, type MidriseEntry } from './shinimamiya-midrise';
 import { lineOf } from '../route';
@@ -976,7 +977,13 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       // 陸屋根: パラペットと塔屋
       b.add('body', P.boxB, M(0, H, 0, 0, w + .2, .7, d + .2), 0xa8a59d, undefined, finish ? 'wall' : undefined);
       if (lv >= 4 && w > 10) b.add('body', P.boxB, M(w * .2, H + .7, 0, 0, Math.min(5, w * .3), 2.4, Math.min(5, d * .4)), 0xc8c8c4);
-      northPlant(b, midriseOrigin(row), w, d, H + .7);
+      const north=midriseOrigin(row);
+      northPlant(b,north,w,d,H+.7);
+      if(north?.[0]==='namba'&&g>15&&g<75&&lv>=3&&w>=9&&d>7&&type!=='i'){
+        const bays=Math.min(5,Math.floor((w-1)/4));
+        for(let k=0;k<bays;k++)for(let j=1;j<Math.min(lv,9);j++)
+          northPart(ctx.scene,'Balcony',parent.clone().multiply(M((k-(bays-1)/2)*4,.4+j*3.1,-d/2-.135,0,1,1.02,.85)));
+      }
       if (g < 82) cityBlock?.(s, parent, w, d, lv, H + .7);
       // 窓の帯（線路側の面、近い大きな建物だけ）
       if (g < 160 && lv >= 2) {

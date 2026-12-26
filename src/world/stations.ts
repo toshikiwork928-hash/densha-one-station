@@ -1,3 +1,5 @@
+import { northSlab, northStation } from './north/surface';
+import { northPart } from './north/field';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE, TURNOUT_EDGE } from './platform-level';
 import { cullByDistance } from './cull';
 import { recordStationFoot, stationFinish, stationFootMesh, type StationFoot } from './station-finish';
@@ -197,7 +199,8 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const plat = new THREE.Mesh(new THREE.BoxGeometry(6.6 - edge, PLATFORM_TOP, len), platMat);
   plat.position.set(X(-(6.6 + edge) / 2), PLATFORM_TOP / 2, 0); grp.add(plat);
   plat.userData.platformStation = sta.name;
-  registerPlatformFloor(ctx, plat);
+  if(northStation(sta.name)) northSlab(plat,len*.7,false);
+  else registerPlatformFloor(ctx, plat);
   const b = GeoBatch.station();
   const arch = architectureOf(sta.name);
   const feet: StationFoot[] = [];
@@ -240,9 +243,12 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   // ベンチ・自販機・ごみ箱・時計
   const fixture: FixtureBox = (x,y,z,w,h,d,col) => box(x,y + PLATFORM_RISE,z,w,h,d,col);
   for (let z = -rl / 2 + 8; z <= rl / 2 - 8; z += 16) {
-    benchSeats(fixture, -5.4, z, 1, 0x2a6aa8);
+    if(!northStation(sta.name)||!northPart(ctx.scene,'Bench',M(X(-5.4),PLATFORM_TOP,z,sx>0?0:Math.PI),grp))
+      benchSeats(fixture, -5.4, z, 1, 0x2a6aa8);
+    else for(const end of [-.52,.52])feet.push({x:X(-5.4),z:z+end,w:.39,d:.11});
   }
-  for (const z of [-rl / 2 + 3, rl / 2 - 14]) vendingMachine(fixture, -6, z, 1);
+  for (const z of [-rl / 2 + 3, rl / 2 - 14])
+    if(!northStation(sta.name)||!northPart(ctx.scene,'Vending',M(X(-6),PLATFORM_TOP,z,0),grp)) vendingMachine(fixture, -6, z, 1);
   box(-4.3, 3.7, 0, .1, .5, .5, 0x222222);
   // 駅名標の柱
   const signs: number[] = [-len * .3, 0, len * .3];
@@ -376,7 +382,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(width + left + right, PLATFORM_TOP, to-from), platformMat);
     mesh.position.set(x,PLATFORM_TOP / 2,(from+to)/2); grp.add(mesh); floors.push(mesh);
     mesh.userData.platformStation = sta.name;
-    registerPlatformFloor(ctx, mesh);
+    if(!northStation(sta.name))registerPlatformFloor(ctx, mesh);
   };
   for (const face of [-1, 1]) {
     if (PW >= 3.5) registerDepartureBoard(ctx, grp, sta.name, sc, lat + face * PW / 2, face,
@@ -423,8 +429,13 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   }
   // 上屋（中央の柱1列）
   const rl = len * (sakai ? .85 : sta.layout === 'hamadera' ? .7 : (arch && arch.kind !== 'hall' ? arch.roofRatio : (opt.roof ?? .7)));
+  if(northStation(sta.name)) for(const f of floors) northSlab(f,rl,arch?.kind==='hall');
   if (!sakai && !opt.indoor && arch?.kind !== 'hall') {
     const roofY = arch ? arch.Yroof : 4.35;
+    if(northStation(sta.name)&&arch?.roofShape==='butterfly') {
+      for(let z=-rl/2+5;z<=rl/2-5;z+=10)
+        northPart(ctx.scene,'Bay',M(0,roofY,z,0,(PW-.8)/5.2,1,1),grp);
+    }
     if (arch?.roofShape) addCanopyRoof(b, 0, PW - .8, rl, arch);
     else {
       const spans = above ? [[-rl/2, accessZ-6],[accessZ+6,rl/2]] : [[-rl/2, rl/2]];
@@ -449,9 +460,12 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     if (access(z) || (sakai && sakaiOpenings.some(o => Math.abs(z - o.z) < o.depth / 2 + 1))) continue;
     if (below && Math.abs(z - (Math.round((z + 78) / 12) * 12 - 78)) < 1.5) continue;
     const bench = above ? 0xe78043 : below ? 0xc8beb0 : 0x2a6aa8;
-    benchSeats(fixture, sx * .55, z, sx, bench);
+    if(!northStation(sta.name)||!northPart(ctx.scene,'Bench',M(sx*.55,PLATFORM_TOP,z,sx>0?0:Math.PI),grp))
+      benchSeats(fixture, sx * .55, z, sx, bench);
+    else for(const end of [-.52,.52])feet.push({x:sx*.55,z:z+end,w:.39,d:.11});
   }
-  for (const z of [-rl / 2 + 3, rl / 2 - 14]) vendingMachine(fixture, 0, z, z < 0 ? -1 : 1);
+  for (const z of [-rl / 2 + 3, rl / 2 - 14])
+    if(!northStation(sta.name)||!northPart(ctx.scene,'Vending',M(0,PLATFORM_TOP,z,0),grp)) vendingMachine(fixture, 0, z, z < 0 ? -1 : 1);
   box(0, 3.7, below || above ? 22 : 6, .5, .5, .1, 0x222222);
   const signOffset = len * (sakai ? .26 : .3);
   const signs: number[] = [-signOffset, signOffset];

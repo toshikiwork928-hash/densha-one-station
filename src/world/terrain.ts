@@ -7,6 +7,7 @@ import type { Route } from '../route/types';
 import type { Track } from '../route/track';
 import { loopZone, profileLat, trackSpan } from '../route/service';
 import { osmFor, osmReady, osmSceneryFor } from './osm-town';
+import { yamatoWater } from './north/surface';
 import { RIVER_WATER, makeRiverField, type RiverField } from './river';
 import { buildMountainTerrain, makeMountainTerrain, type MountainTerrain } from './mountain-terrain';
 import { buildUnderpasses, makeUnderpassField, type UnderpassField } from './underpass';
@@ -365,6 +366,8 @@ export function buildTerrain(ctx: GameContext): Terrain {
     });
     return clipCoast ? clipCoast(s, row) : row;
   };
+  const yamato=ctx.route.coastalLandmarks?.find(m=>m.label==='大和川橋梁');
+  const pool=yamato && yamatoWater(track.trackAt(yamato.s),yamato.reversed??ctx.route.id.endsWith('-up'));
   const river = new THREE.MeshPhongMaterial({ color: 0x3c6577, shininess: 90, specular: 0x8899aa });
   /** 区間 [a, b] を、川の範囲の内側（細かい格子）と外側（従来の格子）に分けて作る */
   const buildGround = (a: number, b: number) => {
@@ -404,10 +407,13 @@ export function buildTerrain(ctx: GameContext): Terrain {
           const h = hash(Math.floor(q / 30), Math.round(lats[j] / 4)), l = lats[j];
           out.copy(town && j >= 1 && j <= lats.length - 2 ? townC : gc).multiplyScalar(.85 + h * .22);
           if (l >= -6 && l <= 10) out.lerp(dirt, .35);
+          if(yamato&&Math.abs(q-yamato.s)<130&&dip[j]>.05)
+            out.setHex(h>.54?0x82814e:0x99915e).multiplyScalar(.76+.32*h);
           out.lerp(mud, Math.min(1, dip[j] / 3) * .85 * (T.cutDepth(q, l) > 0 ? 0 : 1)); // 岸の斜面は土の色（くぐる道路の掘り下げは除く）
         });
         applyGroundUv(g.geometry); g.name = 'ground'; scene.add(g);
-        const w = waterAlong(track, a, b, step, denseCols([], lats), s => T.dryY(s) + RIVER_WATER, river, (s, lat) => T.riverNear(s, lat));
+        const usePool=pool&&yamato&&a<yamato.s+230&&b>yamato.s-230;
+        const w = waterAlong(track, a, b, step, denseCols([], lats), s => T.dryY(s) + RIVER_WATER, usePool?pool:river, (s, lat) => T.riverNear(s, lat));
         if (w) { w.name = 'river'; w.userData.noShadow = true; scene.add(w); }
       }
     }

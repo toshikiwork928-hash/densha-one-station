@@ -1,3 +1,4 @@
+import { northPart } from './north/field';
 import type { GameContext } from '../core/context';
 import { M, P, type ChunkedBatch } from './batch';
 import { getTerrain } from './terrain';
@@ -30,6 +31,9 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
   const occupancy = viaductClearance(track, T), { rest, forks } = bridgeForks(rows);
   const highways = joinDeckWays(rest);
   const S0 = route.extent.from - 60, S1 = route.extent.to + 60;
+  // Hanshin 15 crosses both single-track Warren spans obliquely.
+  // Work in the actual bridge frame, including reverse and through courses.
+  const yamato=route.coastalLandmarks?.find(m=>m.label==='大和川橋梁');
   const supports: { a: Section; b: Section; length: number; start: boolean; pilot: boolean }[] = [];
   const span = (a: Section, b: Section, d: number, start: boolean, pilot = false) => {
     const dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz);
@@ -37,6 +41,11 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
     const batch = chunks.at(a.s);
     batch.parent = null;
     (pilot ? sweepTadaoka : sweepDeck)(batch, a, b, d, length);
+    if(yamato && Math.abs(a.s-yamato.s)<106 && Math.abs(a.l)<90 && a.h>4){
+      const rise=b.y-a.y;
+      northPart(ctx.scene,'Soffit',M((a.x+b.x)/2,(a.y+b.y)/2-1.8,(a.z+b.z)/2,
+        Math.atan2(dx,dz),2*Math.min(a.radius,b.radius),1,Math.hypot(length,rise),-Math.atan2(rise,length)));
+    }
     const radius = Math.max(a.radius, b.radius);
     reserveRoad(ctx, [a, b], radius * 2);
     const nx = dz / length, nz = -dx / length;
@@ -105,6 +114,10 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
       if (underRinku) {
         q.h = Math.min(q.h, Math.max(0, T.trackY(sc(q.s)) - ground(q.s) - 4.8));
         continue;
+      }
+      if (yamato && q.h>4 && Math.abs(q.s-yamato.s)<105 && Math.abs(q.l)<42) {
+        // Top of gusset +9.60. Keep the 1.8 m deck soffit above it.
+        q.h=Math.max(q.h,track.trackAt(yamato.s).y+13.1-ground(q.s));
       }
       if (gap(q.s, q.l) > w / 2 + 15 && !nearLine(q.s - w / 2 - 6, q.s + w / 2 + 6, q.l - w / 2 - 6, q.l + w / 2 + 6)) continue;
       if (q.h < 4) { q.skip = true; continue; }

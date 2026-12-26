@@ -1,4 +1,5 @@
 // 構造物（route.structures）: トンネル（坑口・覆工・照明）、高架橋、橋梁＋川。トンネル出入りを tunnel イベントで通知
+import { northPart } from './north/field';
 import { northEdge } from './north/corridor';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -191,6 +192,15 @@ export function buildStructures(ctx: GameContext): void {
           for (const [t0, t1] of trusses.sort((p, q) => p[0] - q[0])) if (t1 > st.from && t0 < st.to) { if (t0 - a > 2) spans.push([a, t0]); a = t1; }
           if (st.to - a > 2) spans.push([a, st.to]);
           for (const [s0, s1] of spans) for (const side of [-1, 1]) {
+            if(route.coastalLandmarks?.some(m=>m.label==='大和川橋梁'&&Math.abs(m.s-s0)<115)){
+              steel.color.setHex(0x48735e);
+              const n=Math.round((s1-s0)/3), spacing=(s1-s0)/n;
+              for(let j=0;j<n;j++){
+                const s=s0+(j+.5)*spacing, l=bounds(s)[side<0?0:1]-side*.51;
+                const p=track.at(s,l,0);
+                northPart(scene,'Plate',M(p.x,p.y,p.z,-track.trackAt(s).phi+(side>0?Math.PI:0),1,1,spacing/3));
+              }
+            }
             scene.add(extrudeFn(track, s => { const [l0, l1] = bounds(s), x = side < 0 ? l0 + .35 : l1 - .35; return [[x - .12, -1.1], [x - .12, 2.0], [x + .12, 2.0], [x + .12, -1.1]]; }, s0, s1, 4, steel));
             scene.add(extrudeFn(track, s => { const [l0, l1] = bounds(s), x = side < 0 ? l0 + .35 : l1 - .35; return [[x - .3, 1.92], [x - .3, 2.08], [x + .3, 2.08], [x + .3, 1.92]]; }, s0, s1, 4, steel));
             for (let q = s0 + 1.5; q < s1 - 1; q += 3) {
