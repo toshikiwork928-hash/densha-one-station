@@ -77,9 +77,16 @@ function buildRinkuTower(ctx: GameContext, b: GeoBatch, st: Site): void {
     const p = world(ctx, s + 14, side * 62, y);
     box(b, 'glass', p, st.yaw, towerW + .12, .28, towerD + .2, floor % 4 === 1 ? C.glassDark : C.glass);
   }
-  for (let i = -2; i <= 2; i++) {
-    const p = world(ctx, s + 14, side * (62 + i * 6.7), st.ground + towerH / 2);
-    box(b, 'steel', p, st.yaw, .24, towerH + .4, 1.05, C.steel);
+  // 短辺の窓は既存の箱の外面に沿わせる。旧版のフィンは塔の内部に隠れていた。
+  for (const face of [-1,1]) {
+    const normal = new THREE.Vector3(Math.sin(st.yaw),0,Math.cos(st.yaw));
+    const tangent = new THREE.Vector3(normal.z,0,-normal.x);
+    const front = center.clone().addScaledVector(normal, face*(towerD/2+.035));
+    box(b,'glass',front,st.yaw,towerW-1.1,towerH-1,.07,C.glassDark);
+    for (let i=-2;i<=2;i++) {
+      const p=front.clone().addScaledVector(tangent,i*6.7);
+      box(b,'steel',p,st.yaw,.25,towerH+.4,.65,C.steel);
+    }
   }
   // 駅前広場側の低い入口ボリューム。塔を地面から浮かせない。
   groundBox(ctx, b, 'body', s - 4, side * 42, 38, 8, 30, C.concrete);

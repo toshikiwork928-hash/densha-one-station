@@ -32,6 +32,10 @@ export function buildRinkuCanopy(ctx: GameContext): void {
       if(Math.abs(z-5)>6){
         box(x,3.9 + PLATFORM_RISE / 2,z,.46,5.6 - PLATFORM_RISE,.54,steel);
         box(x,1.65 + PLATFORM_RISE,z,.48,1.1,.56,0x626b6c);
+        box(x,6.37,z,5.3,.25,.29,0x929d9e);
+        for (const side of [-1,1]) {
+          box(x+side*.99,5.85,z,1.91,.14,.19,steel,'body',side*.51);
+        }
         feet.push({x,z,w:.48,d:.56});
       }
     }
