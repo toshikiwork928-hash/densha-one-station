@@ -1,3 +1,4 @@
+import { koyaPiece } from './field/koya';
 // 山岳線の沿線: 杉・檜の針葉樹林と広葉樹、谷川の岩、切土法面（法枠・落石防護網・落石防護柵）、山の集落。
 // town-jp.ts の buildTown から呼ばれ、同じチャンク（300m、材質ごとに結合・距離カリング）へ積む。木は軽い低ポリ形状
 import * as THREE from 'three';
@@ -77,14 +78,28 @@ export function buildMountainScenery(ctx: GameContext, T: MountainTerrain, appro
     const h = (far ? 15 : 13) * (.8 + rnd() * .45);
     if (onPavement(ctx, p, h * .36 + .25)) return;
     if (far) {
-      // 中景: 円錐 1 つ（杉）または塊 1 つ
-      if (plant || rnd() < .4) b.add('body', CONE, M(p.x, y + h * .5, p.z, rnd() * 6, h * .34, h, h * .34), SUGI[Math.floor(rnd() * SUGI.length)]);
+      // Opposite bank. Use a light ringed crown, keeping distant ridges batched.
+      const pine=plant||rnd()<.4;
+      if(Math.abs(lat)<105 && Math.abs(lat*T.curvature(s))<.78
+        && koyaPiece(ctx,pine?'Fir':'Oak',s,p.x,y,p.z,hash(cs,lat*T.latSign)*6,h,h,h)){
+        rnd();rnd();return;
+      }
+      if (pine) b.add('body', CONE, M(p.x, y + h * .5, p.z, rnd() * 6, h * .34, h, h * .34), SUGI[Math.floor(rnd() * SUGI.length)]);
       else b.add('body', BLOB, M(p.x, y + h * .45, p.z, rnd() * 6, h * .55, h * .5, h * .55), BROAD[Math.floor(rnd() * BROAD.length)]);
       return;
     }
-    if (plant && !nearRiver) (rnd() < .7 ? sugi : hinoki)(b, rnd, p.x, y - .3, p.z, h * 1.15);
-    else if (rnd() < .3) sugi(b, rnd, p.x, y - .3, p.z, h);
-    else broad(b, rnd, p.x, y - .3, p.z, h * .8);
+    const species=plant&&!nearRiver?(rnd()<.7?sugi:hinoki):(rnd()<.3?sugi:broad);
+    const height=h*(plant&&!nearRiver?1.15:species===broad?.8:1);
+    const width=height*(species===broad?.425:species===sugi?.236:.302);
+    const close=Math.abs(lat)<24 && !T.structureAt(s,6);
+    const yaw=hash(cs,lat*T.latSign)*6;
+    const oak=species===broad;
+    if(Math.abs(lat)>4+width*.75 && (close
+       ? koyaPiece(ctx,oak?'Tree':'Spire',s,p.x,y-.51,p.z,yaw,width,height/(oak?2.15:2.29),width)
+       : koyaPiece(ctx,oak?'Oak':'Fir',s,p.x,y,p.z,yaw,height,height,height))){
+      // Preserve the exact downstream RNG sequence, including fallback trees.
+      for(let j=0;j<(species===hinoki?3:4);j++)rnd();
+    } else species(b,rnd,p.x,y-.3,p.z,height);
   };
   for (let s = S0; s < S1; s += 4.5 + rnd() * 3) {
     for (const sd of [-1, 1]) {
@@ -116,6 +131,24 @@ export function buildMountainScenery(ctx: GameContext, T: MountainTerrain, appro
     b.add('body', BLOB, M(p.x, y - sz * .15, p.z, rnd() * 6, sz * 1.4, sz * .8, sz * 1.2), [0x8d8a80, 0x7a776e, 0x9a968a, 0x6e6c66][Math.floor(rnd() * 4)]);
   }
 
+  // Broken belts of understory, excluded from railway fixtures and road approaches.
+  for(let s=S0;s<S1;s+=3.6)for(const side of [-1,1]){
+    if(T.nearStation(s,30)||T.structureAt(s,14)||T.nearCrossing(s,17)||T.bridgeW(s)>0)continue;
+    const cs=T.canon(s),seed=hash(cs,side*T.latSign);
+    if(hash(Math.floor(cs/21),side*T.latSign)<.29)continue;
+    const lat=side*(Math.max(T.shelf(s,side),5.3)+.7+seed*2.8);
+    const p=world(s,lat),y=T.sample(s,lat,tag);
+    if(onPavement(ctx,p,2.4)||tag.tag===Tag.RiverBed||tag.tag===Tag.Shelf||yardAt(s,lat,4))continue;
+    if(Math.abs(T.sample(s,lat+.6)-T.sample(s,lat-.6))>1.2)continue;
+    const k=.9+seed*.96;
+    // Break up the edge without repeating a single row of equal intervals.
+    for(let j=0;j<1+Math.floor(seed*3);j++){
+      const q=s+j*(.68+seed*.35),l=lat+side*.28*j;
+      const a=world(q,l),level=T.sample(q,l),size=k*(1-j*.14);
+      if(Math.abs(level-y)<.48&&!onPavement(ctx,a,1.3))
+        koyaPiece(ctx,'Bush',q,a.x,level-.14,a.z,hash(cs,j+5)*6,size,size,size);
+    }
+  }
   buildSlopeWorks(ctx, T, H.chunks);
 
 }

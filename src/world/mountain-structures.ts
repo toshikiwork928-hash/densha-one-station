@@ -1,3 +1,4 @@
+import { koyaAtlas, koyaPiece } from './field/koya';
 // 山岳線の構造物: 鉄橋（深い谷は鈑桁＋高い橋脚、大河は上路トラス）、ロックシェッド（坑口の前の落石覆い）
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -28,18 +29,22 @@ export function buildMountainSpan(ctx: GameContext, T: MountainTerrain, st: Stru
   const { track } = ctx, len = st.to - st.from;
   const P3 = (s: number, lat: number, y: number) => track.at(s, lat, y);
   const big = len > 250; // 大河の長い橋: 上路トラス
+  const kit=koyaAtlas(ctx);
+  const truss=kit?0x983e2b:STEEL_GREY;
   const yaw = (s: number) => -track.trackAt(s).phi;
   // 床版・地覆・高欄（線路基準 y=0 がレール下面付近）
   for (let s = st.from; s < st.to; s += 5) {
     const e = Math.min(st.to, s + 5), c = (s + e) / 2, p = P3(c, 0, 0), ry = yaw(c), l = e - s + .05;
-    b.add('mbody', P.box, M(p.x, p.y - .3, p.z, ry, 5.0, .6, l), CONCRETE);
+    const pitch=kit?Math.atan((T.trackY(e)-T.trackY(s))/(e-s)):0;
+    b.add('mbody', P.box, M(p.x, p.y - .3, p.z, ry, 5.0, .6, l,pitch), CONCRETE);
     for (const sd of [-1, 1]) {
       const q = P3(c, sd * 2.35, 0);
+      if(koyaPiece(ctx,'Sill',c,q.x,q.y,q.z,ry,1,1,(e-s+.035)/5,pitch))continue;
       b.add('mbody', P.box, M(q.x, q.y + .25, q.z, ry, .3, .5, l), CONCRETE);
       b.add('mbody', P.box, M(q.x, q.y + 1.15, q.z, ry, .06, .06, l), big ? STEEL_GREY : STEEL_RED); // 手すり
     }
   }
-  for (let s = st.from; s <= st.to; s += 2.5) for (const sd of [-1, 1]) {
+  if (!kit) for (let s = st.from; s <= st.to; s += 2.5) for (const sd of [-1, 1]) {
     const q = P3(s, sd * 2.35, 0);
     b.add('mbody', P.box, M(q.x, q.y + .85, q.z, yaw(s), .05, .6, .05), big ? STEEL_GREY : STEEL_RED);
   }
@@ -60,6 +65,14 @@ export function buildMountainSpan(ctx: GameContext, T: MountainTerrain, st: Stru
     if (h < .5) continue;
     const p = P3(s, 0, 0), ry = yaw(s);
     b.add('mbody', P.boxB, M(p.x, g - 1, p.z, ry, 7, 1.5, 7), CONCRETE_D); // 基礎
+    // Stop the cap at the underside of the lower chord.
+    const underside=top-(big?.30:0);
+    if(underside-g>1.3&&kit){
+      koyaPiece(ctx,'Ashlar',s,p.x,g,p.z,ry,big?1.1:.89,underside-g-.66,1.65);
+      const pitch=Math.atan((T.trackY(s+1)-T.trackY(s-1))*.5);
+      koyaPiece(ctx,big?'Large':'Small',s,p.x,underside,p.z,ry,big?1.1:.89,1,1.65,pitch);
+      continue;
+    }
     b.add('mbody', FRUSTUM, M(p.x, g, p.z, ry, 3.2 + h * .045, h, 4.4 + h * .06), CONCRETE);
     b.add('mbody', P.box, M(p.x, top + .3, p.z, ry, 4.4, .6, 5.6), CONCRETE); // 沓座
   }
@@ -69,9 +82,10 @@ export function buildMountainSpan(ctx: GameContext, T: MountainTerrain, st: Stru
       const e = Math.min(st.to, s + 5), c = (s + e) / 2, ry = yaw(c), l = e - s + .05;
       for (const sd of [-1, 1]) {
         const q = P3(c, sd * 1.05, 0);
-        b.add('mbody', P.box, M(q.x, q.y - .6 - depth / 2, q.z, ry, .04 + .02, depth, l), STEEL_RED); // ウェブ
-        b.add('mbody', P.box, M(q.x, q.y - .6 - depth + .03, q.z, ry, .5, .06, l), STEEL_RED); // 下フランジ
-        b.add('mbody', P.box, M(q.x, q.y - .63, q.z, ry, .45, .06, l), STEEL_RED);
+        const pitch=kit?Math.atan((T.trackY(e)-T.trackY(s))/(e-s)):0;
+        b.add('mbody', P.box, M(q.x, q.y - .6 - depth / 2, q.z, ry, .04 + .02, depth, l,pitch), STEEL_RED); // ウェブ
+        b.add('mbody', P.box, M(q.x, q.y - .6 - depth + .03, q.z, ry, .5, .06, l,pitch), STEEL_RED); // 下フランジ
+        b.add('mbody', P.box, M(q.x, q.y - .63, q.z, ry, .45, .06, l,pitch), STEEL_RED);
       }
       for (const sd of [-1, 1]) for (const dz of [-1.25, 1.25]) {
         const q = P3(c + dz, sd * 1.05, 0);
@@ -92,20 +106,20 @@ export function buildMountainSpan(ctx: GameContext, T: MountainTerrain, st: Stru
       for (let s = a; s < e - .01; s += PANEL) {
         const s2 = Math.min(e, s + PANEL);
         const top0 = P3(s, lat, -.65), top1 = P3(s2, lat, -.65), bot0 = P3(s, lat, -.65 - depth), bot1 = P3(s2, lat, -.65 - depth);
-        beam(b, top0, top1, .45, .5, STEEL_GREY, 'mbody');
-        beam(b, bot0, bot1, .45, .5, STEEL_GREY, 'mbody');
-        beam(b, top0, bot0, .3, .3, STEEL_GREY, 'mbody');
+        beam(b, top0, top1, .45, .5, truss, 'mbody');
+        beam(b, bot0, bot1, .45, .5, truss, 'mbody');
+        beam(b, top0, bot0, .3, .3, truss, 'mbody');
         // ワーレン: パネルごとに向きを交互に
         const up = Math.round((s - a) / PANEL) % 2 === 0;
-        beam(b, up ? bot0 : top0, up ? top1 : bot1, .32, .32, STEEL_GREY, 'mbody');
+        beam(b, up ? bot0 : top0, up ? top1 : bot1, .32, .32, truss, 'mbody');
       }
-      beam(b, P3(e, lat, -.65), P3(e, lat, -.65 - depth), .3, .3, STEEL_GREY, 'mbody');
+      beam(b, P3(e, lat, -.65), P3(e, lat, -.65 - depth), .3, .3, truss, 'mbody');
     }
     // 下横構
     for (let s = a; s < e - .01; s += PANEL * 2) {
       const s2 = Math.min(e, s + PANEL * 2);
-      beam(b, P3(s, -2.2, -.65 - depth), P3(s2, 2.2, -.65 - depth), .12, .12, STEEL_GREY, 'mbody');
-      beam(b, P3(s, 2.2, -.65 - depth), P3(s2, -2.2, -.65 - depth), .12, .12, STEEL_GREY, 'mbody');
+      beam(b, P3(s, -2.2, -.65 - depth), P3(s2, 2.2, -.65 - depth), .12, .12, truss, 'mbody');
+      beam(b, P3(s, 2.2, -.65 - depth), P3(s2, -2.2, -.65 - depth), .12, .12, truss, 'mbody');
     }
   }
 }
@@ -123,7 +137,8 @@ export function buildRockSheds(ctx: GameContext, T: MountainTerrain): void {
       let ok = true;
       for (let d = 0; d <= L + 20; d += 5) if (blocked(end + dir * d) || T.structureAt(end + dir * d, 0)?.kind === 'tunnel' && d > 2) { ok = false; break; }
       if (!ok) continue;
-      const s0 = Math.min(end, end + dir * L), s1 = Math.max(end, end + dir * L), vs = T.valleySide((s0 + s1) / 2);
+      const start=end+dir*(koyaAtlas(ctx)?1.55:0);
+      const s0 = Math.min(start, end + dir * L), s1 = Math.max(start, end + dir * L), vs = T.valleySide((s0 + s1) / 2);
       const P3 = (s: number, lat: number, y: number) => track.at(s, lat, y);
       for (let s = s0; s < s1; s += 4) {
         const e = Math.min(s1, s + 4), c = (s + e) / 2, ry = -track.trackAt(c).phi, l = e - s + .04;

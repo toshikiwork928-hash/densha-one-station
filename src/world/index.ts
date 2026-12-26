@@ -1,3 +1,4 @@
+import { finishKoya } from './field/koya';
 import * as THREE from 'three';
 // ワールド構築の入口。生成順は ctx.rng の消費順に影響するので変えるときは注意
 import type { GameContext } from '../core/context';
@@ -116,6 +117,7 @@ export function buildWorld(ctx: GameContext): World {
     if(o.name==='coastal-sea')fieldSkin(ctx,o.material,atlas,'water');
     if(o.name==='airport-island-ground')fieldSkin(ctx,o.material,atlas,'street');
   });
+  finishKoya(ctx);
   createCab(ctx);
 
   return {

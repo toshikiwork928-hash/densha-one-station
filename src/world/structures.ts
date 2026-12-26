@@ -1,3 +1,4 @@
+import { koyaAtlas, koyaPiece } from './field/koya';
 import { southFixtures } from './field/south';
 import { kinoBanks } from './south-rivers';
 import { riverDetails } from './south-rivers';
@@ -9,6 +10,7 @@ import { minatoFrame, minatoSupport, terraceColumns, senshuParcel } from './fiel
 import { groundRange, deckFinish, northPart } from './north/field';
 import { northEdge } from './north/corridor';
 import {midEdge} from './field/senshu-mid';
+import { fieldSkin } from './field/south-finish';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import { ChunkedBatch, GeoBatch, M, P } from './batch';
@@ -451,7 +453,15 @@ function buildPortal(ctx: GameContext, s: number, back: boolean, terrainY: (s: n
   const face = new THREE.Shape([new THREE.Vector2(c - W, -.3), new THREE.Vector2(c + W, -.3), new THREE.Vector2(c + W, H), new THREE.Vector2(c - W, H)]);
   face.holes.push(new THREE.Path(archProfile().map(([l, y]) => new THREE.Vector2(sx * l, y))));
   const fg = new THREE.ExtrudeGeometry(face, { depth: 1.0, bevelEnabled: false });
-  const fm = new THREE.Mesh(fg, concrete); fm.position.z = -.2; grp.add(fm);
+  const atlas=koyaAtlas(ctx);
+  const stone=atlas?concrete.clone():concrete;
+  if(atlas){
+    fieldSkin(ctx,stone,atlas,'render');
+    fieldSkin(ctx,capMat,atlas,'ridge');
+    const p=grp.localToWorld(new THREE.Vector3(c,0,0));
+    koyaPiece(ctx,'Kyoshi',s,p.x,p.y,p.z,grp.rotation.y);
+  }
+  const fm = new THREE.Mesh(fg, stone); fm.position.z = -.2; grp.add(fm);
   const framing=southFixtures(ctx,grp);
   if(framing.place('Kyoshi',c,0,0,0))framing.build();
   // 笠石

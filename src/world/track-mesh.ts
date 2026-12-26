@@ -1,3 +1,4 @@
+import { koyaAtlas } from './field/koya';
 import { fieldSkin } from './field/south-finish';
 import { southAtlas } from './field/south';
 import { shadeTrack } from './field/placement';
@@ -215,7 +216,7 @@ function attachNearFasteners(ctx: GameContext, loops: LoopTrack[]): void {
 export function buildTrackMesh(ctx: GameContext): void {
   const { scene, track, route } = ctx, { trackAt, at } = track;
   const TS0 = route.extent.from, TS1 = route.extent.to;
-  const detail = route.theme !== 'mountain' && route.lineId !== 'mountain';
+  const detail = !!koyaAtlas(ctx) || route.theme !== 'mountain' && route.lineId !== 'mountain';
   const matBallast = new THREE.MeshLambertMaterial({ color: 0x98938b, map: ballastTexture(detail), vertexColors: true, side: THREE.DoubleSide });
   const matRail = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, vertexColors: true, metalness: .8, roughness: .35, side: THREE.DoubleSide });
   if (detail) {
@@ -234,7 +235,7 @@ export function buildTrackMesh(ctx: GameContext): void {
   }
   matRail.name = 'running-rails';
   const matSleeper = new THREE.MeshLambertMaterial({ color: 0x6b6259 });
-  const atlasSouth=southAtlas(ctx);
+  const atlasSouth=southAtlas(ctx)??koyaAtlas(ctx);
   if(atlasSouth&&detail){fieldSkin(ctx,matRail,atlasSouth,'rail');fieldSkin(ctx,matBallast,atlasSouth,'bed');fieldSkin(ctx,matSleeper,atlasSouth,'ties');}
   if (detail) {
     const size = 64, rgba = new Uint8Array(size * size * 4);

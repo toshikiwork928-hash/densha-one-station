@@ -1,3 +1,4 @@
+import { koyaPiece } from './field/koya';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE } from './platform-level';
 // 山岳線の駅: 起点の町の駅（島式＋副線の片面ホーム・駅舎・跨線橋）、交換駅（島式＋小さな木造駅舎・構内踏切）、
 // 棒線駅（片面ホーム・待合所）、終点の頭端駅（谷間の島式ホーム・頭端の駅舎・ケーブルカーのりば・朱色の橋）
@@ -113,7 +114,9 @@ function passingStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: S
   const P3 = new Put(ctx), side = y.side;
   // 駅舎の庇（壁から1.6m）まで走行線から2m以上離す。
   const bs = sta.platform.from + 16, bl = side * (sp + 3.4 + 4.5);
-  smallBuilding(P3, bs, bl, T.trackY(bs) - .05, side, 8, 14);
+  const hall=P3.pos(bs,bl);
+  if(!koyaPiece(ctx,'Hall',bs,hall.x,T.trackY(bs)-.05,hall.z,P3.yaw(bs)+(side<0?Math.PI:0)))
+    smallBuilding(P3, bs, bl, T.trackY(bs) - .05, side, 8, 14);
   // 構内踏切（ホーム端のスロープ → 外側の線路を渡って駅舎へ）
   const xs = sta.platform.from - 2.5, yx = T.trackY(xs);
   const pw = islandWidth(sta) / 2;
@@ -158,10 +161,13 @@ function haltStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: Stat
   for (let s = s0; s <= s1; s += 2.5) P3.box(s, side * 4.85, T.trackY(s) + 1.6 + PLATFORM_RISE, .06, 1.0, .06, 0x6b7076);
   // 待合所（三方が壁、片流れ屋根、ベンチ）
   const wy = y0 + PLATFORM_TOP;
-  P3.box(sc, side * 4.6, wy + 1.3, .12, 2.6, 6, 0xb8b2a4);
-  for (const dz of [-3, 3]) P3.box(sc + dz, side * 4.0, wy + 1.3, 1.3, 2.6, .12, 0xb8b2a4);
-  P3.box(sc, side * 3.95, wy + 2.75, 1.8, .14, 6.6, ROOF, 0, -side * .12);
-  P3.box(sc, side * 4.25, wy + .45, .45, .08, 4.6, 0x7a5a3a); // ベンチ
+  const hut=P3.pos(sc,side*3.95);
+  if(!koyaPiece(ctx,sta.name==='九度山'?'Kudo':'Hut',sc,hut.x,wy,hut.z,P3.yaw(sc)+(side<0?Math.PI:0))){
+    P3.box(sc, side * 4.6, wy + 1.3, .12, 2.6, 6, 0xb8b2a4);
+    for (const dz of [-3, 3]) P3.box(sc + dz, side * 4.0, wy + 1.3, 1.3, 2.6, .12, 0xb8b2a4);
+    P3.box(sc, side * 3.95, wy + 2.75, 1.8, .14, 6.6, ROOF, 0, -side * .12);
+    P3.box(sc, side * 4.25, wy + .45, .45, .08, 4.6, 0x7a5a3a); // ベンチ
+  }
   // 駅名標（2 枚）・灯具の柱
   // 板の表は線路側へ向ける（stations.ts の buildStation と同じ: 左側のホームは表の右が進行方向＝次の駅、右側は前の駅）
   const tex = side < 0 ? nameTex(sta, prev, next) : nameTex(sta, next, prev);
@@ -233,6 +239,8 @@ function terminalStation(ctx: GameContext, T: MountainTerrain, sta: Station, y: 
   P3.box(bs, 0, y0 + .3, BW + 1, .6, BD + 1, 0x9a968c);
   P3.box(bs, 0, y0 + .6 + 3.2, BW, 6.4, BD, WALL);
   P3.box(bs, 0, y0 + 6.9, BW + 2.4, .35, BD + 2.4, 0x3d4650); // 1 階の庇
+  const eave=P3.pos(bs,0);
+  koyaPiece(ctx,'Eave',bs,eave.x,y0+6.9,eave.z,P3.yaw(bs));
   P3.box(bs, 0, y0 + 7.2 + 1.5, BW - 6, 3.0, BD - 4, WALL);
   P3.gable(bs, 0, y0 + 10.2, BW - 3, 3.6, BD - 1, 0x3d4650, false);
   for (let l = -BW / 2; l <= BW / 2 + .01; l += BW / 6) for (const dz of [-BD / 2, BD / 2]) {

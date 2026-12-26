@@ -1,7 +1,9 @@
+import { koyaAtlas } from './field/koya';
 // 山岳線（route.theme = 'mountain'）の地形: 谷川に沿って山腹を登る線路。
 // 断面は「谷川（riverLat）を底にした V 字の谷」に線路の平場（施工基面）を刻んだ形。山側は切土（急な法面）、谷側は盛土。
 // 橋梁で谷川を渡ると川は反対側へ移る。トンネルの上は尾根、坑口の前後は切通し。起点付近は平地の町、終点は谷底の駅。
 // 描画: 線路沿いの帯（細かい格子、±250m）＋ワールド座標の粗い格子（遠景の山腹）＋谷川の水面
+import { fieldSkin } from './field/south-finish';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import type { Route, Station } from '../route/types';
@@ -394,6 +396,8 @@ export function buildMountainTerrain(ctx: GameContext, T: MountainTerrain): void
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   mat.name = 'ground';
   attachSnow(ctx, mat);
+  const atlas=koyaAtlas(ctx);
+  if(atlas)fieldSkin(ctx,mat,atlas,'ridge');
   const tagOut = { tag: Tag.Forest };
 
   // 線路沿いの帯: 横位置の列（線路際・川筋は細かく）
@@ -445,12 +449,25 @@ export function buildMountainTerrain(ctx: GameContext, T: MountainTerrain): void
   // 谷川の水面
   const water = new THREE.MeshPhongMaterial({ color: 0x4d7f7a, shininess: 80, specular: 0x8aa0a8, transparent: true, opacity: .9 });
   water.name = 'river';
+  if(atlas){
+    fieldSkin(ctx,water,atlas,'water');
+    water.vertexColors=true;
+  }
+  const bands=[-1,-.89,-.56,-.27,-.14,-.07,0,.07,.14,.27,.56,.89,1];
+  let offsets:number[]=[];
   for (let s = S0; s < S1; s += 1000) {
     const e = Math.min(S1, s + 1000);
     const wm = gridAlong(track, s, e, 8, (q) => {
       const r = T.riverLat(q), y = T.riverY(q), w = T.riverHalf(q) + 2.5;
-      return [[r - w, y], [r, y], [r + w, y]];
-    }, water);
+      if(!atlas)return [[r - w, y], [r, y], [r + w, y]];
+      offsets=bands.map(t=>r+w*t);
+      return offsets.map(l=>[l,y]);
+    }, water,atlas?(q,j,c)=>{
+      const bank=smooth((Math.abs(bands[j])-.56)/.44);
+      // Direction-neutral occlusion beneath the deck and on sheltered banks.
+      const cover=T.bridgeW(q)*(1-smooth((Math.abs(offsets[j])-1.9)/5));
+      c.setRGB(.87+.35*bank,1-.12*bank,1.05-.32*bank).multiplyScalar(1-.48*cover);
+    }:undefined);
     wm.name = 'river'; wm.userData.noShadow = true; scene.add(wm);
     cullByDistance(ctx, wm, 2200);
   }
