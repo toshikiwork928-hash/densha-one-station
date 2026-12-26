@@ -1,3 +1,4 @@
+import { checkClearance } from '../src/debug/clearance';
 import { observeReservedRoad, onPavement, releaseRoadVerge } from '../src/world/road-verge';
 import { loadOsmFor, releaseOsmData } from '../src/world/osm-town';
 import { buildStationLandmarks } from '../src/world/station-landmark';
@@ -149,6 +150,12 @@ async function probe(id:string,low:boolean) {
   }
   console.log(id,'fitted verge panels',count);
   assert(count>0);
+  for(const filter of [/FieldEntry_/,/StationCourt_/,/FieldFenceBase_/]){
+    const result=await checkClearance(ctx,{filter});
+    console.log(id,filter,result.tris,result.points,result.hits.length);
+    assert(result.tris>0);
+    assert.deepEqual(result.hits,[]);
+  }
   releaseRoadVerge(ctx);releaseOsmData();
 }
 for(const id of process.argv.length>2?process.argv.slice(2):['shiokaze','shiokaze-up'])await probe(id,false);

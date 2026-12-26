@@ -34,7 +34,23 @@ for(const src of Object.values(ROUTES)){
     ctx.scene=new THREE.Scene();
     await loadGardenTrees(ctx,low);
     const sample={flat:null,textured:[],size:new THREE.Vector3(1.4,2,1.4)};
-    assert(!gardenTree(ctx,st.s+430,2,sample,2));
+    // The 430 m probe can land in one of the two station frontages.
+    // Check the bridge cutoff on both sides and the outer station limits.
+    const ends=src.stations.filter(t=>['石津川','諏訪ノ森'].includes(t.name)).map(t=>t.platform);
+    assert.equal(ends.length,2);
+    for(const sign of [-1,1]){
+      assert(gardenTree(ctx,st.s+sign*425,2,sample,2));
+      const probe=st.s+sign*430;
+      assert.equal(!!gardenTree(ctx,probe,2,sample,2),ends.some(p=>probe>=p.from&&probe<=p.to));
+    }
+    for(const p of ends){
+      const edge=p.from<st.s?p.from:p.to;
+      assert(gardenTree(ctx,edge,20,sample,2));
+      const beyond=edge+Math.sign(edge-st.s);
+      if(Math.abs(beyond-st.s)>425)assert(!gardenTree(ctx,beyond,20,sample,2));
+    }
+    assert(!gardenTree(ctx,Math.max(st.s+425,...ends.map(p=>p.to))+1,12,sample,2));
+    assert(!gardenTree(ctx,Math.min(st.s-425,...ends.map(p=>p.from))-1,12,sample,2));
     assert(!gardenTree(ctx,st.s,100,sample,2));
     assert(!gardenTree(ctx,st.s,12,sample,.8));
     const variants=new Set<THREE.BufferGeometry>();
