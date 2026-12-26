@@ -49,6 +49,34 @@ await build({entryPoints:['scripts/verify-road-scene.ts'],outfile,bundle:true,ex
         }
       }
       console.log('Nagai',id,JSON.stringify({checked,missing,blocked}));
-      return holes.length+blocks.length+tamade+missing+blocked;`)}));
+      const nagai=missing+blocked;
+      checked=missing=blocked=0;
+      // Independent ground-truth points, even when a road was clipped
+      // before entering the road mesh sampler.
+      for(const line of [
+        [[3743.9,25.9],[3767.6,24.7],[3818.3,26.5],[4050.5,23.2],[4189.2,28]],
+        [[5592.3,20.9],[5518.2,21.3],[5404.3,26],[5297.2,22.1]],
+        [[5445.6,24.2],[5407.6,38.3]]
+      ])for(let i=1;i<line.length;i++){
+        const [s0,l0]=line[i-1],[s1,l1]=line[i],steps=Math.ceil(Math.hypot(s1-s0,l1-l0)/.5);
+        for(let j=0;j<=steps;j++){
+          const s=northFrame.mapS(s0+(s1-s0)*j/steps),l=northFrame.mapL(l0+(l1-l0)*j/steps);
+          const p=track.at(s,l,0);p.y=T.terrainY(s,l)+.09;
+          let y=road.at(p,.45);checked++;
+          // At a terminal edge, allow 1 mm for the Float32 vertex
+          // round trip at kilometre-scale coordinates. Log every use.
+          if(y===undefined&&(j===0||j===steps)){
+            const t=(j===0?1:-1)*.001/Math.hypot(s1-s0,l1-l0);
+            const q=track.at(northFrame.mapS((j===0?s0:s1)+t*(s1-s0)),northFrame.mapL((j===0?l0:l1)+t*(l1-l0)),0);
+            q.y=p.y;
+            y=road.at(q,.45);
+            console.log('Endpoint 1mm',id,s,l,y);
+          }
+          if(y===undefined){console.log('Side missing',id,s,l,j,steps);missing++;}
+          else if(clearance.find({...p,y,label:'East street'}))blocked++;
+        }
+      }
+      console.log('Side roads',id,JSON.stringify({checked,missing,blocked}));
+      return holes.length+blocks.length+tamade+nagai+missing+blocked;`)}));
  }}]});
 await import(outfile);

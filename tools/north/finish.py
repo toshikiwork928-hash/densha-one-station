@@ -369,6 +369,64 @@ def endwall():
   for k in range(7):box((k-3)*3.12,-.24,1.7,.083,.16,2.68,0xf1e7d8,10)
   for k in [-2.5,-1.5,1.5,2.5]:box(k*3.12,-.26,.842,2.85,.29,.09,0xa9aeb0,10)
 
+def paving():
+ # Nominal 20 x 5 m. Perimeter light, deep shade to the centre.
+ if not fine:
+  for sign in (-1,1):
+   for a,b,c in [(0,5.5,0x60605e),(5.5,7.4,0x6b6c69),(7.4,8.7,0x7a7973),(8.7,9.35,0x87867e),(9.35,9.62,0x555956),(9.62,10,0xa5a199)]:
+    x=sign*(a+b)/2
+    face([(x+u*(b-a)/2,v*2.5,.039) for u,v in [(-1,-1),(1,-1),(1,1),(-1,1)]],c,1)
+   # Flush service verge beneath the rendered road, no raised edge
+   # across side streets. Two changes of aggregate flank the drain.
+   for a,b,c in [(10,11.1,0xa7a49c),(11.1,13.4,0x8f8d85)]:
+    x=sign*(a+b)/2
+    face([(x+u*(b-a)/2,v*2.5,.022) for u,v in [(-1,-1),(1,-1),(1,1),(-1,1)]],c,3)
+   box(sign*9.74,0,.049,.22,4.96,.021,0xaaa69f,3)
+  box(0,2.47,.041,19.26,.054,.004,0x4a4b4b)
+ else:
+  for sign in (-1,1):
+   for j in range(7):box(sign*9.49,1.88+j*.076,.045,.23,.023,.006,0x838581,10)
+   box(sign*7.4,0,.042,.04,5,.004,0x4b4a47)
+def plinth():
+ if not fine:
+  box(0,0,.1,1.37,1.37,.19,0x6d6a61,3)
+  box(0,0,.32,1.105,1.105,.36,0x948e82,3)
+  box(0,0,.51,1.08,1.08,.044,0x575954)
+  for sign in [-1,1]:
+   box(.545*sign,0,.79,.095,.082,1.35,0x414546,10)
+   for i in range(4):box(.545*sign,0,.44+i*.286,.101,.088,.142,0xd9a744)
+ else:
+  for sign in [-1,1]:
+   for j in [-1,1]:box(sign*.603,j*.603,.218,.058,.058,.046,0x464843,10)
+def courtbase():
+ # Permeable paving border and flush, jointed infill for the Sakai court.
+ if not fine:
+  for i in range(-3,3):
+   x=i*5+2.5
+   for j in range(-5,5):
+    y=j*6+3
+    color=[0x96928a,0x928f87,0x94928b][(i*i+j)%3] if abs(x)<10 else 0xb0a997
+    face([(x+a*2.5,y+b*3,.011) for a,b in [(-1,-1),(1,-1),(1,1),(-1,1)]],color,1 if abs(x)<10 else 3)
+  for x in [-10,10]:
+   box(x,0,.012,.1,60,.004,0x64615e)
+ else:
+  for i in range(-4,5):box(0,i*6,.012,20,.034,.004,0x736f69)
+def yard():
+ # Open access apron, retaining the unbuilt sight line.
+ if not fine:
+  face([(-3.35,-3.45,.017),(3.35,-3.45,.017),(3.35,3.45,.017),(-3.35,3.45,.017)],0x9a978f,3)
+  box(0,0,.016,4.9,5.9,.046,0x85837e,1)
+  for i in [-1,0,1]:
+   box(i*2.34,0,.043,.073,5.42,.007,0xdad8cb)
+  for sign in [-1,1]:
+   box(sign*1.18,1.97,.113,1.25,.19,.15,0xbab6aa,3)
+  box(0,2.85,.122,4.9,.2,.22,0x9c9a90,3)
+  for i in [-1,0,1]:box(i*2.32,2.85,.637,.084,.084,.85,0x575b57,10)
+  for z in [.34,1.05]:box(0,2.85,z,4.74,.07,.064,0x737977,10)
+ else:
+  for i in range(-14,15):box(i*.154,2.85,.69,.026,.032,.68,0x777b76,10)
+  for i in [-1,1]:box(i*1.18,1.86,.128,.34,.035,.047,0xe1c181)
+
 for fine in [False,True]:
  for i,(name,func) in enumerate([('Bench',shell),('Bridge',warren),('Bay',beamBay),('Wall',parapet),('Balcony',facade),('Plate',plate),('Soffit',soffit),('Vending',vending),('Tenga',lambda:lining(False)),('Shin',lambda:lining(True))]):
   begin(name);local(i*48);func()
@@ -382,8 +440,12 @@ for fine in [False,True]:
  begin("Plaza");local(25*48);plaza()
  begin("End");local(26*48);endwall()
  begin("Girder");local(27*48);girder()
+ begin("Paving");local(28*48);paving()
+ begin("Plinth");local(29*48);plinth()
+ begin("Yard");local(30*48);yard()
+ begin("CourtBase");local(32*48);courtbase()
 # Restore local coordinates after baking unobstructed neighbourhoods.
-tail=source[source.index('# Ray-baked'):source.index('if not seats:',source.index('# Commit only'))]
+tail=source[source.index('# Ray-baked'):source.index('if not seats',source.index('# Commit only'))]
 tail=tail.replace('print(k,len(f),flush=True)',"""offset=data[k][0][0][0]
  for vert in me.vertices:vert.co.x-=48*round(offset/48)
  print(k,len(f),flush=True)""")

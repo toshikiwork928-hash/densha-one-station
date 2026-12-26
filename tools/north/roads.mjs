@@ -1,4 +1,4 @@
-// Probe only the new residential / commercial shells with the project's road sampler.
+// Probe only the new ground and residential / commercial shells with the project's road sampler.
 import {build} from 'esbuild';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -10,12 +10,12 @@ await build({entryPoints:['scripts/verify-road-scene.ts'],outfile,bundle:true,ex
     .replace('await loadOsmFor(route);','await loadOsmFor(route);offline();await loadNorth(ctx,!!process.env.LITE);')
     .replace('const clearance = new RoadClearance()', 'let clearance = new RoadClearance()')
     .replace('    const T = getTerrain(ctx);',`
-    finishNorth(ctx);
+    buildStructures(ctx);finishNorth(ctx);
     scene.updateMatrixWorld(true);
     clearance=new RoadClearance();
     let count=0;
     scene.traverse(o=>{
-      if(!o.isInstancedMesh||!/^North_Shell_(Hip|Tile|Flat|Court|Tower|Estate|Office|High|Arcade)$/.test(o.name))return;
+      if(!o.isInstancedMesh||!/^North_Shell_(Plinth|Yard|Hip|Tile|Flat|Court|Tower|Estate|Office|High|Arcade)$/.test(o.name))return;
       o.geometry.computeBoundingBox();
       const {min,max}=o.geometry.boundingBox;
       const m=new Matrix4();
@@ -30,6 +30,7 @@ await build({entryPoints:['scripts/verify-road-scene.ts'],outfile,bundle:true,ex
     .replace('return holes.length + blocks.length;', 'assert.equal(blocks.length,0);return blocks.length;');
    return {contents:text+`
     import {offline} from '../tools/north/offline';
+    import {buildStructures} from '../src/world/structures';
     import {loadNorth,finishNorth} from '../src/world/north/field';
    `,loader:'ts'};
   });

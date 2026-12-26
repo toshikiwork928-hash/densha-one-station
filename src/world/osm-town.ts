@@ -1,6 +1,6 @@
 import { namba as northBase } from '../route/routes/namba';
 import {sectionFrame as northSection} from './section-frame';
-import { fitHome, northPart, northNeighbours } from './north/field';
+import { groundRange, fitHome, northPart, northNeighbours } from './north/field';
 import { northPlant } from './north/corridor';
 import { buildTracksideMidrise, buildMidriseBase, markMidriseOrigin, midriseOrigin, midriseKind, chooseMidrises, priorBuildingModel, type MidriseEntry } from './shinimamiya-midrise';
 import { lineOf } from '../route';
@@ -631,13 +631,19 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
     const nearbyGates = [...junctions];
     const nagai = shichido && r[2]==='長居公園通' ? shichido.mapS(3730) : undefined;
+    // These two longitudinal streets are outside the four elevated
+    // tracks. Keep their actual OSM endpoints through the tram mask.
+    const flank=shichido&&cls===3&&[3743.9,5592.3,5445.6].some(start=>
+      pts.some((x,i)=>i%2===0&&Math.abs(x-shichido.mapS(start))<.01));
     const sample = (ps: number, pl: number) => {
       const g = gap(ps, pl);
       const atGate = g < 28 && nearbyGates.some(({ c, lo, hi }) => Math.abs(c.s - ps) < 58 && pl > lo - 10 && pl < hi + 10);
       if (tunnel && T.cutDepth(clampS(ps), pl) > 3.5) { cur.push(ps, pl); return; }
       // The mapped road crosses below all four tracks, including the
       // extra tracks which the generic tram mask treats as ground level.
-      if(nagai!==undefined&&Math.abs(ps-nagai)<32&&Math.abs(pl)<37&&
+      const sideRoad=flank&&shichido&&groundRange(shichido,ps)&&
+        (pl-shichido.mapL(20))*(pl-shichido.mapL(42))<=0;
+      if((sideRoad||nagai!==undefined&&Math.abs(ps-nagai)<32&&Math.abs(pl)<37)&&
          T.trackY(ps)-T.terrainY(ps,pl)>7.5&&!inReserved(ps-1,ps+1,pl-1,pl+1,true)){
         cur.push(ps,pl);return;
       }
@@ -911,6 +917,48 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const northFrame=northSection(northBase,route);
   const n0=northFrame?.mapS(110)??0,n1=northFrame?.mapS(9910)??0;
   const neighbours=northNeighbours(ctx,buildings);
+  // Preserve mapped land uses. Two-bay aprons in residual spaces only,
+  // with the fence at the back and a clear access side.
+  if(northFrame){
+    const f=northFrame;
+    // Infill between the oblique apartment footprints and the access
+    // lane ending at s=975.5. Remain below yards, paths and streets.
+    if(f.inR(946)){
+      const s=f.mapS(946),l=f.mapL(-26),p=track.at(s,l,0),y=T.terrainY(s,l);
+      northPart(ctx.scene,'CourtBase',M(p.x,y,p.z,-track.trackAt(s).phi+25*Math.PI/180,1,1,1));
+    }
+    const previous=new Map<number,{x:number,z:number,phi:number}>();
+    for(const [a,b] of [[260,1475],[3295,5915]])for(let base=a;base<b;base+=7){
+      if(!f.inR(base))continue;
+      const s=f.mapS(base);
+      if(!groundRange(f,s)||!elevated(s)||underHill(s,2))continue;
+      for(const side of [-1,1]){
+        for(const dist of [17,24,31,38,45]){
+          const l=f.mapL(side*dist+2),g=gap(s,l);
+          if(g<8||g>41||!occ.has(ck(s,l))&&!occ.has(ck(s,l+side*7))&&!occ.has(ck(s+7,l)))continue;
+          if(inReserved(s-4,s+4,l-4,l+4)||nearLine(s-4,s+4,l-4,l+4)||underNear(s,l,4)||
+             blocked(s-4,s+4,l-4,l+4,g-4)||inSea(s,l,4)||T.riverNear(s,l,4)||
+             waterFootprint(s,l,3.3,3.2,polys)||forecourt(s,l,7.1,6.95,0)||
+             neighbours([s,l,7.1,6.95,0])||roadBlocksFootprint(s,l,7.1,6.95,0)||
+             viaducts.obstructs(s,l,7.1,6.95,0,1.5))continue;
+          const y=T.terrainY(s,l);
+          if([-3,3].some(ds=>[-3,3].some(dl=>Math.abs(T.terrainY(s+ds,l+dl)-y)>.018)))continue;
+          const p=track.at(s,l,0);
+          // Inner curves shorten the seven-metre pitch. Require separation
+          // along the previous bay's actual longitudinal axis.
+          const phi=track.trackAt(s).phi,prev=previous.get(side);
+          if(prev){
+            const d=phi-prev.phi;
+            const spacing=Math.abs((p.x-prev.x)*Math.sin(prev.phi)-(p.z-prev.z)*Math.cos(prev.phi));
+            if(spacing<3.45*(1+Math.abs(Math.cos(d)))+3.35*Math.abs(Math.sin(d))+.015)continue;
+          }
+          previous.set(side,{x:p.x,z:p.z,phi});
+          northPart(ctx.scene,'Yard',M(p.x,y,p.z,-phi+(f.rev?Math.PI:0),1,1,1));
+          break;
+        }
+      }
+    }
+  }
   const discarded=new GeoBatch();
   discarded.add=()=>{};
   for (const row of buildings) {

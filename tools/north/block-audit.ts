@@ -14,6 +14,8 @@ export function audit(ctx:GameContext){
  const frame=sectionFrame(namba,route)!;
  const edges=[110,1710,3210,4210,4810,6010,6910,8510,9910].map(frame.mapS);
  const counts=Array(8).fill(0),parts:Record<string,number>={};
+ const yards:OBB[]=[],feet:OBB[]=[];
+ const ranges=Array.from({length:8},()=>[0,0,0]);
  const houses:OBB[]=[],sky:OBB[]=[],beds:OBB[]=[];
  const points=Array.from({length:Math.ceil(track.length/2)},(_,j)=>track.trackAt(j*2));
  let groundMiss=0,buildingContacts=0,badFeet=0,hallGap=0;
@@ -38,6 +40,16 @@ export function audit(ctx:GameContext){
    const pos=new Vector3().setFromMatrixPosition(world);
    const box=new OBB().fromBox3(g.boundingBox!).applyMatrix4(world);
    box.center.copy(g.boundingBox!.getCenter(new Vector3()).applyMatrix4(world));
+   const groundPart=['Paving','Plinth','Yard'].indexOf(name);
+   if(groundPart>=0){
+    if(name==='Yard')yards.push(box);
+    if(name==='Plinth')feet.push(box);
+    let s=0,d=Infinity;
+    points.forEach((p,j)=>{const q=(p.x-pos.x)**2+(p.z-pos.z)**2;if(q<d){d=q;s=j*2}});
+    const p=track.trackAt(s),l=(pos.x-p.x)*p.rx+(pos.z-p.z)*p.rz;
+    if(Math.abs(pos.y-t.terrainY(s,l))>.035)groundMiss++;
+    for(let j=0;j<8;j++)if((edges[j]-s)*(edges[j+1]-s)<=0)ranges[j][groundPart]++;
+   }
    if(name==='Sky')sky.push(box);
    if(name==='Terrace')beds.push(box);
    if(name==='Bench'||name==='Vending'){
@@ -79,6 +91,11 @@ export function audit(ctx:GameContext){
   }
  }
  scene.traverse(o=>{if(o.name==='north-fixture-clearance')delete o.userData.boardingReference});
+ const contacts=(a:OBB[],b:OBB[])=>a.reduce((sum,o)=>sum+b.filter(p=>p.intersectsOBB(o)).length,0);
+ const ground={ranges,yards:pairs(yards),yardFeet:contacts(yards,feet),yardHouse:contacts(yards,houses),footHouse:contacts(feet,houses),groundMiss};
+ console.log('GROUND',JSON.stringify(ground));
+ for(const n of [ground.yards,ground.yardFeet,ground.yardHouse,ground.footHouse])assert.equal(n,0);
+ ranges.forEach((row,i)=>assert(row.every(n=>[0,2,3,4].includes(i)?n>0:n===0)));
  const stats={fixtures,fixturePairs:pairs(stationBoxes),route:route.id,parts,counts,groundMiss,buildingContacts,badFeet,hallGap,skyContacts:pairs(sky),bedContacts:pairs(beds)};
  console.log('NORTH_AUDIT',JSON.stringify(stats));
  assert(counts.every(n=>n>0),'No northern buildings in at least one section');

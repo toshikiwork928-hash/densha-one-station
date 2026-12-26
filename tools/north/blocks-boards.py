@@ -7,7 +7,10 @@ out.mkdir(parents=True,exist_ok=True)
 labels='堺 七道 住ノ江 住吉大社 粉浜 岸里玉出 天下茶屋 新今宮 なんば'.split()
 districts='--districts' in sys.argv
 dest=Path('docs/north/districts' if districts else 'docs/north/blocks')
+if '--finish-ground' in sys.argv:
+    dest=Path('docs/north/ground')
 def sheet(filename,title,items,w,h,cols=1,group='左  5a5a77f     /     右  地域候補'):
+    if '--finish-ground' in sys.argv:filename=filename.replace('Osaka-','Osaka-Final-')
     if districts:group=group.replace('5a5a77f','公開版 77af46f')
     col=w*2+26;pitch=h+73
     page=Image.new('RGB',(col*cols+14,pitch*((len(items)+cols-1)//cols)+109),'#eff3f4')
@@ -30,7 +33,10 @@ def pair(label,k):
 def seg(i):
     return labels[i]+' → '+labels[i+1]
 if districts:
-    if '--reverse' in sys.argv:
+    if '--night' in sys.argv:
+        sheet('Osaka-Check-393','堺 → なんば　393px　夜・雨',
+              [(seg(i),up0/f'{i}-393.jpg',up1/f'{i}-393.jpg') for i in range(8)],294,639,4)
+    elif '--reverse' in sys.argv:
         for tag in ['mid','arrival']:
             sheet('Osaka-Reverse-'+tag,'なんば → 堺　320px　昼・晴天　'+('中間' if tag=='mid' else '到着側'),[(labels[i+1]+' → '+labels[i],down0/f'{i}-namba-up-320-{tag}.jpg',down1/f'{i}-namba-up-320-{tag}.jpg') for i in reversed(range(8))],240,517,4)
     elif '--ground' in sys.argv:
@@ -40,6 +46,10 @@ if districts:
     elif '--sides' in sys.argv:
         for side,name in [('L','左'),('R','右')]:
             sheet('Osaka-Blocks-'+side,'中間の街区　堺 → なんば　'+name+'側',[pair(seg(i),str(i)+side) for i in range(8)],660,371,2)
+        if '--finish-ground' in sys.argv:
+            sheet('Osaka-Field','浜寺と高架沿いの街区　線路からの高さと注視方向を固定',
+                  [(seg(i)+'  '+name,ref/(side+'.jpg'),after/(str(i)+side+'.jpg')) for i,side,name in [(0,'L','左'),(2,'R','右'),(3,'L','左'),(4,'R','右')]],820,461,group='左  浜寺公園〜諏訪ノ森    /    右  大阪北部')
+            sys.exit()
         sheet('Osaka-Crossings','道路の実座標　上下線の共有桁・折返しと橋脚',
               [pair(label,key) for key,label in [('road','勇橋　中央側に出ていた高欄'),('pier','大和川北側　高速の合流部'),('approach','岸里玉出の南東　急角度の折り返し')]],880,495)
         sheet('Osaka-Facades','七道となんば　街路と建物の端部',

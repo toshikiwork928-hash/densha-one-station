@@ -53,3 +53,6 @@ node tools/north/sites.mjs namba と namba-up を通常と LITE=1 で確認す�
 ### 北部の道路と主要近景
 npm run verify:road-scene -- --strict namba namba-up の穴・障害数は各0件を維持する。補助検査 tools/north/sites.mjs で七道の植え込み12基と上屋8棟、なんばの緑化床と端面の支持位置を確認する。[分布と実座標](../north/districts/roads.md)と[撮影記録](../north/districts/README.md)を参照。
 車道が生成されず標本から消える場合を検出するため、出力先を作って OUT=出力先 node tools/north/inspect-roads.mjs --strict namba namba-up を実行。上下とも長居公園通450点と玉出東123点の欠落・障害を0とする。
+
+### 北部の地上の干渉
+[高架下と街区](../north/ground/README.md)を参照。標準道路検査に加え、東側道の抽出元に対する独立検査と、柱・駐車場・建物GLBの道路検査を実行する。変更4駅間に舗装・柱脚・区画があり、対象外の4駅間にはないことを上下とも検査する。

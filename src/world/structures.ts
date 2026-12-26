@@ -1,7 +1,7 @@
 import { namba as deckBase } from '../route/routes/namba';
 import { sectionFrame as deckSection } from './section-frame';
 // 構造物（route.structures）: トンネル（坑口・覆工・照明）、高架橋、橋梁＋川。トンネル出入りを tunnel イベントで通知
-import { deckFinish, northPart } from './north/field';
+import { groundRange, deckFinish, northPart } from './north/field';
 import { northEdge } from './north/corridor';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -232,10 +232,19 @@ export function buildStructures(ctx: GameContext): void {
       }
       // 橋の川面は地形側（terrain.ts）。橋の下の溝と OSM の水面の形に沿って作る
       if (!bridge) {
+        // Paired drainage channels and the shaded floor follow the deck.
+        // The road surface is above the highest part of this flush apron.
+        if(strip&&!st.split)for(let s=st.from+2.5;s<st.to-2.45;s+=5){
+          if(!groundRange(strip,s)||T.riverNear(s,0,5))continue;
+          const [l,r]=bounds(s),c=(l+r)/2,y=T.terrainY(s,c);
+          if(T.trackY(s)-y<5||[l,c,r].some(x=>[-2.5,2.5].some(ds=>Math.abs(T.terrainY(s+ds,x)-y)>.025)))continue;
+          const p=track.at(s,c,0);
+          northPart(scene,'Paving',M(p.x,y,p.z,-track.trackAt(s).phi,(r-l+1.8)/20,1,1));
+        }
         // 長居公園通。両方向の車路をまとめて跨ぐ桁と橋脚。
         const nagai=strip&&strip.inR(3730)?strip.mapS(3731.5):undefined;
         if(nagai!==undefined&&nagai-22>st.from&&nagai+22<st.to){
-          for(const delta of [-22,22])pier(batch,ctx,nagai+delta,1.1,false,bounds(nagai+delta));
+          for(const delta of [-22,22])pier(batch,ctx,nagai+delta,1.1,false,bounds(nagai+delta),true,strip);
           for(let k=0;k<11;k++){
             const s=nagai+(k-5)*43/11,[l,r]=bounds(s),t=track.trackAt(s);
             const v=track.at(s,(l+r)/2,-1.1);
@@ -245,7 +254,7 @@ export function buildStructures(ctx: GameContext): void {
         for (let s = st.from + 12; s < st.to - 4; s += 20) {
           if(nagai!==undefined&&Math.abs(s-nagai)<28)continue;
           if (route.reserved?.some(z => z.noPiers && s > z.from && s < z.to)) continue;
-          for (const deck of decks) pier(batch, ctx, s, 1.1, false, deck(s));
+          for (const deck of decks) pier(batch, ctx, s, 1.1, false, deck(s),groundRange(strip,s),strip);
         }
       }
     }
@@ -317,7 +326,7 @@ function slimPier(b: GeoBatch, ctx: GameContext, s: number, edges: [number, numb
 }
 
 /** 橋脚（高架はラーメン、橋梁は小判形） */
-function pier(b: GeoBatch, ctx: GameContext, s: number, beamDepth: number, river: boolean, edges: [number, number]): void {
+function pier(b: GeoBatch, ctx: GameContext, s: number, beamDepth: number, river: boolean, edges: [number, number], apron=false, strip?:ReturnType<typeof deckSection>): void {
   const [left, right] = edges, c = (left + right) / 2;
   if (river) {
     const T = getTerrain(ctx), t = ctx.track.trackAt(s);
@@ -330,12 +339,24 @@ function pier(b: GeoBatch, ctx: GameContext, s: number, beamDepth: number, river
   const T = getTerrain(ctx), t = ctx.track.trackAt(s), top = T.trackY(s) - beamDepth;
   const columns = [left + 1.7, right - 1.7];
   if (right - left > 18) columns.push(c - 3.6, c + 3.6);
+  // The longitudinal street in eastern Kohama and Suminoe passes inside the
+  // projecting edge beam. Keep the column and its footing on the
+  // railway side of both the main street and its fork.
+  if(apron&&strip&&((s-strip.mapS(5290))*(s-strip.mapS(5600))<=0||
+                    (s-strip.mapS(3735))*(s-strip.mapS(4200))<=0)){
+    const i=strip.rev?0:1;
+    columns[i]=(strip.rev?Math.max:Math.min)(columns[i],strip.mapL(17.1));
+  }
   for (const l of columns) {
     // 高架下の地形が河岸へ下がる区間では、各柱をその地点の地表まで下ろす。
     const g = Math.min(T.groundY(s), T.terrainY(s, l)) - .5, h = top - g;
     if (h <= .2) continue;
     const p = ctx.track.at(s, l, 0);
     b.add('concrete', P.boxB, M(p.x, g, p.z, -t.phi, 1.0, h, 1.0), 0xffffff);
+    const y=T.terrainY(s,l);
+    if(apron&&h>5&&!T.riverNear(s,l,2)){
+      northPart(ctx.scene,'Plinth',M(p.x,y-.005,p.z,-t.phi,1,1,1));
+    }
   }
   const g = T.groundY(s) - .5;
   if (top - g <= .2) return;

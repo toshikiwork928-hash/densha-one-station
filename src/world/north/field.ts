@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type {GameContext} from '../../core/context';
 import {readFieldGlb, fieldMaterials} from '../field/hamadera';
 
-type Module='Girder'|'Tree'|'Plaza'|'End'|'Store'|'Shelter'|Home|'Tenga'|'Shin'|'Terrace'|'Sky'|'Vending'|'Plate'|'Soffit'|'Wall'|'Bench'|'Bridge'|'Balcony'|'Bay';
+type Module='CourtBase'|'Paving'|'Plinth'|'Yard'|'Girder'|'Tree'|'Plaza'|'End'|'Store'|'Shelter'|Home|'Tenga'|'Shin'|'Terrace'|'Sky'|'Vending'|'Plate'|'Soffit'|'Wall'|'Bench'|'Bridge'|'Balcony'|'Bay';
 type Group={name:Module; matrices:THREE.Matrix4[]; parent:THREE.Object3D};
 type Kit={low:boolean; meshes:Map<string,THREE.Mesh>; groups:Map<string,Group>};
 const kits=new WeakMap<THREE.Scene,Kit>();
@@ -158,8 +158,11 @@ export function northNeighbours(ctx:GameContext,rows:number[][]){
   }
  }
  return (row:number[],inset=0)=>{
-  const lot=lots.get(row);
-  if(!lot)return true;
+  let lot=lots.get(row);
+  if(!lot){
+   const [s,l,w,d,deg]=row,p=ctx.track.at(s,l,0),theta=ctx.track.trackAt(s).phi+deg*Math.PI/180;
+   lot={x:p.x,z:p.z,c:Math.sin(theta),s:-Math.cos(theta),a:w*.5,b:d*.5};
+  }
   const a=inset?{...lot,a:lot.a-inset,b:lot.b-inset}:lot;
   const r=a.a+a.b;
   for(let i=Math.floor((a.z-r)/45);i<=Math.floor((a.z+r)/45);i++)
@@ -247,4 +250,10 @@ function fitFixtures(ctx:GameContext,kit:Kit){
   const contact=stationFootMesh(feet,floors.map(f=>({x:f.position.x,z:f.position.z,w:f.geometry.parameters.width,d:f.geometry.parameters.depth})));
   if(contact){parent.add(contact);contact.updateWorldMatrix(true,false);cullByDistance(ctx,contact,85);}
  }
+}
+
+// Leave the established river, depot and terminal sections intact.
+export function groundRange(f:{mapS:(s:number)=>number}|null|undefined,s:number){
+ return !!f&&((s-f.mapS(255))*(s-f.mapS(1480))<0 ||
+              (s-f.mapS(3290))*(s-f.mapS(5920))<0);
 }
