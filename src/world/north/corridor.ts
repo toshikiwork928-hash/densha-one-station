@@ -7,8 +7,10 @@ import type { MidriseOrigin } from '../shinimamiya-midrise';
 import parts from './parts.json';
 
 // Distances are in the Sakai → Namba frame, measured at platform centres.
-const limits = [110, 4210];
+const limits = [110, 4810];
 const panelZones = [
+  // Vermilion upper and lower members on the shrine station parapets.
+  { from: 4110, to: 4310, tint: 0x963f31, bays: 0 },
   // Wall-mounted poster frames at Shichido, without branding.
   { from: 1610, to: 1810, tint: 0xb6aca0, bays: 3 },
 ];
@@ -37,7 +39,10 @@ export function northEdge(ctx: GameContext, batch: (s: number) => GeoBatch) {
       const panel = zones.find(z => s >= z.min && t <= z.max);
       if (panel && t-s > 1.9) {
         const index = Math.floor((s-panel.min)/2);
-        if (index % (panel.bays+1) < panel.bays) {
+        if (!panel.bays) {
+          face(.27,.21,.27,.4,panel.tint);
+          face(.27,.98,.27,1.14,panel.tint);
+        } else if (index % (panel.bays+1) < panel.bays) {
           face(.265,.33,.265,1.04,panel.tint);
           face(.269,.34,.269,.39,0x6b635b);
           face(.269,.975,.269,1.055,0xcfcac1);
