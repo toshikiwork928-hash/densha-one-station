@@ -5,7 +5,7 @@ import type { GameContext } from '../../core/context';
 import { hamaderaFrame } from './placement';
 
 export async function loadHamadera(ctx:GameContext, low:boolean) {
-  if (ctx.route.id!=='shiokaze' && ctx.route.id!=='shiokaze-up') return;
+  // 通しコースも、区間データから引き継いだ阪堺跨線橋の位置・向きを使う。
   const mark = ctx.route.coastalLandmarks?.find(o => o.kind==='tram-overpass');
   if (!mark) return;
   const controller=new AbortController();
@@ -22,7 +22,7 @@ export async function loadHamadera(ctx:GameContext, low:boolean) {
       ? await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
       : await blob.arrayBuffer();
     const {scene:root}=await new GLTFLoader().parseAsync(bytes,'');
-    const sign = ctx.route.id==='shiokaze-up' ? -1 : 1;
+    const sign = mark.reversed ? -1 : 1;
     const t = ctx.track.trackAt(mark.s);
     root.name = 'Hamadera_2021';
     root.position.copy(ctx.track.at(mark.s,2,0));

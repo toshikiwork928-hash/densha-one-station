@@ -241,7 +241,7 @@ for (const source of airportCourses) {
 
 const newSections = [
   ['泉佐野', '関西空港'], ['岸和田', '関西空港'], ['なんば', '関西空港'],
-  ['なんば', '岸和田'], ['堺', '泉佐野'],
+  ['なんば', '岸和田'], ['堺', '泉佐野'], ['なんば', '泉佐野'],
 ] as const;
 const expandedCourses: Route[] = [];
 for (const [a, b] of newSections) {
@@ -1049,7 +1049,7 @@ if (routeOnly) process.exit(0);
             }
           }
         });
-        const result = (globalThis as any).window.__qa.run(service, 'all', 4000);
+        const result = (globalThis as any).window.__qa.run(service, 'all', 5400);
         const tag = `${route.id}/${tod}/${service}`;
         if (ctx.state.penalties.atsBrake || ctx.state.state !== 'result') console.log(tag, (result.log ?? []).filter((l: string) => /ATS警報|非常|待|通過/.test(l)).slice(0, 14).join(' | '));
         assert.equal(ctx.state.state, 'result', `${tag}完走`);

@@ -4,6 +4,7 @@ import { front7169ForRoute } from '../route/vehicle-direction';
 // 対向列車は列車番号と実際の発車時刻を持つ。到着時刻・閉そくはゲーム用の推定。
 // 描画距離と運行を分離し、プレイヤーの位置・種別に発車や本数を依存させない。
 import * as THREE from 'three';
+import { ROUTES } from '../route';
 import DATA from '../data/oncoming-timetable.json';
 import { realDayOf } from '../route/real-diagram';
 import type { GameContext } from '../core/context';
@@ -25,7 +26,23 @@ interface Segment { a: Point; b: Point; speed: number; accelerate: number; brake
 export interface Motion { head: number; v: number; station: number | null; stopped: boolean }
 export const COUNTER_BLOCK_GAP = 300;
 const ACCEL = .8, DECEL = .9, DWELL = 25, MIN_DWELL = 10;
-const tables = DATA.routes as unknown as Record<string, Record<TimeOfDay, TimedTrain[]>>;
+const tables = { ...DATA.routes } as unknown as Record<string, Record<TimeOfDay, TimedTrain[]>>;
+// 空港線通しの対向ダイヤには本線列車も含まれる。共用区間だけを同じ駅・発車時計で投影する。
+for (const [id, sourceId] of [['namba-izumisano', 'airport-namba'], ['izumisano-namba', 'airport-namba-up']]) {
+  const source = ROUTES[sourceId], route = ROUTES[id];
+  const indices = source.stations.map(s => route.stations.findIndex(t => t.name === s.name));
+  const days = {} as Record<TimeOfDay, TimedTrain[]>;
+  for (const time of ['morning', 'noon', 'evening', 'night'] as const) {
+    days[time] = tables[sourceId][time].map(t => ({ ...t, points: t.points.flatMap(p => {
+      if (p.station == null) return [];
+      const station = indices[p.station];
+      if (station < 0) return [];
+      const offset = route.stations[station].platform.from - source.stations[p.station].platform.from;
+      return [{ ...p, station, s: p.s + offset }];
+    }) })).filter(t => t.points.length >= 2);
+  }
+  tables[id] = days;
+}
 export const counterTimetable = (id: string, tod: TimeOfDay): TimedTrain[] | undefined => tables[id]?.[tod];
 const maximumSpeed = (code: string) => (code === 'L' ? 80 : code === 'S' || code.startsWith('R') ? 105 : 95) / 3.6;
 const keyOf = (a: TimedPoint, b: TimedPoint, code: string) => `${code}|${a.s}|${b.s}|${a.stop}|${b.stop}`;

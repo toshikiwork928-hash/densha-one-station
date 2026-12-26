@@ -126,3 +126,6 @@ function southCourse(up: boolean): Route {
 
 export const izumisanoWakayamako = southCourse(false);
 export const izumisanoWakayamakoUp = southCourse(true);
+
+export const nambaIzumisano = longCourse(nambaUp, sakaiIzumisano, 'namba-izumisano');
+export const izumisanoNamba = longCourse(izumisanoSakai, namba, 'izumisano-namba');

@@ -1,6 +1,10 @@
 # 南海電車運転ゲーム 開発資料
-基準は公開リポジトリの `724547d38c18170d6b04e480b77f6e4cfb17b338`。この版からのF09更新は[浜寺の景観と資料](../hamadera-survey.md)を参照。Pagesの公開状態は配信物とコミットで別途確認する。
+統合元の main は `f4d74b778097ca403487f6d67169cd5c22458ce2`。F09は[浜寺の景観と資料](../hamadera-survey.md)を参照。Pagesの公開状態は配信物とコミットで別途確認する。
 1. [機能仕様書](functional-spec.md)：プレーヤーに何が起きるか。
 2. [ソフトウェア設計書](software-design.md)：どこが決めて、どこで表示・再生するか。
 3. [回帰確認と更新手順](regression.md)：変更ごとに守る条件、確認手順。
 既存の詳細資料: [ホーム乗車](../platform-boarding.md)、[待避・終着放送](../waiting-announcements.md)、[音源・ライセンス](../mei-announcements.md)、[車両](../playable-trains-reference.md)、[道路の検証](../road-scene-verification.md)、[旧引継ぎ](../handover.md)。旧引継ぎの構成や対象リポジトリは当時の記録。現行の動作は基準コミットで判断する。
+
+## F01 区間選択
+
+`feature/section-picker` の `5cfce6d7df19a76c79be7bcea1ef9734d1ae2679` を統合。本線・空港線の選び方、北側の通し運転、旧設定移行を各資料のF01に記載。統合時に `index.html` 内でサイトアイコンを指定し、ブラウザーによるルート直下の `favicon.ico` への自動リクエストを解消した。

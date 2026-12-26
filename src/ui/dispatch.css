@@ -82,7 +82,7 @@
   border-color: var(--accent); box-shadow: inset 3px 0 var(--accent); color: white;
 }
 .dispatchGrid .sel button.on small { color: #edf8ff; }
-#selSection, #selStage, #selMode { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+#selStage, #selMode { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
 #selSection button, #selStage button { padding-inline: 5px; text-wrap: balance; }
 #selStage { grid-template-columns: minmax(0,1fr) minmax(0,1.8fr) minmax(0,1.15fr); }
 .stationPick {
@@ -105,7 +105,8 @@
 #panel-car .preview-controls button { flex: auto; }
 #panel-car .preview-heading { font-size: 14px; }
 #card .dispatchHint, #panel-car .sub { color: #c5d8ec; font-size: 13px; line-height: 1.55; margin: 5px 0; }
-#sectionDesc { min-height: 3.1em; }
+#selSection, #selDir, #selLocal { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+#selDir button, #selLocal button { padding-inline: 4px; overflow-wrap: anywhere; }
 #panel-stage .brief { padding: 10px 12px; background: #030d214d; border-left: 3px solid #ffb05a; }
 .dispatchStart {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -167,8 +168,11 @@
   .dispatchHead ~ .tabPane { padding: 9px 12px; }
   .dispatchGrid, #panel-car .dispatchGrid { grid-template-columns: minmax(0,1fr); gap: 0; }
   #panel-stage .dispatchGrid > div { display: contents; }
-  #panel-stage .dispatchService { order: -2; }
+  #panel-stage .dispatchArea { order: -3; }
+  .line-mountain ~ #panel-stage .dispatchService { order: -2; }
   #panel-stage .dispatchRange { order: -1; }
+  #panel-stage .dispatchArea .sel { margin-bottom: 2px; }
+
   #panel-car .vehicle-preview:not(.preview-big) { position: static; grid-row: 1; }
   #panel-car .preview-stage { height: 170px; }
   .dispatchStart { padding: 8px 12px; }
@@ -266,3 +270,13 @@
 .dispatchItinerary li[data-call="到着"]::before { background: #ffa34c; }
 #titleShots [data-shot-caption] { min-width: 10em; }
 @media (max-width: 640px) { #titleShots [data-shot-caption] { display: none; } }
+
+#selSection button { word-break: keep-all; }
+@media (max-width: 410px) {
+  .lineCardMeta { right: 44px; font-size: 11px; }
+  .lineCardTop { font-size: 18px; }
+  .dispatchSpec button { flex-wrap: wrap; }
+  .dispatchPath > div:not(.dispatchDistance) { max-width: 36%; white-space: normal; }
+  .dispatchPath b { overflow-wrap: anywhere; }
+  .dispatchRail:has(i:nth-child(16)) i { min-width: 1px; }
+}

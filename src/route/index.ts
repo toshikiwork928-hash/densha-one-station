@@ -10,10 +10,10 @@ import { through, throughUp } from './routes/through';
 import { namba, nambaUp } from './routes/namba';
 import { misakiWakayamako, misakiWakayamakoUp } from './routes/misaki-wakayamako';
 import { airport, airportThrough } from './routes/airport';
-import { izumisanoWakayamako, izumisanoWakayamakoUp, nambaKishiwada, kishiwadaNamba, sakaiIzumisano, izumisanoSakai } from './routes/mainline-long';
+import { nambaIzumisano, izumisanoNamba, izumisanoWakayamako, izumisanoWakayamakoUp, nambaKishiwada, kishiwadaNamba, sakaiIzumisano, izumisanoSakai } from './routes/mainline-long';
 import { airportInbound, airportUp, airportThroughUp, airportOutbound } from './routes/airport-inbound';
 
-export const ROUTES: Record<string, Route> = { [sakuragaoka.id]: sakuragaoka, [shiokaze.id]: shiokaze, [shiokazeUp.id]: shiokazeUp, [mountain.id]: mountain, [mountainUp.id]: mountainUp,
+export const ROUTES: Record<string, Route> = { [nambaIzumisano.id]: nambaIzumisano, [izumisanoNamba.id]: izumisanoNamba, [sakuragaoka.id]: sakuragaoka, [shiokaze.id]: shiokaze, [shiokazeUp.id]: shiokazeUp, [mountain.id]: mountain, [mountainUp.id]: mountainUp,
   [kishiwada.id]: kishiwada, [kishiwadaUp.id]: kishiwadaUp, [izumisano.id]: izumisano, [izumisanoUp.id]: izumisanoUp, [through.id]: through, [throughUp.id]: throughUp, [namba.id]: namba, [nambaUp.id]: nambaUp,
   [izumisanoMisaki.id]: izumisanoMisaki, [izumisanoMisakiUp.id]: izumisanoMisakiUp,
   [misakiWakayamako.id]: misakiWakayamako, [misakiWakayamakoUp.id]: misakiWakayamakoUp,
@@ -34,7 +34,9 @@ export interface SectionEntry { id: string; name: string; desc: string; dirs: Di
 export interface LineEntry { id: string; name: string; desc: string; theme: 'coast' | 'mountain'; dirs: DirEntry[]; sections?: SectionEntry[] }
 /** 南海本線の区間（難波側から） */
 const NANKAI_SECTIONS: SectionEntry[] = [
-  // メニューの並びは難波側から（堺〜難波が先頭）。既定の方向（dirs[0]）は変えない（下の LINES の dirs を参照）
+  { id: 'north', name: 'なんば〜泉佐野', desc: '堺・泉大津・岸和田経由',
+    dirs: [{ id: nambaIzumisano.id, label: '下り', desc: 'なんば → 泉佐野' }, { id: izumisanoNamba.id, label: '上り', desc: '泉佐野 → なんば' }] },
+  // 以下は既存コース。旧設定の読み込みと専用便のために残す。
   {
     id: 'sakai-namba', name: '堺〜難波', desc: '9駅・9.8km。大和川橋梁、住ノ江からの複々線と車庫、高野線と並ぶ4線、終点は頭端式の難波（種別ごとに番線が違う）',
     dirs: [{ id: namba.id, label: '上り', desc: '堺 → なんば' }, { id: nambaUp.id, label: '下り', desc: 'なんば → 堺' }],
@@ -75,8 +77,8 @@ const NANKAI_SECTIONS: SectionEntry[] = [
     dirs: [{ id: misakiWakayamako.id, label: '下り', desc: 'みさき公園 → 和歌山港' }, { id: misakiWakayamakoUp.id, label: '上り', desc: '和歌山港 → みさき公園' }],
   },
 ];
-/** dirs の並び（既定の方向を保つための従来の順。メニューの並びは NANKAI_SECTIONS） */
-const LEGACY_ORDER = ['izumiotsu-sakai', 'izumiotsu-kishiwada', 'sakai-kishiwada', 'kishiwada-izumisano', 'sakai-namba', 'izumisano-misaki', 'misaki-wakayamako', 'namba-kishiwada', 'sakai-izumisano', 'izumisano-wakayamako'];
+/** 北側の上下と旧コースの内部順序 */
+const LEGACY_ORDER = ['north', 'izumiotsu-sakai', 'izumiotsu-kishiwada', 'sakai-kishiwada', 'kishiwada-izumisano', 'sakai-namba', 'izumisano-misaki', 'misaki-wakayamako', 'namba-kishiwada', 'sakai-izumisano', 'izumisano-wakayamako'];
 const AIRPORT_SECTIONS: SectionEntry[] = [
   { id: airportInbound.id, name: 'なんば〜関西空港', desc: '本線・空港線の通し運転・42.8 km',
     dirs: [{ id: airportInbound.id, label: '上り', desc: '関西空港 → なんば' }, { id: airportOutbound.id, label: '下り', desc: 'なんば → 関西空港' }] },
@@ -87,12 +89,12 @@ const AIRPORT_SECTIONS: SectionEntry[] = [
 ];
 export const LINES: LineEntry[] = [
   {
-    id: 'shiokaze', name: '南海本線', desc: 'なんばから堺・岸和田を経て和歌山方面へ。区間と方向を選んで運転できます。', theme: 'coast',
-    // 既定の方向（dirs[0]）は従来どおり堺〜泉大津の下り。メニューの区間の並び（sections）とは別に、堺〜難波を末尾側に置く
+    id: 'shiokaze', name: '南海本線', desc: 'なんば〜泉佐野、泉佐野〜和歌山市・和歌山港。', theme: 'coast',
+    // 初回は北側の下り。旧コース同士の順序は維持。
     dirs: [...NANKAI_SECTIONS].sort((p, q) => LEGACY_ORDER.indexOf(p.id) - LEGACY_ORDER.indexOf(q.id)).flatMap(x => x.dirs), sections: NANKAI_SECTIONS,
   },
   {
-    id: 'airport', name: '南海空港線', desc: '泉佐野・岸和田・なんばと関西空港を結ぶ3区間を、上下両方向で運転できます。', theme: 'coast',
+    id: 'airport', name: '南海空港線', desc: 'なんば〜関西空港。泉佐野から空港連絡橋を渡って空港島へ。', theme: 'coast',
     dirs: AIRPORT_SECTIONS.flatMap(s => s.dirs), sections: AIRPORT_SECTIONS,
   },
   {
