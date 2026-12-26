@@ -134,6 +134,7 @@ export function attachPilotStatic(ctx: GameContext): SceneryPilotLayer {
     if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshLambertMaterial)) return;
     let mat = mesh.material;
     const name = mat.name;
+    if (mat.userData.northPaving) return; // Preserve per-platform roof length and local shadow shader.
     if (name === 'town-retail' && mat.map) {
       retail = { mat, original: mat.map };
       return;

@@ -1,3 +1,5 @@
+import { fitHome, northPart, northNeighbours } from './north/field';
+import { minatoFrame } from './field/minato-spans';
 import { apartmentCopings } from './field/railside';
 import { buildTracksideMidrise, buildMidriseBase, markMidriseOrigin, midriseOrigin, midriseKind, chooseMidrises, priorBuildingModel, type MidriseEntry } from './shinimamiya-midrise';
 import { lineOf } from '../route';
@@ -908,6 +910,44 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   }
   const copings=apartmentCopings(ctx);
   const midrises=chooseMidrises(midriseRows);
+  const minato=minatoFrame(route);
+  const neighbours=northNeighbours(ctx,buildings);
+  if(minato){
+    // Two-bay apron and fence, only within unoccupied strips between
+    // mapped buildings and the viaduct. Stay off station forecourts.
+    const previous=new Map<number,{x:number,z:number,phi:number}>();
+    for(const [a,b] of [[7940,9150],[9460,10530]])for(let base=a;base<b;base+=7){
+      const s=minato.routeS(base);
+      if(!elevated(s)||underHill(s,2))continue;
+      for(const side of [-1,1]){
+        for(const dist of [17,24,31,38,45]){
+          const l=2+side*dist*minato.dir,g=gap(s,l);
+          if(g<8||g>41||!occ.has(ck(s,l))&&!occ.has(ck(s,l+side*7))&&!occ.has(ck(s+7,l)))continue;
+          if(inReserved(s-4,s+4,l-4,l+4)||nearLine(s-4,s+4,l-4,l+4)||underNear(s,l,4)||
+             blocked(s-4,s+4,l-4,l+4,g-4)||inSea(s,l,4)||T.riverNear(s,l,4)||
+             waterFootprint(s,l,3.3,3.2,polys)||forecourt(s,l,7.1,6.95,0)||
+             neighbours([s,l,7.1,6.95,0])||roadBlocksFootprint(s,l,7.1,6.95,0)||
+             viaducts.obstructs(s,l,7.1,6.95,0,1.5))continue;
+          const y=T.terrainY(s,l);
+          if([-3,3].some(ds=>[-3,3].some(dl=>Math.abs(T.terrainY(s+ds,l+dl)-y)>.018)))continue;
+          const p=track.at(s,l,0);
+          // Inner curves shorten the seven-metre pitch. Require separation
+          // along the previous bay's actual longitudinal axis.
+          const phi=track.trackAt(s).phi,prev=previous.get(side);
+          if(prev){
+            const d=phi-prev.phi;
+            const spacing=Math.abs((p.x-prev.x)*Math.sin(prev.phi)-(p.z-prev.z)*Math.cos(prev.phi));
+            if(spacing<3.45*(1+Math.abs(Math.cos(d)))+3.35*Math.abs(Math.sin(d))+.015)continue;
+          }
+          previous.set(side,{x:p.x,z:p.z,phi});
+          northPart(ctx.scene,'Yard',M(p.x,y,p.z,-phi+(minato.dir<0?Math.PI:0),1,1,1));
+          break;
+        }
+      }
+    }
+  }
+  const discarded=new GeoBatch();
+  discarded.add=()=>{};
   for (const row of buildings) {
     const [s, lat, len, wid, angDeg, lv0, tc] = row;
     const a = angDeg * Math.PI / 180;
@@ -940,6 +980,28 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     b.parent = parent;
     const h = hash(Math.round(s * 7), Math.round(lat * 3));
     const existing=priorBuildingModel(near,type,w,d,lv);
+    const distance=minato?.physical(s)??0;
+    if(distance>=7810 && distance<10600 && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
+      const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
+      const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry);
+      // Compact parcels on both sides of Minato. Inset only where
+      // the full oriented lot would cross another wall or the street.
+      const compact=g<74;
+      const fits=(inset:number)=>{
+        const u=w-inset*2,v=d-inset*2;
+        return u>3&&v>3&&!neighbours(row,inset)&&!viaducts.obstructs(s,lat,u,v,a,Math.max(12,lv*3.1+4))&&
+          !roadBlocksFootprint(s,lat,u,v,a)&&fitHome(ctx.scene,parent,s,g,u,v,lv,type,face,h);
+      };
+      if(Math.abs(y-T.terrainY(s,lat))<.09&&(fits(0)||compact&&(fits(.55)||fits(1.05)||(lv>=4&&Math.min(w,d)>=18&&fits(2.5))))){
+        // Keep subsequent lighting and buildings on the original RNG stream.
+        if(existing==='house')K.house(K.kit(discarded,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));
+        else if(existing==='apartment')K.apartment(K.kit(discarded,rnd,s,type,g,reliefFace),w,d);
+        else if(existing==='mansion')K.mansion(K.kit(discarded,rnd,s,type,g,reliefFace),w,d,lv);
+        else if(existing==='shop')K.shop(K.kit(discarded,rnd,s,type,g,reliefFace),w,d);
+        else if((type==='a'||type==='c')&&midrises.get(row)?.kind!=='neutral')for(let j=1;j<Math.min(lv,14);j++)rnd();
+        continue;
+      }
+    }
     if(existing==='house') {K.house(K.kit(b,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));continue;}
     if(existing==='apartment') {K.apartment(K.kit(b,rnd,s,type,g,reliefFace),w,d);continue;}
     if(existing==='shop') {K.shop(K.kit(b,rnd,s,type,g,reliefFace),w,d);continue;}

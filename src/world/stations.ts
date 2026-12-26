@@ -1,3 +1,4 @@
+import { northSlab } from './north/surface';
 import { fitPlatform, recessEdge } from './field/railside';
 import { mountEntry } from './field/station-entries';
 import { planBench } from './field/seating';
@@ -213,6 +214,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   else box(-edge - .03, .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
   // 上屋（屋根・梁・柱）
   const rl = len * (arch && arch.kind !== 'hall' ? arch.roofRatio : .62);
+  if(sta.name==='石津川')northSlab(ctx,plat,rl);
   if (arch?.kind !== 'hall') {
     const roofY = arch ? arch.Yroof : 4.35;
     const fitted=!arch?.roofShape && fitPlatform(ctx,sta.name,grp,'RailRoof',rl,[X(-4.3)],[roofY],4.6);
@@ -436,6 +438,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   }
   // 上屋（中央の柱1列）
   const rl = len * (sakai ? .85 : sta.layout === 'hamadera' ? .7 : (arch && arch.kind !== 'hall' ? arch.roofRatio : (opt.roof ?? .7)));
+  if(sta.name==='湊')for(const floor of floors)northSlab(ctx,floor,rl);
   if (!sakai && !opt.indoor && arch?.kind !== 'hall') {
     const roofY = arch ? arch.Yroof : 4.35;
     const fitted=!arch?.roofShape && fitPlatform(ctx,sta.name,grp,'RailRoof',rl,[0],[roofY],PW-.8);

@@ -1,3 +1,4 @@
+import { deckFinish, northPart } from './north/field';
 import { fitWall } from './field/railside';
 import { minatoFrame, minatoSupport } from './field/minato-spans';
 // 構造物（route.structures）: トンネル（坑口・覆工・照明）、高架橋、橋梁＋川。トンネル出入りを tunnel イベントで通知
@@ -130,15 +131,38 @@ export function buildStructures(ctx: GameContext): void {
       const [L0, L1] = bounds((st.from + st.to) / 2);
       // 堺の3階ホームの階段と昇降路は、ホーム直下の高架床版も貫く。
       const holes = accessHoles.filter(h => h.start < st.to && h.end > st.from);
-      if (!holes.length) {
-        scene.add(extrudeFn(track, s => { const [a, b] = bounds(s); return [[a, .02], [a, -1.1], [b, -1.1], [b, .02]]; }, st.from, st.to, 2, concrete));
-        scene.add(extrudeFn(track, s => { const [a, b] = bounds(s); return [[a + .25, .02], [b - .25, .02]]; }, st.from, st.to, 2, concrete));
-      }
+      // Sample the two outer chords independently of the Sakai stair
+      // openings. The slab top is never drawn twice or across an opening.
+      const deckTop=(lo:number,hi:number)=>{
+        const cuts=[lo,hi];
+        if(minato && !bridge && !st.split)for(const q of [7810,10600]){
+          const point=minato.routeS(q);
+          if(point>lo+.01 && point<hi-.01)cuts.push(point);
+        }
+        cuts.sort((a,b)=>a-b);
+        for(let i=1;i<cuts.length;i++){
+          const start=cuts[i-1],end=cuts[i];
+          const top=extrudeFn(track, s => { const [a, b] = bounds(s); return [[a + .25, .02], [b - .25, .02]]; }, start,end,2,concrete);
+          const q=minato?.physical((start+end)/2)??0;
+          scene.add(q>=7810&&q<=10600&&!bridge&&!st.split?deckFinish(scene,top,start,end,bounds,start,end):top);
+        }
+      };
+      const solidDeck=(a:number,b:number)=>{
+        scene.add(extrudeFn(track,s=>{const [l,r]=bounds(s);return [[l,.02],[l,-1.1],[r,-1.1],[r,.02]];},a,b,2,concrete));
+        deckTop(a,b);
+      };
+      if (!holes.length) solidDeck(st.from,st.to);
       const breaks = [...new Set([st.from, st.to, ...holes.flatMap(h =>
         [Math.max(st.from, h.start), Math.min(st.to, h.end)])])].sort((a,b) => a-b);
       for (let i = 1; holes.length && i < breaks.length; i++) {
         const start = breaks[i-1], end = breaks[i], mid = (start + end) / 2;
         const open = holes.filter(h => h.start < mid && h.end > mid).sort((a,b) => a.left - b.left);
+        if(!open.length && minato && !bridge &&
+           Math.min(minato.physical(start),minato.physical(end))<10600 &&
+           Math.max(minato.physical(start),minato.physical(end))>7810){
+          solidDeck(start,end);
+          continue;
+        }
         for (let j = 0; j <= open.length; j++) {
           scene.add(extrudeFn(track, s => {
             const [lo, hi] = bounds(s);
@@ -220,6 +244,18 @@ export function buildStructures(ctx: GameContext): void {
       }
       // 橋の川面は地形側（terrain.ts）。橋の下の溝と OSM の水面の形に沿って作る
       if (!bridge) {
+        // Shaded maintenance aprons go under the deck, below the streets.
+        // Skip grades, station openings, water and the station hall itself.
+        if(minato && !st.split)for(let q=7952.5;q<10515;q+=5){
+          if(Math.abs(q-9310)<138)continue;
+          const s=minato.routeS(q);
+          if(s-2.5<st.from||s+2.5>st.to)continue;
+          const [l,r]=bounds(s),mid=(l+r)/2,y=T.groundY(s);
+          if(T.trackY(s)-y<5||T.riverNear(s,mid,13)||
+             [l-1,mid,r+1].some(x=>[-2.5,2.5].some(d=>Math.abs(T.terrainY(s+d,x)-y)>.018)))continue;
+          const p=track.at(s,mid,0);
+          northPart(scene,'Paving',M(p.x,y,p.z,-track.trackAt(s).phi,(r-l+1)/20,1,1));
+        }
         for (let s = st.from + 12; s < st.to - 4; s += 20) {
           if (route.reserved?.some(z => z.noPiers && s > z.from && s < z.to)) continue;
           const fit = st.split ? undefined : minatoSupport(minato, s);
