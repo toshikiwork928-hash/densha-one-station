@@ -17,6 +17,7 @@ Object.assign(globalThis, { window: { innerWidth: 1129, innerHeight: 938, device
 import { readFileSync } from 'node:fs';
 import { loadSeating, installSeating } from '../src/world/field/seating';
 import { buildStations } from '../src/world/stations';
+import { NAMBA_END } from '../src/route/routes/namba';
 import { nambaFrame } from '../src/world/namba-frame';
 import { buildNambaTerminal } from '../src/world/namba-terminal';
 import { PLATFORM_TOP } from '../src/world/platform-level';
@@ -48,7 +49,7 @@ async function probe(id:string,low:boolean) {
   scene.updateMatrixWorld(true);
   const after=platformClearance(ctx);
   const counts:Record<string,number>={};
-  let total=0,details=0;
+  let total=0,details=0,roofGap=Infinity;
   scene.traverse(o=>{
     if(!(o instanceof THREE.InstancedMesh))return;
     if(o.name==='station-bench-Detail_Hardware')details+=o.count;
@@ -68,6 +69,16 @@ async function probe(id:string,low:boolean) {
       assert.equal(hits(before).length,0,id+' station obstacle');
       assert.equal(hits(after).length,1,id+' overlapping benches or missing path obstacle');
       const name=slab.userData.platformStation;
+      if(name==='なんば') {
+        // The terminal roof is a separate building batch. Project the four-seat
+        // envelope against each 500mm column using platform-local metres.
+        const anchor=(9775+NAMBA_END+1.5)/2-mat.elements[14];
+        for(const x of [-22.7,-12,0,12,24,36,48,60,70.7])for(let s=9800;s<=10020;s+=20){
+          const dx=Math.max(0,Math.abs(mat.elements[12]-x)-.26-.25);
+          const dz=Math.max(0,Math.abs(anchor-s)-1.07-.25);
+          roofGap=Math.min(roofGap,Math.hypot(dx,dz));
+        }
+      }
       counts[name]=(counts[name]??0)+1;total++;
     }
   });
@@ -75,6 +86,7 @@ async function probe(id:string,low:boolean) {
   console.log(id,low?'lite':'full',total,JSON.stringify(counts));
   if(id==='shiokaze') for(const k of ['石津川','浜寺公園','諏訪ノ森'])assert(counts[k],k);
   if(id==='namba')assert(counts['なんば']);
+  if(counts['なんば']){console.log('terminal gap',id,roofGap);assert(roofGap>=1.65);}
   return counts;
 }
 for (const id of process.argv.length>2?process.argv.slice(2):Object.keys(ROUTES)) {

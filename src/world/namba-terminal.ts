@@ -95,6 +95,7 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
 
   // ================= ホーム（9面） =================
   // 区間共通の難波駅モデル。配置は基準座標、景観切替は実際に運転するコースに登録する。
+  const ROWS: number[] = []; for (let s = 9800; s <= 10020; s += 20) ROWS.push(s);
   const mid = (PS0 + PS1) / 2;
   const paving = new THREE.Group();
   paving.position.copy(track.at(mid, 0, 0));
@@ -115,8 +116,13 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
     floor.userData.platformStation = sta.name;
     for (const e of p.edges) {
       const ex = p.cx + e * p.w / 2;
-      solid(det, 'body', PS0, PS1, ex - e * .7 - .15, ex - e * .7 + .15, PLATFORM_TOP, PLATFORM_TOP + .01, 0xf2c200);  // 点字ブロック
-      solid(det, 'body', PS0, PS1, ex + e * (lip - .125) - .125, ex + e * (lip - .125) + .125, PLATFORM_TOP, PLATFORM_TOP + .008, 0xf4f4f4); // 白線
+      // As on the other platforms, keep the wearing surfaces without subpixel side walls.
+      const stripe = (lat: number, y: number, w: number, color: number) => {
+        const v = track.at(mid, lat, PLATFORM_TOP + y);
+        det.add('body', P.plane, M(v.x, v.y, v.z, -phiAt(mid), w, PS1 - PS0, 1, -Math.PI / 2), color);
+      };
+      stripe(ex - e * .7, .01, .3, 0xf2c200);
+      stripe(ex + e * (lip - .125), .008, .25, 0xf4f4f4);
       solid(det, 'body', PS0, PS1, ex + e * (lip - .06), ex + e * lip, .75 + PLATFORM_RISE, 1.05 + PLATFORM_RISE, 0x9a968c);
     }
     // 片面ホームの外側: 柵
@@ -126,7 +132,9 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
       solid(det, 'body', PS0, PS1, out - .04, out + .04, 2.35 + PLATFORM_RISE, 2.45 + PLATFORM_RISE, 0x8a9096);
     }
     // ベンチ
-    for (let s = PS0 + 24; s < PS1 - 30; s += 30) {
+    for (let anchor = PS0 + 24; anchor < PS1 - 30; anchor += 30) {
+      // Move only paired rows near the independent roof-column batch.
+      const s = p.edges.length === 2 && ROWS.some(r => Math.abs(r-anchor) < 2) ? anchor + 4 : anchor;
       if (p.edges.length === 2) for (const sx of [-1, 1]) {
         if (planBench(active,[floor],p.cx+sx*.55,mid-s,sx,0x2a6aa8)) continue;
         bx(det, 'body', s, p.cx + sx * .55, 1.55 + PLATFORM_RISE, .45, .06, 2.2, 0x2a6aa8); bx(det, 'body', s, p.cx + sx * .32, 1.85 + PLATFORM_RISE, .06, .45, 2.2, 0x2a6aa8);
@@ -167,7 +175,6 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   }
 
   // ================= 大屋根 =================
-  const ROWS: number[] = []; for (let s = 9800; s <= 10020; s += 20) ROWS.push(s);
   const RW = LAT1 - LAT0, RC = (LAT0 + LAT1) / 2;
   for (const s of ROWS) {
     for (const cx of COLS) bx(big, 'body', s, cx, 5.05 + PLATFORM_RISE / 2, .5, 7.9 - PLATFORM_RISE, .5, 0x8a9096);          // 柱（ホーム上だけ）
