@@ -1,0 +1,210 @@
+[
+ {
+  "actual": "airport",
+  "actualService": "local",
+  "loaded": 85.5,
+  "path": "泉佐野\n10:00:00 発\n8.8 km\n途中停車 1駅\n関西空港\n10:08:55 着",
+  "touch": [
+   {
+    "size": [
+     320,
+     568
+    ],
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "lost": false,
+    "buttons": [
+     [
+      "up",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "down",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "ats",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "eb",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "cam",
+      56.796875,
+      58,
+      true
+     ]
+    ],
+    "notches": [
+     "B4",
+     "B3",
+     "B4"
+    ],
+    "view": "俯瞰追従"
+   },
+   {
+    "size": [
+     393,
+     852
+    ],
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "lost": false,
+    "buttons": [
+     [
+      "up",
+      76,
+      64,
+      true
+     ],
+     [
+      "down",
+      76,
+      64,
+      true
+     ],
+     [
+      "ats",
+      76,
+      48,
+      true
+     ],
+     [
+      "eb",
+      76,
+      44,
+      true
+     ],
+     [
+      "cam",
+      76,
+      44,
+      true
+     ]
+    ],
+    "notches": [
+     "B4",
+     "B3",
+     "B4"
+    ],
+    "view": "前方斜め"
+   }
+  ],
+  "console": {
+   "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID": 45
+  },
+  "result": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:"
+ },
+ {
+  "actual": "izumisano-wakayamako",
+  "actualService": "local",
+  "loaded": 165.1,
+  "path": "泉佐野\n11:14:00 発\n30.2 km\n途中停車 12駅\n和歌山市\n11:56:00 着",
+  "touch": [
+   {
+    "size": [
+     320,
+     568
+    ],
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "lost": false,
+    "buttons": [
+     [
+      "up",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "down",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "ats",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "eb",
+      56.796875,
+      58,
+      true
+     ],
+     [
+      "cam",
+      56.796875,
+      58,
+      true
+     ]
+    ],
+    "notches": [
+     "B4",
+     "B3",
+     "B4"
+    ],
+    "view": "俯瞰追従"
+   },
+   {
+    "size": [
+     393,
+     852
+    ],
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "lost": false,
+    "buttons": [
+     [
+      "up",
+      76,
+      64,
+      true
+     ],
+     [
+      "down",
+      76,
+      64,
+      true
+     ],
+     [
+      "ats",
+      76,
+      48,
+      true
+     ],
+     [
+      "eb",
+      76,
+      44,
+      true
+     ],
+     [
+      "cam",
+      76,
+      44,
+      true
+     ]
+    ],
+    "notches": [
+     "B4",
+     "B3",
+     "B4"
+    ],
+    "view": "前方斜め"
+   }
+  ],
+  "console": {
+   "Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID": 45
+  },
+  "result": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:"
+ }
+]

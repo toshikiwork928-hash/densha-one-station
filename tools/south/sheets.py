@@ -22,7 +22,7 @@ def pair(key):
  images=[Image.open(folder/(key+'.jpg')).convert('RGB') for folder in [before,after]]
  assert images[0].size==images[1].size==(width,{1152:648,800:450,320:568,393:852}[width])
  return images
-def sheet(filename,heading,source,cols,w,rows):
+def sheet(filename,heading,source,cols,w,rows,quality="低画質"):
  h=round(w*{1152:648,320:568,393:852}[source]/source)
  gutter=34; step=2*w+4+gutter
  rh=h+65; H=156+rh*((len(rows)+cols-1)//cols)+66
@@ -31,7 +31,7 @@ def sheet(filename,heading,source,cols,w,rows):
  d.rectangle((0,0,im.width,139),fill='#0f3544')
  d.text((gutter,12),heading,font=font(47,True),fill='white')
  mode='夜・雨' if source==393 else '昼・晴れ'
- d.text((gutter,84),f'左　main 224170f　　 右　南部改修案　　 ｜　{source}px 幅　{mode}　低画質　同一地点・同一画角',font=font(25),fill='#d2f5ee')
+ d.text((gutter,84),f'左　main 224170f　　 右　南部改修案　　 ｜　{source}px 幅　{mode}　{quality}　同一地点・同一画角',font=font(25),fill='#d2f5ee')
  for i,(slug,title) in enumerate(rows):
   x=gutter+(i%cols)*step; y=156+i//cols*rh
   key=f'{slug}-{source}'
@@ -57,3 +57,10 @@ for k in old:
 for width in [1152,800,320,393]:
  scope=[v for v in records if v['key'].endswith('-'+str(width)) and not v['key'].startswith('shiokaze')]
  print(width,len(scope),*[statistics.median(v[side][m] for v in scope) for m in ['calls','triangles','ms'] for side in ['old','new']])
+
+if (before.parent/'d0/views.jsonl').exists():
+ before,after=before.parent/'d0',before.parent/'d1'
+ old,new=read(before),read(after)
+ sheet('南部重点地点-駅設備と鋼材.jpg','関西空港駅のホームと連絡橋の細部',1152,1,1056,
+  [('airport-0','関西空港　成形座席と鋼製脚'),('airport-1','連絡橋　上弦材の接合部'),('airport-2','関西空港　自販機と周辺の設備')],'中画質')
+ (report/'detail.json').write_text(json.dumps([dict(old=old[k],new=new[k]) for k in old],indent=1)+'\n')

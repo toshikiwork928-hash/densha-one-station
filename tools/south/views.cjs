@@ -1,7 +1,8 @@
 // Inspect using the game's own scene inspector, fixed track-space points, no HUD.
 const {chromium}=require('playwright'),fs=require('node:fs');
 const [port,out,scope]=process.argv.slice(2);
-const pc=process.argv[5]==='pc';
+const detail=process.argv[5]==='detail';
+const pc=process.argv[5]==='pc'||detail;
 const views={
  shiokaze:[[5958,-1,-9],[6070],[6490]],
  'izumisano-misaki':[[1140],[2610,1,10],[4244],[6538],[8544,-1,-9],[9646,-1,-9],[12633,-1,-9],[14530,2,19,13,78],[17798],[3195,-1,-9],[8150]],
@@ -13,6 +14,9 @@ if(pc){
  views['misaki-wakayamako'].push([15134,12,95,16,42]);
  views.airport.push([1880,-20,-58,21,60]);
 }
+if(detail){
+ views.airport=[[8977.45,1.83,-.05,2.91,1.55,2.02],[4447.3,-1.35,-3.7,6.58,2.7,7.66],[8982.9,-2.86,-.6,2.68,1.1,2.44]];
+}
 (async()=>{
  const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']});
  try{
@@ -21,22 +25,23 @@ if(pc){
  const p=await b.newPage({viewport:pc?{width:1152,height:648}:{width:800,height:450}});
  p.on('pageerror',e=>console.error(e.message));
  p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,750))});
- await p.addInitScript(()=>{
- localStorage.setItem('densha.env.v1',JSON.stringify({quality:'low',timeOfDay:'noon',weather:'clear'}));
+ await p.addInitScript(quality=>{
+ localStorage.setItem('densha.env.v1',JSON.stringify({quality,timeOfDay:'noon',weather:'clear'}));
  const raf=window.requestAnimationFrame.bind(window);
  window.requestAnimationFrame=f=>f.name==='loop'?(window.nextFrame=f,0):raf(f);
- });
+ },detail?'mid':'low');
  console.log('loading',id);
  await p.goto('http://localhost:'+port+'/?inspect=1&route='+id,{timeout:420000});
  await p.waitForFunction(()=>window.__densha?.assetsReady&&window.nextFrame&&document.querySelector('.scene-inspector'),null,{timeout:420000});
  console.log('ready',id,await p.evaluate(()=>[performance.now(),performance.getEntriesByType('resource').reduce((a,x)=>a+x.transferSize,0)]));
+ if(id!=="shiokaze")console.log("parts",await p.evaluate(()=>{const count={};__densha.scene.traverse(o=>{if(o.name.startsWith("South_"))count[o.name]=(count[o.name]||0)+o.count});return count}));
  for(const [width,height,night] of pc?[[1152,648,false]]:[[800,450,false],[320,568,false],[393,852,true]]){
  await p.setViewportSize({width,height});
  await p.waitForFunction(([w,h])=>__densha.renderer.domElement.width===w&&__densha.renderer.domElement.height===h,[width,height]);
- for(const [i,[s,lat=1,llat=2,y=3.7,a=27]] of points.entries()){
+ for(const [i,[s,lat=1,llat=2,y=3.7,a=27,ly=2.2]] of points.entries()){
  const key=id+'-'+i+'-'+width;
  if(fs.existsSync(out+'/'+key+'.jpg'))continue;
- const v={s,lat,y,ls:s+a,llat,ly:2.2};
+ const v={s,lat,y,ls:s+a,llat,ly};
  const data=await p.evaluate(({v,night,width,height})=>{
  const c=__densha;c.state.train.s=v.s-25;window.__inspectCam=v;
  c.events.emit('envChange',{weather:night?'rain':'clear',timeOfDay:night?'night':'noon',intensity:.6});

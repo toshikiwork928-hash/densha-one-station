@@ -1,5 +1,6 @@
 # 南部・空港線の制作台帳
 
+[最新の地域別再検査・浜寺方式のGLBと残件](review/README.md)。以下は初回導入の記録。
 基点 fae752a。2021年度 [地理院空中写真](https://maps.gsi.go.jp/#16/34.3994265/135.2998353/&base=std&ls=std%7Cnendophoto2021&disp=11) の平面と既存の © OpenStreetMap contributors の配置を照合。各行の番号は https://cyberjapandata.gsi.go.jp/xyz/nendophoto2021/16/ の X/Y.png（主に着駅付近）。駅名・地物の順序と既存の線形を優先。写真の画素は収録しない。高さ、色、細部寸法は推定。制作済と画面検収を分ける。
 
 |初回実装|駅間|参照タイル|観察と実装・未確認|
