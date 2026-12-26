@@ -52,7 +52,7 @@ with sync_playwright() as pw:
                 window.__inspectCam={s,lat,y,ls,llat,ly};
               }
               tick();tick();
-              return {s,l,ls,ll,calls:r.info.render.calls,tri:r.info.render.triangles,url:r.domElement.toDataURL('image/jpeg',.95)};
+              return {s:window.__inspectCam.s,l:window.__inspectCam.lat,ls:window.__inspectCam.ls,ll:window.__inspectCam.llat,calls:r.info.render.calls,tri:r.info.render.triangles,url:r.domElement.toDataURL('image/jpeg',.95)};
             }''', [i,mid,side,w,view,details[region][i] if extra else None])
             name=f'{offset+i}-{w}-{view}' if region!='shiokaze' else 'hamadera-'+view
             if extra:name=region+'-detail-'+str(i)

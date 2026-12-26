@@ -1,0 +1,90 @@
+[
+  {
+    "version": "base",
+    "id": "izumisano",
+    "crossings": 11,
+    "linkedApproachSides": 22,
+    "checkedPaths": 104,
+    "pathBlocks": 7,
+    "pathProbes": 108228,
+    "holes": 3,
+    "blocks": 34
+  },
+  {
+    "version": "base",
+    "id": "izumisano-up",
+    "crossings": 11,
+    "linkedApproachSides": 22,
+    "checkedPaths": 104,
+    "pathBlocks": 6,
+    "pathProbes": 108021,
+    "holes": 3,
+    "blocks": 31
+  },
+  {
+    "version": "base",
+    "id": "kishiwada",
+    "crossings": 9,
+    "linkedApproachSides": 18,
+    "checkedPaths": 192,
+    "pathBlocks": 0,
+    "pathProbes": 69372,
+    "holes": 0,
+    "blocks": 0
+  },
+  {
+    "version": "base",
+    "id": "kishiwada-up",
+    "crossings": 9,
+    "linkedApproachSides": 18,
+    "checkedPaths": 192,
+    "pathBlocks": 0,
+    "pathProbes": 69351,
+    "holes": 0,
+    "blocks": 0
+  },
+  {
+    "version": "new",
+    "id": "kishiwada",
+    "crossings": 9,
+    "linkedApproachSides": 18,
+    "checkedPaths": 192,
+    "pathBlocks": 0,
+    "pathProbes": 69372,
+    "holes": 0,
+    "blocks": 0
+  },
+  {
+    "version": "new",
+    "id": "kishiwada-up",
+    "crossings": 9,
+    "linkedApproachSides": 18,
+    "checkedPaths": 192,
+    "pathBlocks": 0,
+    "pathProbes": 69351,
+    "holes": 0,
+    "blocks": 0
+  },
+  {
+    "version": "new",
+    "id": "izumisano",
+    "crossings": 11,
+    "linkedApproachSides": 22,
+    "checkedPaths": 104,
+    "pathBlocks": 0,
+    "pathProbes": 108228,
+    "holes": 0,
+    "blocks": 0
+  },
+  {
+    "version": "new",
+    "id": "izumisano-up",
+    "crossings": 11,
+    "linkedApproachSides": 22,
+    "checkedPaths": 104,
+    "pathBlocks": 0,
+    "pathProbes": 108021,
+    "holes": 0,
+    "blocks": 0
+  }
+]
