@@ -49,6 +49,18 @@ export function platformClearance(ctx: GameContext) {
     function read(mesh: THREE.Mesh) {
       const g = mesh.geometry;
       transform.multiplyMatrices(inv,mesh.matrixWorld);
+      if (mesh instanceof THREE.InstancedMesh && mesh.name.startsWith('station-bench-')) {
+        if (mesh.name==='station-bench-Shell_Seats') {
+          const local=new THREE.Matrix4();
+          for(let i=0;i<mesh.count;i++) {
+            mesh.getMatrixAt(i,local);
+            box.min.set(-.26,0,-1.07); box.max.set(.26,.93,1.07);
+            box.applyMatrix4(local.premultiply(transform));
+            record();
+          }
+        }
+        return;
+      }
       if (!g.boundingSphere) g.computeBoundingSphere();
       sphere.copy(g.boundingSphere!).applyMatrix4(transform);
       if (Math.abs(sphere.center.x) > width/2+sphere.radius+.3 || Math.abs(sphere.center.z) > depth/2+sphere.radius) return;
@@ -105,5 +117,5 @@ export function platformClearance(ctx: GameContext) {
     if (!inside(a) || (!crossing && !inside(b))) return false;
     return !obstacles(slab).some(o => lineHits(a, b, o, .34));
   }
-  return {walk,queue,boardingSegment};
+  return {walk,queue,boardingSegment,obstacles};
 }

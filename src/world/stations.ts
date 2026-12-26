@@ -1,3 +1,4 @@
+import { planBench } from './field/seating';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE, TURNOUT_EDGE } from './platform-level';
 import { cullByDistance } from './cull';
 import { recordStationFoot, stationFinish, stationFootMesh, type StationFoot } from './station-finish';
@@ -201,11 +202,11 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const arch = architectureOf(sta.name);
   const feet: StationFoot[] = [];
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => { recordStationFoot(feet,X(x),y,z,w,h,d); b.add('body', P.box, M(X(x),y,z,0,w,h,d),col); };
-  // 点字ブロック・白線・ホーム端
+  // 点字帯と白線は天端だけを描く。長さ220m・高さ1cmの側面は低解像度で手前の座席を透過する点を生む。
   registerPlatformTrim(ctx, grp, len, [{ tactile: X(-2.3), white: X(-edge - .125) }]);
   registerDepartureBoard(ctx, grp, sta.name, sc, (opt.lat ?? 0) + X(-1.6), sx, X(-3.55), -len * .23);
-  box(-2.3, PLATFORM_TOP + .005, 0, .3, .01, len, 0xf2c200);
-  box(-edge - .125, PLATFORM_TOP + .004, 0, .25, .008, len, 0xf4f4f4);
+  b.add('body', P.plane, M(X(-2.3), PLATFORM_TOP + .01, 0, 0, .3, len, 1, -Math.PI / 2), 0xf2c200);
+  b.add('body', P.plane, M(X(-edge - .125), PLATFORM_TOP + .008, 0, 0, .25, len, 1, -Math.PI / 2), 0xf4f4f4);
   box(-edge - .03, .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
   // 上屋（屋根・梁・柱）
   const rl = len * (arch && arch.kind !== 'hall' ? arch.roofRatio : .62);
@@ -239,7 +240,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   // ベンチ・自販機・ごみ箱・時計
   const fixture: FixtureBox = (x,y,z,w,h,d,col) => box(x,y + PLATFORM_RISE,z,w,h,d,col);
   for (let z = -rl / 2 + 8; z <= rl / 2 - 8; z += 16) {
-    benchSeats(fixture, -5.4, z, 1, 0x2a6aa8);
+    if (!planBench(ctx,[plat],X(-5.4),z,sx,0x2a6aa8)) benchSeats(fixture, -5.4, z, 1, 0x2a6aa8);
   }
   for (const z of [-rl / 2 + 3, rl / 2 - 14]) vendingMachine(fixture, -6, z, 1);
   box(-4.3, 3.7, 0, .1, .5, .5, 0x222222);
@@ -416,8 +417,8 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     ({ tactile: sx * (PW / 2 - .7), white: sx * (PW / 2 + lip - .125) })));
   for (const sx of [-1, 1]) {
     const e = sx * PW / 2;
-    box(e - sx * .7, PLATFORM_TOP + .005, 0, .3, .01, len, 0xf2c200); // 点字ブロック
-    box(e + sx * (lip - .125), PLATFORM_TOP + .004, 0, .25, .008, len, 0xf4f4f4); // 白線
+    b.add('body', P.plane, M(e - sx * .7, PLATFORM_TOP + .01, 0, 0, .3, len, 1, -Math.PI / 2), 0xf2c200); // 点字ブロック
+    b.add('body', P.plane, M(e + sx * (lip - .125), PLATFORM_TOP + .008, 0, 0, .25, len, 1, -Math.PI / 2), 0xf4f4f4); // 白線
     box(e + sx * (lip - .03), .9 + PLATFORM_RISE, 0, .06, .3, len, 0x9a968c);
   }
   // 上屋（中央の柱1列）
@@ -446,7 +447,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     if (access(z) || (sakai && sakaiOpenings.some(o => Math.abs(z - o.z) < o.depth / 2 + 1))) continue;
     if (below && Math.abs(z - (Math.round((z + 78) / 12) * 12 - 78)) < 1.5) continue;
     const bench = above ? 0xe78043 : below ? 0xc8beb0 : 0x2a6aa8;
-    benchSeats(fixture, sx * .55, z, sx, bench);
+    if (!planBench(ctx,floors,sx*.55,z,sx,bench)) benchSeats(fixture, sx * .55, z, sx, bench);
   }
   for (const z of [-rl / 2 + 3, rl / 2 - 14]) vendingMachine(fixture, 0, z, z < 0 ? -1 : 1);
   box(0, 3.7, below || above ? 22 : 6, .5, .5, .1, 0x222222);

@@ -1,8 +1,9 @@
 """Static asset checks, Python 3. Run from the repository root."""
-import json,struct,gzip
+import json,struct,gzip,sys
 from pathlib import Path
 P=Path('tools/hamadera')
-for n in ['hamadera','hamadera-lite']:
+asset='platform-bench' if '--seating' in sys.argv else 'hamadera'
+for n in [asset,asset+'-lite']:
  glb=gzip.decompress(Path('src/world/field/'+n+'.glb.gz').read_bytes())
  if (P/(n+'.glb')).exists():assert (P/(n+'.glb')).read_bytes()==glb
  assert glb[:4]==b'glTF'
@@ -16,8 +17,34 @@ for n in ['hamadera','hamadera-lite']:
   u=a[p['attributes']['TEXCOORD_0']]
   bv=j['bufferViews'][u['bufferView']];uvbase=20+struct.unpack('<I',glb[12:16])[0]+8+bv.get('byteOffset',0)+u.get('byteOffset',0)
   assert all(0<=k<=1 for k, in struct.iter_unpack('<f',glb[uvbase:uvbase+u['count']*8]))
- assert ('normalTexture' in j['materials'][0])==(n=='hamadera')
+ assert ('normalTexture' in j['materials'][0])==(n==asset)
  assert j['materials'][0]['pbrMetallicRoughness']['baseColorTexture']
+ if asset=='platform-bench':
+  # Compare triangles by position (independent of winding, UV seams and indices).
+  def data_at(index,fmt):
+   attr=a[index];buf=j['bufferViews'][attr['bufferView']]
+   offset=28+struct.unpack('<I',glb[12:16])[0]+buf.get('byteOffset',0)+attr.get('byteOffset',0)
+   return list(struct.iter_unpack(fmt,glb[offset:offset+attr['count']*struct.calcsize(fmt)]))
+  seen=set()
+  for m in j['meshes']:
+   p=m['primitives'][0];positions=data_at(p['attributes']['POSITION'],'<fff')
+   indices=[i for i, in data_at(p['indices'],{5123:'<H',5125:'<I'}[a[p['indices']]['componentType']])]
+   for start in range(0,len(indices),3):
+    tri=tuple(sorted(positions[i] for i in indices[start:start+3]))
+    assert len(set(tri))==3 and tri not in seen,(m['name'],start)
+    seen.add(tri)
+   if m['name']=='Shell_Seats':
+    shared={}
+    for pos,uvpoint in zip(positions,data_at(p['attributes']['TEXCOORD_0'],'<ff')):
+     assert shared.setdefault(pos,uvpoint)==uvpoint
+  print('unique triangles',len(seen),'continuous seat UVs')
+  names={m['name'] for m in j['meshes']}
+  assert names==({'Shell_Frame','Shell_Seats','Detail_Hardware'} if n==asset else {'Shell_Frame','Shell_Seats'})
+  bounds=[a[m['primitives'][0]['attributes']['POSITION']] for m in j['meshes']]
+  assert min(b['min'][1] for b in bounds)==0
+  assert .88<max(b['max'][1] for b in bounds)<.935
+  assert all(abs(b[k][i])<=limit for b in bounds for k in ['min','max'] for i,limit in [(0,.26),(2,1.062)])
+  continue
  # Structural bounds in the twin track envelope.
  m=next(m for m in j['meshes'] if m['name']=='Shell_Bridge')
  pos=a[m['primitives'][0]['attributes']['POSITION']];b=j['bufferViews'][pos['bufferView']]
@@ -26,6 +53,7 @@ for n in ['hamadera','hamadera-lite']:
  print('min height, bridge vertices within +/-5.1m',min(y for x,y,z in pts if abs(x)<=5.1))
  assert min(y for x,y,z in pts if abs(x)<=5.1)>8
 
+if asset=='platform-bench':sys.exit(0)
 axes=json.loads(Path('src/world/field/tram.json').read_text())
 assert all(a[0]==[0,0] and a[1][0]==a[1][1] for a in axes)
 assert axes[0][1][0]<0<axes[1][1][0]

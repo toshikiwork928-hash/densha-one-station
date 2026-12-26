@@ -8,7 +8,10 @@ root=Path(__file__).resolve().parent
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version=0
 R=random.Random(714)
-N=192
+import sys,runpy
+seats='--seating' in sys.argv
+asset='platform-bench' if seats else 'hamadera'
+N=96 if seats else 192
 y,x=np.mgrid[:N,:N]/N
 noise=np.random.default_rng(510)
 def grain(n):
@@ -18,7 +21,12 @@ def lines(a,f,w):
  return (np.minimum((a*f)%1,1-(a*f)%1)<w)*1.
 tex=np.zeros((N*4,N*4,4),np.float32);tex[:,:,3]=1
 nrm=tex.copy()
-for i in range(16):
+if seats:
+ # Neutral gutters even in the last mips. Unused atlas cells must not
+ # darken narrow edges or tilt the normal towards a black texel.
+ tex[:,:,:3]=.97
+ nrm[:,:,:3]=(.5,.5,1)
+for i in ([10,15] if seats else range(16)):
  grit=grain(N);dust=grain(24)*.008+grit*.026+grain(12)*.012
  v=1+dust;h=grit*.03
  if i in (0,1,2,3): # lime render, fibre cement, clinker, masonry
@@ -450,7 +458,12 @@ def station_edges():
     col=rng.choice([0x697347,0x869253,0xafa15a])
     face(pts,col,13);face(pts[::-1],col,13)
 
+if seats:
+ build_seating=runpy.run_path(str(root/'seating.py'))['seating']
 for fine in [False,True]:
+ if seats:
+  build_seating(begin,local,face,box,fine)
+  continue
  for index,p in enumerate(plots+north+frontage):dwelling(index,p)
  verge();structure();station_edges()
 # Ray-baked, diffuse-only occlusion. Never use a particular sun position.
@@ -484,26 +497,47 @@ for k,(v,f,desc) in data.items():
    pt=me.vertices[me.loops[l].vertex_index].co
    ao=occ(pt.lerp(cen,.08)+n*.03,n) if common==None else common
    col.data[l].color=(*(a*ao for a in cc),1)
+   if seats and k=='Shell_Seats':
+    # Shared UVs over each complete moulding, including the waterfall lip.
+    mid=min((-.81,-.27,.27,.81),key=lambda y:abs(y-pt.y))
+    u=.5+(pt.y-mid)/.53
+    w=(pt.x-pt.z+1.18)/1.07
    uv.data[l].uv=((i%4+.033+.934*u)/4,(i//4+.033+.934*w)/4)
+ if seats and k=='Shell_Seats':
+  # Smooth only adjacent portions of the moulding, retaining the lip edges.
+  neighbours={}
+  for poly in me.polygons:
+   for l in poly.loop_indices:
+    xyz=tuple(me.vertices[me.loops[l].vertex_index].co)
+    neighbours.setdefault(xyz,[]).append((l,poly.normal.copy(),Vector(col.data[l].color)))
+   poly.use_smooth=True
+  normals=[None]*len(me.loops)
+  for group in neighbours.values():
+   for l,n,_ in group:
+    adj=[(v,t) for _,v,t in group if n.dot(v)>.55]
+    normals[l]=sum((v for v,_ in adj),Vector((0,0,0))).normalized()
+    col.data[l].color=sum((t for _,t in adj),Vector((0,0,0,0)))/len(adj)
+  me.normals_split_custom_set(normals)
  print(k,len(f),flush=True)
 # Secondary export shares the identical baked shell. Exclude close-up
 # trim at load time for low quality and do not bind the normal texture.
 for ob in bpy.context.scene.objects:ob.select_set(ob.name.startswith('Shell_'))
 normal=bs.inputs['Normal'].links[0].from_socket
 tree.links.remove(bs.inputs['Normal'].links[0])
-bpy.ops.export_scene.gltf(filepath=str(root/'hamadera-lite.glb'),export_format='GLB',use_selection=True,export_vertex_color='ACTIVE',export_yup=True,export_animations=False)
+bpy.ops.export_scene.gltf(filepath=str(root/(asset+'-lite.glb')),export_format='GLB',use_selection=True,export_vertex_color='ACTIVE',export_yup=True,export_animations=False)
 tree.links.new(normal,bs.inputs['Normal'])
-bpy.ops.wm.save_as_mainfile(filepath=str(root/'hamadera.blend'),compress=True)
-bpy.ops.export_scene.gltf(filepath=str(root/'hamadera.glb'),export_format='GLB',export_vertex_color='ACTIVE',export_yup=True,export_animations=False,export_cameras=False,export_lights=False)
+bpy.ops.wm.save_as_mainfile(filepath=str(root/(asset+'.blend')),compress=True)
+bpy.ops.export_scene.gltf(filepath=str(root/(asset+'.glb')),export_format='GLB',export_vertex_color='ACTIVE',export_yup=True,export_animations=False,export_cameras=False,export_lights=False)
 
 # Commit only the transport assets and the editable source.
 out = root.parent.parent / 'src/world/field'
-for name in ('hamadera.glb', 'hamadera-lite.glb'):
+for name in (asset+'.glb', asset+'-lite.glb'):
  (out/(name+'.gz')).write_bytes(gzip.compress((root/name).read_bytes(),compresslevel=7,mtime=0))
-(out/'tram.json').write_text(json.dumps(tram,separators=(',',':'))+'\n')
+if not seats:
+ (out/'tram.json').write_text(json.dumps(tram,separators=(',',':'))+'\n')
 
-(out/'approach.json').write_text(json.dumps(parcels,separators=(',',':'))+'\n')
-# Render-side masks use only the surveyed station parcels plus the angled block.
-edges=[[s-6118,x,d,w] for s,x,w,d,*_ in frontage]
-edges.append([6020-6118,-20,41,18])
-(out/'stations.json').write_text(json.dumps(edges,separators=(',',':'))+'\n')
+ (out/'approach.json').write_text(json.dumps(parcels,separators=(',',':'))+'\n')
+ # Render-side masks use only the surveyed station parcels plus the angled block.
+ edges=[[s-6118,x,d,w] for s,x,w,d,*_ in frontage]
+ edges.append([6020-6118,-20,41,18])
+ (out/'stations.json').write_text(json.dumps(edges,separators=(',',':'))+'\n')
