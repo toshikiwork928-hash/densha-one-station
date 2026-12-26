@@ -43,7 +43,7 @@ export const houseJamb=jamb();
 
 // Material and height changes at the storey break. The front door and
 // downstairs tall windows remain below the band; no new land is occupied.
-export function houseTrim(b:GeoBatch,w:number,d:number,wall:number,split:boolean) {
+export function houseTrim(b:GeoBatch,w:number,d:number,wall:number,split:boolean,rearBays=false) {
   const tone=new THREE.Color(wall).multiplyScalar(.56).getHex();
   if(split){
     for(const sign of [-1,1]){
@@ -60,8 +60,9 @@ export function houseTrim(b:GeoBatch,w:number,d:number,wall:number,split:boolean
     // An unobtrusive lower rain cap and clamp, batched with the shell.
     b.add('body',P.plane,M(x+sign*.052,.42,z,sign*Math.PI/2,.15,.09,1),0x43423e);
   }
-  // Recessed utility fascia on the previously blank rear elevation.
-  const z=d*.5, x=-.29*w;
+  // In Tadaoka the left window occupies x=-.27*w. Keep the utility
+  // between the existing bays, leaving the unwindowed elevations alone.
+  const z=d*.5, x=rearBays ? 0 : -.29*w;
   b.add('body',P.box,M(x,1.35,z+.071,0,.49,.78,.16),0xadb1af);
   b.add('body',P.plane,M(x,1.44,z+.153,0,.28,.15,1),0x475052);
   b.add('body',P.plane,M(x, .60,z+.013,0,.064,.76,1),0x6f716f);

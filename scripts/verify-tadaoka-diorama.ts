@@ -17,7 +17,8 @@ const sink:any = new Proxy(()=>{}, {
   set:()=>true, apply:()=>sink,
 });
 Object.assign(globalThis,{window:{},location:{search:'?pilot=tadaoka'},
-  document:{createElement:()=>({getContext:()=>sink,style:{}})},matchMedia:()=>({matches:true})});
+  document:{createElementNS:()=>({addEventListener(){},removeEventListener(){}}),
+    createElement:()=>({getContext:()=>sink,style:{}})},matchMedia:()=>({matches:true})});
 
 const route=structuredClone(ROUTES[process.argv[2] ?? 'kishiwada-up']), track=buildTrack(route);
 assert(tadaokaEnabled(route));

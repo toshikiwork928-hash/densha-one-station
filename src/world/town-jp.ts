@@ -1,3 +1,4 @@
+import { addSenshuBounce, houseFinish, ridgeDetail, senshuRange } from './field/senshu';
 import { houseJamb, houseSiding, houseTrim, houseLower, houseUpper } from './house-relief';
 import { routeArchitecture, massTile, photoTile } from '../render/suwa-materials';
 // 日本の街並み（手続き生成）: 住宅・アパート・マンション・商店・コンビニ・自販機・ブロック塀・電柱と電線・
@@ -123,7 +124,7 @@ function buildAtlas(): Atlas {
 
 // ---- 部品ヘルパ（ローカル座標: 正面 = -Z、幅 = X、底面 = y0） ----
 export class Kit {
-  constructor(public b: GeoBatch, public rnd: Rng, public atlas: Atlas, readonly sillDetail = false, readonly photoDetail = false, readonly residentialBalcony = false, readonly reliefFace = -1, readonly deepWindow = false) {}
+  constructor(public b: GeoBatch, public rnd: Rng, public atlas: Atlas, readonly sillDetail = false, readonly photoDetail = false, readonly residentialBalcony = false, readonly reliefFace = -1, readonly deepWindow = false, readonly senshu = false, readonly rearBays = false) {}
   pick<T>(a: readonly T[]): T { return a[Math.floor(this.rnd() * a.length)]; }
   box(x: number, y: number, z: number, w: number, h: number, d: number, col: number, ry = 0) { this.b.add('body', P.box, M(x, y, z, ry, w, h, d), col); }
   /** 近景だけ、外壁・屋根とその他の部品を区別する。結合先・面数・元の色は不変。 */
@@ -146,6 +147,15 @@ export class Kit {
     } else {
       this.b.add(lit ? 'lit' : 'body', P.plane, pane, col);
       this.atlas.pane?.(this.b.parent, pane, lit ? col : 0, balcony);
+    }
+    if (this.senshu && !balcony && w>=.86) {
+      const nx=Math.sin(ry),nz=Math.cos(ry);
+      this.b.add('body',P.plane,M(x+nx*.012,y,z+nz*.012,ry,.048,h,1),0xa9aba6);
+      if (this.deepWindow) {
+        this.box(x+nx*.117,y+h*.5+.071,z+nz*.117,w+.205,.069,.254,0x676869,ry);
+        this.b.add('body',P.plane,M(x+nx*.016,y+h*.5-.076,z+nz*.016,ry,w,.152,1),0x374043);
+        this.b.add('body',P.plane,M(x+nx*.063,y-h*.5-.034,z+nz*.063,ry,w+.14,.074,1),0xc2beb5);
+      }
     }
     // 軒・サッシが映像の遠景で平板にならないよう、窓下の薄い水切りだけを実形状化する。
     if (this.sillDetail && !balcony) {
@@ -183,10 +193,14 @@ function house(k: Kit, w: number, d: number): void {
   const rRoof = (roof >> 16) & 255, bRoof = roof & 255;
   const roofTile = rRoof-bRoof>9 ? 9 : bRoof-rRoof>9 ? 7 : 6;
   // 中性化した屋根テクスチャを旧版の塗装色に掛ける。
+  const shellTag=k.senshu?'senshu-shell':undefined;
   const roofTone = new THREE.Color(roof).multiplyScalar(1.43).getHex();
   const roofPart = (part: BasePart, transform: THREE.Matrix4) => k.photoDetail
-    ? k.b.add('photoRoof',part,transform,roofTone,photoTile(roofTile))
+    ? k.b.add('photoRoof',part,transform,roofTone,photoTile(roofTile),shellTag)
     : k.shell('roof',part,transform,roof);
+  const hipAxis = rt>=.5 && k.senshu ? w>=d : ridgeX;
+  const hip = k.senshu ? ridgeDetail(k.b,w,d,H,rh,hipAxis,rt>=.5,roof,k.deepWindow) : undefined;
+  if (k.senshu) houseFinish(k.b,w,d,H,rh,hipAxis,rt<.5,k.deepWindow);
   if (rt < .5) {
     // 切妻: 屋根板2枚＋妻壁
     const a = Math.atan2(rh, span / 2), sl = Math.hypot(rh, span / 2) + .1;
@@ -196,7 +210,8 @@ function house(k: Kit, w: number, d: number): void {
     }
     k.shell('wall', P.gable, M(0, H - .02, 0, ridgeX ? Math.PI / 2 : 0, span - o * 2, rh * .93, len - o * 2 - .05), wall); // 妻壁
   } else {
-    roofPart(P.cone4, M(0,H+rh/2,0,0,w+o*2,rh,d+o*2));
+    if (hip) roofPart(hip.part,M(0,H,0,hipAxis?0:Math.PI/2,Math.max(w,d)+2*o,rh,Math.min(w,d)+2*o));
+    else roofPart(P.cone4, M(0,H+rh/2,0,0,w+o*2,rh,d+o*2));
   }
   // 窓・ドア（正面）
   const zf = -d / 2 - .02, n = Math.max(1, Math.floor(w / 2.7));
@@ -209,6 +224,13 @@ function house(k: Kit, w: number, d: number): void {
       if (f === 0 && i === doorI) {
         k.b.add('body', P.plane, M(x, y0 + 1.0, zf, Math.PI, .95, 2.0, 1), k.pick([0x6b4a32, 0x8a7a66, 0x4a3a2e, 0xb0a490]));
         k.box(x, y0 + 2.2, zf - .35, 1.4, .08, .7, 0x6a6a6a); // 庇
+        if(k.senshu) {
+          k.box(x,.161,zf-.148,1.135,.32,.32,0xa39e94);
+          if(k.deepWindow) k.box(x,.078,zf-.35,1.155,.152,.135,0x8e8b86);
+          facadeShade(k,x-.23,y0+1.26,zf-.014,.185,1.22,0x404548);
+          facadeShade(k,x+.34,y0+1.02,zf-.022,.051,.48,0xd5cfc0);
+          facadeShade(k,x,y0+2.067,zf-.01,1.19,.134,0x524e49);
+        }
         continue;
       }
       const tall = f === 0 && rnd() < .4;
@@ -235,13 +257,13 @@ function house(k: Kit, w: number, d: number): void {
         // The texture and existing openings continue through the split.
         const split=(2.96-base)/h,v=uv[1]+(uv[3]-uv[1])*split;
         const lower=new THREE.Color(tint).multiply(new THREE.Color(neutral===8?0x89766b:0x888f94));
-        k.b.add('photoFacade',houseLower,M(tx,base+h*split/2,tz,ry,span,h*split,1),lower,[uv[0],uv[1],uv[2],v]);
-        k.b.add('photoFacade',houseUpper,M(tx,2.96+h*(1-split)/2,tz,ry,span,h*(1-split),1),tint,[uv[0],v,uv[2],uv[3]]);
+        k.b.add('photoFacade',houseLower,M(tx,base+h*split/2,tz,ry,span,h*split,1),lower,[uv[0],uv[1],uv[2],v],shellTag);
+        k.b.add('photoFacade',houseUpper,M(tx,2.96+h*(1-split)/2,tz,ry,span,h*(1-split),1),tint,[uv[0],v,uv[2],uv[3]],shellTag);
       }else{
-        k.b.add('photoFacade',houseSiding,M(tx,center,tz,ry,span,h,1),tint,uv);
+        k.b.add('photoFacade',houseSiding,M(tx,center,tz,ry,span,h,1),tint,uv,shellTag);
       }
     }
-    houseTrim(k.b,w,d,wall,floors===2);
+    houseTrim(k.b,w,d,wall,floors===2,k.rearBays);
     // 実際の屋根裏位置に沿う樋。元の雨樋は後で重複を避ける。
     if (ridgeX || rt >= .5) {
       k.box(0,H-.067,d/2+.32,w+.47,.11,.12,0x363b3a);
@@ -639,6 +661,7 @@ export function buildTown(ctx: GameContext): TownResult {
   // OpenStreetMap の沿線データがあるコースは、建物・道路・緑地をデータから作る（osm-town.ts）
   const architecture = routeArchitecture(ctx);
   const depth=architecture && !mobileDisplay();
+  const inSenshu = senshuRange(route);
   const osmDetail = new ChunkedBatch(300, new Set(['sign','photoFacade','photoRoof','buildingMass']));
   const osm = osmSceneryFor(route);
   let approaches: RoadApproaches = new Map();
@@ -648,7 +671,10 @@ export function buildTown(ctx: GameContext): TownResult {
         const rich = architecture && (offset ?? Infinity)<=43;
         // 商業/工場には既存形状を維持し、本試作の住宅用ベランダ部品を流用しない。
         const residential = rich && form==='a';
-        return new Kit(b,r,atlas,false,rich,residential,reliefFace,depth && rich && form==='h' && (offset??Infinity)<30);
+        const rearBays=form==='tadaoka-house';
+        const detached=form==='h' || rearBays;
+        return new Kit(b,r,atlas,false,rich,residential,reliefFace,depth && rich && detached && (offset??Infinity)<30,
+          rich && detached && _s != null && inSenshu(_s),rearBays);
       },
       house: (k, w, d) => house(k as Kit, w, d), apartment: (k, w, d) => apartment(k as Kit, w, d),
       mansion: (k, w, d, f) => mansion(k as Kit, w, d, f), shop: (k, w, d) => shop(k as Kit, w, d),
@@ -873,7 +899,9 @@ export function buildTown(ctx: GameContext): TownResult {
 
   // 夜: 窓・看板・自販機を点灯
   const day = new THREE.Color(0x3a434c), night = new THREE.Color(0xffffff);
-  onLight(ctx, f => {
+  const bounce=addSenshuBounce(group);
+  onLight(ctx, (f,tunnel) => {
+    bounce(f,tunnel);
     (mats.lit as THREE.MeshBasicMaterial).color.copy(day).lerp(night, f);
     (mats.sign as THREE.MeshLambertMaterial).emissiveIntensity = .05 + f * .85;
   });
