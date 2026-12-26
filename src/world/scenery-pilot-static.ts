@@ -143,7 +143,7 @@ export function attachPilotStatic(ctx: GameContext): SceneryPilotLayer {
     if (!road && !envelope && name !== 'platform-slab' && name !== 'viaduct-concrete') return;
     const kind = envelope ? 'envelope' : road ? 'road' : mesh.name === 'viaduct-parapet' ? 'wall' : 'slab';
     if (!road) {
-      const key = name + kind;
+      const key = name + kind + (mat.flatShading ? '-flat' : '');
       if (!clones.has(key)) clones.set(key, mat.clone());
       mesh.material = mat = clones.get(key)!;
       if (envelope) mat.name = 'town-envelope';

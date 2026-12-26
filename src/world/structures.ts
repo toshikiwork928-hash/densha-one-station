@@ -10,6 +10,7 @@ import { BAND_CULL, isMountain } from './mountain-terrain';
 import { cullByDistance } from './cull';
 import { buildMountainSpan, buildRockSheds } from './mountain-structures';
 import { hagoromoDeckEdge, hagoromoParapetGap } from './hagoromo-branch';
+import { minatoWall } from './field/minato';
 import { sakaiAccessOpenings } from './sakai-station';
 
 const concrete = new THREE.MeshLambertMaterial({ name: 'viaduct-concrete', color: 0xc4c0b6, side: THREE.DoubleSide });
@@ -78,6 +79,11 @@ export function buildStructures(ctx: GameContext): void {
   const lamps: THREE.Matrix4[] = [];
   const MT = isMountain(T) ? T : null;
   const bounds = coastalDeckBounds(ctx);
+  const localWall = minatoWall(route);
+  // The four points of a parapet profile are shared by both sides and
+  // the coping. Keep its dimensions and UVs; separate the lighting planes.
+  const edged = localWall ? concrete.clone() : undefined;
+  if (edged) edged.flatShading = true;
   const sakai = route.stations.find(st => st.name === '堺');
   const accessHoles = sakai ? (sakai.customPlatforms ?? []).flatMap(p => {
     if (p.kind !== 'island') return [];
@@ -163,7 +169,7 @@ export function buildStructures(ctx: GameContext): void {
           const wall = extrudeFn(track, s => {
             const [left, right] = bounds(s), a = side < 0 ? left : right - .25, b = a + .25;
             return [[a, .02], [a, wallH], [b, wallH], [b, .02]];
-          }, s0, s1, 2, concrete);
+          }, s0, s1, 2, !bridge && edged && localWall?.(s0, s1) ? edged : concrete);
           wall.name = 'viaduct-parapet';
           scene.add(wall);
         }

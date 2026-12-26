@@ -1,3 +1,4 @@
+import { minatoGate, minatoWest } from './field/minato';
 import { PLATFORM_RISE } from './platform-level';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -46,10 +47,15 @@ export function buildElevatedConcourse(ctx: GameContext, sta: Station, centers: 
     box(x, dy / 2 - .3, z, 1.1, -dy - .6, 1.1, 0xb0b3ae);
   }
   // 高架下コンコース。線路上を横切る跨線橋ではなく地上でホーム階段をつなぐ。
-  box(2, dy + 3, 0, width, 6, 35, 0xe2e2dc);
-  for (const x of [left - .02, right + .02]) {
-    box(x, dy + 2.5, 0, .04, 3.5, 16, 0x405764);
-    box(x, dy + 4.6, 0, 3, .18, 20, 0x64727a);
+  const west = sta.name === '湊' ? minatoWest(ctx.route) : 0;
+  if (west) {
+    minatoGate(box, left, right, dy, west, ctx.renderer?.shadowMap?.enabled === false);
+  } else {
+    box(2, dy + 3, 0, width, 6, 35, 0xe2e2dc);
+    for (const x of [left - .02, right + .02]) {
+      box(x, dy + 2.5, 0, .04, 3.5, 16, 0x405764);
+      box(x, dy + 4.6, 0, 3, .18, 20, 0x64727a);
+    }
   }
   for (const x of centers) box(x, dy / 2 + PLATFORM_RISE / 2, len * .18, 2.6, -dy + 1 + PLATFORM_RISE, 10, 0xd5d8d2);
   // ホーム背面の高架駅スクリーン。屋根を覆い尽くさず列車の顔が見える高さ。
@@ -66,12 +72,19 @@ export function buildElevatedConcourse(ctx: GameContext, sta: Station, centers: 
   }
   batch.build({ body: new THREE.MeshLambertMaterial({ vertexColors: true }) }, group);
   const texture = canvasTex(768, 128, (g, w, h) => {
-    g.fillStyle = '#164f67'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = 'bold 76px sans-serif';
+    g.fillStyle = west ? '#ebeae6' : '#164f67'; g.fillRect(0, 0, w, h);
+    if (west) { g.fillStyle = '#ce593f'; g.fillRect(0, h * .81, w, h * .19); }
+    g.fillStyle = west ? '#242b32' : '#fff'; g.font = 'bold 76px sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sta.name + '駅', w / 2, h / 2);
   });
   const material = new THREE.MeshLambertMaterial({ map: texture, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: .05 });
   for (const [x, rotation] of [[left - .12, -Math.PI / 2], [right + .12, Math.PI / 2]]) {
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(10, 1.6), material); sign.position.set(x, dy + 5.2, 0); sign.rotation.y = rotation; group.add(sign);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(10, 1.6), material); sign.position.set(x, dy + 5.2, 0);
+    if (west) {
+      sign.scale.set(.39,.51,1);
+      sign.position.set(x + Math.sign(rotation)*.132, dy+3.86, 0);
+    }
+    sign.rotation.y = rotation; group.add(sign);
   }
   onLight(ctx, f => material.emissiveIntensity = .05 + f * .75);
   ctx.scene.add(group); cullByDistance(ctx, group, 1200);
