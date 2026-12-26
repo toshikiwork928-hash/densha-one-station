@@ -1,3 +1,4 @@
+import { mountEntry } from './field/station-entries';
 import { planBench } from './field/seating';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE, TURNOUT_EDGE } from './platform-level';
 import { cullByDistance } from './cull';
@@ -271,6 +272,8 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const stc = sta.structure, endPos = opt.end ?? stc?.end ?? 'center', wood = (opt.style ?? stc?.style) === 'wood-western';
   const link = opt.link ?? stc?.link;
   const { bwU,bzs,pz,plazaX0,plazaX1,plazaL } = stationPlaza(len,endPos,wood);
+  const entry = !opt.minimal && !stc && !wood && bwU===26 && bzs.length===1
+    ? mountEntry(ctx,sta.name,grp,sx,gy,bzs[0]) : undefined;
   // 階段口（跨線橋・地下道への降り口）の位置: 駅舎の反対側の少し内側。構成が無い駅は従来どおり対向側ホームだけ（len の 18%）
   const linkZ = endPos === 'namba' ? bzs[0] - bwU / 2 - 14 : endPos === 'wakayama' ? bzs[0] + bwU / 2 + 14 : endPos === 'ends' ? 0 : len * .18;
   const drawStairs = (!stc && opt.minimal) || (!!stc && link === 'underpass');
@@ -278,6 +281,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   b.add('body', P.plane, M(X(-(plazaX0 + plazaX1) / 2), .083, pz, 0, plazaX1 - plazaX0, plazaL, 1, -Math.PI / 2), 0x6a6c70); // 広場の舗装
   for (let z = -plazaL * .35; z < plazaL * .35; z += 3) box(-28, .103, pz + z, 4.5, .02, .1, 0xeeeeee); // 駐車枠
   for (const bz of bzs) {
+    if (entry) continue;
     if (wood) {
       // 洋風木造駅舎（淡輪: 1925年竣工。屋根は黒）
       b.add('body', P.boxB, M(X(bx), 0, bz, 0, bd - 1, 4.6, bwU), 0xe6dcc2);
@@ -333,10 +337,12 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const bsMat = new THREE.MeshLambertMaterial({ map: bTex, emissive: 0xffffff, emissiveMap: bTex, emissiveIntensity: .05 });
   // 駅舎の正面看板（広場側）と線路側
   if (!opt.minimal) {
-  const front = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), bsMat);
+  const front = new THREE.Mesh(entry?new THREE.PlaneGeometry(3.57,.67):new THREE.PlaneGeometry(9, 1.7), bsMat);
   front.position.set(X(bx - bd / 2 - .05), (wood ? 5.0 : 6.4) + gy, bzs[0]); front.rotation.y = -sx * Math.PI / 2; grp.add(front);
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), bsMat);
+  if(entry) front.position.set(X(-17.46+entry.setback),gy+(entry.high?3.78:3.99),entry.center);
+  const back = new THREE.Mesh(entry?new THREE.PlaneGeometry(5.6,1.05):new THREE.PlaneGeometry(9, 1.7), bsMat);
   back.position.set(X(bx + bd / 2 + .05), (wood ? 5.0 : 6.4) + gy, bzs[0]); back.rotation.y = sx * Math.PI / 2; grp.add(back);
+  if(entry) back.position.y=gy+(entry.high?5.2:3.61);
   }
 
   onLight(ctx, f => { signMat.emissiveIntensity = bsMat.emissiveIntensity = .05 + f * .75; });

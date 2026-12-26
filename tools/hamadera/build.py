@@ -13,8 +13,9 @@ seats='--seating' in sys.argv
 ishizu='--ishizu' in sys.argv
 shore='--shore' in sys.argv
 grove='--grove' in sys.argv
-asset='garden-trees' if grove else 'ishizu-shore' if shore else 'platform-bench' if seats else 'ishizu-bridge' if ishizu else 'hamadera'
-N=96 if seats or ishizu or shore or grove else 192
+entries='--entries' in sys.argv
+asset='station-entries' if entries else 'garden-trees' if grove else 'ishizu-shore' if shore else 'platform-bench' if seats else 'ishizu-bridge' if ishizu else 'hamadera'
+N=96 if seats or ishizu or shore or grove or entries else 192
 y,x=np.mgrid[:N,:N]/N
 noise=np.random.default_rng(510)
 def grain(n):
@@ -24,12 +25,12 @@ def lines(a,f,w):
  return (np.minimum((a*f)%1,1-(a*f)%1)<w)*1.
 tex=np.zeros((N*4,N*4,4),np.float32);tex[:,:,3]=1
 nrm=tex.copy()
-if seats or shore or grove:
+if seats or shore or grove or entries:
  # Neutral gutters even in the last mips. Unused atlas cells must not
  # darken narrow edges or tilt the normal towards a black texel.
  tex[:,:,:3]=.97
  nrm[:,:,:3]=(.5,.5,1)
-for i in ([3,9,13,15] if shore or grove else [10,15] if seats else [1,10,15] if ishizu else range(16)):
+for i in ([0,1,3,5,6,7,8,10,11,14,15] if entries else [3,9,13,15] if shore or grove else [10,15] if seats else [1,10,15] if ishizu else range(16)):
  grit=grain(N);dust=grain(24)*.008+grit*.026+grain(12)*.012
  v=1+dust;h=grit*.03
  if i in (0,1,2,3): # lime render, fibre cement, clinker, masonry
@@ -465,6 +466,8 @@ def station_edges():
     col=rng.choice([0x697347,0x869253,0xafa15a])
     face(pts,col,13);face(pts[::-1],col,13)
 
+if entries:
+ build_entries=runpy.run_path(str(root/'entries.py'))['entries']
 if grove:
  build_grove=runpy.run_path(str(root/'grove.py'))['grove']
 if shore:
@@ -474,6 +477,13 @@ if ishizu:
 if seats:
  build_seating=runpy.run_path(str(root/'seating.py'))['seating']
 for fine in [False,True]:
+ if entries:
+  build_entries(begin,local,face,box,fine)
+  # The road curves into the south corner of the old west station hall.
+  # Set the west facade back 0.94 m, taking depth only from the solid rear bay.
+  verts=data[('Detail_' if fine else 'Shell_')+'IshizuWest'][0]
+  verts[:]=[(xx+.94*max(0,min(1,(10-xx)/6.96)),yy,zz) for xx,yy,zz in verts]
+  continue
  if grove:
   build_grove(begin,local,face,shrub,fine)
   continue
@@ -555,7 +565,7 @@ bpy.ops.export_scene.gltf(filepath=str(root/(asset+'.glb')),export_format='GLB',
 out = root.parent.parent / 'src/world/field'
 for name in (asset+'.glb', asset+'-lite.glb'):
  (out/(name+'.gz')).write_bytes(gzip.compress((root/name).read_bytes(),compresslevel=7,mtime=0))
-if not seats and not ishizu and not shore and not grove:
+if not seats and not ishizu and not shore and not grove and not entries:
  (out/'tram.json').write_text(json.dumps(tram,separators=(',',':'))+'\n')
 
  (out/'approach.json').write_text(json.dumps(parcels,separators=(',',':'))+'\n')

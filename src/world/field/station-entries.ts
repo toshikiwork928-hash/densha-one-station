@@ -1,0 +1,62 @@
+import * as THREE from 'three';
+import type { GameContext } from '../../core/context';
+import { mountField, readFieldGlb } from './hamadera';
+
+const kits=new WeakMap<GameContext,{catalog:THREE.Group;low:boolean}>();
+const keys=['IshizuWest','IshizuEast','SuwaWest','SuwaEast'];
+
+export async function loadEntries(ctx:GameContext,low:boolean){
+  if(!ctx.route.coastalLandmarks?.some(o=>o.label==='石津川橋梁'&&o.length===90))return;
+  try {
+    const catalog=await readFieldGlb(low?new URL('./station-entries-lite.glb.gz',import.meta.url)
+                                     :new URL('./station-entries.glb.gz',import.meta.url));
+    if(!keys.every(s=>catalog.getObjectByName('Shell_'+s)))throw Error('incomplete station kit');
+    kits.set(ctx,{catalog,low});
+  }catch(e){console.warn('石津川と諏訪ノ森は従来の入口を使用します',e);}
+}
+
+export function mountEntry(ctx:GameContext,station:string,grp:THREE.Group,sx:number,ground:number,z:number) {
+  const kit=kits.get(ctx);
+  const high=station==='石津川'&&ground<0;
+  if(!kit || (!high&&!(station==='諏訪ノ森'&&ground===0)))return;
+  const names=ctx.route.stations.map(s=>s.name);
+  if(!names.includes('石津川')||!names.includes('諏訪ノ森'))return;
+  const east=names.indexOf('石津川')<names.indexOf('諏訪ノ森');
+  const i=(high?0:2)+(east?1:0);
+  const root=new THREE.Group();
+  root.name='FieldEntry_'+keys[i];
+  const setback=i === 0 ? .94 : 0; // same as the west entrance in build.py
+  const center=[0,-2.58,4.62,0][i]; // glTF maps Blender Y to -Z
+  const mesh=kit.catalog.getObjectByName('Shell_'+keys[i]) as THREE.Mesh;
+  const mat=(mesh.material as THREE.MeshStandardMaterial).clone();
+  for(const prefix of ['Shell_','Detail_']){
+    const part=kit.catalog.getObjectByName(prefix+keys[i])?.clone() as THREE.Mesh|undefined;
+    if(!part)continue;
+    part.material=mat;
+    part.position.x-=20*i;
+    root.add(part);
+  }
+  root.position.copy(grp.localToWorld(new THREE.Vector3(-17.2*sx,ground,z)));
+  root.quaternion.copy(grp.quaternion);
+  root.scale.x=sx;
+  root.updateMatrixWorld(true);
+  mountField(ctx,root,kit.low,false);
+  mat.metalness=.035;
+  const night={value:0},lamp={value:new THREE.Vector3(20*i+1.3+setback,2.96,center)};
+  ctx.events.on('frame',()=>{night.value=ctx.light.night*(1-ctx.light.tunnel);});
+  mat.customProgramCacheKey=()=> 'entry-light-v1';
+  mat.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,{entryNight:night,lamp});
+    shader.vertexShader='varying vec3 entryPosition;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nentryPosition=position;');
+    shader.fragmentShader='uniform float entryNight; uniform vec3 lamp; varying vec3 entryPosition;\n'+shader.fragmentShader
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+        vec3 d=(entryPosition-lamp)*vec3(.8,1.,.59);
+        float light=.46/(1.+dot(d,d));
+        #ifdef USE_MAP
+          if(vMapUv.x>.5 && vMapUv.x<.75 && vMapUv.y<.25)light+=1.12;
+        #endif
+        totalEmissiveRadiance+=entryNight*(vec3(.018,.022,.034)+vec3(1.,.91,.73)*light)*diffuseColor.rgb;`);
+  };
+  return {center:z+center,high,setback};
+}

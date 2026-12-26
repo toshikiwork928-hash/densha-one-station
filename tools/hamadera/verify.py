@@ -2,7 +2,7 @@
 import json,struct,gzip,sys
 from pathlib import Path
 P=Path('tools/hamadera')
-asset='garden-trees' if '--grove' in sys.argv else 'ishizu-shore' if '--shore' in sys.argv else 'platform-bench' if '--seating' in sys.argv else 'ishizu-bridge' if '--ishizu' in sys.argv else 'hamadera'
+asset='station-entries' if '--entries' in sys.argv else 'garden-trees' if '--grove' in sys.argv else 'ishizu-shore' if '--shore' in sys.argv else 'platform-bench' if '--seating' in sys.argv else 'ishizu-bridge' if '--ishizu' in sys.argv else 'hamadera'
 for n in [asset,asset+'-lite']:
  glb=gzip.decompress(Path('src/world/field/'+n+'.glb.gz').read_bytes())
  if (P/(n+'.glb')).exists():assert (P/(n+'.glb')).read_bytes()==glb
@@ -19,6 +19,28 @@ for n in [asset,asset+'-lite']:
   assert all(0<=k<=1 for k, in struct.iter_unpack('<f',glb[uvbase:uvbase+u['count']*8]))
  assert ('normalTexture' in j['materials'][0])==(n==asset)
  assert j['materials'][0]['pbrMetallicRoughness']['baseColorTexture']
+ if asset=='station-entries':
+  names=['IshizuWest','IshizuEast','SuwaWest','SuwaEast']
+  assert set(m['name'] for m in j['meshes'])=={prefix+t for prefix in (['Shell_'] if n.endswith('lite') else ['Shell_','Detail_']) for t in names}
+  for m in j['meshes']:
+   prefix,name=m['name'].split('_')
+   pos=a[m['primitives'][0]['attributes']['POSITION']]
+   index=names.index(name)
+   assert pos['min'][0]-20*index>=-2.39 and pos['max'][0]-20*index<=10.29
+   if name=='IshizuWest':assert pos['min'][0]>=.56
+   if name=='IshizuEast' and prefix=='Shell':
+    # Six conduits must stay on the wall to the left of the 4.46 m opening.
+    base=28+struct.unpack_from('<I',glb,12)[0]
+    view=j['bufferViews'][pos['bufferView']]
+    start=base+view.get('byteOffset',0)+pos.get('byteOffset',0)
+    xyz=[struct.unpack_from('<fff',glb,start+k*view.get('byteStride',12)) for k in range(pos['count'])]
+    jamb=min(z for x,y,z in xyz if abs(y-.118)<.0001)
+    pipes=[z for x,y,z in xyz if abs(y-.075)<.0001]
+    assert pipes and max(pipes)<jamb-.4
+   assert pos['min'][2]>=-13.29 and pos['max'][2]<=13.29
+   assert pos['min'][1]>=-.001 and pos['max'][1]<(8 if index<2 else 4.7)
+   if prefix=='Shell':assert abs(pos['min'][1])<.0001
+  continue
  if asset=='garden-trees':
   bounds={m['name']:a[m['primitives'][0]['attributes']['POSITION']] for m in j['meshes']}
   assert set(bounds)=={'Shell_Tree0','Shell_Tree1'} | (set() if n.endswith('lite') else {'Detail_Tree0','Detail_Tree1'})
