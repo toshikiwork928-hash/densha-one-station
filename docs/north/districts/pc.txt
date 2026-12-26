@@ -1,0 +1,18 @@
+namba [('platform-bench.glb.gz', 200), ('north-city.glb.gz', 200)] {'station-bench-Shell_Frame': 748, 'North_Shell_Vending': 38, 'North_Shell_Bay': 124, 'North_Shell_Bench': 18, 'North_Shell_Tenga': 48, 'North_Shell_Shin': 48, 'North_Shell_Wall': 7891, 'North_Shell_Girder': 11, 'North_Shell_Bridge': 2, 'North_Shell_Soffit': 21, 'North_Shell_Arcade': 28, 'North_Shell_Estate': 110, 'North_Shell_Court': 264, 'North_Shell_Balcony': 1256, 'North_Shell_Tile': 299, 'North_Shell_Hip': 266, 'North_Shell_Flat': 139, 'North_Shell_Tower': 39, 'North_Shell_Office': 1, 'North_Shell_High': 1, 'North_Shell_Sky': 192, 'North_Shell_End': 74, 'North_Shell_Terrace': 164, 'North_Shell_Tree': 50, 'North_Shell_Store': 23, 'North_Shell_Plaza': 25, 'North_Shell_Shelter': 8}
+0 ['izumisano-namba', '堺', '七道', 'dwell', 'cab', 24930, 'open']
+1 ['izumisano-namba', '七道', '住ノ江', 'dwell', 'cab', 26530, 'open']
+2 ['izumisano-namba', '住ノ江', '住吉大社', 'dwell', 'cab', 28030, 'open']
+3 ['izumisano-namba', '住吉大社', '粉浜', 'dwell', 'cab', 29030, 'open']
+4 ['izumisano-namba', '粉浜', '岸里玉出', 'dwell', 'cab', 29630, 'open']
+5 ['izumisano-namba', '岸里玉出', '天下茶屋', 'dwell', 'cab', 30830, 'open']
+6 ['izumisano-namba', '天下茶屋', '新今宮', 'dwell', 'cab', 31730, 'open']
+7 ['izumisano-namba', '新今宮', 'なんば', 'dwell', 'cab', 33330, 'open']
+namba-up [('platform-bench.glb.gz', 200), ('north-city.glb.gz', 200)] {'North_Shell_Vending': 38, 'station-bench-Shell_Frame': 757, 'North_Shell_Shin': 48, 'North_Shell_Tenga': 48, 'North_Shell_Bay': 124, 'North_Shell_Bench': 18, 'North_Shell_Wall': 7899, 'North_Shell_Girder': 11, 'North_Shell_Plate': 184, 'North_Shell_Bridge': 2, 'North_Shell_Soffit': 21, 'North_Shell_Balcony': 1256, 'North_Shell_Court': 268, 'North_Shell_Estate': 110, 'North_Shell_Arcade': 28, 'North_Shell_Tower': 39, 'North_Shell_Tile': 286, 'North_Shell_Flat': 140, 'North_Shell_Hip': 263, 'North_Shell_High': 1, 'North_Shell_Office': 1, 'North_Shell_Sky': 192, 'North_Shell_End': 74, 'North_Shell_Terrace': 164, 'North_Shell_Tree': 50, 'North_Shell_Store': 23, 'North_Shell_Plaza': 25, 'North_Shell_Shelter': 8}
+0 ['namba-izumisano', '七道', '堺', 'dwell', 'cab', 8531.158, 'open']
+1 ['namba-izumisano', '住ノ江', '七道', 'dwell', 'cab', 7031.157999999999, 'open']
+2 ['namba-izumisano', '住吉大社', '住ノ江', 'dwell', 'cab', 6031.157999999999, 'open']
+3 ['namba-izumisano', '粉浜', '住吉大社', 'dwell', 'cab', 5431.157999999999, 'open']
+4 ['namba-izumisano', '岸里玉出', '粉浜', 'dwell', 'cab', 4231.157999999999, 'open']
+5 ['namba-izumisano', '天下茶屋', '岸里玉出', 'dwell', 'cab', 3331.1579999999994, 'open']
+6 ['namba-izumisano', '新今宮', '天下茶屋', 'dwell', 'cab', 1731.1579999999994, 'open']
+7 ['namba-izumisano', 'なんば', '新今宮', 'dwell', 'cab', 331.15799999999945, 'open']

@@ -1,0 +1,20 @@
+before baseline
+検査開始 namba local
+namba local: 違反 0 群（三角形 0、標本 0、28323ms）
+建築限界の違反なし
+{ matched: 3649674, tested: 0 }
+after candidate
+検査開始 namba local
+namba local: 違反 0 群（三角形 92596、標本 4560404、34943ms）
+建築限界の違反なし
+{ matched: 3646434, tested: 92596 }
+before baseline
+検査開始 namba-up local
+namba-up local: 違反 0 群（三角形 0、標本 0、20021ms）
+建築限界の違反なし
+{ matched: 3627749, tested: 0 }
+after candidate
+検査開始 namba-up local
+namba-up local: 違反 0 群（三角形 92612、標本 4560404、28435ms）
+建築限界の違反なし
+{ matched: 3624509, tested: 92612 }

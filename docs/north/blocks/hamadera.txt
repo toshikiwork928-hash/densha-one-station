@@ -1,0 +1,9 @@
+hamadera verts 517106 triangles 248636 bytes 23520784
+min height, bridge vertices within +/-5.1m 8.475000381469727
+hamadera-lite verts 339566 triangles 164560 bytes 15106024
+min height, bridge vertices within +/-5.1m 8.475000381469727
+GLB, TEXCOORD_0, AO, low variant, bridge clearance and direction OK
+approach parcels 19 sampled road margin (m) 1.190710838351975
+hamadera minimum vertex distance from running lines, m 2.3860280990600593
+hamadera-lite minimum vertex distance from running lines, m 2.406023788452149
+station sheet footprints 52 sampled road margin (m) 2.012600847128483

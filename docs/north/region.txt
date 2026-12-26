@@ -1,0 +1,31 @@
+namba-izumisano deck + stairs + entrance + EV, ground-road clearance 5.080
+izumisano-namba deck + stairs + entrance + EV, ground-road clearance 5.080
+namba deck + stairs + entrance + EV, ground-road clearance 5.080
+namba-up deck + stairs + entrance + EV, ground-road clearance 5.080
+namba-kishiwada-up deck + stairs + entrance + EV, ground-road clearance 5.080
+kishiwada-namba deck + stairs + entrance + EV, ground-road clearance 5.080
+airport-namba deck + stairs + entrance + EV, ground-road clearance 5.080
+airport-namba-up deck + stairs + entrance + EV, ground-road clearance 5.080
+{
+  cases: [
+    'namba-izumisano',
+    'izumisano-namba',
+    'namba',
+    'namba-up',
+    'namba-kishiwada-up',
+    'kishiwada-namba',
+    'airport-namba',
+    'airport-namba-up'
+  ],
+  minGroundFootprintClearance: 0.9027552565343333,
+  roadCross: [ 1721.2624060150374 ],
+  floor: 5.5
+}
+namba 堺–七道:2231棟/118道路 | 七道–住ノ江:2342棟/131道路 | 住ノ江–住吉大社:1827棟/110道路 | 住吉大社–粉浜:2059棟/80道路 | 粉浜–岸里玉出:3629棟/188道路 | 岸里玉出–天下茶屋:1882棟/98道路 | 天下茶屋–新今宮:3604棟/133道路 | 新今宮–なんば:2019棟/155道路
+namba-up なんば–新今宮:1953棟/152道路 | 新今宮–天下茶屋:3904棟/126道路 | 天下茶屋–岸里玉出:1659棟/108道路 | 岸里玉出–粉浜:4018棟/188道路 | 粉浜–住吉大社:1603棟/72道路 | 住吉大社–住ノ江:1895棟/121道路 | 住ノ江–七道:2424棟/130道路 | 七道–堺:2033棟/116道路
+namba visible highway corridor: 2213.5 / 2222.6
+namba-up visible highway corridor: 7978.5 / 7987.7
+namba-kishiwada-up visible highway corridor: 7978.5 / 7987.7
+kishiwada-namba visible highway corridor: 19092.9 / 19102.1
+airport-namba-up visible highway corridor: 35703.5 / 35712.6
+airport-namba visible highway corridor: 7978.5 / 7987.7

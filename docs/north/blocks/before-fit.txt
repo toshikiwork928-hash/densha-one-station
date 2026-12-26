@@ -1,0 +1,9 @@
+namba:fixture 七道 Bench -0.550000011920929 -5 1
+namba:fixture 七道 Bench 0.550000011920929 -5 1
+namba:fixture 萩ノ茶屋 Vending 0 40 1
+namba:fixture 今宮戎 Vending 0 40 3
+namba-up:fixture 七道 Bench -0.550000011920929 -5 1
+namba-up:fixture 七道 Bench 0.550000011920929 -5 1
+namba-up:fixture 七道 Bench -0.550000011920929 59 1
+namba-up:fixture 萩ノ茶屋 Vending 0 40 1
+namba-up:fixture 今宮戎 Vending 0 40 3

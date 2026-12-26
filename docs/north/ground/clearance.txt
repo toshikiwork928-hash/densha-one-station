@@ -1,0 +1,24 @@
+before baseline
+検査開始 namba local
+namba local: 違反 0 群（三角形 0、標本 0、50103ms）
+建築限界の違反なし
+{ matched: 3648694, tested: 0 }
+after candidate
+検査開始 namba local
+GROUND {"ranges":[[245,136,109],[0,0,0],[184,180,37],[120,120,28],[222,220,75],[0,0,0],[0,0,0],[0,0,0]],"yards":0,"yardFeet":0,"yardHouse":0,"footHouse":0,"groundMiss":0}
+NORTH_AUDIT {"fixtures":0,"fixturePairs":0,"route":"namba","parts":{"Vending":38,"Bay":124,"Bench":18,"Tenga":48,"Shin":48,"Wall":7891,"Paving":771,"Plinth":656,"Plate":184,"Girder":11,"Bridge":2,"Soffit":21,"CourtBase":1,"Yard":249,"Balcony":1383,"Arcade":28,"Estate":110,"Court":271,"Tile":294,"Hip":271,"Flat":140,"Tower":39,"Office":1,"High":1,"Sky":192,"End":74,"Terrace":164,"Tree":50,"Store":23,"Plaza":25,"Shelter":8},"counts":[192,173,87,86,161,107,216,134],"groundMiss":0,"buildingContacts":0,"badFeet":0,"hallGap":0,"skyContacts":0,"bedContacts":0}
+namba local: 違反 0 群（三角形 6186819、標本 4934660、233304ms）
+建築限界の違反なし
+{ matched: 3286069, tested: 6186819 }
+before baseline
+検査開始 namba-up local
+namba-up local: 違反 0 群（三角形 0、標本 0、23151ms）
+建築限界の違反なし
+{ matched: 3626769, tested: 0 }
+after candidate
+検査開始 namba-up local
+GROUND {"ranges":[[245,140,101],[0,0,0],[184,180,25],[120,120,31],[222,220,63],[0,0,0],[0,0,0],[0,0,0]],"yards":0,"yardFeet":0,"yardHouse":0,"footHouse":0,"groundMiss":0}
+NORTH_AUDIT {"fixtures":0,"fixturePairs":0,"route":"namba-up","parts":{"Vending":38,"Shin":48,"Tenga":48,"Bay":124,"Bench":18,"Wall":7899,"Paving":771,"Plinth":660,"Girder":11,"Plate":184,"Bridge":2,"Soffit":21,"CourtBase":1,"Yard":220,"Balcony":1383,"Court":263,"Estate":110,"Arcade":28,"Tower":39,"Tile":279,"Flat":140,"Hip":277,"High":1,"Office":1,"Sky":192,"End":74,"Terrace":164,"Tree":50,"Store":23,"Plaza":25,"Shelter":8},"counts":[190,164,87,87,157,104,215,134],"groundMiss":0,"buildingContacts":0,"badFeet":0,"hallGap":0,"skyContacts":0,"bedContacts":0}
+namba-up local: 違反 0 群（三角形 6139874、標本 4934660、91242ms）
+建築限界の違反なし
+{ matched: 3260512, tested: 6139874 }
