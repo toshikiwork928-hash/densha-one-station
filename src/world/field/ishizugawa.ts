@@ -1,3 +1,27 @@
+import type { GameContext } from '../../core/context';
+import { islandOffset } from '../../route/service';
+import { readFieldGlb, mountField } from './hamadera';
+
+export async function loadIshizuBridge(ctx:GameContext,low:boolean) {
+  const st=ctx.route.coastalLandmarks?.find(o=>o.label==='石津川橋梁'&&o.kind==='steel-bridge'&&o.length===90);
+  if(!st)return;
+  const lats=ctx.route.tracks.map(c=>c+islandOffset(ctx.route,c,st.s)).sort((a,z)=>a-z);
+  if(lats.length!==2 || Math.abs(lats[1]-lats[0]-4)>=.01)return;
+  const reverse=st.reversed??ctx.route.id.endsWith('-up');
+  try {
+    const root=await readFieldGlb(low ? new URL('./ishizu-bridge-lite.glb.gz',import.meta.url)
+                                    : new URL('./ishizu-bridge.glb.gz',import.meta.url));
+    if(!root.getObjectByName('Shell_Truss') || !root.getObjectByName('Shell_Girders')) throw Error('bridge shells');
+    root.name='Ishizugawa_2021';
+    root.position.copy(ctx.track.at(st.s,(lats[0]+lats[1])/2,0));
+    root.rotation.y=-ctx.track.trackAt(st.s).phi+(reverse?Math.PI:0);
+    root.updateMatrixWorld(true);
+    mountField(ctx,root,low,false);
+  } catch(e) {
+    console.warn('石津川橋梁は従来の形状を使用します',e);
+  }
+}
+
 // Source dates, inferred dimensions and photo references in docs/ishizugawa-survey.md.
 // Coordinates in the northbound frame, relative to the midpoint of the two tracks.
 // Deliberately independent of Route.id (airport and through services can reverse).

@@ -21,6 +21,7 @@ import { createCabCamera } from './render/camera';
 import { createEnvironment } from './env/environment';
 import { attachEnvSystem } from './env';
 import { loadSeating, installSeating } from './world/field/seating';
+import { loadIshizuBridge } from './world/field/ishizugawa';
 import { loadHamadera } from './world/field/hamadera';
 import { buildWorld } from './world';
 import { setHeadSignViewTime } from './world/trains/front-headsign';
@@ -75,7 +76,8 @@ const ctx: GameContext = {
 };
 ctx.state.sel.routeId = route.id; // 選択の保存（路線ごと）に使う
 
-await Promise.all([loadHamadera(ctx,settings.quality==='low'),loadSeating(ctx,settings.quality==='low')]);
+const lowDetail=settings.quality==='low';
+await Promise.all([loadHamadera(ctx,lowDetail),loadSeating(ctx,lowDetail),loadIshizuBridge(ctx,lowDetail)]);
 const world = buildWorld(ctx);
 installSeating(ctx);
 const game = createGame(ctx, selection => {

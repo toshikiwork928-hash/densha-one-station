@@ -10,8 +10,9 @@ bpy.context.preferences.filepaths.save_version=0
 R=random.Random(714)
 import sys,runpy
 seats='--seating' in sys.argv
-asset='platform-bench' if seats else 'hamadera'
-N=96 if seats else 192
+ishizu='--ishizu' in sys.argv
+asset='platform-bench' if seats else 'ishizu-bridge' if ishizu else 'hamadera'
+N=96 if seats or ishizu else 192
 y,x=np.mgrid[:N,:N]/N
 noise=np.random.default_rng(510)
 def grain(n):
@@ -21,7 +22,7 @@ def lines(a,f,w):
  return (np.minimum((a*f)%1,1-(a*f)%1)<w)*1.
 tex=np.zeros((N*4,N*4,4),np.float32);tex[:,:,3]=1
 nrm=tex.copy()
-for i in ([10,15] if seats else range(16)):
+for i in ([10,15] if seats else [1,10,15] if ishizu else range(16)):
  grit=grain(N);dust=grain(24)*.008+grit*.026+grain(12)*.012
  v=1+dust;h=grit*.03
  if i in (0,1,2,3): # lime render, fibre cement, clinker, masonry
@@ -453,9 +454,14 @@ def station_edges():
     col=rng.choice([0x697347,0x869253,0xafa15a])
     face(pts,col,13);face(pts[::-1],col,13)
 
+if ishizu:
+ build_bridge=runpy.run_path(str(root/'ishizu.py'))['bridge']
 if seats:
  build_seating=runpy.run_path(str(root/'seating.py'))['seating']
 for fine in [False,True]:
+ if ishizu:
+  build_bridge(begin,local,face,box,fine)
+  continue
  if seats:
   build_seating(begin,local,face,box,fine)
   continue
@@ -474,7 +480,7 @@ def occ(p,n):
   d=u.dot(n)
   if d<.18:continue
   total+=d
-  if u.z<-.1 and p.z<-.92*u.z:hit+=d;continue
+  if u.z<-.1 and p.z<(-9 if ishizu else 0)-.92*u.z:hit+=d;continue
   t=bvh.ray_cast(p,u,3.6)[3]
   if t!=None:hit+=d*(1-t/4)
  return 1-.76*hit/max(total,.1)
@@ -523,7 +529,7 @@ bpy.ops.export_scene.gltf(filepath=str(root/(asset+'.glb')),export_format='GLB',
 out = root.parent.parent / 'src/world/field'
 for name in (asset+'.glb', asset+'-lite.glb'):
  (out/(name+'.gz')).write_bytes(gzip.compress((root/name).read_bytes(),compresslevel=7,mtime=0))
-if not seats:
+if not seats and not ishizu:
  (out/'tram.json').write_text(json.dumps(tram,separators=(',',':'))+'\n')
 
  (out/'approach.json').write_text(json.dumps(parcels,separators=(',',':'))+'\n')
