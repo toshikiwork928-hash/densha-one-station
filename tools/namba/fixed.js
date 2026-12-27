@@ -152,9 +152,14 @@ async ({ratio,filter})=>{
  ['westfleet',[10014,-84,-9.3],[9970,-84,-9.1],63],
  ['deckedge',[9854,-101,3.65],[9873,-83,-4.17],57],
  ['overpark',[9823,-163,56],[9850,-64,1.53],55],
- ['corner',[8476.81532,-1.30273,-13.7],[8448.68614,-23.76935,-12.52630],72.93605],
+ ['hanazono',[8476.81532,-1.30273,-13.7],[8448.68614,-23.76935,-12.52630],72.93605],
+ ['curbside',[8467.48941,-10.4,-12.78],[8438.74042,-32.06785,-6.75971],88.60357],
  ['innrow',[8459.69054,41.3062,-13.22],[8488.5338,55.16499,-7.13632],77.76968],
  ];
+ if(new Set(defs.map(a=>a[0])).size!==defs.length)throw Error('duplicate camera name');
+ if(filter)for(const target of filter.split(',')){
+   if(!defs.some(a=>a[0]===target))throw Error('missing camera '+target);
+ }
  c.actions.cycleCamera(); c.actions.cycleCamera();
  window.tick();
  r.setPixelRatio(ratio);r.setSize(innerWidth,innerHeight,false);
@@ -182,9 +187,9 @@ async ({ratio,filter})=>{
      if(innerWidth!==762||innerHeight!==799)throw Error('Use the museum device for this reference');
      cam.setViewOffset(762,799,0,205.175,762,799);
    }
-   if(name==='corner'){
+   if(name==='hanazono'||name==='curbside'){
      if(innerWidth!==494||innerHeight!==742)throw Error('Use facade for the corner reference');
-     cam.setViewOffset(494,742,0,-297.65594,494,742);
+     cam.setViewOffset(494,742,0,name==='hanazono'?-297.65594:-237.32062,494,742);
    }
    if(name==='innrow'){
      if(innerWidth!==1000||innerHeight!==666)throw Error('Use plaza for the lodging row');
@@ -210,5 +215,5 @@ async ({ratio,filter})=>{
      api:{calls:r.info.render.calls,triangles:r.info.render.triangles},draws:[...draws],image:r.domElement.toDataURL().split(',')[1]};
  };
  return defs.map(([name],i)=>[i,name,9]).filter(a=>filter?filter.split(',').includes(a[1]):
-    !a[1].startsWith('map')&&!['corner','innrow'].includes(a[1])&&(a[1]!=='museum'||innerWidth===762&&innerHeight===799));
+    !a[1].startsWith('map')&&!['hanazono','curbside','innrow'].includes(a[1])&&(a[1]!=='museum'||innerWidth===762&&innerHeight===799));
 }

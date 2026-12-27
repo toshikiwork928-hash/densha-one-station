@@ -5,6 +5,7 @@ import type { GameContext } from '../../core/context';
 import { M } from '../batch';
 import { ebisuStreet } from './ebisu';
 import { nambanaka } from './nambanaka';
+import { innSigns } from './inn-signs';
 import { getTerrain } from '../terrain';
 import { plant } from '../field/vegetation';
 import gardens from '../field/namba-garden.json';
@@ -50,6 +51,8 @@ export function buildNambaPlaces(ctx: GameContext,active:GameContext) {
   if (!hasNorthPart(ctx.scene,'NM_Parks')) return false;
   site(ctx,'NM_Hanazono',8450);
   site(ctx,'NM_Median',8450);
+  if(site(ctx,'NM_Inns',8450))innSigns(ctx,active);
+  site(ctx,'NM_Airin',8450);
   site(ctx,'NM_Lawn',8600);
   if(site(ctx,'NM_EbisuGate',8986))ebisuStreet(ctx,active);
   if(site(ctx,'NM_Arena',9800,-250))nambanaka(ctx);

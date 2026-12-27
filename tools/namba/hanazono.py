@@ -139,12 +139,16 @@ def avenue():
             solid(bed(a,b,.116),0,.23,0xa29d91,3,0xa79e90,True)
             if i!=2:
                 solid(bed(a+5,b-5,1.19),.23,.357,0x858276,3,0x667d41,True)
+                strip([line(a+5.44),line((a+b)*.5),line(b-5.44)],1.49,.357,.819,0x485f31,13)
                 for j in range(math.floor((b-a-13)/3.91)):
                     u=a+7+3.91*j
-                    foliage('Median',*line(u),.36,.77+randomizer.uniform(-.1,.27),1.19,'Bush')
+                    foliage('Median',*line(u),.82,.367+randomizer.uniform(-.08,.14),1.13,'Bush')
             strip(bed(a+.24,b-.24,.356),.153,.23,.302,0xe2ddcf,10,loop=True)
         for sign,t in [(1,a+1.92),(-1,b-1.92)]:
             x,y=line(t)
+            if i!=2:
+                rail=[line(x+sign*u,-sign,.63) for u in (0,2.6,5.2)]
+                fencePath(rail,.88,1.84,0xa1a59f,.23)
             if not fine:
                 box(x,y,.75,.141,.135,1.04,0x63655e,10,True)
                 box(x,y,1.24,.111,.76,.82,0xffb746,10)
