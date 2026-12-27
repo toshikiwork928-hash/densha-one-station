@@ -53,6 +53,8 @@ export function buildNambaPlaces(ctx: GameContext,active:GameContext) {
   site(ctx,'NM_Median',8450);
   if(site(ctx,'NM_Inns',8450))innSigns(ctx,active);
   site(ctx,'NM_Airin',8450);
+  site(ctx,'NM_SouthCourt',8390);
+  site(ctx,'NM_WestSquare',8500);
   site(ctx,'NM_Lawn',8600);
   if(site(ctx,'NM_EbisuGate',8986))ebisuStreet(ctx,active);
   if(site(ctx,'NM_Arena',9800,-250))nambanaka(ctx);

@@ -4,7 +4,7 @@
 import {Matrix4,Vector3,Ray} from 'three';
 import {coordinates} from './volumes';
 
-const stationStreet=new Set(['Hanazono','Median','Inns','Airin']);
+const stationStreet=new Set(['Hanazono','Median','Inns','Airin','SouthCourt','WestSquare']);
 const places=new Set(['EbisuGate','Display','Junction','Shikitsu','Grounds','Lawn','Lantern',...stationStreet,
    'Parks','Square','ParkTower','Residence','Centara','Promenade','Arrival','SkyO','Nankai','Swiss','Arena','Hiroba','Approach']);
 const houses=new Set(['Gallery','BrickFlats','Rental','Row']);

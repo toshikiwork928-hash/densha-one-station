@@ -11,7 +11,7 @@ repo = Path(__file__).resolve().parents[2]
 if not __debug__:
     raise RuntimeError('Run with Python assertions enabled')
 route_keys = ('route','train','service','from','destination','car','cars','start','startClock',
-              'timeOfDay','env','camera','shadows','stations','stops','menu','version','case','end')
+              'timeOfDay','env','camera','shadows','assetTier','stations','stops','menu','version','case','end')
 pose_keys = ('mode','realMode','cameraMode','s','v','t','clock','doors','env','eye','direction',
              'fov','rotation','exposure','px','canonical','targets','up','meters','aim','shift',
              'head','offset')
@@ -37,14 +37,18 @@ def read(path):
     equal([s[1]for s in meta['shots']],[r['name']for r in rows],f'{path} complete')
     audio={a:s for a,s in meta['assets'] if a.endswith('.mp3')}
     assert len(audio)==5 and set(audio.values())=={200},(path,audio)
-    # Verify the actual downloaded version of the shared library and the
-    # renderer, not just a localStorage preference.
-    lite=not meta['shadows']
+    # mobileDisplay() disables dynamic shadows on a narrow screen even
+    # with full-size assets. Check both independently. Derive the actual
+    # asset tier from successful requests, never a settings preference.
     assets={a for a,s in meta['assets']if s==200}
+    lite='hamadera-lite.glb.gz' in assets
+    meta['assetTier']='lite' if lite else 'full'
     suffix=('-lite' if lite else '')+'.glb.gz'
-    assert 'hamadera'+suffix in assets,path
-    if any(name.startswith('namba-city')for name in assets):
-        assert 'namba-city'+suffix in assets,path
+    for key in ('hamadera','garden-trees','north-city','namba-city'):
+        found={a for a in assets if a.startswith(key) and a.endswith('.glb.gz')}
+        if found or key in ('hamadera','garden-trees'):
+            equal(found,{key+suffix},(path,key))
+    assert not (lite and meta['shadows']),path
     if meta['end'] is not None:
         equal(meta['end']['state'],'result',path)
         assert journey['ticks'] and journey['events'],path
@@ -138,7 +142,7 @@ def compare(ref,after,extra=(),require_city=False,subset=False):
             equal(legacy,[{k:p[k] for k in ('name','changed','calls','triangles')}|{'s':p['train']} for p in pairs],
                    'common field check')
     return dict(id=after.name,route=bm['route'],service=bm['service'],train=bm['train'],
-         env=bm['env'],shadows=bm['shadows'],car=bm['car'],cars=bm['cars'],moving=bm['end'] is not None,
+         env=bm['env'],shadows=bm['shadows'],assetTier=bm['assetTier'],car=bm['car'],cars=bm['cars'],moving=bm['end'] is not None,
          ticks=len(bj['ticks']),events=len(bj['events']),frames=len(pairs),changed=sum(p['changed']for p in pairs),
          landmarks=len(newrows[0]['targets']),pairs=pairs)
 

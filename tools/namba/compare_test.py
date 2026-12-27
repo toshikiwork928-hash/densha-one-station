@@ -41,6 +41,8 @@ def run(folder):
         trial('other train', lambda m,r,j:m.update(train='another'))
         trial('reverse route', lambda m,r,j:m.update(route=m['route']+'-reverse'))
         trial('shadow setting',lambda m,r,j:m.update(shadows=not m['shadows']))
+        trial('mixed asset tiers',lambda m,r,j:m['assets'].append(
+            ['hamadera.glb.gz' if any(a.startswith('hamadera-lite')for a,s in m['assets']) else 'hamadera-lite.glb.gz',200]))
         trial('weather',lambda m,r,j:r['env'].update(weather='different'))
         trial('camera mode',lambda m,r,j:r.update(realMode=4))
         trial('focal length',lambda m,r,j:r.update(fov=r['fov']+1))

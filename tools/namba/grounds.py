@@ -93,22 +93,22 @@ def schoolWing(w,d,n):
             for y in [-17.73+k*4.44 for k in range(8)]:
                 for j in [-1,0,1]:box(w*.275+2.11*j,y,h+.416,.052,4.116,.061,0xbfc1bf)
 
-def gymHall():
-    w,d=13.3,15.87
+def gymHall(w=13.3,d=15.87,tile=0xdca18e,ridge=0xe6b4a6):
+    span=d/15.87
     if not fine:
         for m in [-1,1]:
             box(w*m,0,5.1,.34,d*2,10.04,0xd3c8b4,1,True)
             box(0,d*m,5.1,2*w,.33,10.04,0xcebda8,3,True)
             for j in range(7):
-                box((w+.19)*m,-12.45+j*4.15,7.71,.09,3.42,2.83,0xb4cfd5,6,True)
-            face([(.0,-d-.48,11.6),(m*(w+.53),-d-.48,10.21),(m*(w+.53),d+.48,10.21),(0,d+.48,11.6)][::m],0xdca18e,5)
+                box((w+.19)*m,(-12.45+j*4.15)*span,7.71,.09,3.42*span,2.83,0xb4cfd5,6,True)
+            face([(.0,-d-.48,11.6),(m*(w+.53),-d-.48,10.21),(m*(w+.53),d+.48,10.21),(0,d+.48,11.6)][::m],tile,5)
             face([(-w,m*d,10.12),(w,m*d,10.12),(0,m*d,11.59)][::-m],0xc3c0af,1)
             box(w*m,0,10.23,.88,d*2+.892,.28,0xe4ddce,10)
-        box(0,0,11.62,.36,2*d+1,.26,0xe6b4a6,10)
+        box(0,0,11.62,.36,2*d+1,.26,ridge,10)
     else:
         for d0 in [-1,1]:
             for j in range(9):
-                y=-14+j*3.5
+                y=(-14+j*3.5)*span
                 beam((.025,y,11.63),(d0*(w+.3),y,10.26),.058,.074,0xb77465)
                 box(d0*(w+.21),y,5.22,.238,.245,10.13,0xbfb4a3)
 
