@@ -64,6 +64,53 @@ def checkParts(parts):
             unique.add(tri)
     return bad
 
+def silhouettes(parts):
+    # Horizontal sections through the walkable top only. Check assembled
+    # export coordinates in metres, not the control points in Blender.
+    for name,base in [('Nose',8.98),('West',6.19),('East',6.19)]:
+        flat=[t for t in triangles(parts['Shell_NM_'+name])
+              if all(abs(p[1]-1.51)<.001 for p in t)and normal(*t)[1]>0]
+        spans=[]
+        for z in (.137,3.71,8.85,11.47,15.31,18.21):
+            chunks=[]
+            for tri in flat:
+                xs=[]
+                for (x,_,a),(v,_,b) in zip(tri,tri[1:]+tri[:1]):
+                    if min(a,b)<z<max(a,b):xs.append(x+(v-x)*(z-a)/(b-a))
+                if xs:chunks.append((min(xs),max(xs)))
+            chunks.sort()
+            lo,hi=chunks[0]
+            for left,right in chunks[1:]:
+                assert abs(left-hi)<.002,(name,z,left,hi)
+                hi=right
+            spans.append((lo,hi))
+        widths=[b-a for a,b in spans]
+        assert abs(widths[0]-base)<.05 and widths[0]-widths[-1]>2.6,(name,widths)
+        assert all(a>b for a,b in zip(widths,widths[1:])),(name,widths)
+        if name=='Nose':
+            # The west edge recedes much faster than the boarding edge.
+            assert spans[-1][0]-spans[0][0]>4 and spans[0][1]-spans[-1][1]<.7
+        print(name,'floor widths (m)',[round(q,3)for q in widths])
+    # Intersections of an upward or horizontal ray with a single part.
+    def hits(name,i,u,v):
+        axes=(i,(i+1)%3,(i+2)%3)
+        for t in triangles(parts['Shell_NM_'+name]):
+            (h,x,y),(g,a,b),(k,c,d)=[[row[j] for j in axes]for row in t]
+            a-=x;b-=y;c-=x;d-=y
+            det=a*d-b*c
+            if abs(det)<1e-10:continue
+            l=((u-x)*d-(v-y)*c)/det
+            r=((v-y)*a-(u-x)*b)/det
+            if min(l,r,1-l-r)>1e-6:yield h+l*(g-h)+r*(k-h)
+    for x in [-2.38,-1.59,-.68,.68,1.59,2.38]:
+        for z in [.371,-.811,3.312]:
+            heights=[q for q in hits('Cover',1,z,x) if abs(q-5.18-.133*abs(x))<.07]
+            assert len(heights)==1 and abs(heights[0]-5.18-.133*abs(x))<.002,(x,z,heights)
+    for i in range(12):
+        assert not list(hits('Brace',0,9.054,-4.442-i)),i
+        assert len(list(hits('Brace',0,9.074,-4.759-i)))==2,i
+    print('cover surface rays',18,'brace openings',12)
+
 def treeContact(parts):
     failed=[]
     for name,roots in json.loads((assets/'namba-garden.json').read_text()).items():
@@ -98,10 +145,11 @@ if __name__=='__main__':
     assert all(k.startswith(('Shell_NM_','Detail_NM_')) for k in full)
     assert all('Shell_NM_'+name in low for name in ('Nose','West','East','Portal',
                'Parks','ParkTower','Residence','Cover','Glazing','Knee','Arm','Post',
-        'Crown','Capital','Apron','Cooler','PlantEnd','Arena','Swiss','SkyO','Nankai','Junction','EbisuGate','Hiroba','Approach',
+        'Crown','Capital','Apron','Brace','Cooler','PlantEnd','Arena','Swiss','SkyO','Nankai','Junction','EbisuGate','Hiroba','Approach',
         'Concourse','Russet','Pearl','Lantern','Lawn','Shikitsu','Grounds','Display','Hanazono','Median','Inns','Airin',
         'WestSquare','SouthCourt','Sankaku','ColourWall','HanazonoWest','EastRow',
         'TileSite','Round','Elbow','Alley','Diagonal','Honmachi','RedRoof','AvenueSpan','CrossFrame','JRBank','Nipponbashi'))
+    silhouettes(full)
     bad=checkParts(full)
     roots=treeContact(full)
     print('triangle issues',len(bad),bad[:6],'root issues',len(roots),roots[:6])

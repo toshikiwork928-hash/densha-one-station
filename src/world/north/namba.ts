@@ -11,7 +11,7 @@ export function terminalSection(route:Route) {
   return sectionFrame(namba,route);
 }
 
-export type TerminalPart = 'NM_Nose'|'NM_West'|'NM_East'|'NM_Capital'|'NM_Apron'|'NM_Portal'|'NM_Relay'|'NM_Peg'
+export type TerminalPart = 'NM_Nose'|'NM_West'|'NM_East'|'NM_Capital'|'NM_Apron'|'NM_Brace'|'NM_Portal'|'NM_Relay'|'NM_Peg'
   |'NM_Soffit'|'NM_Vault'|'NM_RoofLot'|'NM_Cooler'|'NM_PlantEnd'|'NM_Motor'|'NM_MotorB'
   |'NM_Mast'|'NM_Drive'|'NM_Duct'|'NM_Witness'
   |'NM_Cover'|'NM_Glazing'|'NM_Post'|'NM_Knee'|'NM_Fascia'|'NM_Arm'

@@ -32,8 +32,14 @@ export function terminalHall(ctx:GameContext,frame:GeoBatch,columns:number[],row
   }
   for(const [i,cx] of columns.entries()){
     const at=cx+(i===0?.48:i===columns.length-1?-.51:2.52);
-    part('NM_Capital',9780,at,PLATFORM_TOP);
+    part('NM_Capital',9780,at,PLATFORM_TOP,.687,.687);
     part('NM_Apron',9780,at);
+    // Two closer supports flank the penultimate one on the long
+    // isles. The shorter west cuts finish before the last footing.
+    if(i>=3&&i<columns.length-1)part('NM_Capital',9772.29,at,PLATFORM_TOP,.636,.636);
+    if(i>0&&i<columns.length-1)part('NM_Capital',9788.26,at-.08,PLATFORM_TOP,.83,.931);
+    // The first return of the guard is on the buffer side of the column.
+    if(i%2===1)part('NM_Brace',9782.614,at+.662);
     for(const s of rows)part('NM_Capital',s,cx,PLATFORM_TOP);
     // Longitudinal beam, rolled bottom flange and light troughs.
     box(9896,cx,9.186,.298,.574,272,0x918571);

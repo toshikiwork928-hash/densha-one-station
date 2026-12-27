@@ -20,12 +20,20 @@ async ({ratio,filter})=>{
  ['nose',[9754,13.7,6.4],[9797,16.5,2.6],44],
  ['rails',[9743,18,3.1],[9680,14,.91],38],
  ['frog',[9652,5.8,3.3],[9607,1.6,1.55],39],
+ ['blade',[9630.53,6,4.82],[9630.53,6,.373],50,3,14.45,1.01],
+ ['crossplate',[9641.57,7.565,1.758],[9633.05,6.307,.353],41],
  ['fanplan',[9500,-28,97],[9700,10,0],54],
  // Compare rail head separation and projected platform limit inside the
  // centre windscreen. The exterior camera does not add the cab interior.
  ['trace1',[9840,17.18,2.70],[9760,17.65,1.32],48],
  ['trace2',[9647,6.41,2.71],[9587,-2,.97],41],
  ['windshield',[9801,17.12,2.74],[9741,17.89,1.58],48],
+ ['gap6',[9797.58,3.48,3.12],[9747.58,14.6,-3.55],52.4],
+ ['roof6',[9801.27,-2.46,3.06],[9738,-5.41,-2.41],51.9],
+ ['aisle5',[9833,14.31,3.17],[9782,13.07,3.43],56.2],
+ ['sixfit',[9801.84,4.16,3.32],[9741.84,27.11978,-3.89735],66],
+ ['westedge',[9786.48,-3.29,3.05],[9726.48,-18.14,2.18],49.5],
+ ['lastedge',[9786.48,-15.29,3.05],[9726.48,-30.14,2.18],49.5],
  ['switchview',[9650.5,8.02,2.62],[9590.5,6.37,1.56],48],
  ['project2',[9652.7,8.1,2.702],[9593.92,7.94,.921],50.53],
  ['eastflights',[9474,38,13],[9429,60,16],53],
@@ -48,6 +56,7 @@ async ({ratio,filter})=>{
  ['westroof',[8600,-20,136],[8600.01,-20,-6],48],
  ['cornerphoto',[8553.66522,33.86609,-13.28888],[8596.49352,50.65111,12.29227],67.9765],
  ['bridgeface',[8458.48,-38.2,-13.28],[8484.12,-7.73,-5.46],46.69],
+ ['westpier',[8461.32096,-25.64039,-13.41501],[8481.07735,-8.73816,-5.37439],56.21530],
  ['spanframe',[8461.31,-13.46,-13.33],[8468.5,6.42,-8.67],62],
  ['jrverge',[8550.82,-31.6,-13.27],[8546.62,-73.25,-10.82],59.5],
  ['tracktop',[8523,-71,22.45],[8532.3,-40.41,-11.5],50],
@@ -259,6 +268,6 @@ async ({ratio,filter})=>{
       'crossunder','southcourt','westtaxi','wedge','eastflights','eastgrade','eastsky','eaststep',
       'roundflats','tilefront','towerpair','roofcurve','streetcorner',
       'honmarch','redcorner','westcurb','vendorrow','westroof','cornerphoto',
-      'bridgeface','spanframe','jrverge','tracktop','nipponcourt','nipponfront','nipponroof','nippongate']
+      'bridgeface','westpier','spanframe','jrverge','tracktop','nipponcourt','nipponfront','nipponroof','nippongate']
       .includes(a[1])&&(a[1]!=='museum'||innerWidth===762&&innerHeight===799));
 }

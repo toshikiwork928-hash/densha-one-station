@@ -101,6 +101,9 @@ for fine in [False,True]:
     avenueGirder()
     trackRetainer()
     nipponbashi()
+    # Stage numbers also seed material and plant variations. Append new
+    # parts to leave previously surveyed buildings and trees unchanged.
+    part('Brace');brace()
 
 matchPlanters()
 data={k:v for k,v in data.items() if v[0]}

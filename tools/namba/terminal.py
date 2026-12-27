@@ -7,16 +7,16 @@ def railpath(points,h):
         for k in range(n):
             x,y=lerp(lo,hi,k/n)
             if not fine:
-                box(x,y,h+.53,.066,.066,1.06,steel)
+                box(x,y,h+.53,.046,.046,1.06,steel)
                 box(x,y,h+.035,.115,.114,.07,0x55584f)
         if not fine:
-            for z,w in [(1.057,.066),(.76,.036),(.134,.039)]:
+            for z,w in [(1.057,.049),(.617,.029),(.144,.028)]:
                 beam((*lo,h+z),(*hi,h+z),w,w,0xadb2af if z>1 else 0x747d7d)
         n=math.ceil(length/(.20 if fine else .40))
         for j in range(n):
             if fine and j%2==0:continue
             x,y=lerp(lo,hi,(j+.5)/n)
-            box(x,y,h+.449,.023,.023,.611,0x676e6a)
+            box(x,y,h+.382,.021,.021,.468,0x8e9290)
     if not fine:box(*points[-1],h+.528,.068,.068,1.058,steel)
 
 def nose(side):
@@ -58,20 +58,12 @@ def nose(side):
     if side:
         railpath([(-side*2.86,0),(-side*.41,-18.74),(side*2.1,-18.74),(side*2.15,-17.76)],z)
     else:
-        railpath([(1.84,1.72),(1.84,-3.91),(1.73,-8.45),(1.05,-13.7),(.35,-19.25),
-                  (3.44,-18.82),(3.48,-17.69)],z)
+        railpath([(.224,-17.805),(.35,-19.25),(3.44,-18.82),(3.48,-17.69)],z)
         if not fine:
-            # Sloping stay visible at the return of the waist-high railing.
-            beam((1.688,1.13,z+.076),(-.18,.98,8.943),.208,.229,0xd9d1ba,10)
-            box(1.651,1.13,z+.146,.39,.437,.292,0x79776d,3,True)
-            box(-.184,.974,8.998,.564,.603,.25,0xb5ac94,10)
             # Withdrawn concrete face and cable conduits along the cut.
             for k in range(4):
                 a,b=across((k+.13)/4)[0],across((k+.83)/4)[0]
                 beam((*a,1.217),(*b,1.217),.11,.087,0xc1b196)
-        else:
-            for z0,t in [(1.98,.062),(7.98,.876)]:
-                box(1.69-t*1.87,1.13-t*.15,z0,.31,.37,.12,0xa39f8d,10)
     if fine:
         for sign in (-1,1):
             if side and side!=sign:continue
@@ -79,26 +71,73 @@ def nose(side):
                 a,b=across((k+.15)/47)[int(sign>0)],across((k+.85)/47)[int(sign>0)]
                 beam((a[0]-.88*sign,a[1],z+.017),(b[0]-.88*sign,b[1],z+.017),.08,.012,0xfdd250,15)
 def column():
-    ivory,steel=0xe3dbc5,0xbfb597
+    # The stem continues between the gussets. A round cone would hide
+    # the rolled edge and the vertical line visible on platform six.
+    ivory,steel=0xe9e1cf,0xc6b99b
     if not fine:
-        box(0,0,.045,.82,.82,.09,0x706a5e,10)
-        turned(0,0,[(z,x,y,c,i) for z,x,y,c,i in [
-            (.09,.346,.346,0,15),(.19,.346,.346,steel,10),
-            (.25,.303,.303,ivory,15),(.9,.303,.303,ivory,0),
-            (4.49,.303,.303,ivory,15),(4.56,.352,.352,steel,10),
-            (6.95,1.035,.64,ivory,15),(7.03,1.035,.64,steel,10)]],16)
-        box(0,0,7.19,2.15,1.26,.36,0xd8cfb8,10)
-        box(0,0,7.349,2.25,1.31,.082,0x828177)
+        box(0,0,.039,.739,.739,.078,0x797367,10)
+        turned(0,0,[(z,r,r,c,i) for z,r,c,i in [
+            (.078,.343,0,15),(.173,.343,steel,10),
+            (.23,.298,ivory,15),(1.345,.298,ivory,0),
+            (1.373,.301,steel,10),(4.446,.298,ivory,15),(4.51,.326,steel,10),
+            (7.043,.326,ivory,15)]],16)
         for side in [-1,1]:
-            box(0,side*.436,5.38,.55,.05,.06,steel)
-            beam((side*.32,0,4.55),(side*1.04,0,6.97),.046,.085,0xa59a7d)
+            # Pairs of shallow webs and folded diagonal flanges.
+            x=.273*side;d=side*1.026
+            for j in (-1,1):
+                y=.252*j
+                plate=[(side*.073,y,4.48),(x,y,4.48),(d,y,7.045),(.073*side,y,7.045)]
+                face(plate if side*j<0 else plate[::-1],ivory,15)
+            beam((x,0,4.49),(d,0,7.04),.565,.073,0xd7ceb5)
+            beam((.041*side,0,4.48),(.281*side,0,4.48),.49,.080,steel)
+        box(0,0,7.182,2.15,1.191,.364,0xd8cfb8,10)
+        box(0,0,7.371,2.25,1.246,.065,0x827e75,10)
     else:
         for a in (-1,1):
             for b in (-1,1):
-                box(a*.337,b*.337,.113,.048,.048,.055,0x655d53)
-                box(a*.96,b*.551,7.038,.076,.084,.066,0x796e59)
-            box(0,a*.302,2.51,.16,.016,.315,0xaaa386,10)
-            box(0,a*.314,2.53,.124,.014,.23,0x545d59)
+                box(a*.311,b*.311,.103,.05,.05,.05,0x655d53)
+                box(a*.96,b*.514,7.037,.076,.084,.066,0x796e59)
+            box(0,a*.298,2.51,.129,.016,.201,0xbab099,10)
+            box(0,a*.31,2.53,.086,.014,.126,0x676155)
+            box(0,a*.318,4.538,.21,.057,.062,steel)
+            beam((a*.28,.273,4.54),(a*1.015,.273,7.004),.029,.044,steel)
+
+def brace():
+    # s=9780, origin along the offset row. Short returns go around each
+    # mounting foot, not between the entire column row and the track.
+    h=1.51
+    for d in [-1,1]:
+        x=-.802;y=9.942+d*3.136
+        railpath([(x-.57,y+.795),(x+.531,y+.795),(x+.531,y-.795),(x-.57,y-.795)],h)
+        if not fine:
+            box(x,y,h+.125,.555,.593,.25,0x88806e,3,True)
+            box(x,y,h+.264,.494,.547,.088,0xa19780,10)
+            beam((x,y,h+.253),(x,9.942+d*.123,8.51),.294,.371,0xe8e0c9,10)
+        else:
+            for k in [-1,1]:
+                beam((x+.154*k,y,h+.281),(x+.154*k,9.942+d*.123,8.516),.053,.411,0xdad3bc)
+            for u in (-.201,.201):
+                for v in (-.206,.206):box(x+u,y+v,h+.343,.072,.073,.072,0x696256)
+    if not fine:
+        box(-.802,9.942,8.59,.643,1.162,.305,0xd9d1b7,10)
+        box(-.802,9.942,8.851,.495,1.248,.238,0x978c75,10)
+        for v in (8.781,9.327):box(-.802,9.942,v,.398,12.148,.099,0x857b67,10)
+        # A perforated web. The circular openings are through the steel
+        # even on mobile. Divide each side into rings, not dark decals.
+        for i in range(12):
+            y=4.442+i
+            for d in (-1,1):
+                x=-.802+d*.079
+                hole=ellipse(y,9.054,.152,.152,8)
+                out=[(y+.5*dx,9.054+.261*dy)for dx,dy in
+                     [(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1),(0,-1),(1,-1)]]
+                for j in range(8):
+                    ring=[(x,*out[j-1]),(x,*out[j]),(x,*hole[j]),(x,*hole[j-1])]
+                    face(ring if d>0 else ring[::-1],0x7b715f,10)
+                    if d==1:
+                        u=x-.158
+                        face([(x,*hole[j-1]),(x,*hole[j]),(u,*hole[j]),(u,*hole[j-1])],0x534f43,10)
+
 def canopy():
     # Set on the offset last row of columns. A haunched tie reaches
     # the head of the independently supported terminal edge.
