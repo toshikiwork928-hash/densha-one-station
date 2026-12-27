@@ -357,26 +357,47 @@ function buildJr(ctx: GameContext): void {
     const p=J(t,w,y+height/2);
     c.at(H+t).add(key,P.box,M(p.x,p.y,p.z,theta,len,height,width),color);
   }
-  // Cap a tapered deck with a continuous metre-based crushed stone map.
+  // Each sleeper stands on a shallow crown. Connect the two variable
+  // shoulders to the shared shingle bed with the same metre-based UVs.
+  // The concrete parapets and cable trays have their own finish.
+  const section=(t:number,edge:number):[number,number,number][]=>{
+    const row:[number,number,number][]=[[-edge,.218,0x89857c]];
+    for(const w of tracks(t))row.push(
+      [w-1.82,.168,0x8e857c],[w-1.14,.302,0xa69784],[w-.827,.302,0x916f5c],
+      [w-.331,.304,0x9b877b],[w+.331,.304,0x926f5c],[w+.827,.302,0xa09487],
+      [w+1.14,.302,0x8e857c],[w+1.82,.168,0x807971]);
+    row.push([edge,.218,0x89857c]);
+    return row;
+  };
   function top(a:number,b:number,left:number,right:number){
-    const A=J(a,-left,DT+.3), B=J(b,-right,DT+.3), C=J(b,right,DT+.3), D=J(a,left,DT+.3);
-    const pos=new Float32Array([...A.toArray(),...C.toArray(),...B.toArray(),...C.toArray(),...A.toArray(),...D.toArray()]);
-    const uv=new Float32Array([a,-left,b,right,b,-right,b,right,a,-left,a,left].map(x=>x/3.2));
-    const nrm=new Float32Array([0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0]);
-    far.at(H+(a+b)/2).add('stone',{pos,uv,nrm,count:6},new THREE.Matrix4(),0xbba69a);
+    const L=section(a,left),R=section(b,right),batch=far.at(H+(a+b)/2);
+    const positions=(t:number,v:typeof L)=>v.map(([w,h])=>J(t,w,DT+h));
+    const p=positions(a,L),q=positions(b,R),identity=new THREE.Matrix4();
+    for(let j=0;j<L.length-1;j++){
+      const A=p[j],B=q[j],C=q[j+1],D=p[j+1];
+      const n=C.clone().sub(A).cross(B.clone().sub(A)).normalize().toArray();
+      const pos=new Float32Array([...A.toArray(),...C.toArray(),...B.toArray(),...C.toArray(),...A.toArray(),...D.toArray()]);
+      const u=L[j][0],v=R[j][0],w=R[j+1][0],x=L[j+1][0];
+      const uv=new Float32Array([a,u,b,w,b,v,b,w,a,u,a,x].map(t=>t/3.2));
+      const nrm=new Float32Array([...n,...n,...n,...n,...n,...n]);
+      batch.add('stone',{pos,uv,nrm,count:6},identity,L[j][2]);
+    }
   }
 
   const wireY=12.2;
   for(let a=-H;a<H;){
     const b=a+((a>=-40&&a<50||a>=220&&a<310)?5:10);
     const u=hw(a),v=hw(b);
-    block(far,(a+b)/2,0,DT-.9,b-a,2*Math.min(u,v)-.09,1.18,0xb3afa3);
+    block(far,(a+b)/2,0,DT-.9,b-a,2*Math.min(u,v)-.09,1.05,0xb3afa3);
     top(a,b,u-.31,v-.31);
+    bar(far,a,b,0,0,.402,DT+.148,.201,0x928f84);
+    for(let i=a;i<b;i+=2.5)block(near,i+1.25,0,DT+.342,2.448,.44,.063,0xada79a);
     for(const side of [-1,1]){
       const l=side*(u-.22),r=side*(v-.22);
       bar(far,a,b,l,r,.53,DT-1.5,1.85,0x969994);
       bar(far,a,b,l,r,.21,DT+.35,1.02,0xc6c9c2);
       bar(near,a,b,l,r,.29,DT+1.37,.075,0x747c7c);
+      bar(far,a,b,l-side*.457,r-side*.457,.459,DT+.147,.279,0x9e9a90);
       // Flanged longitudinal beams and stiffeners visible from the street.
       bar(far,a,b,l,r,.37,DT-1.9,.4,0x4c665b);
       for(const y of [DT-1.9,DT-1.57])bar(near,a,b,l,r,.7,y,.07,0x718577);

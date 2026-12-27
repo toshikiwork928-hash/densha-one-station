@@ -21,6 +21,7 @@ export type TerminalPart = 'NM_Nose'|'NM_West'|'NM_East'|'NM_Capital'|'NM_Apron'
   |'NM_Lantern'|'NM_Lawn'|'NM_Hanazono'|'NM_Median'|'NM_Inns'|'NM_Airin'
   |'NM_SouthCourt'|'NM_WestSquare'|'NM_Sankaku'|'NM_ColourWall'|'NM_HanazonoWest'
   |'NM_TileSite'|'NM_Round'|'NM_Elbow'|'NM_Alley'|'NM_Diagonal'|'NM_Honmachi'|'NM_RedRoof'
+  |'NM_AvenueSpan'|'NM_CrossFrame'|'NM_JRBank'
   |'NM_Display'|'NM_Cafe'|'NM_Outlet'|'NM_Lintel'|'NM_Arcade'|'NM_Brick'
   |'NM_Shikitsu'|'NM_Junction'|'NM_Row'|'NM_Gallery'|'NM_BrickFlats'|'NM_Rental'|'NM_EastRow'
   |'NM_Centara'|'NM_Square'|'NM_Grounds'|'NM_Promenade'|'NM_Arrival'|'NM_Crown'|'NM_Parks'|'NM_ParkTower'|'NM_Residence';

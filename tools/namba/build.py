@@ -60,7 +60,7 @@ def wall(pts,z,h,c,i=15,rev=False):
 def lerp(a,b,t):return tuple(x+(y-x)*t for x,y in zip(a,b))
 def foliage(name,x,y,z,h,r,kind='Tree'):
     if not fine:roots.setdefault(name,[]).append([*(round(t,2) for t in (x,y,z,h,r)),kind])
-for script in ['places','terminal','parks','shin','interchange','civil','arrival','grounds','promenade','south','shikitsu','streets','lantern','hall','hotel','blocks','skyline','ebisu','arena','roofplant','garden','hiroba','approach','hanazono','inns','southwest','sankaku','east','ebisunishi','honmachi']:
+for script in ['places','terminal','parks','shin','interchange','civil','arrival','grounds','promenade','south','shikitsu','streets','lantern','hall','hotel','blocks','skyline','ebisu','arena','roofplant','garden','hiroba','approach','hanazono','inns','southwest','sankaku','east','ebisunishi','honmachi','shinsteel']:
     exec(compile((root/(script+'.py')).read_text(),script+'.py','exec'))
 for fine in [False,True]:
     terminal()
@@ -98,6 +98,8 @@ for fine in [False,True]:
     ebisunishi()
     lineSideRow()
     redApartment()
+    avenueGirder()
+    trackRetainer()
 
 matchPlanters()
 data={k:v for k,v in data.items() if v[0]}

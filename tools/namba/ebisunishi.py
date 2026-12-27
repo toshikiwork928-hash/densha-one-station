@@ -35,7 +35,17 @@ def terraceEdge(path,z,level,depth,c,glass=False):
                     box(x,y,z+.788,.11,.11,1.43,0x7f7265,10,True)
             beam((*p,z+1.173),(*q,z+1.173),.054,.053,0x756655,10)
 
-def terraceWing(outlinePoints,top,partitions,levels,lobby,colour,roofColour):
+def cornerLanding(p,q,z,h,c):
+    # Only the projecting stack to the left has full-height doors.
+    # The tile return on its right has a single wide clerestory.
+    a,b,d=[lerp(p,q,t) for t in (.521,.742,.751)]
+    room(p,a,z,h,.36,.281,c,0xc7d2d8,2.81)
+    wall([a,b],z,z+1.474,c,2)
+    wall([a,b],z+2.495,h,c,2)
+    wall([a,b],z+1.474,z+2.495,0xd7dddd,7 if randomizer.random()<.27 else 6)
+    wall([b,d,q],z,h,c,2)
+
+def terraceWing(outlinePoints,top,partitions,levels,lobby,colour,roofColour,landing=False):
     # Each selected edge has a true open gallery projecting from the core.
     # The others are blind tile, doors or service windows.
     pairs=list(zip(outlinePoints,outlinePoints[1:]+outlinePoints[:1]))
@@ -59,7 +69,8 @@ def terraceWing(outlinePoints,top,partitions,levels,lobby,colour,roofColour):
             if length(p,q)>5.41 and i%3!=1:
                 for j in range(levels):
                     z=lobby+(top-lobby)*j/levels
-                    room(p,q,z,z+(top-lobby)/levels,1.289,.71,colour,0x9dabae,3.78)
+                    if i==0 and landing:cornerLanding(p,q,z,z+(top-lobby)/levels,colour)
+                    else:room(p,q,z,z+(top-lobby)/levels,1.289,.71,colour,0x9dabae,3.78)
             else:wall([p,q],lobby,top,colour,2)
     else:
         for i,(p,q) in enumerate(pairs):
@@ -75,16 +86,16 @@ def southRound():
     part('Round')
     # The chamfer turns into a convex balcony on the diagonal street.
     # Only the low plinth spans the light court on the east.
-    brick=0xc27253
-    arcSouth=arc(54.64,7.06,19.8,19.75,-pi/2,-.742,7)
-    wallLine=[(44.63,-15.11),(53.69,-14.33),*arcSouth,(68.81,-1.65),
+    brick=0xe8aa91
+    arcSouth=arc(56.296,7.06,17.617,19.75,-pi/2,-.742,7)
+    wallLine=[(44.63,-15.11),(55.68,-14.49),*arcSouth,(68.81,-1.65),
               (72.94,1.16),(67.39,9.31),(67.16,12.21),(63.35,11.75),
               (63.17,14.29),(58.58,13.86),(58.79,10.91),(52.87,10.15),
               (51.44,22.26),(58.36,23.66),(57.65,29.02),(54.17,28.67),
               (54.01,30.65),(44.51,29.61),(44.67,28.49),(39.91,27.93)]
     end=len(wallLine)
     terraceWing(wallLine,47.98,[(2,9,1.19,False),(11,12,.871,True),
-                 (end-4,end-3,.96,True),(end-1,end,1.528,False)],14,4.37,brick,0x817f7c)
+                 (end-4,end-3,.96,True),(end-1,end,1.528,False)],14,4.37,brick,0x817f7c,True)
     start,finish=wallLine[-1],wallLine[0]
     if not fine:
         # Three interrupted stretches of grey rails on the orange return.
@@ -94,16 +105,20 @@ def southRound():
                 strip(rim([lerp(start,finish,t) for t in (a,b)],1.652),.126,z+.17,z+1.164,
                       0x94979b if a>.22 else 0x91735e,14)
             # One balcony stack, separately slabbed, around the angled end.
-            box(48.71,-15.634,z,6.08,1.73,.241,0x9c7462,2)
-            box(48.71,-16.42,z+.606,6.08,.163,1.07,0x939993,14)
+            box(48.063,-15.564,z,4.897,1.935,.241,0xbb9a87,2)
+            strip([(45.716,-14.978),(45.716,-16.434),(50.408,-16.434),
+                   (50.408,-14.746)],.159,z+.089,z+1.146,0xbfc7c4,14)
+            box(48.063,-16.435,z+1.148,4.878,.182,.098,0x63574d,10)
         for t in [.055,.527,.917]:
             x,y=lerp(start,finish,t)
             box(x-1.062,y-.12,2.269,.836,.792,4.246,0x996451,2,True)
         for t in [.226,.633,.823]:
             x,y=lerp(start,finish,t)
             box(x-1.666,y-.18,23.918,.128,.138,47.429,0xb29883,10,True)
-        for x,y in [(45.03,-15.15),(52.67,-14.89)]:
-            box(x,y,24.032,.922,1.46,47.921,brick,2,True)
+        box(45.03,-15.15,24.032,.922,1.46,47.921,brick,2,True)
+        for x,y in [(50.652,-15.29),(55.27,-14.64)]:
+            box(x,y,2.216,.548,1.18,4.298,0xad7f69,2,True)
+        box(52.661,-15.163,3.974,5.248,1.19,.401,0xa58671,3)
         # Low corner columns, tiled gate cheeks, entrance and bike canopy.
         solid([(40.37,10.56),(45.01,11.24),(44.33,17.43),(39.43,16.87)],
               .127,.237,0x96897e,3,0xcbb096,True)
@@ -127,8 +142,11 @@ def southRound():
             for t in [.232,.537,.78,.963]:
                 q=offset(lerp(start,finish,t),finish,.507)
                 box(*q,base+.63,.72,.811,.76,0xc9beb0,8)
-            for k in range(8):
-                box(45.96+.785*k,-16.527,base+.68,.054,.058,.991,0x796c5f,10)
+            for k in range(6):
+                box(45.706+.941*k,-16.527,base+.618,.073,.072,1.074,0x716356,10)
+            a,b=rim([lerp(wallLine[0],wallLine[1],t) for t in (.518,.745)],.044)
+            for z in [1.46,2.52]:beam((*a,base+z),(*b,base+z),.092,.078,0x805f4c)
+            for t in [0,.5,1]:box(*lerp(a,b,t),base+1.98,.082,.097,1.059,0x765a4a,10)
         for i in range(5):
             box(39.78+.159*i,13.96,.233+i*.052,.219,4.177,.093,0xc4b59f,1)
     rooftop(52.44,-6.49,47.959,3.72,4.66,1.71)
@@ -136,7 +154,7 @@ def southRound():
 def northElbow():
     part('Elbow')
     # The north row reads as two return wings joined at one landing.
-    brick=0xc27857
+    brick=0xd99b7e
     outlineN=[(54.62,66.78),(62.87,41.03),(70.02,43.39),(64.68,61.77),
               (71.59,64.02),(74.61,52.098),(77.81,53.293),(74.88,64.62),
               (93.68,70.21),(91.06,79.27),(68.72,72.648),(69.33,70.07),

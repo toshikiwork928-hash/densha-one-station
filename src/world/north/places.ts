@@ -1,3 +1,4 @@
+import { JR_CROSSING } from '../../route/namba-sites';
 // Site coordinates are in the local Blender frame, measured from the
 // canonical 堺→なんば line. downFrame maps that frame to either direction.
 import { Vector3 } from 'three';
@@ -5,7 +6,7 @@ import type { GameContext } from '../../core/context';
 import { M } from '../batch';
 import { ebisuStreet } from './ebisu';
 import { nambanaka } from './nambanaka';
-import { innSigns } from './inn-signs';
+import { stationStreetSigns } from './inn-signs';
 import { getTerrain } from '../terrain';
 import { plant } from '../field/vegetation';
 import gardens from '../field/namba-garden.json';
@@ -51,7 +52,10 @@ export function buildNambaPlaces(ctx: GameContext,active:GameContext) {
   if (!hasNorthPart(ctx.scene,'NM_Parks')) return false;
   site(ctx,'NM_Hanazono',8450);
   site(ctx,'NM_Median',8450);
-  if(site(ctx,'NM_Inns',8450))innSigns(ctx,active);
+  site(ctx,'NM_AvenueSpan',8468);
+  site(ctx,'NM_CrossFrame',8468);
+  site(ctx,'NM_JRBank',JR_CROSSING.s0,0,Math.PI/2-JR_CROSSING.angle);
+  if(site(ctx,'NM_Inns',8450))stationStreetSigns(ctx,active);
   site(ctx,'NM_Airin',8450);
   site(ctx,'NM_SouthCourt',8390);
   site(ctx,'NM_WestSquare',8500);
