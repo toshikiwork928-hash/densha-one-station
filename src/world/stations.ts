@@ -299,7 +299,9 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
     const bottom = shin ? -gy-1.1 : 0;
     const top = -gy + 1.2 + PLATFORM_RISE;
     box(-5.2, (top+bottom)/2, len * .2, 2.6, top-bottom, 7, 0xd8d4ca);
-    box(-5.2, PLATFORM_TOP + 2.6, len * .2, 2.8, .2, 7.4, 0x6b7680);
+    // This small roof belongs to the street-level enclosure. With the
+    // through span it would hang by itself, 4.11 m over the pavement.
+    if (!shin) box(-5.2, PLATFORM_TOP + 2.6, len * .2, 2.8, .2, 7.4, 0x6b7680);
   }
   // 駅舎の位置: 局所 +z = s の減る向き（なんば寄り）。構成（structure）が無ければ中央。ends = 両端に小さな駅舎を1棟ずつ
   const stc = sta.structure, endPos = opt.end ?? stc?.end ?? 'center', wood = (opt.style ?? stc?.style) === 'wood-western';

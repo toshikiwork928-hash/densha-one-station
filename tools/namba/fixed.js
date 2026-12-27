@@ -155,8 +155,20 @@ async ({ratio,filter})=>{
  ['hanazono',[8476.81532,-1.30273,-13.7],[8448.68614,-23.76935,-12.52630],72.93605],
  ['curbside',[8467.48941,-10.4,-12.78],[8438.74042,-32.06785,-6.75971],88.60357],
  ['innrow',[8459.69054,41.3062,-13.22],[8488.5338,55.16499,-7.13632],77.76968],
+ ['foodlane',[8549.38,10.45,-13.24],[8564.6,13.85,-11.44],62],
+ ['yatai',[8556.48,18.49,-13.47],[8571.04,17.32,-12.65],66],
+ ['sankaku',[8570,29.27,-12.65],[8558,16.21,-11.31],59],
+ ['eastwall',[8619.16,27.28,-12.54],[8661.41,18.91,-9.72],53],
+ ['crossunder',[8627.6,32.4,-11.1],[8614,3.55,-10.25],62],
+ ['southcourt',[8422,-96,43],[8376,-65,-7],61],
+ ['westtaxi',[8473.2,-36.2,-12.36],[8507,-57,-3],61],
+ ['wedge',[8481,-120,50],[8510,-36,-8.6],60],
  ];
- if(new Set(defs.map(a=>a[0])).size!==defs.length)throw Error('duplicate camera name');
+ const names=new Set();
+ for(const [name] of defs){
+   if(names.has(name))throw Error('duplicate camera '+name);
+   names.add(name);
+ }
  if(filter)for(const target of filter.split(',')){
    if(!defs.some(a=>a[0]===target))throw Error('missing camera '+target);
  }
@@ -215,5 +227,6 @@ async ({ratio,filter})=>{
      api:{calls:r.info.render.calls,triangles:r.info.render.triangles},draws:[...draws],image:r.domElement.toDataURL().split(',')[1]};
  };
  return defs.map(([name],i)=>[i,name,9]).filter(a=>filter?filter.split(',').includes(a[1]):
-    !a[1].startsWith('map')&&!['hanazono','curbside','innrow'].includes(a[1])&&(a[1]!=='museum'||innerWidth===762&&innerHeight===799));
+    !a[1].startsWith('map')&&!['hanazono','curbside','innrow','foodlane','yatai','sankaku','eastwall',
+      'crossunder','southcourt','westtaxi','wedge'].includes(a[1])&&(a[1]!=='museum'||innerWidth===762&&innerHeight===799));
 }
