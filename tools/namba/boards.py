@@ -101,11 +101,12 @@ def make(page,folder,out,data,index,lookup):
     def take(n):
         rec=lookup[INDEX[n-1]]
         return rec
-    def image(rec,side):
-        path=(folder/rec['photos'][side]).resolve()
+    def image(rec,side,hud=False):
+        path=(folder/rec['hud' if hud else 'photos'][side]).resolve()
         assert path.parent==folder/'images'
         raw=path.read_bytes()
-        assert hashlib.sha256(raw).hexdigest()==rec['match']['hashes'][side]
+        hashes=rec['hudHashes'] if hud else rec['match']['hashes']
+        assert hashlib.sha256(raw).hexdigest()==hashes[side]
         assert list(struct.unpack('>II',raw[16:24]))==rec['pose']['px'],path
         return '<img src="data:image/png;base64,'+base64.b64encode(raw).decode()+'">'
     def short(rec):
@@ -124,6 +125,12 @@ def make(page,folder,out,data,index,lookup):
         px=' × '.join(map(str,p['px']))
         env=TIMES[p['env']['timeOfDay']]+'・'+WEATHER[p['env']['weather']]
         caption=f"{MODES[p['mode']]}　{env}　{quality}画質　{px} px"
+        if slug=='arrival':
+            assert a['key']=='photo-downphoto8' and int(p['clock'])==35239 and p['doors']=='open'
+            lines.extend(['<article><section><h2>乗務中の表示</h2>',
+                          '<div class="meta">09:47:19　戸開　停止誤差 +2.40 m</div></section>',
+                          '<div class="pictures">',image(a,0,True),image(a,1,True),'</div></article>'])
+            heading='同じ画面の景観'
         lines.extend(['<article><section>',f'<h2><span class="num">{no:02d}</span>{heading}</h2>',
                       f'<div class="meta">{caption}</div></section>',
                       '<div class="pictures">',image(first,int(control)),image(last,1),'</div>'])
@@ -150,7 +157,8 @@ def make(page,folder,out,data,index,lookup):
         .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.textContent);
       return {width:document.body.scrollWidth,height:document.body.scrollHeight,over,count:document.images.length}
     }""")
-    assert not result['over'] and result['width']==width and result['count']==len(views)*2,result
+    pairs=len(views)+int(slug=='arrival')
+    assert not result['over'] and result['width']==width and result['count']==pairs*2,result
     target=out/f'{index+1:02d}-{slug}.png'
     page.screenshot(path=str(target),full_page=True)
     assert tuple(struct.unpack('>II',target.read_bytes()[16:24]))==(width,result['height'])

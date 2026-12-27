@@ -26,6 +26,12 @@ python3 tools/namba/cache.py
 npm run dev -- --host 127.0.0.1 --strictPort --port 5771
 ```
 
+音声の403が解消したかは `python3 tools/namba/audio.py --dev 5770 5771` で検査する。ゲームが乗務時に要求する5本と、全ファイルを直接読み出す検査を区別する。後者は6本のそれぞれで全体の200、1,024〜4,095バイトの部分取得の206、ヘッダーと内容を原本と照合する。公開版相当、候補の順で `npm run build` 後に `npm run preview -- --host 127.0.0.1 --strictPort --port 5782` と、同様にポート5783を起動すれば、次でビルド出力も含めて検査できる。
+
+```sh
+python3 tools/namba/audio.py --dev 5770 5771 --preview 5782 5783
+```
+
 ## 利用者と同じ入口からの確認
 
 以下のコマンドは候補側のルートで実行する。`matrix.py` は `--run` を省くと収録済みの記録を読む。`--only pc-down 393-down` などで実行対象を絞れる。撮り直しは別の `--tag` を使い、前回の記録と混ぜない。
