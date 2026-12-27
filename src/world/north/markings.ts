@@ -10,7 +10,8 @@ type Sample=[number,number];
 // Crossing centre and the distance from it to the two curbs along
 // and across the railway. The split Route 25 approaches are wider.
 const junctions=[
-  [8477.9,-13.2,4.7,4.9],[8476.7,31.8,4.55,4.5],
+  [8479.15,-13.2,5.95,4.5],[8476.45,31.8,5.95,4.2],
+  [8461.59,-13.2,5.95,4.5],[8458.37,31.8,5.95,4.2],
   [8785.7,21.4,3.2,4.55],[8892.3,25.8,5.3,4.94],
   [8961.8,-49.4,8.91,6.65],[8963.4,26.3,8.62,5.93],
   [9150.6,24.6,4.22,5.13],[9286.5,22.3,4.42,4.65],
@@ -18,7 +19,9 @@ const junctions=[
 ] as const;
 
 export function nambaCrosswalks(frame:Axis){
-  const nodes=junctions.map(([s,l,u,v])=>({s:frame.mapS(s),l:frame.mapL(l),u,v,split:s===8963.4}));
+  const sign=Math.sign(frame.mapL(1)-frame.mapL(0));
+  const nodes=junctions.map(([s,l,u,v])=>({s:frame.mapS(s),l:frame.mapL(l),u,v,split:s===8963.4,
+    divided:s<8500?sign*(s>8470?-1:1):0}));
   const painted:{x:number;z:number}[]=[];
   return (b:GeoBatch,lane:Street,road:Vector3[],sl:Sample[],along:number[],openings?:Opening[])=>{
     const width=Math.min(lane.w,lane.first,lane.last);
@@ -50,6 +53,9 @@ export function nambaCrosswalks(frame:Axis){
           }
         };
         const [s,l]=sl[index+step],across=Math.abs(s-site.s)<Math.abs(l-site.l);
+        // At Shin-Imamiya only cross the side street south of both
+        // carriageways. The middle is an opening through the islands.
+        if(site.divided&&!across&&(site.divided!==sign||(s-site.s)*sign>0))continue;
         // Two carriageways diverge immediately west of this point.
         // The island and the crossing on that arm are under the rail deck.
         if(site.split&&across&&lane.w<10)continue;
@@ -65,7 +71,9 @@ export function nambaCrosswalks(frame:Axis){
         const n=Math.floor((width-1.14)/.85);
         for(let i=0;i<n;i++)quad(x,y,z,dx,dz,(i-(n-1)/2)*.85,0,.426,3.23);
         // Approaching vehicles use the left, with space for the gutter.
-        if(width>=7)quad(x,y,z,dx,dz,(width-1.53)*.25,2.86,(width-1.58)*.5,.38);
+        if(site.divided&&across){
+          if((l-site.l)*site.divided>0)quad(x,y,z,dx,dz,0,2.86,width-1.58,.38);
+        }else if(width>=7)quad(x,y,z,dx,dz,(width-1.53)*.25,2.86,(width-1.58)*.5,.38);
       }
     }
     // A centre marking on the straight sections of the ordinary avenues.
@@ -78,7 +86,8 @@ export function nambaCrosswalks(frame:Axis){
         const [s,l]=sl[i];
         if(s<min||s>max||Math.abs(l-lat)>96||Math.abs(s-road25)<16)continue;
         const a=road[i-1],v=road[i],len=Math.hypot(v.x-a.x,v.z-a.z);
-        if(len<6.47||Math.abs(v.y-a.y)>.035)continue;
+        const avenue=width===11.9&&Math.abs(s-frame.mapS(8469))<29;
+        if(len<(avenue?2.45:6.47)||Math.abs(v.y-a.y)>.035)continue;
         const dx=(v.x-a.x)/len,dz=(v.z-a.z)/len;
         const count=Math.max(1,Math.round(len/8.74));
         for(let j=0;j<count;j++){
@@ -87,7 +96,10 @@ export function nambaCrosswalks(frame:Axis){
           if(openings?.some(q=>k>q.from-7.31&&k<q.to+7.31))continue;
           const p=a.clone().lerp(v,t);
           if(painted.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<31))continue;
-          quad(p.x,p.y+.006,p.z,dx,dz,0,0,.132,3.51);
+          if(avenue){
+            if(len<6.47&&i%3!==1)continue;
+            for(const offset of [-1.761,1.761])quad(p.x,p.y+.006,p.z,dx,dz,offset,0,.131,Math.min(len-.22,3.51));
+          }else quad(p.x,p.y+.006,p.z,dx,dz,0,0,.132,3.51);
         }
       }
     }

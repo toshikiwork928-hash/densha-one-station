@@ -2,7 +2,7 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {ROUTES} from '../src/route';
 import {observeReservedRoad} from '../src/world/road-verge';
-import {loadNorth,finishNorth} from '../src/world/north/field';
+import {loadNorth,finishNorth,hasNorthPart} from '../src/world/north/field';
 import {readFieldGlb} from '../src/world/field/hamadera';
 import {registerForest,finishForest} from '../src/world/field/vegetation';
 import {loadSeating,installSeating} from '../src/world/field/seating';
@@ -20,6 +20,7 @@ mkdirSync(out,{recursive:true});
 async function install(ctx:GameContext){
   offline();
   await loadNorth(ctx,low);
+  assert(hasNorthPart(ctx.scene,'NM_Parks'),'missing actual Namba scenery');
   await loadSeating(ctx,low);
   const flora = new Map();
   const canopy=await readFieldGlb(new URL('koya'+(low?'-lite':'')+'.glb.gz',import.meta.url));

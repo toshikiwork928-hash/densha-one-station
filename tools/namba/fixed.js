@@ -152,6 +152,8 @@ async ({ratio,filter})=>{
  ['westfleet',[10014,-84,-9.3],[9970,-84,-9.1],63],
  ['deckedge',[9854,-101,3.65],[9873,-83,-4.17],57],
  ['overpark',[9823,-163,56],[9850,-64,1.53],55],
+ ['corner',[8476.81532,-1.30273,-13.7],[8448.68614,-23.76935,-12.52630],72.93605],
+ ['innrow',[8459.69054,41.3062,-13.22],[8488.5338,55.16499,-7.13632],77.76968],
  ];
  c.actions.cycleCamera(); c.actions.cycleCamera();
  window.tick();
@@ -180,6 +182,14 @@ async ({ratio,filter})=>{
      if(innerWidth!==762||innerHeight!==799)throw Error('Use the museum device for this reference');
      cam.setViewOffset(762,799,0,205.175,762,799);
    }
+   if(name==='corner'){
+     if(innerWidth!==494||innerHeight!==742)throw Error('Use facade for the corner reference');
+     cam.setViewOffset(494,742,0,-297.65594,494,742);
+   }
+   if(name==='innrow'){
+     if(innerWidth!==1000||innerHeight!==666)throw Error('Use plaza for the lodging row');
+     cam.setViewOffset(1000,666,0,-147.66754,1000,666);
+   }
    cam.position.copy(tr.at(...eye));cam.lookAt(tr.at(...aim));cam.fov=fov;
    cam.near=.095;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
    c.events.emit('frame',{time:0,dt:0,state:c.state.state});
@@ -200,5 +210,5 @@ async ({ratio,filter})=>{
      api:{calls:r.info.render.calls,triangles:r.info.render.triangles},draws:[...draws],image:r.domElement.toDataURL().split(',')[1]};
  };
  return defs.map(([name],i)=>[i,name,9]).filter(a=>filter?filter.split(',').includes(a[1]):
-    !a[1].startsWith('map')&&(a[1]!=='museum'||innerWidth===762&&innerHeight===799));
+    !a[1].startsWith('map')&&!['corner','innrow'].includes(a[1])&&(a[1]!=='museum'||innerWidth===762&&innerHeight===799));
 }

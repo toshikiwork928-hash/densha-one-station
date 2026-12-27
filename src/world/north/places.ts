@@ -48,6 +48,8 @@ function site(ctx: GameContext, name: TerminalPart, s: number, lat = 0, angle = 
 
 export function buildNambaPlaces(ctx: GameContext,active:GameContext) {
   if (!hasNorthPart(ctx.scene,'NM_Parks')) return false;
+  site(ctx,'NM_Hanazono',8450);
+  site(ctx,'NM_Median',8450);
   site(ctx,'NM_Lawn',8600);
   if(site(ctx,'NM_EbisuGate',8986))ebisuStreet(ctx,active);
   if(site(ctx,'NM_Arena',9800,-250))nambanaka(ctx);

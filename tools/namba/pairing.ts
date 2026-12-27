@@ -4,7 +4,7 @@
 import {Matrix4,Vector3,Ray} from 'three';
 import {coordinates} from './volumes';
 
-const places=new Set(['EbisuGate','Display','Junction','Shikitsu','Grounds','Lawn','Lantern',
+const places=new Set(['EbisuGate','Display','Junction','Shikitsu','Grounds','Lawn','Lantern','Hanazono','Median',
    'Parks','Square','ParkTower','Residence','Centara','Promenade','Arrival','SkyO','Nankai','Swiss','Arena','Hiroba','Approach']);
 const houses=new Set(['Gallery','BrickFlats','Rental','Row']);
 const shops=new Set(['Arcade','Brick','Outlet','Cafe','Lintel']);
@@ -19,6 +19,7 @@ const streetFurniture=new Set(['seating','stations','koya','signs','signals','te
 // Both the shell and local fittings are tested. Only look for cuts
 // between different systems, not the attachments of the same module.
 function inspect(a:string,b:string){
+  if((a==='Hanazono'||a==='Median')&&streetFurniture.has(b))return true;
   if(a==='Approach'&&['Parks','SkyO','Arrival','Promenade','terminal'].includes(b))return true;
   if(places.has(a))return houses.has(b)||viaduct.has(b)||interchange.has(b)||shops.has(b)||
     gantry.has(b)||['district','town','wiring','piers','crossing','signals','landmarks'].includes(b);

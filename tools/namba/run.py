@@ -8,7 +8,7 @@ out=Path(os.environ.get('QA_OUT','out/namba'))/tag/(device+'-'+case)
 out.mkdir(parents=True,exist_ok=True)
 cache=Path(os.environ.get('QA_CACHE','out/cc0'))
 origin='http://127.0.0.1:'+port
-width,height,ratio={'pc':(1100,650,1),'393':(393,798,1),'photo':(412,794,1),'320':(320,690,.75),'land':(844,390,.75),'test':(840,500,1),'map':(922,2048,1),'aerial':(810,1020,1),'record':(2048,922,1),'museum':(762,799,1)}[device]
+width,height,ratio={'pc':(1100,650,1),'393':(393,798,1),'photo':(412,794,1),'320':(320,690,.75),'land':(844,390,.75),'test':(840,500,1),'map':(922,2048,1),'aerial':(810,1020,1),'record':(2048,922,1),'museum':(762,799,1),'facade':(494,742,1),'plaza':(1000,666,1)}[device]
 mobile=device in ('393','320','land','photo')
 up=case.startswith('up')
 short='short' in case

@@ -102,6 +102,15 @@ function arenaStreets(roads:OsmData['roads']){
 export function alignNambaStreets(data:OsmData):OsmData {
   const roads=data.roads.map(row=>{
     const [cls,width,name]=row, raw=row[3] as number[];
+    // Two separate ways across the south end of Shin-Imamiya.
+    // Keep both axes. At their actual intersections with the flanking
+    // streets, add explicit vertices for the stop lines and openings.
+    if(name==='尼崎平野線'){
+      if(raw[0]===8493.2)return [cls,11.9,name,
+        [...raw.slice(0,6),8479.15,-13.2,8476.45,31.8,...raw.slice(6)]];
+      if(raw[0]===8442)return [cls,11.9,name,
+        [...raw.slice(0,4),8458.37,31.8,8461.59,-13.2,...raw.slice(4)]];
+    }
     // Two halves of the eastern side street and the branch to the west
     // side of the station. Boundaries stay connected at the same points.
     if(raw[0]===8526.4&&raw[1]===341.2)
@@ -122,9 +131,9 @@ export function alignNambaStreets(data:OsmData):OsmData {
     if(raw[0]===9883.9&&raw[1]===-80.2)
       return [cls,width,name,[9883.9,-96.1,9883.9,-69.6,9877.8,-60.3]];
     if(raw[0]===8478.8&&raw[1]===-8.2)
-      return [cls,width,name,[8478.8,-13.2,8396,-13.2,8334,-9.6,...raw.slice(2)]];
+      return [cls,width,name,[8479.15,-13.2,8461.59,-13.2,8396,-13.2,8334,-9.6,...raw.slice(2)]];
     if(raw[0]===8476.7&&raw[1]===29.2)
-      return [cls,width,name,[8476.7,31.8,8396,31.8,8312,21.4,...raw.slice(2)]];
+      return [cls,width,name,[8476.45,31.8,8458.37,31.8,8396,31.8,8312,21.4,...raw.slice(2)]];
     // A collapsed link had left both the side streets and route 25
     // dangling. Use the surveyed ends of those streets as the corners.
     if(raw[0]===9084.9&&raw[1]===-80.1&&raw[2]===raw[0])
