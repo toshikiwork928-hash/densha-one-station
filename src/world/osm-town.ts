@@ -1170,7 +1170,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       const fits=(inset:number)=>{
         const u=w-inset*2,v=d-inset*2;
         return u>3&&v>3&&!neighbours(row,inset)&&!viaducts.obstructs(s,lat,u,v,a,Math.max(12,lv*3.1+4))&&
-          !(city&&(corners?.(s,lat,u,v,a)||eaveCheck?.(row,inset)))&&!(byMinato&&besideRoad(s,lat,u,v,a))&&!roadBlocksFootprint(s,lat,u,v,a)&&
+          !(city&&(corners?.(s,lat,u,v,a)||eaveCheck?.blocked(row,inset)))&&!(byMinato&&besideRoad(s,lat,u,v,a))&&!roadBlocksFootprint(s,lat,u,v,a)&&
           (placeFrontage(ctx.scene,parent,city,u,v)||fitHome(ctx.scene,parent,s,g,u,v,lv,type,face,h,byMinato));
       };
       const inSuburb=byMinato&&q<5580;
@@ -1191,6 +1191,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
     if(extra)continue; // A restored parcel never falls through to a larger generic house.
     if(existing==='house') {
+      const fit=eaveCheck?.houseScale(row)??1;
+      if(fit<1)b.parent=parent.clone().scale(new THREE.Vector3(fit,1,fit));
       let target=b;
       if(type==='h' && g<42 && g>7 && w>=5.4 && w<=13 && d>=6 && d<=12 && southern(s)){
         const group=Math.floor(s/240);

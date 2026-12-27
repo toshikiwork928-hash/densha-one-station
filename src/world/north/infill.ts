@@ -92,6 +92,7 @@ export function eastBlock(ctx:GameContext,row:number[]){
 // rectangle. Include an extra strip on traditional houses, apartments
 // and shops, leaving the measured centres in their original places.
 export function frontageCheck(ctx:GameContext,rows:number[][],restored:Set<number[]>) {
+  const houseEaves=.82;
   const mapped=rows.filter(row=>{
     const f=midriseOrigin(row);
     return f&&f[0]==='namba'&&f[1]>8340&&f[1]<10066&&Math.abs(row[1])<186;
@@ -103,17 +104,27 @@ export function frontageCheck(ctx:GameContext,rows:number[][],restored:Set<numbe
     let bay=0;
     if(!restored.has(row)){
       if(n<=3&&t===97&&w<40&&Math.abs(l)<64)bay=2.83;
-      else if(n<=3||Math.min(w,d)<4.5||Math.max(w,d)>34)bay=n>=4||n===3&&w>16?1.34:.82;
+      else if(n<=3||Math.min(w,d)<4.5||Math.max(w,d)>34)bay=n>=4||n===3&&w>16?1.34:houseEaves;
     }
     const shell=bay?[s,l,w+bay*2,d+bay*2,a,n,t]:row;
     lots.set(row,shell);
   }
   const test=northNeighbours(ctx,[...lots.values()]);
-  return (row:number[],inset:number)=>{
+  const blocked=(row:number[],inset:number)=>{
     const shell=lots.get(row);
     if(!shell)return false;
     return test(shell,inset+(shell[2]-row[2])/2);
   };
+  // Infill varies with the route. A wall can fit next to a measured lot
+  // while its eaves still cut the gallery. Keep the original map, house
+  // design and random window sequence. Fit only the unmeasured house.
+  const neighbour=northNeighbours(ctx,[...mapped.filter(eligible),...restored]);
+  const houseScale=(row:number[])=>{
+    if(midriseOrigin(row)||!neighbour(row,-houseEaves))return 1;
+    const side=Math.min(row[2],row[3]);
+    return side/(side+2*houseEaves);
+  };
+  return {blocked,houseScale};
 }
 
 export function placeFrontage(scene:GameContext['scene'],parent:Matrix4,lot:ReturnType<typeof urbanFrontage>,
