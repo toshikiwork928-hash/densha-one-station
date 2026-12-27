@@ -57,39 +57,51 @@ def vault():
 
 def roofLot():
     part('RoofLot')
-    # Cover from s=9760..9940 and L=-26..74; local origin s=9850, L=24.
+    # s=9760..9940, L=-26..74. Local origin s=9850, L=24.
+    # The western cut is open between the platform ends and
+    # the transverse gallery. Match the soffit and hangers in hall.ts.
     z=9.965
+    cut=-32.86     # L=-8.86
+    turn=-30       # s=9820
     if not fine:
-        cap(rect(0,0,100,180),z,0x626b68,10)
-        for d in [-1,1]:
-            box(d*49.84,0,9.774,.31,180,.56,0xb4b5a7,1)
-            box(d*49.78,0,z+.448,.338,179.35,.896,0xd1c6b2,1,True)
-            box(d*49.78,0,z+.971,.391,179.35,.15,0x8c938f,10,True)
-            box(0,d*89.82,9.78,99.45,.36,.56,0xb4b5a7,1,True)
-            box(0,d*89.72,z+.495,99.49,.41,.99,0xb1b5a9,1,True)
-        # Parking in the two northern rows. The southern banks of
-        # roof equipment leave a service driveway around the perimeter.
+        cap(rect(0,30,100,120),z,0x626b68,10)
+        cap(rect((50+cut)/2,-60,50-cut,60),z,0x626b68,10)
+        for x,y,h in [(-49.84,30,120),(49.84,0,180),(cut+.16,-60,60)]:
+            x+=.01 if x<0 else -.01
+            box(x,y,9.774,.31,h,.56,0xb4b5a7,1)
+            box(x,y,z+.448,.338,h-.65,.896,0xd1c6b2,1,True)
+            box(x,y,z+.971,.391,h-.65,.15,0x8c938f,10,True)
+        for left,right,y,d in [(-50,50,90,1),(cut,50,-90,-1),(-50,cut,turn,-1)]:
+            x=(left+right)/2
+            box(x,y-d*.18,9.78,right-left-.55,.36,.56,0xb4b5a7,1,True)
+            box(x,y-d*.28,z+.495,right-left-.51,.41,.99,0xb1b5a9,1,True)
+        # Keep road markings and equipment on the concrete side of the cut.
         for x in [-38.2,38.2]:
-            cap(rect(x,.42,.18,159),z+.018,0xdab35e)
+            start=-26 if x<0 else -79
+            cap(rect(x,(80+start)/2,.18,80-start),z+.018,0xdab35e)
             for y in [-69,-26,18,59]:
-                cap(rect(x+3.37,y,.15,9.47),z+.019,0xd9d7bb)
-        for y in [-84.3,-3.4,68.8]:
+                if y>start+4.74:cap(rect(x+3.37,y,.15,9.47),z+.019,0xd9d7bb)
+        for y in [-3.4,68.8]:
             cap(rect(0,y,79.4,.171),z+.019,0xe5e2c5)
+        rooms=[(-30,79,21,13),(1,80,22.3,13.4),(31.1,79,17.36,14.9),
+               (-43.2,4.1,7.3,8.5),(-44.2,31.9,5.3,38),
+               (45.2,-73.51,6.8,17.32),(-21.24,-15.5,5.6,4.19)]
         for x in [-46.61,46.61]:
             for y in [-78,-58,-33,-12,8,28,47,67,84]:
-                box(x,y,z+2.35,.112,.112,4.7,0x7c807c,10,True)
-                box(x,y,z+4.8,.68,.304,.22,0xeee8ce,7)
-        for x,y,w,d in [(-30,79,21,13),(1,80,22.3,13.4),(31.1,79,17.36,14.9),
-                        (-43.2,4.1,7.3,8.5),(-44.2,31.9,5.3,38),
-                        (45.2,-73.51,6.8,17.32)]:
+                pole=cut+1.04 if x<0 and y<turn else x
+                if x<0 and y in (8,28,47):pole=-48.34
+                if x>0 and y==-78:y=-85.45
+                assert all(abs(pole-u)>w/2+.36 or abs(y-v)>d/2+.36 for u,v,w,d in rooms)
+                box(pole,y,z+2.35,.112,.112,4.7,0x7c807c,10,True)
+                box(pole,y,z+4.8,.68,.304,.22,0xeee8ce,7)
+        for x,y,w,d in rooms:
             box(x,y,z+1.77,w,d,3.54,0xb0ae9c,1,True)
             box(x,y,z+3.72,w+.51,d+.51,.362,0xb4b1a4,5)
             box(x,y-d*.5-.121,z+1.54,w*.74,.255,2.68,0x586464,6,True)
-        # Roof expansion strips over the end hall.
-        for i in range(5):
-            y=-82+i*15.16
-            for d in [-1,1]:
-                box(34.83*d,y,z+.337,.27,14.98,.683,0x888a81,10,True)
+        for i in range(4):
+            y=-73+i*15.16
+            for x in [-16.96,34.83]:
+                box(x,y,z+.337,.27,14.98,.683,0x888a81,10,True)
         for x in [-32.7,-16.3,0,16.3,32.7]:
             y=30.13
             box(x,y,z+2.094,.172,.161,4.18,0x9e9e90,10,True)
@@ -97,12 +109,16 @@ def roofLot():
     else:
         for d in [-1,1]:
             for k in range(36):
-                box(d*49.84,-88+k*4.989,z+.736,.46,.209,1.465,0xb7b5ab,10,True)
+                y=-88+k*4.989
+                x=cut+.16 if d<0 and y<turn else d*49.84
+                box(x,y,z+.736,.46,.209,1.465,0xb7b5ab,10,True)
+        for k in range(4):
+            box(-48.75+k*4.48,turn+.21,z+.736,.201,.46,1.465,0xb7b5ab,10,True)
         for y in [-6.3,68.31]:
-            for x in [-26,24]:
+            for x in [-26,17.1 if y<0 else 24]:
                 for k in range(9):cap(rect(x+k*.6,y,.307,3.71),z+.036,0xded9c6)
-        for i in range(15):
-            x=-36.61+i*5.07
+        for i in range(12):
+            x=-24+i*5.97
             box(x,-89.54,9.224,.141,.783,1.517,0xbcb5a6,10)
         for x in [-38,-6,26]:
             for j in range(4):box(x+j*3.5,81.725,z+4.376,2.47,2.04,.94,0x7d8582,8,True)

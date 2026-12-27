@@ -1,4 +1,4 @@
-"""Terminal roof. Three pairs of circular fan rows and service galleries.
+"""Terminal roof. Long and transverse rows of circular fans and service galleries.
 
 The equipment is at the platform side of the deck. The car park lies
 between the transverse gallery and the ridged concourse roof. Origin on
@@ -42,7 +42,7 @@ def cooler():
 
 def plantEnd():
     part('PlantEnd')
-    # South end of the three fan banks. The walkway spans the first
+    # North end of the fan banks. The walkway spans the first
     # aisle over the shops, not a bridge over the actual station tracks.
     if not fine:
         box(0,0,3.45,91.63,4.48,.31,0xbdbfb6,10)
@@ -76,3 +76,58 @@ def plantEnd():
 def plantRoof():
     cooler()
     plantEnd()
+
+def hood():
+    # Repeating pale covers with a horizontal opening, along the outer
+    # parapet in the architect's aerial. The equipment type is uncertain.
+    part('Hood')
+    case=0xe4e5dd
+    if not fine:
+        box(0,0,.213,5.37,3.22,.426,0x8d918b,10,True)
+        box(.06,0,.85,4.79,2.895,1.037,0xa4aaa9,8,True)
+        path=[(-2.49,1.08),(-2.31,1.49),(-1.92,1.78),(-1.42,1.89),(1.49,1.89),
+              (2.08,1.75),(2.53,1.38)]
+        for i,((a,h),(b,z)) in enumerate(zip(path,path[1:])):
+            for m,n in ([(-1.48,-.437),(.437,1.48)] if i==3 else [(-1.48,1.48)]):
+                face([(a,m,h),(b,m,z),(b,n,z),(a,n,h)],case,10)
+            for sign in [-1,1]:
+                points=[(a,1.48*sign,.918),(b,1.48*sign,.918),(b,1.48*sign,z),(a,1.48*sign,h)]
+                face(points if sign<0 else points[::-1],0xcccdc6,10)
+        for x,z in (path[0],path[-1]):
+            box(x,0,(z+.913)/2,.021,2.962,z-.913,0xd9dad1,10,True)
+        wall([(-1.42,-.437),(-1.42,.437),(1.49,.437),(1.49,-.437),
+              (-1.42,-.437)],1.64,1.89,0x676f70,10)
+        cap(rect(.035,0,2.91,.874),1.64,0x333b42,15)
+        for d in [-1,1]:
+            box(2.641,d*.75,.92,.397,.77,1.47,0xb1b8b5,10,True)
+    else:
+        for k in range(8):
+            box(-1.259+k*.37,0,1.693,.053,.87,.051,0x91969a,10)
+        for d in [-1,1]:
+            box(-2.494,d*.639,.91,.18,.18,1.337,0x8e8d83,10)
+            beam((-2.471,d*.64,1.562),(-1.847,d*.64,1.827),.12,.099,0xd3d4d0)
+
+def pipeway():
+    """Only the long banks have room for the two flanking galleries."""
+    part('Pipeway')
+    for sign in (-1,1):
+        x=4.85*sign
+        if not fine:
+            box(x,0,2.694,1.72,21.727,.303,0xab9b81,10)
+            for t in [-.42,.27]:
+                box(x+t,0,2.971,.591,21.754,.421,0xc1a578,10)
+                for k in range(7):
+                    y=(k-3)*3.10
+                    box(x+t,y,3.04,.634,.393,.59,0xbca286,10)
+            for j in range(4):
+                y=(j-1.5)*6.91
+                box(x,y,1.299,.314,.396,2.612,0x877c67,10,True)
+                beam((sign*3.63,y,1.21),(sign*5.46,y,2.64),.213,.196,0xb09b75,10)
+            for y in [-10.24,10.24]:
+                box(x-.622*sign,y,2.2,1.743,.455,.472,0xa39076,10)
+                box(x,y,2.41,.471,.46,.843,0xc3a674,10)
+        else:
+            for j in range(8):
+                box(5.618*sign,(j-3.5)*3.06,3.261,.072,.077,.971,0x948570,10)
+            for z in [3.312,3.726]:
+                box(5.618*sign,0,z,.063,21.617,.062,0xc7baa1,10)

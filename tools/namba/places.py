@@ -85,17 +85,18 @@ def curb(pts,z,h=.98,metal=False):
                     box(*lerp(a,b,k/n),z+h*.51,.075,.084,h*1.02,0x676d67,10,True)
             beam((*a,z+h+.066),(*b,z+h+.066),.068,.068,0x606668)
 
-def plants(name,points,z,spacing=3.7,rad=2.2,height=5.1):
+def plants(name,points,z,spacing=3.7,rad=2.2,height=5.1,rng=None):
     # Carry the unused part of a spacing through corners, to prevent stacks.
     if fine:return
+    if rng is None:rng=randomizer
     left=spacing*.48
     for p,q in zip(points,points[1:]):
         d=length(p,q)
         while left<d:
             a,b=along(p,q,left)
-            r=randomizer.random()
+            r=rng.random()
             if r<.20:foliage(name,a,b,z,height*.29,rad*.73,'Bush')
             elif r<.28:foliage(name,a,b,z,height*1.18,rad*.81,'Spire')
             else:foliage(name,a,b,z,height*(.57+.59*r),rad*(.65+.34*r))
-            left+=spacing*randomizer.uniform(.79,1.18)
+            left+=spacing*rng.uniform(.79,1.18)
         left-=d

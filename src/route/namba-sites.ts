@@ -7,6 +7,8 @@ export const JR_CROSSING = {
 
 // Visual edges shared by the structures and exterior views.
 export const NAMBA_HALL_EDGE = 9760;
+// Western setback between the roof plant and the outside platform.
+export const NAMBA_WEST_EAVE = { from:9820, lat:-8.86 };
 export const NAMBA_FAN_START = 9426;
 export const IMAMIYA_LOOP_AXIS = 9093.3;
 

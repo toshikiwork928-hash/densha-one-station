@@ -1,5 +1,5 @@
 import { HALL_EDGE } from './north/hall';
-import { NAMBA_FAN_START } from '../route/namba-sites';
+import { NAMBA_FAN_START, NAMBA_WEST_EAVE } from '../route/namba-sites';
 // 架線設備（シンプルカテナリ）: 吊架線・トロリー線・ハンガー、ジグザグ偏位、可動ブラケット・碍子、門形ビーム、
 // トンネル内の天井吊り金具、引留め（重錘）、き電線・架空地線。区間で架線柱の種類を変える
 //   駅構内（2面4線）: H鋼柱＋トラスビーム / 駅（1面）: H鋼柱＋H形ビーム / 市街地: 鋼管柱＋Vトラスビーム（駅近くは H鋼柱＋可動ブラケット）
@@ -534,6 +534,21 @@ export function buildCatenary(ctx: GameContext): void {
     // feeder and earth wire finish at the last outdoor portal. Running
     // them to the next exterior post would cut through two capitals.
     if(within(sp.s,terminal?HALL_EDGE:9789,10033)){
+      if(terminal&&within(sp.s,HALL_EDGE,NAMBA_WEST_EAVE.from)){
+        // The outer track is exposed beside the service equipment.
+        // A short lattice beam carries their existing droppers back to
+        // the eaves. The outside post lands on the edge of the slab.
+        const post=terminal.mapL(-26.35),end=terminal.mapL(NAMBA_WEST_EAVE.lat-.31);
+        const pitch=(end-post)/3;
+        box(b,post,4.748,0,.364,9.736,.357,COL.fit);
+        box(b,post,.174,0,.702,.588,.784,COL.fit);
+        box(b,post,9.527,0,.72,.23,.971,COL.fit);
+        box(b,end,9.964,0,.612,1.343,.925,COL.fit);
+        for(let i=0;i<3;i++){
+          const at=F.clone().multiply(new THREE.Matrix4().makeTranslation(post+(i+.5)*pitch,9.54,0));
+          northPart(scene,'NM_Portal',at.scale(new THREE.Vector3(Math.abs(pitch)/10,1,1)));
+        }
+      }
       for(const g of groups){
         const side=g[0].c<MID?-1:1;
         drop(b,9.455,g,side,COL.fit,COL.insT);

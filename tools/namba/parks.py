@@ -101,21 +101,82 @@ def parkBase():
             solid(ellipse(*p,2.45,2.45,10),plaza,plaza+.42,0xaa9276,3,0x69824f,True)
             foliage('Parks',*p,plaza+.4,5.7,2.09)
 
-def strata(a,b,z0,z1,canyon):
+def railSkin(a,b,z,h,level,stone,tones):
+    """Wall facing the yard. Narrow courses continue behind the screens."""
+    d=length(a,b)
+    dx,dy=(b[0]-a[0])/d,(b[1]-a[1])/d
+    def xyz(x,y,p):return a[0]+x*dx+p*dy,a[1]+x*dy-p*dx,y
+    n=max(1,round(d/6.91))
+    if level==1:
+        if not fine:
+            # The tall green knees spring from the lower shadow band.
+            bands(a,b,z,h-1.26,0x76645b,8,n)
+            bands(a,b,h-1.26,h-.18,0xe1cfb8,0)
+            bands(a,b,h-.18,h,0xf6e7ce,10)
+        for i in range(n):
+            x=(i+.17)*d/n
+            if not fine:
+                beam(xyz(x,z,.114),xyz(x,h-.082,.114),.596,.44,0x8abaa1)
+                beam(xyz(x,z+1.55,.21),xyz(x,h-.76,.991),.41,.377,0x7ea78f)
+                beam(xyz(x,h-.72,.12),xyz(x,h-.72,1.14),.411,.446,0x8aaf9e)
+            else:
+                beam(xyz(x-.187,z+.04,.35),xyz(x-.187,h-.182,.35),.089,.11,0xa8c6b6)
+                beam(xyz(x+.187,z+.04,.35),xyz(x+.187,h-.182,.35),.089,.11,0xa8c6b6)
+        return
+    if not fine:
+        layers=[(.15,0xe2d6ca),(.23,0xd1b590),(.34,0xf9e8c6),(.66,stone),
+                (.79,0xe7cfac),(.94,0xe3ded1),(1.,0xc7ac89)]
+        base=z
+        for end,c in layers:
+            top=z+(h-z)*end
+            bands(a,b,base,top,c,15)
+            base=top
+    # Two rows of round apertures. Leave an unbroken stop above them
+    # as the upper floors become the tall flanks of the cinema.
+    if level>3:return
+    y=(z+h)*.5
+    for i in range(n):
+        x=(i+.66)*d/n
+        w=min((h-z)*.409,d/n*.281)
+        if not fine:
+            tint=0xf6eade if not tones or tones[i%len(tones)]==6 else 0xfff4e6
+            strip([xyz(x-w,y,.118)[:2],xyz(x+w,y,.118)[:2]],.257,y-w,y+w,tint,15,True)
+            # The near rim projects from the dark, recessed disc.
+            for j in range(12):
+                u,v=pi*j/6,pi*(j+1)/6
+                def at(t,r,p):return xyz(x+cos(t)*w*r,y+sin(t)*w*r,p)
+                face([xyz(x,y,.273),at(u,.95,.273),at(v,.95,.273)],0xd3c9c1,15)
+                face([at(u,.95,.273),at(u,1,.367),at(v,1,.367),at(v,.95,.273)],0x857e77,10)
+        else:
+            for k in [-2,-1,0,1,2]:
+                t=.304*k
+                r=w*math.sqrt(.91-t*t)
+                beam(xyz(x-r,y+w*t,.334),xyz(x+r,y+w*t,.334),.075,.066,0x5d5652)
+            beam(xyz(x,y-w,.392),xyz(x,y+w,.392),.117,.115,0x514e4d)
+            beam(xyz(x-w,y,.391),xyz(x+w,y,.391),.102,.106,0x645f5b)
+
+def strata(a,b,z0,z1,canyon,rail=False):
     d=length(a,b)
     if d<.02:return
     # Saw-cut sandstone ribbons, recessed shopfronts and staggered
     # window panels. Real width glass modules follow the varying bays.
     n=max(1,round((z1-z0)/4.45))
     step=(z1-z0)/n
-    if not fine:
+    if not fine or rail:
         for j in range(n):
             z=z0+j*step
-            front=canyon or j==0 or j==n-1 or (j==2 and randomizer.random()<.64)
-            if front:
+            front=not fine and (canyon or j==0 or j==n-1 or (j==2 and randomizer.random()<.64))
+            stone=randomizer.choice([0xe8d1a9,0xe0bd94,0xd8b88e]) if front else 0xe8ceb2
+            if rail and j:
+                # Keep the same module width and tonal variation as the
+                # adjacent retail elevation. The rail side is screened.
+                tones=[7 if randomizer.random()<.29 else 6 for k in range(max(1,round(d/4.65)))] if front else []
+                railSkin(a,b,z,z+step,j,stone,tones)
+            elif fine:
+                beam((*a,z+step-.24),(*b,z+step-.24),.36,.41,0xe8d5ba)
+            elif front:
                 room(a,b,z,z+step,step*.174,step*.275,
-                     randomizer.choice([0xe8d1a9,0xe0bd94,0xd8b88e]),
-                     0xb6cbd0 if canyon else 0x8fb5c5,4.65)
+                     stone,0xb6cbd0 if canyon else 0x8fb5c5,4.65)
             else:
                 bands(a,b,z,z+step*.26,0xb69070,1)
                 bands(a,b,z+step*.26,z+step*.88,0xe5c6a3,3)
@@ -148,7 +209,7 @@ def bank(east):
             if last is not None and last!=h:
                 wall([A,B],h,last,cream,3)
             cap([A,C,D,B],h,0xd9c8ae,11)
-        strata(A,C,plaza,h,not east)
+        strata(A,C,plaza,h,not east,east and 405<=v<976)
         strata(D,B,plaza,h,east)
         last=h
 
@@ -211,15 +272,21 @@ def bank(east):
                         a,b=lerp(p,q,.25),lerp(p,q,.50)
                         beam((*a,h+.48),(*b,h+.48),.49,.13,0x8b6546,2)
 
+def cinemaPlan():return tile(156,172,325,402)
+
 def cinema():
     # Visible from the front of an approaching up service. The light
     # green upper roof, service parapet and fan deck are distinct levels.
-    block=tile(156,172,325,402)
+    block=cinemaPlan()
     z=44.3
+    cinemaEnd(block[3],block[0])
+    cinemaRail(block[0],block[1])
     if not fine:
         cap(block,z,0x9dcabc,1)
         for i,(a,b) in enumerate(sides(block)):
+            if i==3:continue
             strata(a,b,-.41,17.8,False)
+            if i==0:continue
             wall([a,b],17.8,19.4,0x9c7051,1)
             wall([a,b],19.4,21.9,0xe3c699,0)
             n=math.ceil(length(a,b)/6.4)
@@ -248,7 +315,7 @@ def cinema():
                 rooftop(*parkXY((u+r)*.5,(v+t)*.5),h,4.6,4.2,1.42)
     else:
         # Rail-facing maintenance door, screen frames and service strips.
-        for a,b in sides(block):
+        for a,b in sides(block)[1:3]:
             for k in range(math.ceil(length(a,b)/10)):
                 x,y=lerp(a,b,(k+.08)/math.ceil(length(a,b)/10))
                 box(x,y,8.48,.21,.26,16.97,0xb4b3aa)
@@ -284,7 +351,9 @@ def cinema():
     pts=path((249,457),(282,444),(336,438),(386,457),(396,525),(383,586),(370,643))
     if not fine:
         strip(pts,5.4,33.1,33.79,0x597441,9)
-        plants('Parks',pts,33.788,3.9,1.83,5.6)
+        # Keep this bed independent of draws for the adjacent windows.
+        # Row and column of the first control point on the site plan.
+        plants('Parks',pts,33.788,3.9,1.83,5.6,rng=random.Random(457249))
         for v in [707,815]:
             u=359 if v==707 else 424
             z=27.9 if v==707 else 23.1

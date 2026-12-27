@@ -1,4 +1,5 @@
 import { terminalSection, loadTerminal, bindTerminal, type TerminalPart } from './namba';
+import { NAMBA_WEST_EAVE } from '../../route/namba-sites';
 import { landscapeGroup, plantBeds, broadleafMaterial } from '../field/vegetation';
 import {senshuBanks} from '../field/senshu-banks';
 import {platformClearance} from '../platform-clearance';
@@ -150,9 +151,8 @@ export function finishNorth(ctx:GameContext){
   senshuBanks(ctx,kit.low,kit.meshes);
   fitFixtures(ctx,kit);
   const chunks:{o:THREE.InstancedMesh;center:THREE.Vector3;limit:number}[]=[];
-  // The 100 × 180 m parking slab is solid. From any point under that
-  // rectangle the slab hides its cars and rooftop plant. Use its actual
-  // placement in the selected route (including the reverse service).
+  // Use the parking slab's two rectangles in the selected route frame.
+  // The southwest notch opens to the sky, including on reverse services.
   const roof:THREE.InstancedMesh[]=[];
   let toRoof:THREE.Matrix4|undefined;
   const eye=new THREE.Vector3();
@@ -201,7 +201,7 @@ export function finishNorth(ctx:GameContext){
       if(parent!==ctx.scene)o.userData.boardingReference=true;
       parent.add(o);o.updateWorldMatrix(true,false);
       if(name==='NM_RoofLot'&&!detail)toRoof=o.matrixWorld.clone().multiply(matrices[0]).invert();
-      if(name==='NM_Cooler'||name==='NM_PlantEnd'||name==='NM_Motor'||name==='NM_MotorB')roof.push(o);
+      if(name==='NM_Cooler'||name==='NM_Pipeway'||name==='NM_Hood'||name==='NM_PlantEnd'||name==='NM_Motor'||name==='NM_MotorB')roof.push(o);
       const {center,radius}=o.boundingSphere!.clone().applyMatrix4(o.matrixWorld);
       // Keep the skyline on the southern approach, even after the small
       // station fittings and close-up architectural trim have gone.
@@ -213,15 +213,20 @@ export function finishNorth(ctx:GameContext){
   }
   if(toRoof){
     const inverse=toRoof;
+    const west=NAMBA_WEST_EAVE.lat-24,south=9850-NAMBA_WEST_EAVE.from;
     for(const o of roof){
       // Keep the shadow casters, including their shadows on the
       // soffit. Suppress only the occluded colour pass. The rain depth
       // camera, picking and any subsequent draws see the whole kit.
       const count=o.count;
+      const eastBank=o.name.endsWith('_Hood')||o.name.endsWith('_Cooler')||o.name.endsWith('_Pipeway');
       o.onBeforeRender=(_r,_s,camera,_g,mat)=>{
         if(camera!==ctx.camera||mat!==o.material)return;
         eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inverse);
-        if(eye.y<9.25&&Math.abs(eye.x)<49&&Math.abs(eye.z)<89)o.count=0;
+        // With the west corner open, only hide a batch when the eye
+        // and the entire batch lie under/over the same convex rectangle.
+        if(eye.y<9.25&&Math.abs(eye.x)<49&&Math.abs(eye.z)<89&&
+            (eastBank?eye.x>west+1:eye.z<south-1))o.count=0;
       };
       o.onAfterRender=()=>{o.count=count};
     }

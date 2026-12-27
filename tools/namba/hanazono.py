@@ -132,7 +132,9 @@ def avenue():
         cuts=[a,a+1.51]+[x for x in [-102.7,-102.4,-19.1,70.5] if a+1.51<x<b-1.51]+[b-1.51,b]
         return [line(x,-1,inset+(.69 if x==a or x==b else 0)) for x in cuts]+[
             line(x,1,inset+(.69 if x==a or x==b else 0)) for x in reversed(cuts)]
-    for i,(a,b) in enumerate([(-143,-110.3),(-95.1,-19.23),(-7.34,26.12),(37.77,64.9),(76,174)]):
+    # The outside crossings continue across the gap in the centre.
+    # Their edges are L=-22.33 and +40.57 on the wider game alignment.
+    for i,(a,b) in enumerate([(-143,-110.3),(-95.1,-24.12),(-7.34,26.12),(42.14,64.9),(76,174)]):
         # Paved margins and weed strip. Retain a hard surface below
         # the overhead station and keep the islands low in the sight line.
         if not fine:
@@ -140,8 +142,10 @@ def avenue():
             if i!=2:
                 solid(bed(a+5,b-5,1.19),.23,.357,0x858276,3,0x667d41,True)
                 strip([line(a+5.44),line((a+b)*.5),line(b-5.44)],1.49,.357,.819,0x485f31,13)
-                for j in range(math.floor((b-a-13)/3.91)):
-                    u=a+7+3.91*j
+                count={1:16,3:3}.get(i,math.floor((b-a-13)/3.91))
+                spacing=min(3.91,(b-a-13.6)/max(1,count-1))
+                for j in range(count):
+                    u=a+7+spacing*j
                     foliage('Median',*line(u),.82,.367+randomizer.uniform(-.08,.14),1.13,'Bush')
             strip(bed(a+.24,b-.24,.356),.153,.23,.302,0xe2ddcf,10,loop=True)
         for sign,t in [(1,a+1.92),(-1,b-1.92)]:

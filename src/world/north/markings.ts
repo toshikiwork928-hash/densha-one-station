@@ -24,17 +24,18 @@ export function nambaCrosswalks(frame:Axis){
   const nodes=junctions.map(([s,l,u,v])=>({s:frame.mapS(s),l:frame.mapL(l),u,v,split:s===8963.4,
     divided:s<8500?sign*(s>8470?-1:1):0}));
   const painted:{x:number;z:number}[]=[];
+  const waiting=new Map<number,Vector3[]>();
   return (b:GeoBatch,lane:Street,road:Vector3[],sl:Sample[],along:number[],openings?:Opening[])=>{
     const width=Math.min(lane.w,lane.first,lane.last);
     if(road.length<2||width<5.2||lane.cls>3)return;
     const marks:number[]=[];
     const quad=(x:number,y:number,z:number,dx:number,dz:number,
-                shift:number,advance:number,w:number,d:number)=>{
+                shift:number,advance:number,w:number,d:number,target=marks)=>{
       // X across the lane, Z away from the junction. Following an
       // approach in the other direction also reverses its left lane.
       const point=(u:number,v:number)=>[x-dz*(shift+u)+dx*(advance+v),y,z+dx*(shift+u)+dz*(advance+v)];
       const a=point(-w/2,-d/2),q=point(w/2,-d/2),c=point(w/2,d/2),p=point(-w/2,d/2);
-      marks.push(...a,...q,...c,...a,...c,...p);
+      target.push(...a,...q,...c,...a,...c,...p);
     };
     for(const site of nodes){
       const index=sl.findIndex(([s,l])=>Math.abs(s-site.s)<1&&Math.abs(l-site.l)<.24);
@@ -57,6 +58,9 @@ export function nambaCrosswalks(frame:Axis){
         // At Shin-Imamiya only cross the side street south of both
         // carriageways. The middle is an opening through the islands.
         if(site.divided&&!across&&(site.divided!==sign||(s-site.s)*sign>0))continue;
+        // Two crossings outside the bridge, none through the inner
+        // braced steel frame or its bearings on the central island.
+        if(site.divided&&across&&(l-site.l)*(site.l-frame.mapL(0))<0)continue;
         // Two carriageways diverge immediately west of this point.
         // The island and the crossing on that arm are under the rail deck.
         if(site.split&&across&&lane.w<10)continue;
@@ -74,6 +78,22 @@ export function nambaCrosswalks(frame:Axis){
         // Approaching vehicles use the left, with space for the gutter.
         if(site.divided&&across){
           if((l-site.l)*site.divided>0)quad(x,y,z,dx,dz,0,2.86,width-1.58,.38);
+          // Join the actual ends, including the different skews of
+          // the two carriageways. Keep the apron below both roads.
+          const tips=[-.425,.425].map(t=>a.clone().set(x-dz*(n-1)*t,y,z+dx*(n-1)*t));
+          const other=waiting.get(site.l);
+          if(!other)waiting.set(site.l,tips);
+          else{
+            const [p,q]=tips.flatMap(p=>other.map(q=>[p,q]))
+              .sort(([a,b],[c,d])=>a.distanceTo(b)-c.distanceTo(d))[0];
+            const span=p.distanceTo(q),gaps=Math.round(span/.85);
+            const u=(q.x-p.x)/span,v=(q.z-p.z)/span;
+            const asphalt:number[]=[];
+            quad((p.x+q.x)*.5,y-.026,(p.z+q.z)*.5,u,v,0,0,8.18,span,asphalt);
+            b.addTris('road',asphalt,0x606265);
+            for(let k=1;k<gaps;k++)quad(p.x,y,p.z,u,v,0,k*span/gaps,3.23,.426);
+            waiting.delete(site.l);
+          }
         }else if(width>=7)quad(x,y,z,dx,dz,(width-1.53)*.25,2.86,(width-1.58)*.5,.38);
       }
     }

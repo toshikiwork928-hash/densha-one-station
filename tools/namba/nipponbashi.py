@@ -68,7 +68,7 @@ def nipponField():
             box(x,49.739,1.215,3.43,2.95,2.178,0xa4a8a1,8,True)
             box(x,49.76,2.338,3.484,3.318,.161,0xc4c8bf,5)
         # Low strip, sparse canopies between the footway and the fence.
-        for x,y in [(30.684,46.98),(40,48.46),(51.12,49.21),(84.3,50.93)]:
+        for x,y in [(30.684,46.98),(44.87,48.51),(51.12,49.21),(84.3,50.93)]:
             foliage('Nipponbashi',x,y,.132,2.03,1.268,'Bush')
     else:
         for i in range(1,7):

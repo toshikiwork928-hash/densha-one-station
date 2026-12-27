@@ -109,7 +109,17 @@ def silhouettes(parts):
     for i in range(12):
         assert not list(hits('Brace',0,9.054,-4.442-i)),i
         assert len(list(hits('Brace',0,9.074,-4.759-i)))==2,i
-    print('cover surface rays',18,'brace openings',12)
+    # A roof above the platform, a through notch next to the fans.
+    # After the glTF conversion positive local Z faces Shin-Imamiya.
+    cut=-32.86
+    for x in [-47.42,-38.81,cut-.57,cut+.57,-15.39,.43,24.7,47.45]:
+        for z in [-85.17,-34.31,9.17,28.89,31.06,53.58,87.14]:
+            levels=list(hits('RoofLot',1,z,x))
+            if z>30 and x<cut:
+                assert not levels,(x,z,levels)
+            else:
+                assert sum(abs(h-9.965)<.002 for h in levels)==1,(x,z,levels)
+    print('cover surface rays',18,'brace openings',12,'roof rays',56)
 
 def treeContact(parts):
     failed=[]
@@ -145,7 +155,7 @@ if __name__=='__main__':
     assert all(k.startswith(('Shell_NM_','Detail_NM_')) for k in full)
     assert all('Shell_NM_'+name in low for name in ('Nose','West','East','Portal',
                'Parks','ParkTower','Residence','Cover','Glazing','Knee','Arm','Post',
-        'Crown','Capital','Apron','Brace','Cooler','PlantEnd','Arena','Swiss','SkyO','Nankai','Junction','EbisuGate','Hiroba','Approach',
+        'Crown','Capital','Apron','Brace','Cooler','Pipeway','Hood','RoofLot','PlantEnd','Arena','Swiss','SkyO','Nankai','Junction','EbisuGate','Hiroba','Approach',
         'Concourse','Russet','Pearl','Lantern','Lawn','Shikitsu','Grounds','Display','Hanazono','Median','Inns','Airin',
         'WestSquare','SouthCourt','Sankaku','ColourWall','HanazonoWest','EastRow',
         'TileSite','Round','Elbow','Alley','Diagonal','Honmachi','RedRoof','AvenueSpan','CrossFrame','JRBank','Nipponbashi'))
