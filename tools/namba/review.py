@@ -1,0 +1,179 @@
+"""Build a local, network-free review folder from matched browser frames.
+
+Run after matrix.py. Only game screenshots are copied. External reference
+photos, local pathnames and personal data are not included in the folder.
+"""
+import argparse,csv,hashlib,json,os,zipfile
+from pathlib import Path
+from compare import compare,read
+
+BASE='249f8edfa39d7e8a2853ac66241a10cf766485c0'
+CASES=[
+  ('なんば駅',[
+    ('pc-down','origin','5番線から見た柱列と梁'),
+    ('record-downshortfixed','windshield','資料1に合わせたホーム端'),
+    ('pc-downshortfixed','nose','線路から見返す先細りの床'),
+    ('pc-downhallfixed','sixfit','6番線の両側の柱と筋交い'),
+    ('pc-downshortfixed','hallroofplan','駅上の駐車場と冷却設備'),
+    ('393-down','end','構内から明るい空の下へ'),
+  ]),
+  ('分岐と道床',[
+    ('pc-down','switch','運転台から見る構内の分岐'),
+    ('record-downshortfixed','project2','資料2の構図で見るトラスと砕石'),
+    ('record-downshorteveningfixed','project2','同じ構図で夕方の見え方を確認'),
+    ('pc-downdetailfixed','crossplate','交差部のガードと締結部'),
+    ('pc-downshortfixed','gravel','道床の粒とまくらぎ'),
+    ('pc-downshortfixed','fanplan','複数の線路をつなぐ道床'),
+    ('393-down','switch','縦画面で見る分岐'),
+  ]),
+  ('なんばパークス',[
+    ('museum-downshortfixed','museum','パークス公式俯瞰に合わせた北側の眺め'),
+    ('record-downshortfixed','jerdeaerial','設計者の航空写真に合わせた建物と広場'),
+    ('map-downshortfixed','map3','資料3の向きで見る映画館とホテル'),
+    ('pc-downshortfixed','canyon','谷状に開いた建物の内側'),
+    ('museum-downshortfixed','leafbank','傾斜した屋上の植栽'),
+    ('pc-downshortfixed','gardenrail','線路と屋上庭園の境'),
+    ('pc-downhallfixed','parkface','ホームから見える東側の壁'),
+    ('pc-downhallfixed','parkvents','格子と緑色の方杖'),
+    ('brick-downshortfixed','cinemaphoto','南から見上げた映画館の外壁'),
+    ('pc-down','walkway','なんば発車後の編成全景'),
+    ('pc-up','ridge','新今宮から入る編成全景'),
+    ('320-up','terraces','幅320の上りから見る庭園'),
+  ]),
+  ('敷津東と今宮戎',[
+    ('map-downshortfixed','map4','資料4の向きで見る高架沿いの街区'),
+    ('pc-downshortfixed','ekikan','高架に沿う通りと建物'),
+    ('map-downshortfixed','map5','資料5の向きで見る阪神高速と地上道路'),
+    ('pc-down','loop','線路を横切る高速道路'),
+    ('pc-downshortfixed','underloop','道路の桁と線路の間'),
+    ('pc-downshortfixed','ebisuarch','今宮戎駅の桁とガード下'),
+    ('map-downshortfixed','map6','資料6の向きで見る木津中学校付近'),
+    ('pc-down','school','学校と公園が並ぶ沿線'),
+  ]),
+  ('新今宮とJR交差',[
+    ('photo-downphoto8','station2','資料8の停車位置と時刻での上屋'),
+    ('map-downshortfixed','map7','資料7の向きで見る南海線とJR線の交差'),
+    ('plaza-downshortfixed','westpier','西口側の橋脚と桁'),
+    ('plaza-downshortfixed','tracktop','JR側の配線と島式ホーム'),
+    ('pc-downshortfixed','stationedge','新今宮の北端から見る上屋'),
+    ('pc-downshortfixed','overhead','線路の上が開いた3つの上屋'),
+    ('pc-downshortfixed','p4','4番のりばから見える上屋と架線'),
+    ('record-downshortfixed','shinplan','南海とJRのホームを真上から確認'),
+    ('pc-downshortfixed','transfer','乗換通路付近の断面'),
+    ('pc-downshortfixed','westcross','西側の交差点から見た高架'),
+    ('brick-downshortfixed','cornerphoto','戎本町の街角'),
+    ('pc-down','station2','PCから見た停車中の全景'),
+  ]),
+  ('時間帯と画面幅',[
+    ('pc-downeveninglite','switch','夕方の出発'),
+    ('pc-downhighlite','tip','高画質の構内'),
+    ('393-upnight','origin','夜雨の新今宮から上り出発'),
+    ('320-downnightlitenative','switch','幅320の夜雨と分岐'),
+    ('320-downroofnightnative','station2','夜雨の新今宮上屋'),
+    ('land-downlitenative','loop','横画面の高速道路'),
+    ('pc-up','arrival','なんばへ進入する上り'),
+  ]),
+  ('浜寺公園〜諏訪ノ森',[
+    ('pc-hamadera','origin','PCの同じ画質で比べる浜寺公園'),
+    ('pc-hamadera','ham','浜寺公園を出た編成全景'),
+    ('pc-hamadera','incoming','諏訪ノ森へ向かう運転台'),
+    ('393-hamadera','ham','幅393で比べる沿線の密度'),
+  ])
+]
+MODES={0:'運転台',1:'俯瞰追従',2:'前方斜め',3:'編成全景',4:'ホーム定点','fixed':'検査用固定視点','map':'検査用正投影'}
+QUALITY={'mid':'中','low':'低','high':'高'}
+TIMES={'noon':'昼','evening':'夕','morning':'朝','night':'夜'}
+WEATHER={'clear':'晴','rain':'雨','snow':'雪'}
+
+def clock(seconds):
+    h,s=divmod(int(seconds),3600)
+    return f'{h:02}:{s//60:02}:{s%60:02}'
+
+def copy_frame(source,dest,hashcode):
+    data=source.read_bytes()
+    assert hashlib.sha256(data).hexdigest()==hashcode
+    dest.write_bytes(data)
+
+def prepare(root,out,tag,reference,revision,only=None):
+    records=[]
+    sessions={}
+    counts={}
+    for section,views in CASES:
+        for key,name,title in views:
+            if only and key not in only:
+                continue
+            folders=[root/tagname/key for tagname in (reference,tag)]
+            if key not in sessions:
+                report=compare(*folders,require_city='hamadera' not in key)
+                a=read(folders[0])[0]
+                m,_,frames=read(folders[1])
+                assert m['qualityProbe']==a['qualityProbe']
+                assert not report['manualCameraChanges'],key
+                sessions[key]=m,frames,report['pairs']
+                counts[key]={k:v for k,v in report.items() if k!='pairs'}
+            m,frames,pairs=sessions[key]
+            row=next(x for x in frames if x['name']==name)
+            pair=next(x for x in pairs if x['name']==name)
+            no=len(records)+1
+            photos=[]
+            for i,folder in enumerate(folders):
+                path=Path('images')/(f'{no:02d}-'+('before' if not i else 'after')+'.png')
+                copy_frame(folder/(name+'.png'),out/path,pair['hashes'][i])
+                photos.append(path.as_posix())
+            quality=m['qualityProbe']['quality']
+            weather=TIMES[row['env']['timeOfDay']]+WEATHER[row['env']['weather']]
+            desc=' ・ '.join([MODES[row['mode']],weather,'画質 '+QUALITY[quality],
+                          ' × '.join(map(str,row['px']))+' px'])
+            direction=' → '.join(m['stops'])
+            info=f"選択区間　{direction}　{m['train']}　{m['cars']}両　{clock(row['clock'])}"
+            r=dict(no=no,key=key,section=section,name=name,title=title,
+                description=desc,info=info,photos=photos,match=pair,quality=m['qualityProbe'],
+                route=m['route'],service=m['service'],train=m['train'],car=m['car'],cars=m['cars'],
+                stops=m["stops"],destination=m["destination"],tier=m['assetTier'],browser=m['version'])
+            r['pose']={k:row[k] for k in ['mode','realMode','cameraMode','s','v','t','clock','doors',
+              'canonical','eye','direction','rotation','fov','env','targets','px','aim','shift','meters']
+              if k in row}
+            records.append(r)
+    assert len(set((r['key'],r['name']) for r in records))==len(records)>0
+    return dict(reference=BASE,candidate=revision,frames=records,sessions=counts)
+
+def write_files(out,data):
+    records=data['frames']
+    payload=json.dumps(data,ensure_ascii=False,indent=1,allow_nan=False)
+    (out/'shots.json').write_text(payload+'\n')
+    with (out/'frames.csv').open('w',encoding='utf-8-sig',newline='') as f:
+        writer=csv.writer(f)
+        writer.writerow(['番号','区間','画面','撮影条件','運行','列車位置 m','カメラ原点 XYZ','方向 XYZ',
+                         'FOV','変更前の三角形','候補の三角形','変更前の呼び出し','候補の呼び出し',
+                         '変更前PNG','候補PNG','変更前SHA256','候補SHA256'])
+        for r in records:
+            p=r['pose']
+            writer.writerow([r['no'],r['section'],r['title'],r['description'],r['info'],p['s'],
+               p['eye'],p['direction'],p['fov'],*r['match']['triangles'],*r['match']['calls'],
+               *r['photos'],*r['match']['hashes']])
+    template=Path(__file__).with_name('review.html').read_text()
+    page=template.replace('/*MATCHED*/',payload.replace('<',r'\u003c'))
+    (out/'index.html').write_text(page)
+    with zipfile.ZipFile(out.with_suffix('.zip'),'w') as z:
+        for path in sorted(out.rglob('*')):
+            if path.is_file():
+                z.write(path,str(path.relative_to(out.parent)),
+                        compress_type=zipfile.ZIP_STORED if path.suffix=='.png' else zipfile.ZIP_DEFLATED)
+    with zipfile.ZipFile(out.with_suffix('.zip')) as z:
+        assert z.testzip() is None and len(z.namelist())==3+2*len(records)
+
+if __name__=='__main__':
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('out',type=Path,help='new review directory, outside the game build')
+    ap.add_argument('revision',help='full candidate revision of the recorded build')
+    ap.add_argument('--tag',default='candidate')
+    ap.add_argument('--reference',default='public')
+    ap.add_argument('--only',nargs='+',help='include selected capture folders only')
+    args=ap.parse_args()
+    assert len(args.revision)==40 and all(c in '0123456789abcdef' for c in args.revision)
+    assert not args.out.with_suffix('.zip').exists()
+    args.out.mkdir(parents=True)
+    (args.out/'images').mkdir()
+    data=prepare(Path(os.environ['QA_OUT']),args.out,args.tag,args.reference,args.revision,args.only)
+    write_files(args.out,data)
+    print(len(data['frames']),'matched pairs,',len(data['sessions']),'cases',args.out)

@@ -1,6 +1,7 @@
 """Normal TOP, repeatable moving views and fixed supplementary cameras. Run in repository root."""
 from pathlib import Path
-import base64,hashlib,json,sys,time,os
+import base64,json,sys,time,os
+from webgl import open_game
 import controls
 from playwright.sync_api import sync_playwright
 port,tag,device,case=sys.argv[1:5]
@@ -9,7 +10,8 @@ out=Path(os.environ.get('QA_OUT','out/namba'))/tag/(device+'-'+case)
 out.mkdir(parents=True,exist_ok=True)
 cache=Path(os.environ.get('QA_CACHE','out/cc0'))
 origin='http://127.0.0.1:'+port
-width,height,ratio={'pc':(1100,650,1),'393':(393,798,1),'photo':(412,794,1),'320':(320,690,.75),'land':(844,390,.75),'test':(840,500,1),'map':(922,2048,1),'aerial':(810,1020,1),'record':(2048,922,1),'museum':(762,799,1),'facade':(494,742,1),'plaza':(1000,666,1)}[device]
+width,height,ratio={'pc':(1100,650,1),'393':(393,798,1),'photo':(412,794,1),'320':(320,690,.75),'land':(844,390,.75),'test':(840,500,1),'map':(922,2048,1),'aerial':(810,1020,1),'record':(2048,922,1),'museum':(762,799,1),'facade':(494,742,1),'brick':(540,720,1),'plaza':(1000,666,1)}[device]
+if device=='pc' and 'hall' in case:width,height=1100,824
 mobile=device in ('393','320','land','photo')
 up=case.startswith('up')
 entry='entry' in case
@@ -29,23 +31,7 @@ def save(name,v):
  (out/name).write_text(json.dumps(v,ensure_ascii=False,indent=1))
 def log(*s):print(time.strftime('%T'),*s,flush=True)
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--enable-unsafe-swiftshader','--use-angle=swiftshader','--ignore-gpu-blocklist','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required'])
- t=b.new_page(viewport={'width':width,'height':height},is_mobile=mobile,has_touch=mobile,device_scale_factor=1)
- t.set_default_timeout(900000)
- errors=[];assets=[];warnings=[]
- def serve(r):
-  u=r.request.url
-  if fallback and u.split('/')[-1] in ('namba-city.glb.gz','namba-city-lite.glb.gz'):
-   return r.fulfill(status=200,body=b'invalid glb for fallback test')
-  if u.startswith(origin+'/'):return r.continue_()
-  f=cache/(hashlib.sha256(u.encode()).hexdigest()+Path(u.split('?')[0]).suffix)
-  if not f.exists():errors.append('No cache for '+u);return r.abort()
-  return r.fulfill(path=f,headers={'access-control-allow-origin':'*','content-type':'image/png' if f.suffix=='.png' else 'model/gltf-binary'})
- t.route('**/*',serve)
- t.on('response',lambda r:errors.append([r.status,r.url]) if r.status>=400 else None)
- t.on('pageerror',lambda e:errors.append(str(e)[:300]))
- t.on('console',lambda m: (errors if m.type=='error' else warnings).append(m.text[:480]) if m.type in ('error','warning') else None)
- t.on('response',lambda r:assets.append([r.url.split('/')[-1],r.status]) if any(ext in r.url for ext in ['.glb','.webp','.mp3','.wav','.ogg','.m4a','.aac']) else None)
+ b,t,errors,warnings,assets=open_game(p,origin,width,height,mobile,cache,fallback)
  t.add_init_script("""if(!%s){localStorage.setItem('densha.selection.v1',JSON.stringify(%s));localStorage.setItem('densha.env.v1',JSON.stringify(%s));}
  performance.setResourceTimingBufferSize(4096);
  const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>{if(f.name==='loop'){window.tick=f;return 0}return raf(f)};
@@ -78,6 +64,21 @@ with sync_playwright() as p:
  else:t.locator('#go').click(force=True)
  args=dict(up=up,ratio=ratio,device=device,case=case,env=env,ham=ham)
  meta=t.evaluate(js('drive'),args)
+ meta['qualityProbe']=t.evaluate("""async ()=>{
+  const {loadSettings,qualitySpec}=await import('/src/env/settings.ts');
+  const q=loadSettings().quality, spec=qualitySpec(q), c=window.__densha;
+  return {quality:q,shadows:c.renderer.shadowMap.enabled,
+    shadowSize:c.renderer.shadowMap.enabled?c.env.sun.shadow.mapSize.x:0,
+    spec, dpr:devicePixelRatio, ratio:c.renderer.getPixelRatio()};
+ }""")
+ probe=meta['qualityProbe']
+ def downloads():return t.evaluate("""()=>performance.getEntriesByType('resource')
+   .filter(e=>/\\.(glb\\.gz|mp3)$/.test(e.name))
+   .map(e=>({file:e.name.split('/').pop(),bytes:e.decodedBodySize,
+             encoded:e.encodedBodySize,transfer:e.transferSize,status:e.responseStatus}))""")
+ meta['downloads']=downloads()
+ assert probe['quality']==env['quality'] and probe['dpr']==1,probe
+ assert all(probe[k]==probe['spec'][k] for k in ('shadows','shadowSize')),probe
  if fallback:
   assert any('なんば構内の近景' in w for w in warnings),warnings
   assert t.evaluate("()=>!__densha.scene.getObjectByName('North_Shell_NM_Parks')")
@@ -100,7 +101,7 @@ with sync_playwright() as p:
   stats.append(row)
   log(name,row.get('s'),row['eye'],row['api'],errors[:1])
   if not fixed and name in os.getenv('NM_PARITY','').split(','):
-   result=t.evaluate(js('parity'))
+   result=t.evaluate(js('parity'),bool(os.getenv('NM_BANDS')))
    save(name+'-parity.json',result)
    log('geometry',name,result)
   if not fixed and name in os.getenv('NM_PROFILE','').split(','):
@@ -109,8 +110,30 @@ with sync_playwright() as p:
    log('profile',name,timing['total'],len(timing['times']))
   if name in ('origin','station','station2','exit','incoming','arrival','start'):
    t.screenshot(path=str(out/(name+'-hud.png')))
+  if not fixed and name=='station2' and os.getenv('NM_STABILITY'):
+   stability=t.evaluate(js('stability'))
+   for frame in stability['frames']:
+    (out/('roof-'+frame['name']+'.png')).write_bytes(base64.b64decode(frame.pop('image')))
+   save('roof.json',stability)
+   log('station roof',stability['covers'],'bays',stability['step'],'m per step')
   record()
  meta['end']=None if fixed else t.evaluate('()=>finishNamba()')
+ if fixed and os.getenv('NM_LOD'):
+  lod=t.evaluate(js('lod'),probe['quality']=='low')
+  save('lod.json',lod)
+  log('LOD',len(lod),sum(v['range']==94 for v in lod))
+ if os.getenv('NM_BEDS'):
+  beds=t.evaluate("""async low=>{
+    const {rootTest}=await import('/tools/namba/root-test.ts');
+    const {nambaFrame}=await import('/src/world/namba-frame.ts');
+    const c=window.__densha;
+    return rootTest(c,nambaFrame(c),low,false);
+  }""",probe['quality']=='low')
+  save('beds.json',beds)
+  log('plants',beds['sites'],len(beds['items']),len(beds['issues']))
+  assert not beds['issues'],beds['issues'][:4]
+ # The five speech banks are requested after start, not at the landing page.
+ meta['downloads']=downloads()
  record()
  if not fixed:
   t.screenshot(path=str(out/'result.png'))

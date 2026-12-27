@@ -12,7 +12,8 @@ const houses=new Set(['Gallery','BrickFlats','Rental','Row']);
 const shops=new Set(['Arcade','Brick','Outlet','Cafe','Lintel']);
 const marker=new Set(['Witness','Peg','Relay','Duct','Drive']);
 const gantry=new Set(['Mast','Portal']);
-const hall=new Set(['Capital','East','West','Nose','Soffit','Vault','Apron','Brace','RoofLot','Cooler','PlantEnd','Motor','MotorB']);
+const plant=new Set(['RoofLot','Cooler','Hood','Pipeway','PlantEnd','Motor','MotorB']);
+const hall=new Set(['Capital','East','West','Nose','Soffit','Vault','Apron','Brace',...plant]);
 const roof=new Set(['Cover','Glazing','Fascia','Arm','Knee','Post','Gable','Arch']);
 const viaduct=new Set(['BlueSpan','Bent','Headstock','Stringer']);
 const interchange=new Set(['WestGate','Russet','Pearl','Concourse']);
@@ -21,6 +22,7 @@ const streetFurniture=new Set(['seating','stations','koya','signs','signals','te
 // Both the shell and local fittings are tested. Only look for cuts
 // between different systems, not the attachments of the same module.
 function inspect(a:string,b:string){
+  if(plant.has(a)&&plant.has(b))return true;
   if(stationStreet.has(a)&&['Lantern','Lawn'].includes(b))return true;
   if(stationStreet.has(a)&&(streetFurniture.has(b)||stationStreet.has(b)))return true;
   if(a==='Approach'&&['Parks','SkyO','Arrival','Promenade','terminal'].includes(b))return true;
@@ -108,7 +110,9 @@ export function pairs(scene,canonical){
           const coord=key(x,y,z);
           const records=grid.get(coord);
           if(records)for(const g of records){
-            if(g.id===id||g.role===part&&g.origin===origin||g.lo.x>hi.x||g.hi.x<lo.x||g.lo.y>hi.y||g.hi.y<lo.y||g.lo.z>hi.z||g.hi.z<lo.z||
+            if(g.id===id||g.origin===origin&&(g.role===part||
+               g.role==='Cooler'&&part==='Pipeway'||g.role==='Pipeway'&&part==='Cooler')||
+               g.lo.x>hi.x||g.hi.x<lo.x||g.lo.y>hi.y||g.hi.y<lo.y||g.lo.z>hi.z||g.hi.z<lo.z||
                !compare.has(g.role))continue;
             if(x!==Math.max(a0,cell(g.lo.x))||y!==Math.max(b0,cell(g.lo.y))||z!==Math.max(c0,cell(g.lo.z)))continue;
             checked++;
@@ -120,9 +124,12 @@ export function pairs(scene,canonical){
             seen.add(incident);
             // A base plate sits directly on a platform (datum +1.51).
             // The catenary bracket is fixed to the soffit (9.44 m above
-            // deck). Report those intended attachments separately.
+            // deck). Check the 3 mm footing overlap separately from cuts
+            // through anything above the car park's horizontal surface.
             const joint=(g.role==='Post'||g.role==='Arch')&&(part==='stations'||part==='koya')&&
                 Math.abs(point.y-canonical.track.trackAt(q).y-1.51)<.008?'foot':
+              g.role==='RoofLot'&&plant.has(part)&&Math.abs(point.y-canonical.track.trackAt(q).y-9.965)<.002&&
+                g.hi.y-g.lo.y<.002&&f.lo.y>=point.y-.004?'rooftop':
               g.role==='Soffit'&&part==='wiring'&&q>=9760&&q<=9940&&point.y>=21.24&&point.y<=21.508?'ceiling':null;
             if(joint){joints[joint]=(joints[joint]??0)+1;continue}
             findings.push({a:g.role,b:part,first:g.label,other:label,s:q,l:r,y:+point.y.toFixed(3),

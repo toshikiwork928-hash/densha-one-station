@@ -1,0 +1,96 @@
+"""Open dist/ on a Pages-style subpath with no dev globals or clock changes.
+
+Requires npm run build, Python Playwright, Chromium and the CC0 cache (cache.py).
+The game, including all .mp3 and .glb.gz files, comes from the actual build.
+The only interception serves the normal, unmodified third-party art from cache.
+"""
+import json,os,re,sys,time,threading
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from controls import press,select
+from webgl import open_game
+
+root=Path(__file__).resolve().parents[2]
+base='/densha-one-station'
+tag=sys.argv[1] if len(sys.argv)>1 else 'built'
+width=int(sys.argv[2]) if len(sys.argv)>2 else 320
+height={320:690,393:798,1100:650}[width]
+mobile=width!=1100
+out=Path(os.environ.get('QA_OUT','out/namba'))/tag/str(width)
+out.mkdir(exist_ok=True,parents=True)
+cache=Path(os.environ.get('QA_CACHE','out/cc0'))
+dist=root/'dist'
+assert (dist/'index.html').is_file() and not any(p.is_symlink()for p in dist.rglob('*'))
+
+class Assets(SimpleHTTPRequestHandler):
+    def __init__(self,*args,**kw):super().__init__(*args,directory=str(dist),**kw)
+    def log_message(self,*args):pass
+    def do_GET(self):
+        if not self.path.startswith(base+'/'):return self.send_error(404)
+        self.path=self.path[len(base):]
+        return super().do_GET()
+
+def log(*args):print(time.strftime('%T'),*args,flush=True)
+
+with ThreadingHTTPServer(('127.0.0.1',0),Assets) as server,sync_playwright() as p:
+    worker=threading.Thread(target=server.serve_forever,daemon=True)
+    worker.start()
+    origin=f'http://127.0.0.1:{server.server_port}'
+    b,t,errors,warnings,assets=open_game(p,origin,width,height,mobile,cache)
+    result=dict(version=b.version,size=[width,height],assets=assets,errors=errors,warnings=warnings,states=[])
+    started=time.monotonic()
+    def write():
+        (out/'built.json').write_text(json.dumps(result,indent=1,ensure_ascii=False))
+    def snapshot(which):
+        row=t.evaluate("""()=>Object.fromEntries(['clock','doorLamp','routeDistance','nextSta','banner',
+                'notches .on'].map(id=>[id,document.querySelector('#'+id)?.textContent]))""")
+        row['state']=which
+        row['elapsed']=round(time.monotonic()-started,2)
+        result['states'].append(row)
+        log(row)
+        write()
+        t.screenshot(path=str(out/(which+'.png')))
+        return row
+    try:
+        t.set_default_timeout(3600000)
+        t.goto(origin+base+'/',wait_until='domcontentloaded')
+        t.wait_for_selector('.landing [data-line=shiokaze]')
+        assert t.evaluate("!('__densha' in window || '__qa' in window || '__advance' in window)")
+        snapshot('top')
+        press(t,mobile,'.landing [data-line=shiokaze]')
+        result['menu']=select(t,mobile,'namba-izumisano','southern','なんば','天下茶屋',log,production=True)
+        snapshot('menu')
+        press(t,mobile,'#go')
+        t.wait_for_function("document.querySelector('#doorLamp')?.textContent==='ドア開'",polling=500)
+        start=snapshot('dwell')
+        assert start['notches .on']=='B4'
+        t.wait_for_function("document.querySelector('#doorLamp.on')?.textContent==='戸閉'",polling=500)
+        t.wait_for_function("parseInt(document.querySelector('#routeDistance').textContent)>1000",polling=500)
+        shut=snapshot('closed')
+        assert '新今宮' in shut['nextSta'],shut
+        before=int(re.sub('[^0-9]','',shut['routeDistance']))
+        for _ in range(7):
+            if mobile:press(t,True,'#touch [data-k="up"]')
+            else:t.keyboard.press('ArrowUp')
+        t.wait_for_function("document.querySelector('#notches .on')?.textContent==='P3'",polling=500)
+        t.wait_for_function("d=>parseInt(document.querySelector('#routeDistance').textContent)<d-3",arg=before,polling=500)
+        moved=snapshot('moving')
+        assert moved['notches .on']=='P3' and moved['doorLamp']=='戸閉'
+        if mobile:press(t,True,'#touch [data-k="cam"]')
+        else:t.keyboard.press('v')
+        t.wait_for_function("document.body.classList.contains('cam-outside')",polling=500)
+        snapshot('outside')
+        press(t,mobile,'#pauseBtn')
+        t.wait_for_selector('#pauseOverlay:not([hidden])')
+        snapshot('paused')
+        assert len({name for name,status in assets if name.endswith('.mp3') and status==200})==5
+        assert any(name.startswith('namba-city') and status==200 for name,status in assets)
+        assert not any('近景を読' in w or 'WebGL context lost' in w for w in warnings)
+        assert not errors,errors[:5]
+        result['success']=True
+    finally:
+        write()
+        b.close()
+        server.shutdown()
+        worker.join()

@@ -11,28 +11,39 @@ const include=readFileSync(here+'/fixture.ts','utf8');
 await build({entryPoints:['scripts/check-clearance.ts'],outfile,bundle:true,external:['three'],format:'esm',platform:'node',loader:{'.css':'empty'},
  plugins:[{name:'actual-namba-build',setup(b){
   b.onLoad({filter:/check-clearance\.ts$/},({path})=>{
-    let f=readFileSync(path,'utf8').split('const all = process.argv')[0];
-    f=f.replace('env: null!', 'env: {fog:{color:0}}')
-       .replace('style: {}, getContext:', 'style: {}, setAttribute() {}, getContext:')
-       .replace('  buildTerrain(ctx);', '  await install(ctx); buildTerrain(ctx);')
-       .replace('  const town = buildTown(ctx);', "  const before=ctx.scene.children.length;const town=buildTown(ctx);for(const o of ctx.scene.children.slice(before))o.traverse(m=>m.userData.qaPair='town');")
-       .replace('  buildSigns(ctx);', "  layer(ctx,'signs',()=>buildSigns(ctx));")
-       .replace('  buildSignals(ctx);', "  layer(ctx,'signals',()=>buildSignals(ctx));")
-       .replace('  buildCatenary(ctx);', "  layer(ctx,'wiring',()=>buildCatenary(ctx));")
-       .replace('  buildStationLandmarks(ctx);', "  layer(ctx,'landmarks',()=>buildStationLandmarks(ctx));")
-       .replace('  buildStations(ctx);', "  layer(ctx,'stations',()=>buildStations(ctx));")
-       .replace('  buildStructures(ctx);', "  layer(ctx,'piers',()=>buildStructures(ctx));")
-       .replace("    (await import('../src/world/namba-terminal')).buildNambaTerminal(nctx);",
-          "    const terminal=await import('../src/world/namba-terminal');layer(ctx,'terminal',()=>terminal.buildNambaTerminal(nctx,ctx));")
-       .replace("    (await import('../src/world/koya-traffic')).buildKoyaPlatforms(nctx);",
-          "    const koya=await import('../src/world/koya-traffic');layer(ctx,'koya',()=>koya.buildKoyaPlatforms(nctx));")
-       .replace("    (await import('../src/world/namba-landmarks')).buildNambaLandmarks(nctx);",
-          "    const landmarks=await import('../src/world/namba-landmarks');layer(ctx,'crossing',()=>landmarks.buildNambaLandmarks(nctx));")
-       .replace('  placeScenery(ctx,', '  finishNorth(ctx);installSeating(ctx);finishForest(ctx);placeScenery(ctx,');
+    const pieces=readFileSync(path,'utf8').split('const all = process.argv');
+    if(pieces.length!==2)throw Error('clearance fixture boundary changed');
+    let f=pieces[0];
+    // A stale hook must fail here instead of silently dropping a layer.
+    // Anchor the station landmarks to the normal path, after the early
+    // return for --station-landmarks.
+    function patch(search,body){
+      if(f.split(search).length!==2)throw Error('ambiguous or missing clearance fixture hook '+search);
+      f=f.replace(search,body);
+    }
+    patch('env: null!', 'env: {fog:{color:0}}');
+    patch('style: {}, getContext:', 'style: {}, setAttribute() {}, getContext:');
+    patch('  buildTerrain(ctx);', '  await install(ctx); buildTerrain(ctx);');
+    patch('  const town = buildTown(ctx);', "  const before=ctx.scene.children.length;const town=buildTown(ctx);for(const o of ctx.scene.children.slice(before))o.traverse(m=>m.userData.qaPair='town');");
+    patch('  buildSigns(ctx);', "  layer(ctx,'signs',()=>buildSigns(ctx));");
+    patch('  buildSignals(ctx);', "  layer(ctx,'signals',()=>buildSignals(ctx));");
+    patch('  buildCatenary(ctx);', "  layer(ctx,'wiring',()=>buildCatenary(ctx));");
+    patch('\n  buildStationLandmarks(ctx);', "\n  layer(ctx,'landmarks',()=>buildStationLandmarks(ctx));");
+    patch('  buildStations(ctx);', "  layer(ctx,'stations',()=>buildStations(ctx));");
+    patch('  buildStructures(ctx);', "  layer(ctx,'piers',()=>buildStructures(ctx));");
+    patch("    (await import('../src/world/namba-terminal')).buildNambaTerminal(nctx);",
+          "    const terminal=await import('../src/world/namba-terminal');layer(ctx,'terminal',()=>terminal.buildNambaTerminal(nctx,ctx));");
+    patch("    (await import('../src/world/koya-traffic')).buildKoyaPlatforms(nctx);",
+          "    const koya=await import('../src/world/koya-traffic');layer(ctx,'koya',()=>koya.buildKoyaPlatforms(nctx));");
+    patch("    (await import('../src/world/namba-landmarks')).buildNambaLandmarks(nctx);",
+          "    const landmarks=await import('../src/world/namba-landmarks');layer(ctx,'crossing',()=>landmarks.buildNambaLandmarks(nctx));");
+    patch('  placeScenery(ctx,', '  finishNorth(ctx);installSeating(ctx);forestPass(ctx,()=>finishForest(ctx));placeScenery(ctx,');
     return {contents:f+include.replaceAll('@offline',here+'/../north/offline')
       .replaceAll('@test',here+'/volumes').replaceAll('@pairs',here+'/pairing')
       .replaceAll('@tie-check',here+'/tie-test').replaceAll('@blade-check',here+'/blade-test')
-      .replaceAll('@range-check',here+'/range-test').replaceAll('@sweep',here+'/sweep'),loader:'ts'};
+      .replaceAll('@range-check',here+'/range-test').replaceAll('@root-check',here+'/root-test')
+      .replaceAll('@shelter-check',here+'/shelter-test')
+      .replaceAll('@sweep',here+'/sweep'),loader:'ts'};
   });
  }}]});
 await import(outfile);

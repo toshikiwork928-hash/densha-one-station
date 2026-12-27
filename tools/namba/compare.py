@@ -11,7 +11,7 @@ repo = Path(__file__).resolve().parents[2]
 if not __debug__:
     raise RuntimeError('Run with Python assertions enabled')
 route_keys = ('route','train','service','from','destination','car','cars','start','startClock',
-              'timeOfDay','env','camera','shadows','assetTier','stations','stops','menu','version','case','end')
+              'timeOfDay','env','camera','shadows','assetTier','expectedQuality','stations','stops','menu','version','case','end')
 pose_keys = ('mode','realMode','cameraMode','s','v','t','clock','doors','env','eye','direction',
              'fov','rotation','exposure','px','canonical','targets','up','meters','aim','shift',
              'head','offset')
@@ -49,6 +49,18 @@ def read(path):
         if found or key in ('hamadera','garden-trees'):
             equal(found,{key+suffix},(path,key))
     assert not (lite and meta['shadows']),path
+    # Archives predating the probe include the case and actual GLBs and
+    # shadows. New captures also check the active setting and shadow map.
+    quality='high' if 'high' in meta['case'] else 'low' if lite else 'mid'
+    meta['expectedQuality']=quality
+    if 'qualityProbe' in meta:
+        probe=meta['qualityProbe']
+        equal(probe['quality'],quality,(path,'quality'))
+        equal(probe['shadows'],meta['shadows'],(path,'shadows'))
+        size={'low':0,'mid':1024,'high':2048}[quality] if meta['shadows'] else 0
+        equal(probe['shadowSize'],size,(path,'shadow map'))
+        equal(probe['dpr'],1,(path,'display scale'))
+        equal(probe['ratio'],1,(path,'native ratio'))
     if meta['end'] is not None:
         equal(meta['end']['state'],'result',path)
         assert journey['ticks'] and journey['events'],path
@@ -62,6 +74,15 @@ def check_pose(row,path):
     assert abs(math.hypot(*d)-1)<.00002 and abs(math.hypot(*row['rotation'])-1)<.00002,(path,name)
     if row['mode'] in ('fixed','map'):
         assert row['aim'] and row['cameraMode']=='outside',(path,name)
+        delta=[a-p for a,p in zip(row['aim'],row['eye'])]
+        dist=math.hypot(*delta)
+        assert dist>0,(path,name,'aim')
+        target=[k/dist for k in delta]
+        # Matrix4.lookAt tilts the line of sight by 0.0001 when the
+        # requested vertical view is parallel to the default up vector.
+        if target[0]==0 and target[2]==0 and row['up']==[0,1,0]:
+            target[2]=-.0001
+        assert math.dist(d,target)<.00004,(path,name,'aim')
         return
     equal(row['mode'],row['realMode'],(name,'requested/observed camera'))
     eye=row['eye']
@@ -95,6 +116,30 @@ def common_format(path,target,meta,journey,rows):
     (target/'journey.json').write_text(json.dumps(samples))
     (target/'stats.json').write_text(json.dumps(dict(meta=meta,stats=captures,errors=[])))
 
+def compare_controls(a,b):
+    # Manual probes at departure include the two cameras that were moved
+    # clear of the soffit. They are reported separately, never used as a
+    # same-pose pair. Their train, meter readings and camera index must match.
+    if 'entry' not in a['case']:return []
+    before,after=a['controls'],b['controls']
+    for controls in (before,after):
+        equal([v['mode']for v in controls['views']],[1,2,3,4,0],'manual camera cycle')
+        assert controls['replay']['mode']=='replay' and not controls['replay']['lost']
+    for k in ['initial','closed','moved','coast','brake','taps','input','replay']:
+        equal(before[k],after[k],('manual',k))
+    changes=[]
+    for x,y in zip(before['views'],after['views']):
+        if x==y:continue
+        if a['route']!='namba-izumisano' or x['mode'] not in (1,2):
+            equal(x,y,('other view',x['mode']))
+        keep=lambda v:{k:t for k,t in v.items() if k not in ('eye','direction')}
+        equal(keep(x),keep(y),('manual state',x['mode']))
+        for v in (x,y):
+            assert all(math.isfinite(t) for t in v['eye']+v['direction'])
+            assert abs(math.hypot(*v['direction'])-1)<.00002
+        changes.append(dict(mode=x['mode'],camera=[x['eye'],y['eye']],direction=[x['direction'],y['direction']]))
+    return changes
+
 def compare(ref,after,extra=(),require_city=False,subset=False):
     am,aj,rows=read(ref)
     bm,bj,newrows=read(after)
@@ -103,8 +148,11 @@ def compare(ref,after,extra=(),require_city=False,subset=False):
     allrows={row['name']:(ref,row) for row in rows}
     def same(m,j):
         for k in route_keys:equal(am[k],m[k],k)
+        if 'qualityProbe' in am and 'qualityProbe' in m:
+            equal(am['qualityProbe'],m['qualityProbe'],'quality probe')
         equal(aj,j,'complete journey and events')
     same(bm,bj)
+    changes=compare_controls(am,bm)
     new={r['name']:r for r in newrows}
     for path in extra:
         assert am['end'] is None
@@ -144,7 +192,7 @@ def compare(ref,after,extra=(),require_city=False,subset=False):
     return dict(id=after.name,route=bm['route'],service=bm['service'],train=bm['train'],
          env=bm['env'],shadows=bm['shadows'],assetTier=bm['assetTier'],car=bm['car'],cars=bm['cars'],moving=bm['end'] is not None,
          ticks=len(bj['ticks']),events=len(bj['events']),frames=len(pairs),changed=sum(p['changed']for p in pairs),
-         landmarks=len(newrows[0]['targets']),pairs=pairs)
+         landmarks=len(newrows[0]['targets']),manualCameraChanges=changes,pairs=pairs)
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)

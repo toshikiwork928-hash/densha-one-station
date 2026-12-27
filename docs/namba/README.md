@@ -2,7 +2,20 @@
 
 対象はなんば駅の頭端部から新今宮駅まで。運行・線形・停車位置・番線・開扉側・既存の乗降参照は変更しない。
 
-[制作中の検討と採否](decisions.md)に図面との対応と推定箇所を記録している。作業開始点は `a8f568a`、公開版との比較の起点は `249f8ed`。[中間記録](checkpoint.json)と `roof-experiment.patch` は以前の検証用。新今宮の屋根は既存の上にこのパッチを重ねず、該当する上面・柱を置換する。
+[判断記録](decisions.md)に写真からの読み取り、代案と試作の比較を、[検収手順](qa.md)に撮影と回帰のコマンドをまとめた。作業開始点は `a8f568a`、比較する公開版は `249f8ed`。[旧セッションの記録](checkpoint.json)と `roof-experiment.patch` は当時の試作用に残している。再生成時にパッチを適用しない。
+
+## 車窓に沿った確認箇所
+
+|場所|形と材料|照合用の視点|
+|---|---|---|
+|なんば駅|中央のホーム端は片側の後退が大きい。床、点字ブロック、鋼製の柵を斜辺に合わせ、柱頭から梁と筋交いを受ける。屋上には駐車場と送風機、南西に軒の切れ目がある。|`windshield`、`nose`、`hallroofplan`|
+|分岐|堺からのゲーム内距離9,300〜9,788 mの線路間に起伏のある連続道床を敷いた。灰褐色の砕石に鉄さび色の帯、まくらぎの近くに石と締結部がある。外側の側溝、橋の桁や駅の床版はそれぞれ別の材質。|`project2`、`crossplate`、`gravel`|
+|なんばパークス|段ごとの緑地と石の層、中央の吹抜け、楕円の天窓、映画館の機器と淡緑の屋根。ホームから見える面と南側の映画館では壁の開口も異なる。|`museum`、`parkface`、`cinemaphoto`、`map3`|
+|敷津東〜今宮戎|高架沿いの店、ホール、学校と街路。阪神高速は南海より上を通る。|`shikitsuplan`、`underloop`、`map4`、`map5`|
+|木津〜恵美須西|木津中学校のプール・校庭を西に、恵美公園や街区を東に置く。|`schooltrace`、`pool`、`map6`|
+|新今宮|旧来の駅全体を覆う面を外し、3列に分かれた屋根と鋼材に置き換えた。駅の下をJRが横切り、道路の上に鋼桁と乗り換え階が見える。|`station2`、`p4`、`overhead`、`map7`|
+
+`station2` は走行中に選べる編成全景。表のほかの視点は資料との照合用。推定を含む実物の寸法と、ゲームで測った寸法は区別する。特に駅の線路間隔とホームの長さは既存の運行を前提にしており、実写通りに列車や柱が重なるとは限らない。
 
 ## 実写・図面の台帳
 
@@ -20,7 +33,9 @@
 |8|`cd6920e05725`|ゲーム画像。9:47:19、編成全景、灰色の切妻屋根と周囲の裸地を別の問題と特定。|
 |9|`cd3d63211120`|なんば略図。[2025年7月の変更案内](https://www.nankai.co.jp/lib/company/news/pdf/250701.pdf#page=2)と[2026年3月の駅図](https://www.nankai.co.jp/sites/default/files/2026-03/namba260328.pdf)、[4月の案内](https://www.nankai.co.jp/traffic/info/260410.html)を区別。縮尺には使わない。|
 
-[JERDE配置図](https://www.jerde.com/thumbs/1275x0/files/wonly/site-plan_60040.png)・[航空写真](https://www.jerde.com/thumbs/2400x0/files/wonly/aerial-5_57733.png)を閲覧。国土地理院の2017年度空中写真（[代表タイル](https://maps.gsi.go.jp/xyz/nendophoto2017/17/114870/52068.png)、x=114869～114871、y=52065～52072）は道路・線路の参照。新しいホテル等は3～7と収録OSMを優先。南海360°（[なんば](https://spacely.co.jp/nankai/namba_rapito_jp)・[新今宮](https://spacely.co.jp/nankai/shinimamiya_jp)）は先端寸法の典拠にしていない。
+[JERDE配置図](https://www.jerde.com/thumbs/1275x0/files/wonly/site-plan_60040.png)・[航空写真](https://www.jerde.com/thumbs/2400x0/files/wonly/aerial-5_57733.png)を閲覧。国土地理院の2017年度空中写真（[代表タイル](https://maps.gsi.go.jp/xyz/nendophoto2017/17/114870/52068.png)、x=114869～114871、y=52065～52072）は道路・線路の参照。新しいホテル等は3～7と収録OSMを優先。南海360°（[なんば](https://spacely.co.jp/nankai/namba_rapito_jp)・[新今宮](https://spacely.co.jp/nankai/shinimamiya_jp)）はツアーの案内まで確認し、内部の画像や先端の寸法は検証できていない。
+
+[パークスの公式俯瞰写真](https://nambaparks.com/assets/images/pages/museum/slide03_03.jpg)、[南海の広告配置図](https://www.adnankai.co.jp/wp/wp-content/uploads/2024/07/01_1101_nanba_7set.pdf)、[新今宮4番のりば](https://commons.wikimedia.org/wiki/File:南海_新今宮駅_4番のりば.jpg)も形の照合に使った。外部写真をゲーム内に貼ったり、比較用の配布物へ収録したりしない。
 
 ## 原本・再生成
 
@@ -35,4 +50,6 @@ npm run typecheck
 - `tools/hamadera/build.py` のポリゴン・UV・アトラス、BVHによる拡散光の焼き込み、頂点の結合、GLB出力を再使用する。浜寺の原本自体や共通のアトラスは編集しない。X は線路の右、Y は堺からなんばへ向かう距離、Z は高さ。単位は m。シーンでは部材ごとに480 mの間隔を空け、GLBでは各部材をローカル原点に戻す。
 - `Shell_NM_*` は通常版と軽量版に共通。`Detail_NM_*` は通常版の近景に限る。輸送時は画像を重複させず、読み込み時に北部区間と同じ浜寺用の材質を割り当てる。`src/world/field/namba-city.glb.gz`、`namba-city-lite.glb.gz`、`namba-garden.json` がゲームで使うファイル。展開した作業用GLBは配布しない。
 - `verify.py` は頂点・面・色・法線・UV・軽量版と通常版の一致、樹木ごとに根元と土台が一致するかを検査する。共有植生を置く位置は固有敷地の座標から出力し、地面に投影し直さない。屋上の植物が道路まで落ちるのを防ぐ。
-- `terminal.py` と `hall.py` がなんば駅、`parks.py` と `arrival.py`、`promenade.py`、`south.py` がパークスと駅南口以南。`shikitsu.py`、`streets.py`、`civil.py`、`hotel.py`、`grounds.py` が敷津東と今宮戎付近。`shin.py`、`interchange.py`、`lantern.py` が新今宮とJRの乗換・駅前。各部材の配置と距離による切替は `src/world/north` で行う。
+- `tools/namba/` の `terminal.py`、`hall.py`、`roofplant.py` がなんば駅。`parks.py`、`garden.py`、`cinema.py`、`arrival.py`、`promenade.py`、`south.py` がパークスと駅南口。平面図の南が上であるため、`parkXY` で建物側の座標へ変換してから線路に対して配置する。
+- `shikitsu.py`、`streets.py`、`civil.py`、`hotel.py`、`nipponbashi.py`、`grounds.py` が敷津東と今宮戎付近。`shin.py`、`shinsteel.py`、`interchange.py`、`lantern.py`、`hanazono.py` などが新今宮とJRの乗り換え・駅前。全ての読み込み順は `build.py` を参照。
+- `src/world/north/` の `yard.ts` と `stone.ts` が線路の広がりに追従する道床、`hall.ts` と `shin.ts` が駅の部材配置、`places.ts` が街区と植栽、`field.ts` が材質と距離による表示切替を担当する。

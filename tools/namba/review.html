@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cpath fill='%2384d6e4' d='M0 1h8v14H0z'/%3E%3Cpath fill='%23ffc185' d='M10 1h8v14h-8z'/%3E%3C/svg%3E">
+<title>なんば〜新今宮　景観比較</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#84d6e4;--b:#ffc185;--muted:#a8bdc6;--rule:#34505f}
+body{margin:0;background:#0d1920;color:#eff4f7;font:16px/1.5 system-ui,"Noto Sans CJK JP",sans-serif}
+main{max-width:1500px;padding:20px 3vw 38px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--rule);padding-bottom:12px;gap:8px}
+h1,h2{margin:0;font-weight:650}
+h1{font-size:clamp(17px,2vw,23px);letter-spacing:.04em}
+h2{font-size:clamp(18px,2.2vw,27px);line-height:1.32}
+#counter,small,kbd,code{font-variant-numeric:tabular-nums}
+#counter{color:var(--a);white-space:nowrap}
+nav,.tools,.legend,.choice{display:flex;align-items:center;gap:9px}
+nav{margin:15px 0}
+.tools{margin:14px 0 10px;justify-content:space-between;flex-wrap:wrap}
+button,select{font:inherit;color:inherit;background:#172a34;border:1px solid var(--rule);border-radius:5px;min-height:42px;padding:7px 12px}
+button{cursor:pointer}
+button:hover,select:hover{border-color:var(--a)}
+select{flex:1;min-width:0;text-overflow:ellipsis}
+button[aria-pressed=true]{background:var(--a);border-color:var(--a);color:#0d1920;font-weight:bold}
+.choice{gap:5px}
+.choice button{font-size:14px}
+#section{font-size:13px;color:var(--a);margin:4px 0}
+#conditions,#trip,.notice{color:var(--muted);margin:0;font-size:14px;font-variant-numeric:tabular-nums}
+.legend{justify-content:space-between;line-height:28px;font-size:14px;font-weight:600}
+a{color:var(--a);text-decoration:underline;text-underline-offset:3px}
+#newlink{color:var(--b)}
+fieldset{border:0;padding:0;margin:0}
+#viewer{--split:50%;position:relative;margin:auto;display:grid;grid-template-columns:1fr;isolation:isolate;max-width:min(100%,calc(66vh * var(--ratio)))}
+#viewer img{grid-area:1/1;width:100%;height:auto;display:block;user-select:none;align-self:center}
+#viewer[data-mode=wipe] #new{clip-path:inset(0 0 0 var(--split))}
+#viewer[data-mode=wipe]::after{content:"";width:2px;background:white;position:absolute;inset:0 auto 0 var(--split);pointer-events:none;box-shadow:0 0 3px #000}
+#viewer[data-mode=pair]{grid-template-columns:1fr 1fr;gap:4px;max-width:min(100%,calc(132vh * var(--ratio)))}
+#viewer[data-mode=pair] #new{grid-column:2}
+#viewer[data-mode=old] #new,#viewer[data-mode=new] #old{visibility:hidden}
+#range{width:100%;margin:6px 0 0;accent-color:var(--b);height:30px;cursor:ew-resize}
+#stage{width:100%;margin:auto;background:#061118}
+#range[hidden]{display:none}
+details{font-size:14px;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-top:18px}
+summary{cursor:pointer}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 20px}
+dt{color:var(--muted)}
+dd{margin:0;overflow-wrap:anywhere}
+code{overflow-wrap:anywhere}
+footer{color:var(--muted);margin-top:12px;font-size:13px}
+footer p{margin:5px 0}
+#status{font-size:14px;color:var(--b)}
+:focus-visible{outline:3px solid var(--b);outline-offset:3px}
+@media(max-width:680px){
+ main{padding:11px 11px 28px}
+ nav{margin:10px 0;gap:5px}
+ button,select{font-size:14px;padding:5px 9px}
+ .tools{margin:9px 0 6px;gap:6px}
+ .choice{width:100%;display:grid;grid-template-columns:repeat(4,1fr)}
+ .choice button{padding:5px 1px}
+ #conditions,#trip,.notice,#section,footer{font-size:12px}
+ dl{gap:6px 11px}
+}
+</style>
+<main>
+<header><h1>なんば〜新今宮　景観比較</h1><span id="counter"></span></header>
+<nav aria-label="比較する場所">
+<button id="prev" aria-label="前の地点">←</button>
+<select id="select" aria-label="地点一覧"></select>
+<button id="next" aria-label="次の地点">→</button>
+</nav>
+<section aria-live="polite">
+<p id="section"></p><h2 id="title"></h2>
+<div class="tools">
+<div><p id="conditions"></p><p id="trip"></p></div>
+<div class="choice" role="group" aria-label="見比べ方">
+<button data-view="wipe" aria-pressed="true">境界線</button>
+<button data-view="pair" aria-pressed="false">左右並列</button>
+<button data-view="old" aria-pressed="false">公開版</button>
+<button data-view="new" aria-pressed="false">候補版</button>
+</div></div>
+</section>
+<div class="legend"><a id="oldlink" target="_blank" rel="noopener">公開版の原寸画像</a>
+<a id="newlink" target="_blank" rel="noopener">候補版の原寸画像</a></div>
+<div id="stage">
+<div id="viewer" data-mode="wipe"><img alt="公開版" id="old"><img alt="候補版" id="new"></div>
+</div>
+<input type="range" id="range" value="50" min="0" max="100" step="0.5" aria-label="公開版と候補版の境界">
+<p id="status" role="alert"></p>
+<p class="notice" id="notice"></p>
+<details><summary>撮影条件と照合記録</summary>
+<dl id="facts"></dl>
+<p>走行中は同じ便と操作列を使い、カメラの位置・向き・画角・ランドマークの投影・天候・影設定を照合。固定視点では列車を移動させず、同じ場所に検査用カメラを置いています。</p>
+<p>呼び出し数と三角形数は収録フレームの描画量です。速度の実測には別の連続描画試験を使用しています。</p>
+</details>
+<footer>
+<p>原寸PNGと座標は <a href="frames.csv" download>一覧表</a> と <a href="shots.json" download>詳細記録</a> から確認できます。</p>
+<p>公開版　<code id="ref"></code></p><p>候補版　<code id="sha"></code></p>
+</footer></main>
+<script>
+const report=/*MATCHED*/;
+const frames=report.frames;
+const id=s=>document.getElementById(s);
+const write=(key,text)=>{id(key).textContent=text};
+const two=x=>String(x).padStart(2,'0');
+const showNumber=x=>x.toLocaleString('ja-JP');
+let group;
+for(const f of frames){
+  if(group?.label!==f.section){
+    group=document.createElement('optgroup');group.label=f.section;
+    id('select').append(group);
+  }
+  group.append(new Option(two(f.no)+'　'+f.title,String(f.no)));
+}
+write('sha',report.candidate);write('ref',report.reference);
+function setSlider(){
+  const val=+id('range').value;
+  id('viewer').style.setProperty('--split',val+'%');
+  id('range').setAttribute('aria-valuetext','公開版 '+val+'%');
+}
+const views=document.querySelectorAll('[data-view]');
+function mode(view){
+  for(const button of views)button.setAttribute('aria-pressed',String(button.dataset.view===view));
+  id('viewer').dataset.mode=view;
+  id('range').hidden=view!=='wipe';
+}
+for(const button of views)button.onclick=()=>mode(button.dataset.view);
+let current=0;
+function openPair(i){
+  current=(i+frames.length)%frames.length;
+  const f=frames[current],s=f.pose;
+  id('select').value=String(f.no);
+  write('counter',two(f.no)+' / '+two(frames.length));
+  write('section',f.section);write('title',f.title);
+  write('conditions',f.description);write('trip',f.info);
+  write('notice',s.mode==='map'?'資料の地図に合わせた正投影です。列車はなんばに停車中です。':
+    s.mode==='fixed'?'検査用の固定視点です。列車はなんばに停車中です。':
+    f.key.includes('hamadera')?'浜寺公園〜諏訪ノ森は同じ画質で撮影した基準区間です。':
+    f.key==='photo-downphoto8'?'資料8に合わせ、停止目標を約2.40 m過ぎた位置で撮影しました。':
+    'ゲームの視点切替で撮影しました。');
+  write('status','');
+  id('viewer').style.setProperty('--ratio',s.px[0]/s.px[1]);
+  for(const [j,key] of ['old','new'].entries()){
+    const img=id(key);
+    img.onerror=()=>write('status','画像を読み込めません。ZIPをフォルダーごと展開してください。');
+    img.src=f.photos[j];id(key+'link').href=f.photos[j];
+    img.alt=(j?'候補版　':'公開版　')+f.title;
+  }
+  id('facts').replaceChildren();
+  function add(key,value){
+    const dt=document.createElement('dt'),dd=document.createElement('dd');
+    dt.textContent=key;dd.textContent=value;
+    id('facts').append(dt,dd);
+  }
+  add('経路',f.route+' / '+f.service);
+  add('行き先',f.destination);
+  add('列車位置',s.s.toFixed(3)+' m');
+  add('視点 XYZ',s.eye.join(' / '));
+  add('方向 XYZ',s.direction.join(' / '));
+  if(s.meters)add('正投影の高さ',s.meters+' m');else add('垂直画角',s.fov+'°');
+  add('影',f.quality.shadows?f.quality.shadowSize+' px':'オフ');
+  add('撮影環境','Chromium '+f.browser+' / '+f.tier);
+  add('呼び出し数',f.match.calls.map(showNumber).join(' → '));
+  add('三角形数',f.match.triangles.map(showNumber).join(' → '));
+  add('PNGの比較',f.match.changed?'変更あり':'完全一致');
+}
+id('range').oninput=setSlider;
+id('prev').onclick=()=>openPair(current-1);id('next').onclick=()=>openPair(current+1);
+id('select').onchange=e=>openPair(Number(e.target.value)-1);
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.altKey||e.ctrlKey)return;
+  if(e.key==='ArrowRight')openPair(current+1);
+  if(e.key==='ArrowLeft')openPair(current-1);
+});
+setSlider();openPair(0);
+</script></html>

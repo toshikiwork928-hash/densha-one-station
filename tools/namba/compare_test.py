@@ -41,6 +41,10 @@ def run(folder):
         trial('other train', lambda m,r,j:m.update(train='another'))
         trial('reverse route', lambda m,r,j:m.update(route=m['route']+'-reverse'))
         trial('shadow setting',lambda m,r,j:m.update(shadows=not m['shadows']))
+        trial('quality setting',lambda m,r,j:m.update(qualityProbe=dict(quality='other')))
+        trial('shadow map',lambda m,r,j:m.update(qualityProbe=dict(
+            quality='low' if any(a=='hamadera-lite.glb.gz' for a,s in m['assets']) else 'mid',
+            shadows=m['shadows'],shadowSize=71)))
         trial('mixed asset tiers',lambda m,r,j:m['assets'].append(
             ['hamadera.glb.gz' if any(a.startswith('hamadera-lite')for a,s in m['assets']) else 'hamadera-lite.glb.gz',200]))
         trial('weather',lambda m,r,j:r['env'].update(weather='different'))

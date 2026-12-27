@@ -11,8 +11,9 @@ def press(t,mobile,selector):
     if mobile:x.tap()
     else:x.click()
 
-def select(t,mobile,route,service,first,last,log):
+def select(t,mobile,route,service,first,last,log,production=False):
     ready="window.__densha?.assetsReady && window.__qa && window.tick && document.querySelector('#go:enabled')"
+    if production:ready="document.querySelector('#go:enabled')"
     t.wait_for_function(ready,polling=250)
     def choose(key,label):
         selector='button[data-'+key+'="'+label+'"]'
@@ -35,7 +36,10 @@ def select(t,mobile,route,service,first,last,log):
         if sel.locator('option:checked').text_content()!=label:
             sel.select_option(label=label)
         names.append(sel.locator('option:checked').text_content())
-    selected=t.evaluate('()=>[__densha.route.id,__densha.state.sel.service]')
+    if production:
+        selected=[t.locator('button[data-'+key+'][aria-pressed="true"]').get_attribute('data-'+key)
+                  for key in ('dir','service')]
+    else:selected=t.evaluate('()=>[__densha.route.id,__densha.state.sel.service]')
     assert selected+names==[route,service,first,last],(selected,names)
     return selected+names
 

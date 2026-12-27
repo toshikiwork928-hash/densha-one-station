@@ -1,7 +1,7 @@
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {ROUTES} from '../src/route';
-import {observeReservedRoad} from '../src/world/road-verge';
+import {observeReservedRoad,onPavement} from '../src/world/road-verge';
 import {loadNorth,finishNorth,hasNorthPart} from '../src/world/north/field';
 import {readFieldGlb} from '../src/world/field/hamadera';
 import {registerForest,finishForest} from '../src/world/field/vegetation';
@@ -9,14 +9,28 @@ import {loadSeating,installSeating} from '../src/world/field/seating';
 import {nambaFrame} from '../src/world/namba-frame';
 import {sectionFrame} from '../src/world/section-frame';
 import {offline} from '@offline';
-import {volumes,clearance} from '@test';
+import {volumes,clearance,walkers} from '@test';
 import {pairs} from '@pairs';
 import {sweep} from '@sweep';
 import {testTies} from '@tie-check';
 import {bladeTest} from '@blade-check';
 import {rangeTest} from '@range-check';
+import {rootTest} from '@root-check';
+import {shelterTest} from '@shelter-check';
 import {runningLines} from '../src/debug/clearance';
 const low=!!process.env.LITE;
+// Exercise the registered forest listener in isolation. Other listeners
+// need a real WebGL renderer and are driven in the browser by lod.js.
+const forestEvents=new EventBus();
+function forestPass<T>(ctx:GameContext,run:()=>T){
+  if(!process.env.ROOTS)return run();
+  // The road and parking index is a WeakMap keyed by the original
+  // GameContext. Change only the event sink, never the context identity.
+  assert(paths.some(p=>p.points.length>1&&onPavement(ctx,p.points[0],.03)),'empty pavement index');
+  const bus=ctx.events;
+  ctx.events=forestEvents;
+  try{return run()}finally{ctx.events=bus}
+}
 const out=process.env.OUT??'node_modules/.cache/namba';
 mkdirSync(out,{recursive:true});
 
@@ -46,14 +60,36 @@ stop();c.scene.updateMatrixWorld(true);
 const canonical=nambaFrame(c)!;
 const frame=sectionFrame(namba,c.route)!;
 assert(canonical&&frame&&paths.length);
+if(process.env.ROOTS||process.env.SHELTERS){
+  console.log('shelters',id,JSON.stringify(shelterTest(c,frame)));
+  if(process.env.SHELTERS==='only')process.exit(0);
+}
 if(process.env.TIES){
   console.log('ranges',id,JSON.stringify(rangeTest(c,canonical)));
   console.log('blades',id,JSON.stringify(bladeTest()));
   const result=testTies(c.scene,canonical);
   console.log('faces',id,JSON.stringify(result));
 }
-const report=volumes(c,canonical,paths);
 const stem=out+'/'+id+'-'+svc+(low?'-lite':'');
+if(process.env.WALKS){
+  const result=walkers(c,canonical);
+  writeFileSync(stem+'-walks.json',JSON.stringify(result));
+  console.log('walks',id,result.rows.length,result.bridges.length,result.tests,result.issues.length,result.edges.length);
+  if(process.env.STRICT){
+    assert.equal(result.bridges.length,2);
+    assert.equal(result.rows.length,30);
+    assert.equal(result.issues.length+result.edges.length,0);
+  }
+  if(process.env.WALKS==='only')process.exit(0);
+}
+if(process.env.ROOTS){
+  const roots=forestPass(c,()=>rootTest(c,canonical,low));
+  writeFileSync(stem+'-roots.json',JSON.stringify(roots));
+  console.log('plants',id,JSON.stringify({...roots,items:roots.items.length,issues:roots.issues.length}));
+  if(process.env.STRICT)assert.equal(roots.issues.length,0);
+  if(process.env.ROOTS==='only')process.exit(0);
+}
+const report=volumes(c,canonical,paths);
 writeFileSync(stem+'-shapes.json',JSON.stringify(report));
 console.log('shapes',id,svc,JSON.stringify({...report,issues:report.issues.length,locations:undefined,objects:undefined,streets:undefined,edges:undefined}));
 if(process.env.PAIRS){

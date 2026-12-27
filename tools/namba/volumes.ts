@@ -50,7 +50,42 @@ export function coordinates(canonical){
   }
   return {loc,region};
 }
-export function volumes(c,canonical,paths){
+// Derive crossing paths from the actual painted quads, after mapping
+// a forward, reverse or joined route. Include the gap *between* the
+// two carriageways. An ordinary road check cannot see that refuge.
+export function walkers(c,canonical){
+  const {loc,region}=coordinates(canonical);
+  const arms:{points:V[];width:number}[]=[];
+  c.scene.traverse((m:any)=>{
+    if(!m.isMesh||m.material.name!=='north-lane-paint')return;
+    const g=m.geometry,pos=g.attributes.position;
+    const read=(i:number)=>new THREE.Vector3().fromBufferAttribute(pos,g.index?g.index.getX(i):i).applyMatrix4(m.matrixWorld);
+    let last:V|undefined;
+    for(let i=0;i<(g.index?.count??pos.count);i+=6){
+      const a=read(i),b=read(i+1),d=read(i+2);
+      if(Math.abs(a.distanceTo(b)-.426)>.012||Math.abs(b.distanceTo(d)-3.23)>.012)continue;
+      const mid=a.clone().lerp(d,.5);
+      if(!region(mid))continue;
+      const u=b.clone().sub(a).multiplyScalar(.5);
+      if(!last||Math.abs(last.distanceTo(mid)-.85)>.012)arms.push({points:[mid.clone().sub(u),mid.clone().add(u)],width:3.23});
+      else arms.at(-1)!.points[1].copy(mid).add(u);
+      last=mid;
+    }
+  });
+  const rows=arms.map(({points})=>points.map(loc));
+  const bridges=[];
+  for(let i=0;i<arms.length;i++)for(let j=0;j<i;j++){
+    const a=arms[i].points,b=arms[j].points;
+    const [s,l]=rows[i][0];
+    if(s<8440||s>8490||Math.abs(rows[i][1][0]-s)<7||Math.abs(rows[j][1][0]-rows[j][0][0])<7)continue;
+    const [p,q]=a.flatMap(p=>b.map(q=>[p,q])).sort(([p,q],[x,y])=>p.distanceTo(q)-x.distanceTo(y))[0];
+    if(p.distanceTo(q)>10||Math.abs(loc(p)[1]-loc(q)[1])>1.5)continue;
+    bridges.push({points:[p,q],width:3.23});
+  }
+  const result=volumes(c,canonical,[...arms,...bridges],true);
+  return {rows,bridges:bridges.map(v=>v.points.map(loc)),tests:result.tests,issues:result.issues,edges:result.edges};
+}
+export function volumes(c,canonical,paths,walking=false){
   const {loc,region}=coordinates(canonical);
   const tile=(n:number)=>Math.floor(n/16);
   const grid=new Map<number,Segment[]>(),streets=[];
@@ -90,15 +125,15 @@ export function volumes(c,canonical,paths){
       if(part)locations.push([id,...loc(p.setFromMatrixPosition(mat)),round(p.y)]);
       for(let i=0;i<num;i+=3){
         read(p,i);read(q,i+1);read(r,i+2);
-        if(Math.min(p.y,q.y,r.y)>4||Math.max(p.y,q.y,r.y)<.23)continue;
+        if(Math.min(p.y,q.y,r.y)>4||Math.max(p.y,q.y,r.y)<(walking?.13:.23))continue;
         triangles++;
         const x0=tile(Math.min(p.x,q.x,r.x)),x1=tile(Math.max(p.x,q.x,r.x));
         const z0=tile(Math.min(p.z,q.z,r.z)),z1=tile(Math.max(p.z,q.z,r.z));
         for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)for(const line of grid.get(cell(x,z))??[]){
           tests++;
-          const hit=roadTest(line,[p,q,r],1);
+          const hit=walking?roadTest(line,[p,q,r],1,.04,2.1):roadTest(line,[p,q,r],1);
           if(!hit||!region(hit))continue;
-          const inside=roadTest(line,[p,q,r],.9);
+          const inside=walking?roadTest(line,[p,q,r],.9,.04,2.1):roadTest(line,[p,q,r],.9);
           const point=inside??hit;
           const [s,l]=loc(point), key=[id,!!inside,Math.floor(s/3),Math.floor(l/3)].join(':');
           if(seen.has(key))continue;
