@@ -32,6 +32,11 @@ async ({ratio,filter})=>{
  ['eastgrade',[9447.4,38,-10.22],[9432,63,9.72],69],
  ['eastsky',[9460,-12,91],[9430,55,1.4],53],
  ['eaststep',[9492,37,16],[9461,57,7.2],59],
+ ['roundflats',[8560.2,32,-10.17],[8597,54,10],66],
+ ['tilefront',[8625.8,28,-10.21],[8606,46,5],71],
+ ['towerpair',[8657,3,23],[8639,66,12],57],
+ ['roofcurve',[8588,-8,118],[8626,70,1.26],55],
+ ['streetcorner',[8626,77,145],[8626.01,76.96,-7],49],
  ['forelock',[9771,9.6,5.6],[9786,15.3,3.1],53],
  ['r25east',[8961.5,43,-10.06],[8964,7,-6.44],58],
  ['westgrid',[9861,-230,345],[9810,-218,0],59],
@@ -232,5 +237,6 @@ async ({ratio,filter})=>{
  };
  return defs.map(([name],i)=>[i,name,9]).filter(a=>filter?filter.split(',').includes(a[1]):
     !a[1].startsWith('map')&&!['hanazono','curbside','innrow','foodlane','yatai','sankaku','eastwall',
-      'crossunder','southcourt','westtaxi','wedge','eastflights','eastgrade','eastsky','eaststep'].includes(a[1])&&(a[1]!=='museum'||innerWidth===762&&innerHeight===799));
+      'crossunder','southcourt','westtaxi','wedge','eastflights','eastgrade','eastsky','eaststep',
+      'roundflats','tilefront','towerpair','roofcurve','streetcorner'].includes(a[1])&&(a[1]!=='museum'||innerWidth===762&&innerHeight===799));
 }

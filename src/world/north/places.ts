@@ -58,6 +58,11 @@ export function buildNambaPlaces(ctx: GameContext,active:GameContext) {
   site(ctx,'NM_Sankaku',8560);
   site(ctx,'NM_ColourWall',8635);
   site(ctx,'NM_HanazonoWest',8450);
+  site(ctx,'NM_TileSite',8600);
+  site(ctx,'NM_Round',8600);
+  site(ctx,'NM_Elbow',8600);
+  site(ctx,'NM_Alley',8600);
+  site(ctx,'NM_Diagonal',8600);
   site(ctx,'NM_Lawn',8600);
   if(site(ctx,'NM_EbisuGate',8986))ebisuStreet(ctx,active);
   if(site(ctx,'NM_Arena',9800,-250))nambanaka(ctx);
