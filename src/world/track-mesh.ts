@@ -263,7 +263,7 @@ export function buildTrackMesh(ctx: GameContext): void {
   }
   // 島式1面2線駅の区間は線路が左右へ開く（S字）ので断面を s ごとに求める。それ以外は直線の押し出し
   shadeTrack(ctx,[matRail,matBallast,matSleeper]);
-  nambaThroat(ctx,matBallast);
+  nambaThroat(ctx,matBallast,matRail);
   const chairs=detail?terminalChairs(ctx,GAUGE):undefined;
   const isl = islandZones(route);
   for (const c of route.tracks) {

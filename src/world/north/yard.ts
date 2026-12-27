@@ -1,4 +1,5 @@
 import { bedFinish } from './stone';
+import { railSky } from './yard-light';
 import * as THREE from 'three';
 import type { GameContext } from '../../core/context';
 import { namba } from '../../route/routes/namba';
@@ -28,13 +29,14 @@ function gravel(s:number,l:number,out:Float32Array,k:number,amount:number) {
   out[k+2]*=1+amount*(-.031-.213*ageing+grit);
 }
 
-export function nambaThroat(active:GameContext,mat:THREE.Material) {
+export function nambaThroat(active:GameContext,mat:THREE.Material,rails:THREE.Material) {
   const frame=terminalSection(active.route);
   if(!frame)return;
   const {track}=nambaFrame(active)!;
   const {scene}=active;
   const s0=frame.mapS(start), scale=(end-start)/(frame.mapS(end)-s0);
   bedFinish(active,mat,s0,scale);
+  railSky(active,rails,frame.mapS(9670));
   yardTints.set(mat,(q,x,out,k)=>{
     const s=start+(q-s0)*scale;
     if(s<=start-95||s>=10047)return 0;
