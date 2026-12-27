@@ -197,9 +197,9 @@ async ({ratio,filter})=>{
  ['shinnorth',[8527,-35,57],[8592,-24,-7],57],
  ['eastmarket',[8440,108,39],[8523,28,-7],60],
  ['neardesk',[8488,53,-12.12],[8518,26,-7.21],60],
- // The old east-side observers now face the new hotel. Walk through
- // the public gap between its western elevation and the station.
- ['stationaisle',[8484,31.47,-9.28],[8510,26.4,-6.18],55],
+ // Look back at the station from across the road. At the former
+ // elevated observer the hotel facade occupied the entire image.
+ ['stationaisle',[8474,25.28,-13.06],[8487.7,16.2,-10.85],56],
  ['ticketapproach',[8479,27.24,-12.11],[8488.74,7.92,-10.21],57],
  ['platformline',[8446,6,2.79],[8547,4,1.9],57],
  ['lowertransfer',[8533,95,-2.61],[8532,14,-4.3],53],

@@ -122,8 +122,8 @@ CASES=[
     ('320-downshortgatenightfixed','cityinside','夜雨の高架下の歩道と通路灯'),
   ]),
   ('新今宮の駅下',[
-    ('pc-downshortgatefixed','stationaisle','駅の下の通路'),
-    ('pc-downshortgatefixed','ticketapproach','通路から入口に近づく'),
+    ('pc-downshortgatefixed','stationaisle','道路から見た高架下の入口'),
+    ('pc-downshortgatefixed','ticketapproach','道路に沿う柱と庇'),
   ])
 ]
 MODES={0:'運転台',1:'俯瞰追従',2:'前方斜め',3:'編成全景',4:'ホーム定点','fixed':'検査用固定視点','map':'検査用正投影'}

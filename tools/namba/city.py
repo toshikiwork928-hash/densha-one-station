@@ -456,12 +456,14 @@ def streetCrossing():
             strip([p(-.169,.185),p(.169,.185)],.175,2.591,3.325,0x464a46,10,True)
             strip([p(-.079,.28),p(.079,.28)],.04,2.752,3.028,0x939c8e,10)
     if fine:
-        # The feeder starts at the existing roadside pole.
-        a,b=(81.13,-176.42,8.48),(87.52,-183.27,6.64)
+        # Two independent take-offs on the south face of the crossarm.
+        # A common point at the pole centre buried both wires in the shaft.
+        b=(87.52,-183.27,6.64)
         for d in [0,.237]:
+            a=(81.79-d,-176.51,8.48)
             def feed(t):
                 return (a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,
-                        a[2]+(b[2]-a[2])*t-.38*sin(pi*t)-d)
+                        a[2]+(b[2]-d-a[2])*t-.38*sin(pi*t))
             for j in range(6):beam(feed(j/6),feed((j+1)/6),.041,.043,0x474543)
 
 def nambanakaEast():
