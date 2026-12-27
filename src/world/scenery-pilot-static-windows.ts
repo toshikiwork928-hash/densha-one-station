@@ -1,18 +1,22 @@
 // 既存の窓の位置と点灯色だけを保存。窓ごとの Mesh や追加の光源は作らない。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
-import { createRng } from '../core/rng';
+import { appearanceRng } from './north/appearance';
 import { supportsSceneryPilot } from '../render/scenery-pilot-switch';
 import { ChunkedBatch, M, P } from './batch';
 import { buildCityDetails } from './scenery-pilot-urban';
 import { cullByDistance } from './cull';
 
 type Pane = [x: number, y: number, z: number, yaw: number, width: number, height: number, lamp: number, balcony: boolean];
-const records = new WeakMap<GameContext, Pane[]>();
+// Replaced houses contribute only a balcony flag. Retain their place in
+// the appearance sequence without ever emitting windows at the world origin.
+type Slot = Pane | boolean;
+const records = new WeakMap<GameContext, Slot[]>();
 
-function projectPane(panes: Pane[]) {
+function projectPane(panes: Slot[]) {
   const transform = new THREE.Matrix4();
-  return (parent: THREE.Matrix4 | null, local: THREE.Matrix4, lamp: number, balcony = false) => {
+  return (parent: THREE.Matrix4 | null, local: THREE.Matrix4, lamp: number, balcony = false, discarded = false) => {
+    if (discarded) { panes.push(balcony); return; }
     // GeoBatch の M は次の呼び出し時に上書きされるため、ここでワールド座標に直す。
     const m = (parent ? transform.multiplyMatrices(parent, local) : local).elements;
     panes.push([m[12], m[13], m[14], Math.atan2(m[8], m[10]), Math.hypot(m[0], m[2]), m[5], lamp, balcony]);
@@ -21,7 +25,7 @@ function projectPane(panes: Pane[]) {
 
 export function collectPanes(ctx: GameContext) {
   if (!supportsSceneryPilot(ctx.route.id)) return;
-  const panes: Pane[] = [];
+  const panes: Slot[] = [];
   records.set(ctx, panes);
   return projectPane(panes);
 }
@@ -105,19 +109,24 @@ export function buildPilotWindows(ctx: GameContext, root: THREE.Group) {
   if (!panes) return;
   buildCityDetails(ctx, root, projectPane(panes));
   if (!panes.length) return;
-  const rng = createRng(73488), batches = new ChunkedBatch(1, new Set(['glass']));
+  const next = appearanceRng(ctx.route, 'window', panes.length, 73488), batches = new ChunkedBatch(1, new Set(['glass']));
   // Z 方向に150mずつまとめ、カメラから遠い窓を一括で隠す。
-  for (const [x, y, z, yaw, width, height, lamp, balcony] of panes) {
-    const batch = batches.at(Math.floor(z / 150));
+  for (const slot of panes) {
+    const rng = next();
+    const balcony = typeof slot === 'boolean' ? slot : slot[7];
     const i = Math.floor(rng() * 8), u = (i % 4) / 4, v = Math.floor(i / 4) / 2;
+    const linen = balcony && rng() <= .17 ? [rng(), rng(), rng(), rng()] : null;
+    if (typeof slot === 'boolean') continue;
+    const [x, y, z, yaw, width, height, lamp] = slot;
+    const batch = batches.at(Math.floor(z / 150));
     batch.add('glass', P.plane, M(x, y, z, yaw, width, height), lamp,
       [u + .004, v + .008, u + .246, v + .492]);
-    if (!balcony || rng() > .17) continue;
+    if (!linen) continue;
     // マンションの手すり（窓から1.26m、厚さ8cm）に掛けたタオル。外側の面と折り返し。
-    const dx = Math.sin(yaw), dz = Math.cos(yaw), offset = width * (rng() - .5) * .48;
+    const dx = Math.sin(yaw), dz = Math.cos(yaw), offset = width * (linen[0] - .5) * .48;
     const px = x + dz * offset, pz = z - dx * offset;
-    const w = .5 + rng() * .42, h = .46 + rng() * .32;
-    const color = [0xd9d6c7, 0xa7bdc5, 0xb09894, 0xb9bbab][Math.floor(rng() * 4)];
+    const w = .5 + linen[1] * .42, h = .46 + linen[2] * .32;
+    const color = [0xd9d6c7, 0xa7bdc5, 0xb09894, 0xb9bbab][Math.floor(linen[3] * 4)];
     const top = y - .06;
     const towel = (dy: number, hh: number, col: number, d: number) =>
       batch.add('linen', P.plane, M(px + dx * d, top - dy, pz + dz * d, yaw, w, hh), col);

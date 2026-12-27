@@ -1,7 +1,7 @@
 // 比較対象の街路にだけ動きを加える。運転・踏切・時刻表・景観配置の共有乱数には触れない。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
-import { createRng } from '../core/rng';
+import { appearanceRng } from './north/appearance';
 import { supportsSceneryPilot, type SceneryPilotLayer } from '../render/scenery-pilot-switch';
 import { MAX_CARS, MAX_WALKERS, pilotActors } from './scenery-pilot-actors';
 import { pilotAtmosphere } from './scenery-pilot-atmosphere';
@@ -99,11 +99,12 @@ export function takePilotStreets(ctx: GameContext, clear = platformClearance(ctx
   const paths = roads.get(ctx) ?? [];
   roads.delete(ctx);
   // 交差する経路には同時に車を配置しない。長い通りを先に確保する。
-  const rng = createRng(274683);
   const reserve = streetOccupancy();
   const selected = paths.sort((a, b) => b.length - a.length)
     .filter(road => reserve(road.bounds.clone().expandByScalar(2)));
+  const next = appearanceRng(ctx.route, 'street', selected.length, 274683);
   return [...selected, ...platformPaths(ctx, clear)].map(road => {
+    const rng = next();
     const dir = rng() > .5 ? 1 : -1;
     const drive = road.width >= 7 ? 6.2 + 2 * rng() : 4.1 + 1.6 * rng();
     return {

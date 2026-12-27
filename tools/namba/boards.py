@@ -11,6 +11,10 @@ from review import CASES,MODES,TIMES,WEATHER,QUALITY,clock
 # The order also determines the reference numbers in the full gallery.
 # Fail on a changed name, instead of silently using a neighbouring frame.
 BOARDS=[
+ ('overview',895,'なんば駅の先端、道床、パークス',[
+   (2,'windshield','線路側から見るホーム端','床が斜めに細くなり、黄色い帯と柵がその内側に続く。'),
+   (8,'project2','分岐の先まで続く砕石','手前の線路の間から左の線路まで、灰褐色の道床にさび色の濃淡がある。'),
+   (15,'jerdeaerial','北から見るなんばパークス','段々に重なる庭園の間に吹き抜けがあり、手前には広場が開ける。')]),
  ('platform',895,'なんば駅のホーム端',[
    (1,'origin','サザンの運転台','黄色い帯と柱列を、出発前の運転台から見る。'),
    (2,'windshield','実写の目線に合わせた柱と斜材','手前の柱を囲む柵、天井からの筋交いと奥の柱頭。'),
@@ -95,10 +99,11 @@ def make(page,folder,out,data,index,lookup):
     pad=round(1.78*size)
     width=2*col+2*pad+gap
     page.set_viewport_size({'width':width,'height':760})
+    label='主要3地点　資料に合わせた補助視点' if index==0 else f'景観比較　{index:02d} / {len(BOARDS)-1:02d}'
     lines=['<!doctype html><html lang="ja"><meta charset="utf-8"><style>'+CSS+'</style>',
            f'<body style="--size:{size}px;--col:{col}px;--gap:{gap}px;--pad:{pad}px"><main>',
            '<header><span>南海本線　なんば 〜 新今宮</span>',
-           f'<small>景観比較　{index+1:02d} / {len(BOARDS):02d}</small></header>',
+           f'<small>{label}</small></header>',
            f'<h1>{title}</h1><div class="columns">']
     code=data['candidate'][:8]
     cols=[('浜寺公園 → 諏訪ノ森',code),('なんば → 新今宮',code)] if control else [
@@ -167,7 +172,7 @@ def make(page,folder,out,data,index,lookup):
     }""")
     pairs=len(views)+int(slug=='arrival')
     assert not result['over'] and result['width']==width and result['count']==pairs*2,result
-    target=out/f'{index+1:02d}-{slug}.png'
+    target=out/f'{index:02d}-{slug}.png'
     page.screenshot(path=str(target),full_page=True)
     assert tuple(struct.unpack('>II',target.read_bytes()[16:24]))==(width,result['height'])
     print(target.name,width,result['height'],flush=True)

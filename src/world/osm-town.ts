@@ -1163,7 +1163,10 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const q=minato?.physical(s)??0, byMinato=senshuParcel(q);
     const extra=restored.has(row);
     const city=corners&&urbanFrontage(row,extra,g);
-    const traced=corners&&(eastBlock(ctx,row)||eaveCheck?.onNansan(row));
+    // Discard only generated houses on the fenced former school grounds.
+    // Keep their place in the lot and appearance generators, as at Nansan.
+    const inEmi=terminal.emi.length>0 && !midriseOrigin(row) && inPolyF(terminal.emi,s,lat);
+    const traced=inEmi || corners&&(eastBlock(ctx,row)||eaveCheck?.onNansan(row));
     if(traced||city||local||(byMinato||northFrame&&(s-n0)*(s-n1)<=0) && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
       const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
       const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry);
@@ -1190,7 +1193,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
         else if(existing==='apartment')K.apartment(previous(),w,d);
         else if(existing==='mansion')K.mansion(previous(),w,d,lv);
         else if(existing==='shop')K.shop(previous(),w,d);
-        else if((type==='a'||type==='c')&&midrises.get(row)?.kind!=='neutral')for(let j=1;j<Math.min(lv,14);j++)rnd();
+        else if(g<160&&(type==='a'||type==='c')&&midrises.get(row)?.kind!=='neutral')for(let j=1;j<Math.min(lv,14);j++)rnd();
         continue;
       }
     }

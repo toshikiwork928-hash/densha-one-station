@@ -26,11 +26,13 @@ import {rootTest} from '@root-check';
 import {shelterTest} from '@shelter-check';
 import {endTest,longEdges} from '@end-check';
 import {yardTest} from '@yard-check';
+import {buildPilotWindows} from '../src/world/scenery-pilot-static-windows';
+import {takePilotStreets} from '../src/world/scenery-pilot-motion';
 import {runningLines} from '../src/debug/clearance';
 const low=!!process.env.LITE;
 const release=process.argv.includes('--reference');
 if(release){
-  for(const key of ['PAIRS','WALKS','ENDS','ROOTS','SWEEP','PROJECTION','SHELTERS','TIES','SIGN_CYCLE'])
+  for(const key of ['PAIRS','WALKS','ENDS','ROOTS','SWEEP','PROJECTION','SHELTERS','TIES','SIGN_CYCLE','FACADES'])
     assert(!process.env[key],key+' requires the new assets');
 }
 // Exercise the registered forest listener in isolation. Other listeners
@@ -122,6 +124,39 @@ if(release)assert(c.scene.getObjectByName('North_Shell_Bridge'),'missing release
 const canonical=nambaFrame(c)!;
 const frame=sectionFrame(namba,c.route)!;
 assert(canonical&&frame&&paths.length);
+if(process.env.FACADES) {
+  // These overlays are normally built when the game's improved scenery is
+  // enabled, after the town and stations. Include the actual submitted mesh
+  // geometry in the static cross-sections and paired triangle tests.
+  const detail = new THREE.Group();
+  buildPilotWindows(c, detail);
+  const roads = takePilotStreets(c);
+  const streets = roads.filter(r => !r.road.platformSide).length;
+  const plan = JSON.parse(readFileSync('src/world/north/namba-appearance.json', 'utf8'))[id];
+  const table = !hamaderaFrame.has(c.route) && plan.withoutHamadera || plan;
+  assert.equal(streets, table.street[0], 'street selection changed at world assembly');
+  const counts: Record<string, number> = {};
+  let orphaned = 0;
+  detail.traverse(mesh => {
+    if (!(mesh instanceof THREE.Mesh)) return;
+    mesh.userData.qaPair = 'town';
+    mesh.userData.qaLayer = 'town';
+    const { index, attributes: { position } } = mesh.geometry;
+    counts[mesh.name] = (counts[mesh.name] ?? 0) + (index?.count ?? position.count) / 3;
+    if (mesh.name === 'glass') {
+      for (let i = 0; i < position.count; i++) {
+        if (Math.abs(position.getX(i)) < 4 && Math.abs(position.getZ(i)) < 4) orphaned++;
+      }
+    }
+  });
+  const panes = counts.glass / 2, hidden = table.window[0] - panes;
+  console.log('facades', id, JSON.stringify({ low, connected, streets, platforms: roads.length - streets,
+    counts, panes, hidden, orphaned }));
+  assert(panes > 0 && Number.isInteger(panes) && hidden >= 0 && counts['roof-plant'] > 0);
+  assert.equal(orphaned, 0, 'unexpected window at the rail origin');
+  c.scene.add(detail);
+  c.scene.updateMatrixWorld(true);
+}
 if(process.env.SIGN_CYCLE){
   // TOP first constructs one service, then replaces its signs after
   // finishNorth has disposed the construction kit. A single assembly
@@ -221,7 +256,13 @@ if(process.env.WALKS){
   }
   if(process.env.WALKS==='only')process.exit(0);
 }
-if(process.env.ROOTS||process.env.STRICT){
+if(release&&process.env.STRICT){
+  // This street ends outside the station on the public comparison tree.
+  // A nearby branch with only some of the additions is not a reference.
+  const lane=canonical.track.at(9874.307,-47.17,0);
+  assert(!onPavement(c,{x:lane.x,z:lane.z},0),'reference already contains the covered street');
+  assert(!c.scene.getObjectByName('nmb-city-corner')&&!c.scene.getObjectByName('North_Shell_NM_CityFront'));
+}else if(process.env.ROOTS||process.env.STRICT){
   // Kuramae-dori is below the parking deck. Ground roots and roots
   // without a known height remain blocked, as do all open streets.
   const lane=canonical.track.at(9874.307,-47.17,0);
@@ -258,7 +299,7 @@ if(process.env.ROOTS){
   if(process.env.ROOTS==='only')process.exit(0);
 }
 const report=volumes(c,canonical,paths);
-if(process.env.STRICT)assert.equal(report.passageSections,10);
+if(process.env.STRICT)assert.equal(report.passageSections,release?0:10);
 writeFileSync(stem+'-shapes.json',JSON.stringify(report));
 console.log('shapes',id,svc,JSON.stringify({...report,issues:report.issues.length,locations:undefined,objects:undefined,streets:undefined,edges:undefined}));
 if(process.env.PAIRS){

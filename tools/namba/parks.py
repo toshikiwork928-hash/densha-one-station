@@ -155,7 +155,7 @@ def railSkin(a,b,z,h,level,stone,tones):
             beam(xyz(x,y-w,.392),xyz(x,y+w,.392),.117,.115,0x514e4d)
             beam(xyz(x-w,y,.391),xyz(x+w,y,.391),.102,.106,0x645f5b)
 
-def strata(a,b,z0,z1,canyon,rail=False):
+def strata(a,b,z0,z1,canyon,rail=False,drive=False):
     d=length(a,b)
     if d<.02:return
     # Saw-cut sandstone ribbons, recessed shopfronts and staggered
@@ -167,6 +167,13 @@ def strata(a,b,z0,z1,canyon,rail=False):
             z=z0+j*step
             front=not fine and (canyon or j==0 or j==n-1 or (j==2 and randomizer.random()<.64))
             stone=randomizer.choice([0xe8d1a9,0xe0bd94,0xd8b88e]) if front else 0xe8ceb2
+            if drive and j==1:
+                # The upper landing opens into the garage. Keep the same
+                # lighting sequence for the other bays and their gardens.
+                for _ in range(max(1,round(d/4.65))):randomizer.random()
+                if not fine:wall([a,b],14.42,z1,stone,3)
+                continue
+            if drive:step=9.29-z0
             if rail and j:
                 # Keep the same module width and tonal variation as the
                 # adjacent retail elevation. The rail side is screened.
@@ -209,7 +216,7 @@ def bank(east):
             if last is not None and last!=h:
                 wall([A,B],h,last,cream,3)
             cap([A,C,D,B],h,0xd9c8ae,11)
-        strata(A,C,plaza,h,not east,east and 405<=v<976)
+        strata(A,C,plaza,h,not east,east and 405<=v<976,drive=east and v in (1006,1035))
         strata(D,B,plaza,h,east)
         last=h
 
@@ -398,20 +405,10 @@ def walks():
             if i%3==0:beam((*a,plaza),(*a,32.81),.23,.21,0xd5c6af)
         strip(oval(460,607,32,24),.54,33.43,34.13,0xf0ead7,0,True,True)
         solid(tile(452,595,476,623),34.68,36.41,0xe9decb,8,0xe4e3d2,True)
-        # The northern ramp is an elevated loop entrance. Stay well
-        # west of the existing station wall and taper into the podium.
-        road=path((447,983),(468,1005),(491,1027),(506,1053),(525,1094),(532,1130),(532,1160),(518,1187),(486,1203)) + [tangent(9847,-40.1),tangent(9851,-38.5),tangent(9855.16,-38.5)]
-        strip(road,7.4,9.32,10.18,0x929290,10,True)
-        for q in (road[3],road[5],road[7]):
-            box(*q,4.57,1.82,2.19,9.51,0xb4aa9b,1,True)
-        for side in [-1,1]:
-            strip(rim(road,3.57*side),.34,10.16,11.26,0xe3cbac,1)
-            strip(rim(road,3.11*side),.17,10.191,10.23,0xf5e8c3,15)
-        strip(road[:3],8.25,13.86,14.31,0xd8b990,3,True)
-        for s in (-3.88,3.88):strip(rim(road[:3],s),.52,10.17,13.91,0xdcc3a0,3)
     else:
         for a,b in sides(tower)[::2]:
             beam((*a,33.48),(*a,34.65),.14,.14,0xb5b7aa)
+    arrivalDrive()
 
 def parkTower():
     # 30 storeys to a 150 m crown. Rounded stone-coloured spine

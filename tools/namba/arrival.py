@@ -33,8 +33,17 @@ def accessDeck():
     z=10.18
     if not fine:
         box(0,48,z-.489,20.5,96,.978,0xb4ae9b,1)
-        cap([(-10.18,.012),(10.18,.012),(10.18,95.94),(-10.18,95.94)],z+.014,0x656e6a,10)
+        cap([(-10.18,.012),(10.18,.012),(10.18,95.94),(-10.18,95.94)],z+.014,0x8c908e,15)
         for side in [-1,1]:
+            # Return the outer walls into the mouth of the curved drive.
+            # Leave a through opening between the two raised edges.
+            box(side*6.97,.164,z+.53,6.14,.308,1.06,0xd4c9b9,1,True)
+            box(side*6.97,.164,z+1.114,6.22,.35,.108,0xede7d9,10,True)
+            joint=[(side*3.57,0),(side*3.74,2),(side*4.21,4.09)]
+            strip(joint,.34,z+.018,z+1.08,0xe3cbac,1)
+            strip(joint,.39,z+1.08,z+1.16,0xf5e4cf,10)
+            strip([(side*3.11,.03),(side*3.23,2),(side*3.68,4.46),(side*4.35,6.56)],
+                  .155,z+.022,z+.062,0xf2e7cf)
             box(side*10.07,48,z+.573,.34,96,1.146,0xc1c1b5,1,True)
             box(side*10.07,48,z+1.19,.417,96,.091,0xe2dece,10,True)
             # Kuramae-dori runs obliquely under the first two spans.
@@ -45,7 +54,7 @@ def accessDeck():
                 box(side*8.41,y,8.65,2.29,2.17,1.14,0xcac3b4,1,True)
             for i in range(18):
                 box(side*7.01,29+2.84*i,z+.03,5.02,.086,.03,0xe2dcbf,15,True)
-            strip([(side*4.35,3),(side*4.35,91)],.145,z+.022,z+.046,0xe5dab3,15)
+            strip([(side*4.35,6.56),(side*4.35,91)],.145,z+.022,z+.046,0xe5dab3,15)
             # Pink and evergreen verge at the entrance turn
             strip([(side*8.67,2),(side*8.67,25.5)],2.05,z+.01,z+.54,0xb5ad98,1)
             for i in range(8):
@@ -55,6 +64,8 @@ def accessDeck():
                 if i%2:foliage('Arrival',8.67*side,y,z+.96,1.64,1.06,'Bush')
         for x in [-7,7]:
             box(x,4,z+.57,5.98,.24,1.14,0xd7ccb4,1)
+        for i in range(3):
+            box(0,1.6+3.73*i,z+.046,.147,2.12,.046,0xf6f3e9,15,True)
         box(0,95.78,z+.54,20,.39,1.08,0xe9e1c9,1)
         # Covered payment island and the lift lobby
         for x in [-4.03,.13,4.03]:

@@ -2,7 +2,7 @@
 // 屋上設備・窓割りは実物の記録でなく、高架の運転台から見える建物のための演出。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
-import { createRng } from '../core/rng';
+import { appearanceRng } from './north/appearance';
 import { ChunkedBatch, M, P } from './batch';
 import { cullByDistance } from './cull';
 
@@ -22,8 +22,9 @@ export function buildCityDetails(ctx: GameContext, root: THREE.Group,
   pane: (parent: THREE.Matrix4, local: THREE.Matrix4, lamp: number) => void) {
   const blocks = layouts.get(ctx);
   if (!blocks?.length) return;
-  const rng = createRng(403801), batch = new ChunkedBatch(210);
+  const next = appearanceRng(ctx.route, 'block', blocks.length, 403801), batch = new ChunkedBatch(210);
   for (const { s, parent, w, d, levels, top } of blocks) {
+    const rng = next();
     // 真っ黒な帯が続かないよう正面の既存の窓帯に沿ってガラスを張り、側面にも窓を設ける。
     // 既存の縦桟は外側に残す。住宅と同じ反射材・バッチを共有。
     const bays = Math.max(1, Math.floor(w / 4));

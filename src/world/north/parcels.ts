@@ -4,6 +4,7 @@ import type { GameContext } from '../../core/context';
 import type { OsmData } from '../osm-town';
 import { hasNorthPart } from './field';
 import { terminalSection, type TerminalPart } from './namba';
+import emiSite from './emi-site.json';
 
 interface Parcel {
   asset: TerminalPart;
@@ -123,18 +124,22 @@ const parcels:Parcel[]=[
 
 export function terminalLots(ctx:GameContext,data:OsmData) {
   const frame=terminalSection(ctx.route);
-  if (!frame) return {data,reserves:[]};
+  if (!frame) return {data,reserves:[],emi:[]};
   const {mapS,mapL}=frame;
   const active=parcels.filter(p=>hasNorthPart(ctx.scene,p.asset));
+  // Former Emi Elementary School. Use the same fence as the Blender
+  // surface. The old school was removed, but the parcel isn't housing.
+  const emi=active.some(p=>p.asset==='NM_Grounds')
+    ? emiSite.flatMap(([x,y])=>[mapS(8800+y),mapL(x)]) : [];
   const reserves=active.flatMap(p=>p.lots.map(([s0,s1,l0,l1])=>{
     const a=mapS(s0),b=mapS(s1),c=mapL(l0),d=mapL(l1);
     return {from:Math.min(a,b),to:Math.max(a,b),lat0:Math.min(c,d),lat1:Math.max(c,d),keepRoads:true};
   }));
   const anchors=active.flatMap(p=>p.anchors.map(([s,l])=>[mapS(s),mapL(l)]));
-  if (!anchors.length) return {data,reserves};
+  if (!anchors.length) return {data,reserves,emi};
   const areas=data.areas.filter(([,coords])=>{
     const points=coords as number[];
     return !anchors.some(([s,l])=>points.some((v,i)=>i%2===0&&Math.abs(v-s)<.001&&Math.abs(points[i+1]-l)<.001));
   });
-  return {data:{...data,areas},reserves};
+  return {data:{...data,areas},reserves,emi};
 }

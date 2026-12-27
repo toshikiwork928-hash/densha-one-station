@@ -29,6 +29,7 @@ eaststep roundflats tilefront towerpair roofcurve streetcorner honmarch redcorne
 nipponcourt nipponfront nipponroof nippongate
 """
 fixed={
+    'pc-downshortparkfixed':'driveplan driveview driveport drivefoot emiplan emiline emiplay emihall emipitch emifence',
     'pc-downhallfixed':'gap6 roof6 aisle5 sixfit westedge lastedge parkface parkvents parkdown',
     'pc-downdetailfixed':'blade crossplate',
     'pc-downshortfixed':desktop,

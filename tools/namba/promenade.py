@@ -22,22 +22,27 @@ def mallExterior():
         # A broad pedestrian apron on the station side of the curve.
         opposite=[arcSite(s,-27.24) for s,l in walk[16:]]
         ribbon(rim(way[16:],2.98),opposite,.098,0xb9b09c,11)
+    # At the north turn the path no longer follows the station tangent.
+    # Keep the planter parallel to the verge and seat people opposite.
+    def verge(i,d):
+        line=rim(way,d)
+        return [along(line[i],line[i+j],2) for j in (-1,1)]
     for i,(s,l) in enumerate(walk[1:21],1):
         if i in (6,11,15):continue
         x,y=arcSite(s,l-2.51)
-        pts=[arcSite(s+t,l-2.47) for t in [-2,2]]
+        pts=verge(i,-2.52) if i>=18 else [arcSite(s+t,l-2.47) for t in [-2,2]]
         if not fine:
             strip(pts,1.81,.127,.49,0xa28669,3)
             strip(pts,1.63,.484,.541,0x617644,9)
             foliage('Promenade',x,y,.541,4.91+i%5*.902,2.16+i%3*.37)
             if i%2==1:
-                p=arcSite(s+3.09,l-2.59)
+                p=along(*verge(i,-2.59),5.09) if i>=18 else arcSite(s+3.09,l-2.59)
                 box(*p,2.989,.139,.141,5.718,0x667470,10,True)
                 box(*p,.571,.324,.34,.89,0x4b6058,10,True)
                 beam((*p,5.79),(*arcSite(s+3.02,l-1.45),5.61),.165,.175,0x68746c)
                 box(*arcSite(s+3.02,l-1.38),5.528,.397,.365,.13,0xe9ddc0,7)
         elif i%3:
-            a,b=rim(pts,1.35)
+            a,b=verge(i,2.29) if i>=18 else rim(pts,1.35)
             beam((*a,.683),(*b,.683),.52,.159,0x906443,2)
             for d in [.231,.771]:box(*lerp(a,b,d),.406,.278,.29,.551,0x605d55)
     # West forecourt between the service buildings and the mapped

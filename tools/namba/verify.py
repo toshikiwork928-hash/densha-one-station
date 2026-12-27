@@ -183,6 +183,8 @@ if __name__=='__main__':
         'CityPassage','CityFront','NambanakaEast',
         'TileSite','Round','Elbow','Alley','Diagonal','Honmachi','RedRoof','AvenueSpan','CrossFrame','JRBank','Nipponbashi'))
     silhouettes(full)
+    from access_test import driveTest
+    driveTest(full,triangles)
     bad=checkParts(full)
     roots=treeContact(full)
     print('triangle issues',len(bad),bad[:6],'root issues',len(roots),roots[:6])

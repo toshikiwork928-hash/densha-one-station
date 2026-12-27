@@ -702,9 +702,12 @@ export function buildTown(ctx: GameContext): TownResult {
   const osm = osmSceneryFor(route);
   let approaches: RoadApproaches = new Map();
   if (osm) {
-    // GeoBatch.add is suppressed for a replaced house. Pane recording
-    // has its own queue, so it must be disabled separately.
-    const layoutOnly=route.stations.some(st=>st.name==='なんば')?{...atlas,pane:undefined}:atlas;
+    // Keep the original window draws of a replaced house. Its actual
+    // windows belong to the field kit, never at the origin of the route.
+    const pane = atlas.pane;
+    const layoutOnly: Atlas = pane && route.stations.some(st => st.name === 'なんば')
+      ? { ...atlas, pane: (parent, local, lamp, balcony) => pane(parent, local, lamp, balcony, true) }
+      : atlas;
     approaches = buildOsmTown(ctx, osm, {
       detail: osmDetail, chunks, shadowChunks, kit: (b,r,_s,form,offset,reliefFace,discarded) => {
         const rich = architecture && (offset ?? Infinity)<=43;
