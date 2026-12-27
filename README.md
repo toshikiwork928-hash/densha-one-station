@@ -211,7 +211,7 @@ deploy/pages.yml           # 公開 repo 用 GitHub Pages ワークフロー
 - 車両・住宅・踏切・運転台・標識テクスチャ・音はすべてコード生成
 - ダイヤ: 対向列車のすれ違いは、南海電鉄の平日ダイヤ（[鉄道運用Hub](https://unyohub.2pd.jp/railroad_nankai/) の時刻表データ。運用表データは CC BY 4.0）から計算した結果だけを同梱（取得した時刻表は `node_modules/.cache/unyohub/`、コミットしない）
 - 地図データ: 堺〜なんばの沿線（線路の両側 約300m の建物・道路・公園・緑地・川・社寺）は © OpenStreetMap contributors（[ODbL 1.0](https://opendatacommons.org/licenses/odbl/)）。Overpass API で取得し、`npm run osm:scenery -- --course=namba` がコースの座標へ写して簡略化した `src/data/osm/namba.json` を同梱（生データは `node_modules/.cache/osm/`、コミットしない）。描画は `world/osm-town.ts`
-- 新今宮の駅北街区の資料に、大阪市の「3D都市モデル（Project PLATEAU）大阪市（2025年度）」を使用。出典は[国土交通省 PLATEAU](https://www.mlit.go.jp/plateau/open-data/)と[大阪市の建物データ](https://api.plateauview.mlit.go.jp/datacatalog/citygml/r:135.5007,34.6512?types=bldg)。建物の外形と高さを参照し、ゲームの線路・街路に合わせて編集し、外装を独自に制作。
+- 新今宮の駅北街区と日本橋小中一貫校の資料に、大阪市の「3D都市モデル（Project PLATEAU）大阪市（2025年度）」を使用。出典は[国土交通省 PLATEAU](https://www.mlit.go.jp/plateau/open-data/)と[大阪市の建物データ](https://api.plateauview.mlit.go.jp/datacatalog/citygml/r:135.5007,34.6512?types=bldg)。建物の外形と高さを参照し、ゲームの線路・街路に合わせて編集し、外装を独自に制作。
 - 要ネット接続（素材の CDN 取得のため）
 
 ## 公開可否

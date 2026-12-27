@@ -1,7 +1,7 @@
-import { JR_CROSSING } from '../../route/namba-sites';
 // Site coordinates are in the local Blender frame, measured from the
 // canonical 堺→なんば line. downFrame maps that frame to either direction.
 import { Vector3 } from 'three';
+import { JR_CROSSING } from '../../route/namba-sites';
 import type { GameContext } from '../../core/context';
 import { M } from '../batch';
 import { ebisuStreet } from './ebisu';
@@ -81,6 +81,7 @@ export function buildNambaPlaces(ctx: GameContext,active:GameContext) {
   site(ctx,'NM_Junction',9100);
   site(ctx,'NM_Shikitsu',9200);
   site(ctx,'NM_Grounds',8800);
+  site(ctx,'NM_Nipponbashi',9300);
   // This row follows the straight approach from the *south* of the
   // bend. Keep the same local datum as east.py and the adjoining lots.
   site(ctx,'NM_EastRow',9419.908);

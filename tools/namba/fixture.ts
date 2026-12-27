@@ -56,11 +56,13 @@ if(process.env.PAIRS){
   const result=pairs(c.scene,canonical);
   writeFileSync(stem+'-pairs.json',JSON.stringify(result));
   console.log('pairs',id,JSON.stringify({...result,counts:undefined,findings:result.findings.length}));
+  if(process.env.STRICT)assert.equal(result.findings.length,0);
 }
 if(process.env.SWEEP){
   const result=sweep(c,canonical,frame);
   writeFileSync(stem+'-sweep.json',JSON.stringify(result));
   console.log('cameras',id,JSON.stringify({...result,hits:result.hits.length}));
+  if(process.env.STRICT)assert.equal(result.hits.length,0);
 }
 if(!process.env.NO_GAUGE){
   const extra=clearance(c,canonical,frame,runningLines(c),paths);
@@ -74,5 +76,14 @@ if(!process.env.NO_RAIL){
   const selected=r.hits.filter(h=>h.s0<=Math.max(s0,s1)&&h.s1>=Math.min(s0,s1));
   console.log('rail',id,svc,r.tris,'triangles',r.points,'samples',r.hits.length,'total',selected.length,'study area');
   writeFileSync(stem+'-rail.json',JSON.stringify({...r,selected}));
+  // Platform slopes are inside the broad-phase box. The passenger
+  // face below the sill has the same height and offset as the public
+  // reference. The stepped volume test above checks actual body space.
+  const other=selected.filter(h=>h.minD<1.51||h.h1>1.14);
+  console.log('rail outside reference platform band',other.length);
+  if(process.env.STRICT)assert.equal(other.length,0);
 }
-if(process.env.STRICT)assert.equal(report.issues.length,0);
+if(process.env.STRICT){
+  assert.equal(report.issues.length,0);
+  assert.equal(report.edgeCount,0);
+}

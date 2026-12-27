@@ -32,11 +32,25 @@ async ({ratio,filter})=>{
  ['eastgrade',[9447.4,38,-10.22],[9432,63,9.72],69],
  ['eastsky',[9460,-12,91],[9430,55,1.4],53],
  ['eaststep',[9492,37,16],[9461,57,7.2],59],
+ ['nipponcourt',[9288,16.7,9.22],[9338,78.61,-5.81],53],
+ ['nipponfront',[9284.21,165.14,-11.2],[9314.24,135.86,-2.54],57],
+ ['nipponroof',[9358,82,124],[9358.01,82,-9.4],57,1],
+ ['nippongate',[9352.4,23.7,-10.21],[9304.8,42.8,-9.33],54],
  ['roundflats',[8560.2,32,-10.17],[8597,54,10],66],
  ['tilefront',[8625.8,28,-10.21],[8606,46,5],71],
  ['towerpair',[8657,3,23],[8639,66,12],57],
  ['roofcurve',[8588,-8,118],[8626,70,1.26],55],
  ['streetcorner',[8626,77,145],[8626.01,76.96,-7],49],
+ ['honmarch',[8538,-27,55],[8590,-29,-9],63],
+ ['redcorner',[8600,-18,-9],[8620,-39,1.3],63],
+ ['westcurb',[8586,-21.01,-10.19],[8556,-23,-9.92],62],
+ ['vendorrow',[8552,-17,-10.29],[8569,-29,-8.08],69],
+ ['westroof',[8600,-20,136],[8600.01,-20,-6],48],
+ ['cornerphoto',[8553.66522,33.86609,-13.28888],[8596.49352,50.65111,12.29227],67.9765],
+ ['bridgeface',[8458.48,-38.2,-13.28],[8484.12,-7.73,-5.46],46.69],
+ ['spanframe',[8461.31,-13.46,-13.33],[8468.5,6.42,-8.67],62],
+ ['jrverge',[8550.82,-31.6,-13.27],[8546.62,-73.25,-10.82],59.5],
+ ['tracktop',[8523,-71,22.45],[8532.3,-40.41,-11.5],50],
  ['forelock',[9771,9.6,5.6],[9786,15.3,3.1],53],
  ['r25east',[8961.5,43,-10.06],[8964,7,-6.44],58],
  ['westgrid',[9861,-230,345],[9810,-218,0],59],
@@ -184,15 +198,16 @@ async ({ratio,filter})=>{
  c.actions.cycleCamera(); c.actions.cycleCamera();
  window.tick();
  r.setPixelRatio(ratio);r.setSize(innerWidth,innerHeight,false);
- const render=r.render; // normal drive harness suppresses frames in between samples
  const call=window.nambaRender;
  const draws=new Set();
- const draw=r.renderBufferDirect;
+ const draw=window.nambaDraw;
  r.renderBufferDirect=function(camera,scene,g,m,o,...args){
-   if(camera===view)for(let p=o;p;p=p.parent){
+   const before=r.info.render.triangles;
+   const result=draw.call(this,camera,scene,g,m,o,...args);
+   if(camera===view&&r.info.render.triangles>before)for(let p=o;p;p=p.parent){
     if(p.name&&/^(NM_|Canopy_|Namba|nmb-|station-hall|running-rails|North_)/.test(p.name))draws.add(p.name)
    }
-   return draw.call(this,camera,scene,g,m,o,...args)
+   return result;
  };
  window.fixedNamba=i=>{
    const [name,eye,aim,fov,plan,meters,angle]=defs[i];
@@ -216,6 +231,10 @@ async ({ratio,filter})=>{
      if(innerWidth!==1000||innerHeight!==666)throw Error('Use plaza for the lodging row');
      cam.setViewOffset(1000,666,0,-147.66754,1000,666);
    }
+   if(name==='cornerphoto'){
+     if(innerWidth!==540||innerHeight!==720)throw Error('Use brick for the south balcony reference');
+     cam.setViewOffset(540,720,0,21.16,540,720);
+   }
    cam.position.copy(tr.at(...eye));cam.lookAt(tr.at(...aim));cam.fov=fov;
    cam.near=.095;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
    c.events.emit('frame',{time:0,dt:0,state:c.state.state});
@@ -238,5 +257,8 @@ async ({ratio,filter})=>{
  return defs.map(([name],i)=>[i,name,9]).filter(a=>filter?filter.split(',').includes(a[1]):
     !a[1].startsWith('map')&&!['hanazono','curbside','innrow','foodlane','yatai','sankaku','eastwall',
       'crossunder','southcourt','westtaxi','wedge','eastflights','eastgrade','eastsky','eaststep',
-      'roundflats','tilefront','towerpair','roofcurve','streetcorner'].includes(a[1])&&(a[1]!=='museum'||innerWidth===762&&innerHeight===799));
+      'roundflats','tilefront','towerpair','roofcurve','streetcorner',
+      'honmarch','redcorner','westcurb','vendorrow','westroof','cornerphoto',
+      'bridgeface','spanframe','jrverge','tracktop','nipponcourt','nipponfront','nipponroof','nippongate']
+      .includes(a[1])&&(a[1]!=='museum'||innerWidth===762&&innerHeight===799));
 }
