@@ -77,6 +77,17 @@ export function urbanFrontage(row:number[],restored:boolean,gap:number) {
   return {kind,floors};
 }
 
+// Keep the six OSM lots in the neighbour and random-sequence passes.
+// Their walls alone come from the common traced street (tools/namba/east.py).
+// midriseOrigin is canonical even on a through service heading south.
+const eastLots=new Map([[9465.3,59.471],[9432,64.07],[9420.9,44.27],
+  [9414.7,53.278],[9403,44.345],[9392.3,42.292]]);
+export function eastBlock(ctx:GameContext,row:number[]){
+  const key=midriseOrigin(row);
+  return !!key&&key[0]==='namba'&&Math.abs((eastLots.get(key[1])??Infinity)-key[2])<.01
+    &&hasNorthPart(ctx.scene,'NM_EastRow');
+}
+
 // Projected eaves and laundry galleries can extend past the mapped
 // rectangle. Include an extra strip on traditional houses, apartments
 // and shops, leaving the measured centres in their original places.

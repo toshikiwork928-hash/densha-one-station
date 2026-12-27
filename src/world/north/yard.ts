@@ -2,7 +2,7 @@ import { bedFinish } from './stone';
 import * as THREE from 'three';
 import type { GameContext } from '../../core/context';
 import { namba } from '../../route/routes/namba';
-import { trackLines, trackSpan } from '../../route/service';
+import { profileLat, trackLines, trackSpan } from '../../route/service';
 import { GeoBatch, M, P } from '../batch';
 import { cullByDistance } from '../cull';
 import { nambaFrame } from '../namba-frame';
@@ -164,6 +164,14 @@ export function nambaThroat(active:GameContext,mat:THREE.Material) {
         }
       }
     }
+  }
+  // The low, pale markers seen beside the Southern's crossover follow
+  // the outside of the long ties. Keep a gap at each point machine.
+  const approach=namba.extraTracks?.find(t=>t.id==='namba-5');
+  if(approach)for(let i=-5;i<=7;i++){
+    const s=9639.63-3.75*i;
+    const l=Math.max(6,profileLat(approach.lat,s))+1.67;
+    if(open(s,l,1.48,.5))fixture('NM_Witness',s,l);
   }
   const group=new THREE.Group();group.name='nmb-check-rails';
   metal.build({body:new THREE.MeshLambertMaterial({vertexColors:true})},group);

@@ -70,6 +70,9 @@ export function buildNambaPlaces(ctx: GameContext,active:GameContext) {
   site(ctx,'NM_Junction',9100);
   site(ctx,'NM_Shikitsu',9200);
   site(ctx,'NM_Grounds',8800);
+  // This row follows the straight approach from the *south* of the
+  // bend. Keep the same local datum as east.py and the adjoining lots.
+  site(ctx,'NM_EastRow',9419.908);
   site(ctx,'NM_Centara',9420);
   site(ctx,'NM_Square',9420);
   site(ctx,'NM_Parks',9420);

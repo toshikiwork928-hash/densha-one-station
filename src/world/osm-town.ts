@@ -1,5 +1,5 @@
 import { nambaCrosswalks } from './north/markings';
-import { frontageCheck, cornerClearance, compactLots, urbanFrontage, placeFrontage } from './north/infill';
+import { frontageCheck, cornerClearance, compactLots, urbanFrontage, placeFrontage, eastBlock } from './north/infill';
 import { terminalLots } from './north/parcels';
 import { alignNambaStreets } from './north/streets';
 import { buildAirportApproach } from './airport-terminal';
@@ -1158,7 +1158,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const q=minato?.physical(s)??0, byMinato=senshuParcel(q);
     const extra=restored.has(row);
     const city=corners&&urbanFrontage(row,extra,g);
-    if(city||local||(byMinato||northFrame&&(s-n0)*(s-n1)<=0) && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
+    const traced=corners&&eastBlock(ctx,row);
+    if(traced||city||local||(byMinato||northFrame&&(s-n0)*(s-n1)<=0) && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
       const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
       const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry);
       // Narrow yards between Suminoe and Kishinosato. Inset only where
@@ -1175,7 +1176,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       const inSuburb=byMinato&&q<5580;
       const level=!inSuburb||[-.48,.48].every(i=>[-.48,.48].every(j=>
         Math.abs(y-T.terrainY(s+i*w*Math.cos(a)-j*d*Math.sin(a),lat+i*w*Math.sin(a)+j*d*Math.cos(a)))<.08));
-      if(level&&Math.abs(y-T.terrainY(s,lat))<.09&&(fits(0)||compact&&(fits(.55)||fits(1.05)||(lv>=4&&Math.min(w,d)>=18&&fits(2.5))))){
+      if(traced||level&&Math.abs(y-T.terrainY(s,lat))<.09&&(fits(0)||compact&&(fits(.55)||fits(1.05)||(lv>=4&&Math.min(w,d)>=18&&fits(2.5))))){
         if(extra)continue;
         // Consume the original draws but never enqueue local-space panes
         // from the discarded house at the origin, outside Namba station.

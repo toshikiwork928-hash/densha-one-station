@@ -573,7 +573,14 @@ export function buildCatenary(ctx: GameContext): void {
           .sort((a,b)=>direction*(a-b));
         for(let j=1;j<centres.length;j++){
           if(direction*(centres[j]-centres[j-1])<6.65)continue;
-          const lat=(centres[j-1]+centres[j])/2;
+          // At the fifth-road crossover, the lattice legs run next
+          // to the Main Line on the near side of the broad interval
+          // to Koya. Check both the approaching wires and toe drives.
+          const past=direction*(sp.s-terminal.mapS(9606));
+          const near=terminal.mapL(centres[j-1]);
+          const edge=near>=5.88&&near<=6.12&&direction*(centres[j]-centres[j-1])>16
+            &&past>=-43&&past<=3;
+          const lat=edge?centres[j-1]+direction*(3.38-.069*past):(centres[j-1]+centres[j])/2;
           if(direction*(lat-previous)<13.3||direction*(far-lat)<9.8)continue;
           if(present.some(w=>Math.min(Math.abs(w.lat-lat),Math.abs(w.c-lat))<2.02))continue;
           const clear=allLines.every(l=>[-3,-1.5,0,1.5,3].every(d=>
