@@ -5,7 +5,7 @@ from collections import defaultdict
 from hashlib import sha256
 root=Path(__file__).resolve().parents[2]
 assets=root/'src/world/field'
-def gltf(stem):
+def document(stem):
     file=assets/(stem+'.glb.gz')
     raw=gzip.decompress(file.read_bytes())
     local=root/'tools/namba'/(stem+'.glb')
@@ -15,11 +15,15 @@ def gltf(stem):
     model=json.loads(raw[20:20+docsize])
     assert not model.get('images') and model['materials'][0]['name']=='Harbour_Atlas'
     assert all('matrix' not in n and 'translation' not in n for n in model['nodes'])
+    return file,raw,model,28+docsize
+
+def gltf(stem):
+    file,raw,model,offset=document(stem)
     def attribute(i):
         a=model['accessors'][i];view=model['bufferViews'][a['bufferView']]
         n={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}[a['type']]
         fmt='<'+str(n)+{5121:'B',5123:'H',5125:'I',5126:'f'}[a['componentType']]
-        start=28+docsize+view.get('byteOffset',0)+a.get('byteOffset',0)
+        start=offset+view.get('byteOffset',0)+a.get('byteOffset',0)
         stride=view.get('byteStride',struct.calcsize(fmt))
         return [struct.unpack_from(fmt,raw,start+stride*j) for j in range(a['count'])]
     out={}

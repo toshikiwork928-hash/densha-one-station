@@ -4,11 +4,33 @@ Use separate output directories for the isolated and through assemblies.
 A partial or failed run must not produce a final CSV.
 """
 import argparse,csv,json,os,subprocess,time
+from functools import cache
 from pathlib import Path
 from roots import routes
+from verify import document
 
 if not __debug__:
     raise RuntimeError('Run with Python assertions enabled')
+
+
+@cache
+def end_triangles(low):
+    # Seven islands and two outer platforms. The near fittings in the
+    # full asset are separate primitives and absent from the lite kit.
+    _,_,model,_=document('namba-city-lite' if low else 'namba-city')
+    parts={m['name']:m for m in model['meshes']}
+    count=0
+    for key,n in (('Nose',7),('East',1),('West',1)):
+        for layer in ('Shell','Detail'):
+            part=layer+'_NM_'+key
+            if low and layer=='Detail':
+                assert part not in parts
+                continue
+            primitive,=parts[part]['primitives']
+            indices=model['accessors'][primitive['indices']]['count']
+            assert indices>0 and indices%3==0
+            count+=n*(indices//3)
+    return count
 
 
 def cases(joined):
@@ -86,7 +108,7 @@ def read(folder,joined,route,service,low):
     t=data['ends'];a=data['ballast'];b=data['shelters']
     assert service==c['service'] and len(c['cases'])==24 and len(set(c['cases'].values()))==1
     assert sum(c['cases'].values())==c['samples'] and c['step']==.24
-    assert t['decks']==9 and t['triangles']==19890 and t['front']<9767
+    assert t['decks']==9 and t['triangles']==end_triangles(low) and t['front']<9767
     assert 1.507<=t['closest']<=1.513 and 1.85<t['extension'] and 2.05<t['raised']
     assert b['bays']==36 and b['cuts']==418 and b['leastGap']>7.5
     assert a['faces']==25376 and a['cuts']==968 and a['low']>.13 and a['high']<.17 and a['shoulder']>2.3
@@ -94,7 +116,8 @@ def read(folder,joined,route,service,low):
     assert p['checked']>0 and c['samples']>=120000 and g['wireTests']>0 and g['envelope']>0
     assert all(x==0 for x in (g['issues'],c['hits'],p['findings'],w[-2],w[-1],s['issues'],s['edgeCount']))
     return dict(scene='joined' if joined else 'north',route=route,service=service,tier='lite' if low else 'full',
-        cars=c['cars'],length_m=c['length'],end_gap_m=round(t['closest'],5),extension_gap_m=round(t['extension'],5),
+        cars=c['cars'],length_m=c['length'],end_triangles=t['triangles'],end_gap_m=round(t['closest'],5),
+        extension_gap_m=round(t['extension'],5),
         guard_gap_m=round(t['raised'],5),deck_signs=t['footed'],track_signs=t['grounded'],
         west_board_gap_m=round(t['westGap'],5) if t['westGap'] is not None else '',
         ballast_sections=a['cuts'],roof_sections=b['cuts'],crossing_tests=w[2],crossing_issues=sum(w[3:]),
