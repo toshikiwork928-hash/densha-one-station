@@ -1,4 +1,4 @@
-import { northPart } from './north/field';
+import { northPart, hasNorthPart } from './north/field';
 import { terminalPaving } from "./north/surface";
 import { planBench } from './field/seating';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE } from './platform-level';
@@ -106,32 +106,45 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   const lip = 1.7 - PLATFORM_EDGE;
   const decks = PLATS.map(p => ({ ...p, w: p.w + lip * p.edges.length,
     cx: p.cx + (p.edges.length === 1 ? p.edges[0] * lip / 2 : 0) }));
-  registerPlatformPaving(active, paving, PS1 - PS0, decks, m => terminalPaving(m,mid,PS0,SH0));
-  registerPlatformTrim(active, paving, PS1 - PS0, PLATS.flatMap(p => p.edges.map(e => {
+  // The 8-car door map keeps the original reference. Only the visible
+  // seaward ends narrow, clear of the first furniture and waiting people.
+  const tapered=hasNorthPart(active.scene,'NM_Nose');
+  const join=tapered?9788:PS0, center=(PS1+join)/2;
+  const surface=new THREE.Group();
+  surface.position.z=mid-center;
+  paving.add(surface);
+  registerPlatformPaving(active,surface,PS1-join,decks,m=>terminalPaving(m,center,PS0,SH0));
+  registerPlatformTrim(active,surface,PS1-join,PLATS.flatMap(p => p.edges.map(e => {
     const edge = p.cx + e * p.w / 2;
     return { tactile: edge - e * .7, white: edge + e * (lip - .125) };
   })));
   for (const [index, p] of PLATS.entries()) {
     const deck = decks[index];
-    solid(det, 'body', PS0, PS1, deck.cx - deck.w / 2, deck.cx + deck.w / 2, top0, PLATFORM_TOP, 0xc9c5bc);
+    solid(det, 'body', join, PS1, deck.cx - deck.w / 2, deck.cx + deck.w / 2, top0, PLATFORM_TOP, 0xc9c5bc);
+    if(tapered){
+      const v=track.at(join,deck.cx,0);
+      const length=[12.5,13,14.5,17.5,18.5,19.5,20.2,21,21.8][index];
+      northPart(active.scene,index===0?'NM_West':index===8?'NM_East':'NM_Nose',
+        M(v.x,v.y,v.z,-phiAt(join),1,1,length/20));
+    }
     const floor = boardingReference(paving, deck.w, PLATFORM_TOP - top0, PS1 - PS0, deck.cx, (PLATFORM_TOP + top0) / 2, 0);
     floor.userData.platformStation = sta.name;
     for (const e of p.edges) {
       const ex = p.cx + e * p.w / 2;
       // As on the other platforms, keep the wearing surfaces without subpixel side walls.
       const stripe = (lat: number, y: number, w: number, color: number) => {
-        const v = track.at(mid, lat, PLATFORM_TOP + y);
-        det.add('body', P.plane, M(v.x, v.y, v.z, -phiAt(mid), w, PS1 - PS0, 1, -Math.PI / 2), color);
+        const v = track.at(center, lat, PLATFORM_TOP + y);
+        det.add('body', P.plane, M(v.x, v.y, v.z, -phiAt(center), w, PS1 - join, 1, -Math.PI / 2), color);
       };
       stripe(ex - e * .7, .01, .3, 0xf2c200);
       stripe(ex + e * (lip - .125), .008, .25, 0xf4f4f4);
-      solid(det, 'body', PS0, PS1, ex + e * (lip - .06), ex + e * lip, .75 + PLATFORM_RISE, 1.05 + PLATFORM_RISE, 0x9a968c);
+      solid(det, 'body', join, PS1, ex + e * (lip - .06), ex + e * lip, .75 + PLATFORM_RISE, 1.05 + PLATFORM_RISE, 0x9a968c);
     }
     // 片面ホームの外側: 柵
     if (p.edges.length === 1) {
       const out = p.cx - p.edges[0] * (p.w / 2 - .1);
-      solid(det, 'body', PS0, PS1, out - .03, out + .03, PLATFORM_TOP, 2.4 + PLATFORM_RISE, 0x9fb0a8);
-      solid(det, 'body', PS0, PS1, out - .04, out + .04, 2.35 + PLATFORM_RISE, 2.45 + PLATFORM_RISE, 0x8a9096);
+      solid(det, 'body', join, PS1, out - .03, out + .03, PLATFORM_TOP, 2.4 + PLATFORM_RISE, 0x9fb0a8);
+      solid(det, 'body', join, PS1, out - .04, out + .04, 2.35 + PLATFORM_RISE, 2.45 + PLATFORM_RISE, 0x8a9096);
     }
     // ベンチ
     for (let anchor = PS0 + 24; anchor < PS1 - 30; anchor += 30) {
@@ -147,7 +160,11 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
       }
     }
     // 自販機
-    for (const s of [PS0 + 14, PS1 - 22]) bx(det, 'body', s, p.edges.length === 2 ? p.cx + 1.4 : p.cx - p.edges[0] * 1.4, 2.0 + PLATFORM_RISE, .7, 1.8, .95, s < 9900 ? 0xc8282a : 0x2a5fb0);
+    for(const s of [PS0+14,PS1-22]){
+      const x=p.edges.length===2?p.cx+1.4:p.cx-p.edges[0]*1.4;
+      if(!northPart(active.scene,'Vending',M(x,PLATFORM_TOP,mid-s),paving))
+        bx(det,'body',s,x,2.0+PLATFORM_RISE,.7,1.8,.95,s<9900?0xc8282a:0x2a5fb0);
+    }
     // 改札（ホーム端）
     const gl = p.edges.length === 2 ? [-3.4, -1.2, 1.2, 3.4] : [-1.6, 0, 1.6];
     for (const g of gl) { bx(det, 'body', PS1 - 3.5, p.cx + g, 1.6 + PLATFORM_RISE, .5, 1.0, 1.6, 0x8a9096); bx(det, 'body', PS1 - 3.5, p.cx + g, 2.12 + PLATFORM_RISE, .52, .05, 1.62, 0x2a6aa8); }
@@ -183,7 +200,12 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   // ================= 大屋根 =================
   const RW = LAT1 - LAT0, RC = (LAT0 + LAT1) / 2;
   for (const s of ROWS) {
-    for (const cx of COLS) bx(big, 'body', s, cx, 5.05 + PLATFORM_RISE / 2, .5, 7.9 - PLATFORM_RISE, .5, 0x8a9096);          // 柱（ホーム上だけ）
+    for(const cx of COLS){
+      const v=track.at(s,cx,PLATFORM_TOP);
+      if(!northPart(active.scene,'NM_Capital',M(v.x,v.y,v.z,-phiAt(s))))
+        bx(big,'body',s,cx,5.05+PLATFORM_RISE/2,.5,7.9-PLATFORM_RISE,.5,0x8a9096);
+      if(s===ROWS[0])northPart(active.scene,'NM_Apron',M(v.x,v.y-PLATFORM_TOP,v.z,-phiAt(s)));
+    }
     bx(big, 'body', s, RC, 9.2, RW, .6, .5, 0x6b7680);                                    // 横梁
   }
   for (const cx of COLS) solid(big, 'body', SH0, SH1, cx - .25, cx + .25, 8.9, 9.2, 0x6b7680); // 縦の桁

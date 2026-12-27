@@ -1,3 +1,4 @@
+import { nambaThroat, yardTints } from './north/yard';
 import { koyaAtlas } from './field/koya';
 import { fieldSkin } from './field/south-finish';
 import { southAtlas } from './field/south';
@@ -45,6 +46,7 @@ export function extrudeAlong(track: Track, profile: [number, number][], s0: numb
 export function extrudeFn(track: Pick<Track, 'trackAt'>, fn: (s: number) => [number, number][], s0: number, s1: number, step: number, mat: THREE.Material,
   tone?: (s: number, profileIndex: number) => number): THREE.Mesh {
   const n = Math.ceil((s1 - s0) / step) + 1, m = fn(s0).length;
+  const tint = tone === ballastTone ? yardTints.get(mat) : undefined;
   const uv = tone === ballastTone ? new Float32Array(n * m * 2) : undefined;
   const pos = new Float32Array(n * m * 3), colors = tone ? new Float32Array(n * m * 3) : undefined, idx: number[] = [];
   for (let i = 0; i < n; i++) {
@@ -57,7 +59,7 @@ export function extrudeFn(track: Pick<Track, 'trackAt'>, fn: (s: number) => [num
         uv[offset] = (l - prof[0][0]) / 3.2;
         uv[offset + 1] = s / 3.2;
       }
-      if (colors) { const c = tone!(s, j); colors[k] = c; colors[k + 1] = c; colors[k + 2] = c; }
+      if (colors) { const c = tone!(s, j); colors[k] = c; colors[k + 1] = c; colors[k + 2] = c; tint?.(s,l,colors,k); }
     }
   }
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < m - 1; j++) {
@@ -254,6 +256,7 @@ export function buildTrackMesh(ctx: GameContext): void {
   }
   // 島式1面2線駅の区間は線路が左右へ開く（S字）ので断面を s ごとに求める。それ以外は直線の押し出し
   shadeTrack(ctx,[matRail,matBallast,matSleeper]);
+  nambaThroat(ctx,matBallast);
   const isl = islandZones(route);
   for (const c of route.tracks) {
     let a = TS0;

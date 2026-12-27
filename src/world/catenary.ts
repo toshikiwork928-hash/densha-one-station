@@ -3,6 +3,8 @@
 //   駅構内（2面4線）: H鋼柱＋トラスビーム / 駅（1面）: H鋼柱＋H形ビーム / 市街地: 鋼管柱＋Vトラスビーム（駅近くは H鋼柱＋可動ブラケット）
 //   高架: 地覆上の鋼管柱＋ビーム / 橋梁: H鋼柱＋トラスビーム / 郊外: コンクリート柱＋可動ブラケット / 古い区間: 組合柱＋ラチスビーム / 終端の外れ: 木柱
 // 300m チャンクごとに「構造物 1 メッシュ＋電線 1 LineSegments」へ結合し、距離カリングする
+import { terminalSection } from './north/namba';
+import { hasNorthPart, northPart } from './north/field';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import { bayZone, customPlatformEdges, islandOffset, islandShape, islandZones, loopShape, profileLat, trackLines, trackSpan, type TrackLine } from '../route/service';
@@ -467,6 +469,7 @@ export function buildCatenary(ctx: GameContext): void {
   const styleOf = (k: Kind): PoleStyle =>
     k === 'concrete' ? 'concrete' : k === 'lattice' ? 'lattice' : k === 'wood' ? 'wood' : k === 'pipe' || k === 'viaduct' ? 'pipe' : 'h';
 
+  const terminal=hasNorthPart(scene,'NM_Portal')?terminalSection(route):null;
   const feeders: Record<'L' | 'R' | 'G', (THREE.Vector3 | null)[]> = { L: [], R: [], G: [] };
 
   for (const sp of sups) {
@@ -508,11 +511,20 @@ export function buildCatenary(ctx: GameContext): void {
     let topL: number, topR: number;
     if (portal) {
       const bs: BeamStyle = sp.kind === 'loop' || sp.kind === 'bridge' ? 'truss' : sp.kind === 'station' ? 'h' : sp.kind === 'lattice' ? 'lattice' : 'pipe';
-      const dep = bs === 'truss' ? .8 : bs === 'h' ? .36 : bs === 'lattice' ? .6 : .55;
+      // Same supports, droppers and wire heights. Replace only the
+      // light portal across the open fan by bolted X-braced spans.
+      const fan=terminal && (sp.s-terminal.mapS(9390))*(sp.s-terminal.mapS(9780))<=0;
+      const dep = fan ? 1.1 : bs === 'truss' ? .8 : bs === 'h' ? .36 : bs === 'lattice' ? .6 : .55;
       const y0 = maxMy + .75;
       topL = topR = y0 + dep + .1;
       pole(b, style, sp.pl, yl, topL, deck, detail); pole(b, style, sp.pr, yr, topR, deck, detail);
-      beam(b, bs, sp.pl, sp.pr, y0, dep);
+      if(fan){
+        const n=Math.ceil((sp.pr-sp.pl)/10.5), pitch=(sp.pr-sp.pl)/n;
+        for(let i=0;i<n;i++){
+          const place=F.clone().multiply(new THREE.Matrix4().makeTranslation(sp.pl+(i+.5)*pitch,y0,0));
+          northPart(scene,'NM_Portal',place.scale(new THREE.Vector3(pitch/10,1,1)));
+        }
+      }else beam(b, bs, sp.pl, sp.pr, y0, dep);
       // 柱とビームの接合部
       for (const x of [sp.pl, sp.pr]) box(b, x, y0 + dep / 2, 0, .45, dep + .1, .45, style === 'lattice' ? COL.lattice : COL.h);
       for (const g of groups) drop(b, y0, g, g[0].c < MID ? -1 : 1, COL.fit, COL.ins);

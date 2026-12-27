@@ -1,0 +1,16 @@
+diff --git a/src/world/custom-stations.ts b/src/world/custom-stations.ts
+index 3651b9f..6e1465a 100644
+--- a/src/world/custom-stations.ts
++++ b/src/world/custom-stations.ts
+@@ -47,6 +47,11 @@ export function buildCustomStation(ctx: GameContext, sta: Station, prev: string,
+         lined=northPart(ctx.scene,arch.darkTruss?'Shin':'Tenga',M(x,.52,z,x===hb.left?0:Math.PI,1,.94,pitch/10.01),grp);
+       }
+     }
++    if(sta.name==='新今宮'){
++      const count=Math.round((hb.to-hb.from)/12), pitch=(hb.to-hb.from)/count;
++      for(let j=0;j<count;j++)northPart(ctx.scene,'NM_Ridge',
++        M((hb.left+hb.right)/2,9.8,hb.from-sc+pitch*(j+.5),0,(hb.right-hb.left)/34,1,pitch/12),grp);
++    }
+     addHallArchitecture(b, { ...hb, from: hb.from - sc, to: hb.to - sc }, arch, dy, lined);
+     grp.name = `station-hall-${sta.name}`;
+     b.build({ body: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x454545, emissiveIntensity: .25 }) }, grp);

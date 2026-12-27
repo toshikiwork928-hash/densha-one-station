@@ -1,3 +1,4 @@
+import { terminalSection, loadTerminal, bindTerminal, type TerminalPart } from './namba';
 import { landscapeGroup, plantBeds } from '../field/vegetation';
 import {senshuBanks} from '../field/senshu-banks';
 import {platformClearance} from '../platform-clearance';
@@ -8,7 +9,7 @@ import * as THREE from 'three';
 import type {GameContext} from '../../core/context';
 import {readFieldGlb, fieldMaterials} from '../field/hamadera';
 
-type Module='Garden'|'Ash'|'Ivory'|'Enamel'|'River'|'Border'|'CourtBase'|'Paving'|'Plinth'|'Yard'|'Girder'|'Tree'|'Plaza'|'End'|'Store'|'Shelter'|Home|'Tenga'|'Shin'|'Terrace'|'Sky'|'Vending'|'Plate'|'Soffit'|'Wall'|'Bench'|'Bridge'|'Balcony'|'Bay';
+type Module=TerminalPart|'Garden'|'Ash'|'Ivory'|'Enamel'|'River'|'Border'|'CourtBase'|'Paving'|'Plinth'|'Yard'|'Girder'|'Tree'|'Plaza'|'End'|'Store'|'Shelter'|Home|'Tenga'|'Shin'|'Terrace'|'Sky'|'Vending'|'Plate'|'Soffit'|'Wall'|'Bench'|'Bridge'|'Balcony'|'Bay';
 type Group={byMinato:boolean;name:Module; matrices:THREE.Matrix4[]; parent:THREE.Object3D};
 type Kit={low:boolean; meshes:Map<string,THREE.Mesh>; groups:Map<string,Group>};
 const kits=new WeakMap<THREE.Scene,Kit>();
@@ -24,9 +25,14 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
     if(north)urls.push(low ? new URL('../field/north-city-lite.glb.gz',import.meta.url)
                                   : new URL('../field/north-city.glb.gz',import.meta.url));
     const meshes=new Map<string,THREE.Mesh>(),materials=new Set<THREE.MeshStandardMaterial>();
-    for(const root of await Promise.all(urls.map(url=>readFieldGlb(url))))root.traverse(o=>{
+    const [roots,terminal]=await Promise.all([
+      Promise.all(urls.map(url=>readFieldGlb(url))),
+      north && terminalSection(ctx.route) ? loadTerminal(low) : null,
+    ]);
+    for(const root of roots)root.traverse(o=>{
       if(o instanceof THREE.Mesh){meshes.set(o.name,o);materials.add(o.material);}
     });
+    bindTerminal(terminal,meshes);
     fieldMaterials(ctx,low,materials);
     // Separate night light from the window shader. Only the milk-glass
     // strip on the cable tray uses cell 7 in these two meshes.
@@ -63,6 +69,10 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
   } catch(e) {
     console.warn('大阪・泉州の近景を読み込めないため標準の景観を使用',e);
   }
+}
+
+export function hasNorthPart(scene:THREE.Scene,name:Module) {
+  return kits.get(scene)?.meshes.has('Shell_'+name)??false;
 }
 
 export function northPart(scene:THREE.Scene,name:Module,m:THREE.Matrix4,parent:THREE.Object3D=scene,byMinato=false){
@@ -118,7 +128,7 @@ export function finishNorth(ctx:GameContext){
       if(parent!==ctx.scene)o.userData.boardingReference=true;
       parent.add(o);o.updateWorldMatrix(true,false);
       const {center,radius}=o.boundingSphere!.clone().applyMatrix4(o.matrixWorld);
-      chunks.push({o,center,limit:radius+(detail?94:houses.includes(name as Home)?630:name==='Bridge'?800:name==='Balcony'?280:185)});
+      chunks.push({o,center,limit:radius+(detail?94:name.startsWith('NM_')?680:houses.includes(name as Home)?630:name==='Bridge'?800:name==='Balcony'?280:185)});
     }
   }
   ctx.events.on('frame',()=>{
