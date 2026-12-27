@@ -9,6 +9,8 @@ import { NAMBA_HALL_EDGE as lead, NAMBA_WEST_EAVE as west } from '../../route/na
 import type { TerminalPart } from './namba';
 
 export { NAMBA_HALL_EDGE as HALL_EDGE } from '../../route/namba-sites';
+/** 先細りの端と、全幅の床との継ぎ目（堺→なんばの基準座標）。 */
+export const PAVING_JOIN = 9788;
 
 export function terminalHall(ctx:GameContext,frame:GeoBatch,columns:number[],rows:number[]) {
   const {track,scene}=ctx;

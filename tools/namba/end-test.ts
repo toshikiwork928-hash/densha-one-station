@@ -2,7 +2,7 @@
 // Only the old platform strip may occupy the last 4 cm of the 1.55 m
 // test band. Check the new extension, handrails and visible trim too.
 import assert from 'node:assert/strict';
-import {Matrix4,Vector3,type InstancedMesh} from 'three';
+import {Matrix4,Vector3,type InstancedMesh,type Mesh,type PlaneGeometry,type CylinderGeometry} from 'three';
 import type {GameContext} from '../../src/core/context';
 import {NAMBA_TRACKS} from '../../src/route/routes/namba';
 import {PLATFORM_TOP,PLATFORM_EDGE,TURNOUT_EDGE} from '../../src/world/platform-level';
@@ -25,7 +25,7 @@ export function endTest(c:GameContext,canonical:GameContext){
   const matrix=new Matrix4(),v=new Vector3();
   const ends=new Set<number>();
   let closest=Infinity,extension=Infinity,raised=Infinity,front=Infinity;
-  let triangles=0,sectionPoints=0;
+  let triangles=0,sectionPoints=0,westEdge=-Infinity;
   c.scene.traverse(object=>{
     const mesh=object as InstancedMesh;
     if(!mesh.isInstancedMesh||!/^North_(Shell|Detail)_NM_(West|East|Nose)$/.test(mesh.name))return;
@@ -54,6 +54,9 @@ export function endTest(c:GameContext,canonical:GameContext){
         for(const [j,p] of face.entries()){
           const q=face[(j+1)%3];
           clearance(p);
+          if(deck===0&&Math.abs(p.h-PLATFORM_TOP)<eps&&Math.abs(q.h-PLATFORM_TOP)<eps&&
+              (p.s-9780)*(q.s-9780)<0)
+            westEdge=Math.max(westEdge,atLimit(p,q,'s',9780).l);
           // A sloping cut can cross an envelope even when both of its
           // original endpoints are outside the restricted half-space.
           for(const [key,x] of [['s',9775],['h',1.53]] as const){
@@ -73,7 +76,34 @@ export function endTest(c:GameContext,canonical:GameContext){
   assert(closest>=PLATFORM_EDGE-eps&&closest<=PLATFORM_EDGE+eps,'join '+closest);
   assert(extension>=TURNOUT_EDGE-eps,'past old end '+extension);
   assert(raised>=1.9-eps,'above platform '+raised);
-  return {decks:ends.size,triangles,sectionPoints,closest,extension,raised,front};
+  // Test the actual mount against the taper and the back of its three
+  // stripes, not an offset from the full-width boarding reference.
+  assert(westEdge>-19.90&&westEdge<-19.85);
+  let footed=0,grounded=0,westGap:number|null=null;
+  for(const id of ['stopSigns','limitSigns'])for(const sign of c.scene.getObjectByName(id)!.children){
+    const p=point(v.setFromMatrixPosition(sign.matrixWorld));
+    if(p.s<9778||p.s>10032||Math.abs(p.l)>80)continue;
+    const board=sign.children[0] as Mesh<PlaneGeometry>;
+    const post=sign.children[1] as Mesh<CylinderGeometry>;
+    const foot=post.position.y-post.geometry.parameters.height/2;
+    const top=post.position.y+post.geometry.parameters.height/2;
+    assert(Math.abs(top-(board.position.y-board.geometry.parameters.height/2))<eps);
+    const west=p.l<=westEdge&&Math.abs(p.s-9780)<eps;
+    if(west||p.s>=9788){
+      assert(Math.abs(foot-PLATFORM_TOP)<eps);
+      footed++;
+    }else{assert(Math.abs(foot)<eps);grounded++}
+    if(west){
+      assert.equal(westGap,null);
+      assert.equal(id,'stopSigns');
+      assert.equal(board.position.y,2.2);
+      westGap=westEdge-1.185-(p.l+board.geometry.parameters.width/2);
+      assert(westGap>.12&&westGap<.16,'board on west stripe: '+westGap);
+    }
+  }
+  assert(footed+grounded>0);
+  assert.equal(westGap!==null,c.service?.id==='limited'&&c.route.stations.at(-1)?.name==='なんば');
+  return {decks:ends.size,triangles,sectionPoints,closest,extension,raised,front,footed,grounded,westEdge,westGap};
 }
 
 // The stock diagnostic projects to a railway alignment via a local

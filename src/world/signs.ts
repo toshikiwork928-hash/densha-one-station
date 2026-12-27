@@ -9,8 +9,13 @@ import { loopTracks } from './track-mesh';
 import { coastalThirdTracks } from './coastal-stations';
 import { catenaryPoles } from './catenary';
 import { limitChanges } from '../route/speed-limits';
+import { NAMBA_END, NAMBA_STOP, NAMBA_TRACKS } from '../route/routes/namba';
+import { hasNorthPart } from './north/field';
+import { terminalSection } from './north/namba';
+import { PAVING_JOIN } from './north/hall';
+import { PLATFORM_TOP } from './platform-level';
 
-export function addSign(ctx: GameContext, tex: THREE.Texture, s: number, lat: number, w: number, h: number, y: number, yaw = 0, parent: THREE.Object3D = ctx.scene): THREE.Group {
+export function addSign(ctx: GameContext, tex: THREE.Texture, s: number, lat: number, w: number, h: number, y: number, yaw = 0, parent: THREE.Object3D = ctx.scene, foot = 0): THREE.Group {
   const t = ctx.track.trackAt(s), grp = new THREE.Group();
   // 運転士向けの標識だけ。背面には板と取付金具を描き、数字を逆向きに映さない。
   // 円形の制限標も元のアルファを保つ。両面を別の描画にすると裏も表向きになる。
@@ -32,8 +37,8 @@ export function addSign(ctx: GameContext, tex: THREE.Texture, s: number, lat: nu
   material.customProgramCacheKey = () => 'track-sign-back-v1';
   const board = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
   board.position.y = y; grp.add(board);
-  const ph = y - h / 2, post = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, ph, 6), postMat);
-  post.position.y = ph / 2; grp.add(post);
+  const ph = y - h / 2 - foot, post = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, ph, 6), postMat);
+  post.position.y = foot + ph / 2; grp.add(post);
   grp.position.copy(ctx.track.at(s, lat, 0)); grp.rotation.y = -t.phi + yaw;
   parent.add(grp);
   cullByDistance(ctx, grp, 800);
@@ -76,10 +81,15 @@ function place(ctx: GameContext, defs: Def[], base: (d: Def) => number): void {
   const placed: { s: number; lat: number; w: number }[] = [];
   const rails = trackLines(ctx.route), loops = loopTracks(ctx);
   const thirds = ctx.route.stations.flatMap(st => coastalThirdTracks(ctx.route, st));
+  const terminal = hasNorthPart(ctx.scene, 'NM_West') ? terminalSection(ctx.route) : null;
   for (const d of [...defs].sort((a, b) => a.pri - b.pri || a.s - b.s)) {
     const dir = d.lat >= base(d) ? 1 : -1;
     const nearbyPoles = catenaryPoles(ctx.scene).filter(p => Math.abs(p.s - d.s) < 1.2);
-    let lat = d.lat;
+    // 9番線の200 m標だけが片面ホームの斜めの点字ブロックに重なる。
+    // 距離・高さは保ち、板の全幅を白線の外に出してから通常の離隔を確認する。
+    const west = terminal && !terminal.rev && d.lat < NAMBA_TRACKS[9] &&
+      Math.abs(d.s - terminal.mapS(NAMBA_STOP - 200)) < .01;
+    let lat = west ? Math.min(d.lat, NAMBA_TRACKS[9] - 3.55) : d.lat;
     for (let k = 0; k < 32; k++) {
       // 板幅を含む離隔を全線で確認。分岐部で隣の待避線へ押し込まない。
       const centers = [
@@ -98,7 +108,10 @@ function place(ctx: GameContext, defs: Def[], base: (d: Def) => number): void {
     placed.push({ s: d.s, lat, w: d.w });
     // 走行線の進行方向（S字区間では接線が線路方向と異なる）に直角に立てる
     const slope = (ctx.track.pathLat(d.s + 1) - ctx.track.pathLat(d.s - 1)) / 2;
-    addSign(ctx, d.tex(), d.s, lat, d.w, d.h, d.y, -Math.atan(slope), d.parent);
+    // 全幅の区間では各線の両側が床。分岐側の線間に立つ標識は従来どおり地上から。
+    const deck = terminal && (d.s - terminal.mapS(PAVING_JOIN)) * (d.s - terminal.mapS(NAMBA_END)) <= 0 &&
+      Object.values(NAMBA_TRACKS).some(x => Math.abs(x - terminal.mapL(lat)) <= 6);
+    addSign(ctx, d.tex(), d.s, lat, d.w, d.h, d.y, -Math.atan(slope), d.parent, west || deck ? PLATFORM_TOP : 0);
   }
 }
 

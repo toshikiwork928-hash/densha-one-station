@@ -1,4 +1,4 @@
-import { terminalHall, HALL_EDGE } from './north/hall';
+import { terminalHall, HALL_EDGE, PAVING_JOIN } from './north/hall';
 import { buildNambaPlaces } from './north/places';
 import { northPart, hasNorthPart } from './north/field';
 import { terminalPaving } from "./north/surface";
@@ -112,7 +112,7 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   // seaward ends narrow, clear of the first furniture and waiting people.
   const tapered=hasNorthPart(active.scene,'NM_Nose');
   const shed=hasNorthPart(active.scene,'NM_RoofLot');
-  const join=tapered?9788:PS0, center=(PS1+join)/2;
+  const join=tapered?PAVING_JOIN:PS0, center=(PS1+join)/2;
   const surface=new THREE.Group();
   surface.position.z=mid-center;
   paving.add(surface);

@@ -37,7 +37,7 @@ await build({entryPoints:['scripts/check-clearance.ts'],outfile,bundle:true,exte
           "    const koya=await import('../src/world/koya-traffic');layer(ctx,'koya',()=>koya.buildKoyaPlatforms(nctx));");
     patch("    (await import('../src/world/namba-landmarks')).buildNambaLandmarks(nctx);",
           "    const landmarks=await import('../src/world/namba-landmarks');layer(ctx,'crossing',()=>landmarks.buildNambaLandmarks(nctx));");
-    patch('  placeScenery(ctx,', '  finishNorth(ctx);installSeating(ctx);forestPass(ctx,()=>finishForest(ctx));placeScenery(ctx,');
+    patch('  placeScenery(ctx,', '  if(connected)installIshizuShore(ctx,low,shore);finishNorth(ctx);installSeating(ctx);forestPass(ctx,()=>finishForest(ctx));placeScenery(ctx,');
     return {contents:f+include.replaceAll('@offline',here+'/../north/offline')
       .replaceAll('@test',here+'/volumes').replaceAll('@pairs',here+'/pairing')
       .replaceAll('@tie-check',here+'/tie-test').replaceAll('@blade-check',here+'/blade-test')

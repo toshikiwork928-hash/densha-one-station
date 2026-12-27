@@ -3,8 +3,15 @@ import assert from 'node:assert/strict';
 import {ROUTES} from '../src/route';
 import {observeReservedRoad,onPavement} from '../src/world/road-verge';
 import {loadNorth,finishNorth} from '../src/world/north/field';
-import {readFieldGlb} from '../src/world/field/hamadera';
-import {registerForest,finishForest} from '../src/world/field/vegetation';
+import {readFieldGlb,loadHamadera} from '../src/world/field/hamadera';
+import {hamaderaFrame} from '../src/world/field/placement';
+import {loadIshizuShore,installIshizuShore} from '../src/world/field/ishizu-shore';
+import {loadIshizuBridge} from '../src/world/field/ishizugawa';
+import {loadGardenTrees} from '../src/world/field/garden-trees';
+import {loadEntries} from '../src/world/field/station-entries';
+import {loadSouth} from '../src/world/field/south';
+import {loadKoya} from '../src/world/field/koya';
+import {registerForest,finishForest,hasForest} from '../src/world/field/vegetation';
 import {loadSeating,installSeating} from '../src/world/field/seating';
 import {nambaFrame} from '../src/world/namba-frame';
 import {sectionFrame} from '../src/world/section-frame';
@@ -41,7 +48,51 @@ function forestPass<T>(ctx:GameContext,run:()=>T){
 const out=process.env.OUT??'node_modules/.cache/namba';
 mkdirSync(out,{recursive:true});
 
+// On a through service the Hamadera replacement changes the road mask
+// upstream of Namba. This can change the sequence of infill plots even
+// beyond Sakai. Keep the original isolated run as a failure-path check.
+const connected=!!process.env.CONNECTIONS;
+let shore;
 async function install(ctx:GameContext){
+  if(connected){
+    // Use the same image stubs as tools/vegetation/audit.ts. Some of the
+    // connected kits require the texture object even in a geometry pass.
+    const loaded=new Set<string>(),fetch0=globalThis.fetch;
+    Object.assign(globalThis,{self:globalThis,innerHeight:low?798:650,innerWidth:low?393:1100,
+      matchMedia:()=>({matches:low}),createImageBitmap:async()=>({width:4,height:4}),
+      fetch:async(u:any)=>{
+        if(u instanceof URL&&u.protocol==='file:'){
+          const file=u.pathname.split('/').pop()!;
+          assert(/^[a-z0-9-]+\.glb\.gz$/.test(file),file);
+          const data=readFileSync('src/world/field/'+file);
+          loaded.add(file);
+          return new Response(data);
+        }
+        assert(String(u.url??u).startsWith('blob:'),'unexpected remote access');
+        return fetch0(u);
+      }});
+    THREE.TextureLoader.prototype.loadAsync=async()=>new THREE.Texture();
+    ctx.renderer={capabilities:{getMaxAnisotropy:()=>4},domElement:{height:low?798:650}};
+    const warnings=[],warn=console.warn;
+    console.warn=(...args)=>{warnings.push(args.join(' '));warn(...args)};
+    try{
+      [shore]=await Promise.all([
+        loadIshizuShore(ctx,low),loadGardenTrees(ctx,low),loadEntries(ctx,low),
+        loadHamadera(ctx,low),loadSeating(ctx,low),loadIshizuBridge(ctx,low),
+        loadNorth(ctx,low),loadSouth(ctx,low),loadKoya(ctx,low)
+      ]);
+    }finally{console.warn=warn}
+    assert.deepEqual(warnings,[]);
+    assert(hasForest(ctx.scene));
+    assert(hamaderaFrame.has(ctx.route)&&ctx.scene.getObjectByName('Hamadera_2021'));
+    assert(shore&&ctx.scene.getObjectByName('Ishizugawa_2021'));
+    const expected=['ishizu-shore','garden-trees','station-entries','hamadera',
+      'platform-bench','ishizu-bridge','north-city','namba-city','koya'];
+    if(ctx.route.airportBridge)expected.push('south','kix');
+    for(const key of expected)assert(loaded.has(key+(low?'-lite':'')+'.glb.gz'),key);
+    console.log('connections',ctx.route.id,JSON.stringify([...loaded].sort()));
+    return;
+  }
   offline();
   await loadNorth(ctx,low);
   await loadSeating(ctx,low);

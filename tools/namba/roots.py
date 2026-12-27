@@ -12,7 +12,7 @@ routes={'namba':'southern','namba-up':'southern',
         'airport-namba':'limited','airport-namba-up':'limited'}
 
 
-def audit(out,run):
+def audit(out,run,connected=False):
     beds=json.loads(Path('src/world/field/namba-garden.json').read_text())
     expected={(k,i):v for k,rows in beds.items() for i,v in enumerate(rows)}
     assert len(expected)==859 and len(beds['Parks'])==410
@@ -22,6 +22,9 @@ def audit(out,run):
             name=route+'-'+service+('-lite' if lite else '')
             if run:
                 env=dict(os.environ,ROOTS='only',STRICT='1',OUT=str(out))
+                env.pop('CONNECTIONS',None)
+                if connected and route not in ('namba','namba-up'):
+                    env['CONNECTIONS']='1'
                 env.pop('LITE',None)
                 if lite:
                     env['LITE']='1'
@@ -55,6 +58,9 @@ def audit(out,run):
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
     ap.add_argument('--run',action='store_true')
+    ap.add_argument('--connected',action='store_true',help='load connecting kits on the six through routes')
     ap.add_argument('out',type=Path)
     args=ap.parse_args()
-    print(len(audit(args.out,args.run)),'assemblies checked')
+    if args.connected and not args.run:
+        ap.error('--connected requires --run')
+    print(len(audit(args.out,args.run,args.connected)),'assemblies checked')
