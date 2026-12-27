@@ -109,3 +109,71 @@ def westSquare():
     rooftop(-61.95,-2.36,first,5.22,8.65,1.325)
     rooftop(-85.47,13.04,rear,4.76,5.56,1.722)
     rooftop(-71.96,-3.64,7.5,3.16,2.98,.81)
+
+def hanazonoWest():
+    part('HanazonoWest')
+    # s=8450. The south side of the avenue is split by a service lane.
+    # The nominal OSM rectangles overlap one another or the pavement.
+    # Preserve the stamped levels and follow the bends of the frontage.
+    site=[(-79.38,-52.45),(-37.36,-41.55),(-37.41,6.91),
+          (-94.84,10.98),(-88.71,-22.17)]
+    if not fine:
+        solid(site,.01,.142,0x86857d,3,0x9e9a90,True)
+        cap([(-88.09,-23.522),(-37.57,-26.48),(-37.55,-24.31),(-88.86,-19.93)],.165,0x726e6b,1)
+        strip(site[2:4],.38,.142,.228,0xa5a69f,3)
+        # Gaps facing the divided street and the open strip west of
+        # Chisun. Keep the yard rather than invent another building.
+        cap(rect(-47.74,2.986,17.76,7.53,-.06),.165,0x807f78,3)
+        for i in range(6):
+            x=-55.47+i*2.68
+            cap(rect(x,2.83,.092,5.036),.179,0xf6f0e1)
+        for i in [0,1,4]:
+            rotateSite(-54.13+i*2.68,2.24,pi*.5,car,0,0,.175,-1,[0x959897,0x434651,0,0,0xdddacc][i],True)
+        for i in range(6):
+            foliage('HanazonoWest',-38.22,-21.6+i*4.56,.145,3.135+.37*sin(i),.748)
+    hotel=[(-55.52,-21.41),(-39.83,-22.54),(-39.82,-1.42),(-43.16,-.38),(-55.51,.07)]
+    h=wedgeFlats(hotel,8,0x9e9384,0xd2d3cc,{0,1,3})
+    rooftop(-49.2,-16.23,h,8.83,6.58,2.028)
+    if not fine:
+        # Ribbed light-coloured upper floor and the west stair tower.
+        box(-55.84,-14.66,h/2,1.646,8.424,h+.5,0xd4cabb,1,True)
+        for j in range(8):
+            box(-56.714,-14.6,2.448+j*2.927,.148,6.94,1.043,0x869190,6)
+        for i in range(4):
+            box(-42.54,-18.1+i*4.42,h+.746,1.328,2.677,1.493,0xb7b1a6,8,True)
+    front=[(-64.89,-16.31),(-58.45,-17.64),(-58.42,5.581),(-71.471,6.28)]
+    corner=[(-92.13,2.412),(-86.66,-16.27),(-75.36,-13.49),(-76.996,-4.692),(-74.89,6.17),(-90.67,7.04)]
+    rear=[(-79.32,-49.98),(-68.43,-47.11),(-72.856,-25.75),(-86.44,-26.64)]
+    service=[(-60.421,-40.67),(-44.12,-36.56),(-44.081,-28.43),(-65.39,-27.18)]
+    for i,(pts,n,paint,glass) in enumerate([(front,3,0xe1dcca,0x929891),(corner,4,0xb4a799,0x96989a),
+                                             (rear,5,0xc5c6ba,0x7c848e),(service,5,0xaca79f,0x7f7c7a)]):
+        h=n*3.074+1.119
+        for j,(a,b) in enumerate(sides(pts)):
+            if not fine:
+                if j==2 or i==1 and j==4:
+                    room(a,b,.145,4.193,.446,.651,0x7f7971,0xa9ada4,2.66)
+                    beam((*a,3.312),(*b,3.312),.426,.247,0xbfb8a7)
+                else:wall([a,b],.145,4.193,paint,8 if j%2 else 1)
+                beam((*a,.16),(*a,h),.171,.202,paint,1)
+                for l in range(n-1):
+                    z=4.193+l*3.074
+                    if j==0 and i!=2:wall([a,b],z,z+3.074,paint,2)
+                    else:room(a,b,z,z+3.074,.897,.518,paint,glass,2.413)
+            elif j==2:
+                ribs(a,b,4.173,h,2.469,0x796b60,.147)
+                for z in [4.346,5.43]:
+                    beam((*a,z),(*b,z),.231,.186,0xb0ada3)
+        if not fine:
+            cap(pts,h,[0xb2b6b3,0x948b7b,0xaab1b3,0x827b74][i],5)
+            strip(pts,.156,h,h+.456,paint,1,loop=True)
+        x,y=[(-63.14,-2.51),(-82.28,-7.33),(-77.6,-35.1),(-52.773,-32.771)][i]
+        rooftop(x,y,h,5.786,4.671,1.97,0xa5a19b)
+    # The five-storey corner across the diagonal. The 21.4 by 23.5 m
+    # OSM envelope touches both roads, so bevel the northwest corner.
+    partLot=[(-132.52,-5.24),(-117.16,-8.381),(-105.86,-6.545),(-108.23,8.247),
+             (-125.382,9.094),(-132.76,4.162)]
+    if not fine:
+        solid([(-134.74,-6.398),(-116.56,-9.031),(-104.535,-7.113),(-107.896,11.76),
+               (-134.631,13.27)],0,.144,0x999589,3,0x9f9a88,True)
+    h=wedgeFlats(partLot,5,0x9b8673,0xb8b2a1,{0,2,3})
+    rooftop(-119.12,4.561,h,8.16,4.34,1.662)

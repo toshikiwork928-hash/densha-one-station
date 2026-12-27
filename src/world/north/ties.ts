@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { GameContext } from '../../core/context';
 import { trackLines } from '../../route/service';
 import { cullByDistance } from '../cull';
+import { tieFaces } from './tie-faces';
 import type { terminalSection } from './namba';
 
 type Clip=(s:number,lat:number,phi:number,y:number,fan:boolean)=>void;
@@ -54,6 +55,7 @@ export function turnoutTies(ctx:GameContext,frame:Section,gauge:number,clip:Clip
         }
       }
       group.count=count;group.computeBoundingSphere();
+      tieFaces(group);
       ctx.scene.add(group);cullByDistance(ctx,group,700);
     }
   }

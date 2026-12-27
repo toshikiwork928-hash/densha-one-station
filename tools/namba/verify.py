@@ -100,7 +100,7 @@ if __name__=='__main__':
                'Parks','ParkTower','Residence','Cover','Glazing','Knee','Arm','Post',
         'Crown','Capital','Apron','Cooler','PlantEnd','Arena','Swiss','SkyO','Nankai','Junction','EbisuGate','Hiroba','Approach',
         'Concourse','Russet','Pearl','Lantern','Lawn','Shikitsu','Grounds','Display','Hanazono','Median','Inns','Airin',
-        'WestSquare','SouthCourt','Sankaku','ColourWall'))
+        'WestSquare','SouthCourt','Sankaku','ColourWall','HanazonoWest'))
     bad=checkParts(full)
     roots=treeContact(full)
     print('triangle issues',len(bad),bad[:6],'root issues',len(roots),roots[:6])

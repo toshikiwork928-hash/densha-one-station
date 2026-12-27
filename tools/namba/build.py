@@ -93,6 +93,7 @@ for fine in [False,True]:
     westSquare()
     sankaku()
     colourWall()
+    hanazonoWest()
 
 matchPlanters()
 data={k:v for k,v in data.items() if v[0]}

@@ -39,9 +39,9 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
     // glazing reflects the cooler sky. Leave the atlas night windows
     // as they are. The lite renderer has no sun shadow.
     const sheltered=new Set(['Nose','West','East','Capital','Apron','Soffit','Vault',
-      'Cover','Fascia','Post','Arm','Knee','Gable','Arch']);
+      'Cover','Fascia','Post','Arm','Knee','Gable','Arch','Sankaku']);
     const sky=new Set(['SkyO','Swiss','Nankai','Arena','EbisuGate','Row','Gallery','BrickFlats','Rental',
-      'Centara','Residence','ParkTower','Approach','Hanazono','Inns','Airin','Concourse','WestGate']);
+      'Centara','Residence','ParkTower','Approach','Hanazono','HanazonoWest','Inns','Airin','Concourse','WestGate']);
     const hallMaterials=new Map<THREE.Material,THREE.MeshStandardMaterial>();
     const townMaterials=new Map<THREE.Material,THREE.MeshStandardMaterial>();
     for(const [name,part] of meshes){
@@ -142,6 +142,12 @@ export function finishNorth(ctx:GameContext){
   senshuBanks(ctx,kit.low,kit.meshes);
   fitFixtures(ctx,kit);
   const chunks:{o:THREE.InstancedMesh;center:THREE.Vector3;limit:number}[]=[];
+  // The 100 × 180 m parking slab is solid. From any point under that
+  // rectangle the slab hides its cars and rooftop plant. Use its actual
+  // placement in the selected route (including the reverse service).
+  const roof:THREE.InstancedMesh[]=[];
+  let toRoof:THREE.Matrix4|undefined;
+  const eye=new THREE.Vector3();
   // Soft, cool return from the street. Use the baked atlas for occlusion
   // and albedo; the standard curtain shader still lights individual rooms.
   // Split only the Minato batches so Osaka retains its published exposure.
@@ -186,6 +192,8 @@ export function finishNorth(ctx:GameContext){
       // Keep its previous furniture footprints separate from the rendered kit.
       if(parent!==ctx.scene)o.userData.boardingReference=true;
       parent.add(o);o.updateWorldMatrix(true,false);
+      if(name==='NM_RoofLot'&&!detail)toRoof=o.matrixWorld.clone().multiply(matrices[0]).invert();
+      if(name==='NM_Cooler'||name==='NM_PlantEnd'||name==='NM_Motor'||name==='NM_MotorB')roof.push(o);
       const {center,radius}=o.boundingSphere!.clone().applyMatrix4(o.matrixWorld);
       // Keep the skyline on the southern approach, even after the small
       // station fittings and close-up architectural trim have gone.
@@ -193,6 +201,21 @@ export function finishNorth(ctx:GameContext){
       const range=tower?1800:name==='NM_Parks'?980:name.startsWith('NM_')?680:
         houses.includes(name as Home)?630:name==='Bridge'?800:name==='Balcony'?280:185;
       chunks.push({o,center,limit:radius+(detail?94:range)});
+    }
+  }
+  if(toRoof){
+    const inverse=toRoof;
+    for(const o of roof){
+      // Keep the shadow casters, including their shadows on the
+      // soffit. Suppress only the occluded colour pass. The rain depth
+      // camera, picking and any subsequent draws see the whole kit.
+      const count=o.count;
+      o.onBeforeRender=(_r,_s,camera,_g,mat)=>{
+        if(camera!==ctx.camera||mat!==o.material)return;
+        eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inverse);
+        if(eye.y<9.25&&Math.abs(eye.x)<49&&Math.abs(eye.z)<89)o.count=0;
+      };
+      o.onAfterRender=()=>{o.count=count};
     }
   }
   ctx.events.on('frame',()=>{

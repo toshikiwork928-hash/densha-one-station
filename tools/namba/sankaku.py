@@ -64,6 +64,24 @@ def sankaku():
         for x in [5.368,15.691]:box(x,-6.416,1.955,.164,.333,3.706,0xf4ebd8,10,True)
         for x,y,h in [(25.49,-6.38,4.58),(25.49,8.055,4.61),(25.49,20.871,4.62)]:
             box(x,y,h/2+.145,.231,.226,h,0xa6a79c,10,True)
+        # The stall ceiling sits well below the railway. Cut out the
+        # four existing pier shafts and rain pipes from the underside.
+        def end(y):return p[0]+(y-p[1])*(q[0]-p[0])/(q[1]-p[1])
+        for y1,y2,piers in [(p[1],-2.871,[]),(-2.871,-1.068,[4.333,14.067,23.8]),
+                            (-1.068,19.643,[]),(19.643,21.471,[23.8]),(21.471,q[1],[])]:
+            a,b=end(y1),end(y2)
+            for post in piers+[q[0]+.892]:
+                x=post-.892
+                ceiling=[(a,y1),(x,y1),(x,y2)]
+                if b<x-.001:ceiling.append((b,y2))
+                cap(ceiling,5.467,0x635e54,5,True)
+                cap(ceiling,5.608,0x888477,5)
+                wall([(x,y1),(x,y2)],5.467,5.608,0x8b8177,10)
+                wall([(b,y2),(a,y1)],5.467,5.608,0x8b8177,10)
+                a=b=post+.892
+        box(9.796,-6.385,5.527,31.476,.253,.211,0x655d52,10)
+        for x in [4.18,8.86,15.37,19.98]:
+            box(x,3.1,5.298,.14,3.614,.121,0xd6ceb3,7)
         for x in [.76,1.992,3.23]:
             box(x,-7.034,1.178,1.192,.943,2.046,0x586a76 if x<1 else 0xe0e1cf,10,True)
             box(x,-7.532,1.581,1.053,.091,.856,0xffc572 if x>3 else 0xd9dfd9,7)

@@ -31,10 +31,12 @@ async ({up,ratio,device,case:kind,env,ham})=>{
  const match8=kind.includes('photo8');
  const probe=kind.includes('camtest');
  const timing=kind.includes('measure');
+ const entry=kind.includes('entry');
  const control=up?[[0,'face',2],[503,'ramp',2],[526,'girder',2],[550,'clear',2],[1160,'fan',2],[1196,'threshold',2],[1260,'under',2],[1380,'station',2]]:
    [[0,'face',2],[9,'hall',1],[27,'threshold',2],[47,'girder',2],[67,'crossover',2],[89,'clear',2],
     [149,'rearhall',1],[222,'roofedge',1],[710,'ramp',2],[718,'cross',2],[730,'under',2],[753,'clearance',2],[1200,'shinrear',1],[1380,'station',2]];
- const subset=probe?control:timing?shots.filter(x=>['origin','switch','gardens','station2'].includes(x[1])):
+ const subset=entry?shots.filter(x=>['exit','approach','switch','gardens','arrival','station2'].includes(x[1])):
+   probe?control:timing?shots.filter(x=>['origin','switch','gardens','station2'].includes(x[1])):
    match8?shots.filter(x=>['origin','arrival','station2'].includes(x[1])):mini?shots.filter(x=>['origin','exit','end','switch','tip','gardens','loop','incoming','arrival','station'].includes(x[1])):shots;
  r.render=skip;
  const tick=()=>{time+=50;window.tick();step++;if(step%40===0)record()};
@@ -80,6 +82,36 @@ async ({up,ratio,device,case:kind,env,ham})=>{
    if(mark!=null)throw Error('missed '+mark+' at '+st.train.s+' '+st.state+' '+step);
  }
  const vec=a=>a.toArray().map(v=>+v.toFixed(5));
+ if(entry){
+   const meter=document.querySelector('#meter').getContext('2d');
+   const paint=meter.fillText;
+   let speed=null;
+   meter.fillText=function(text,...args){
+     if(this.font.includes('54px'))speed=Number(text);
+     return paint.call(this,text,...args);
+   };
+   const state=window.entryState=()=>({state:st.state,doors:st.doors,s:st.train.s,v:st.train.v,t:st.t,
+     speed,notchLabel:document.querySelector('#notches .on')?.textContent,
+     closedLamp:document.querySelector('#doorLamp')?.classList.contains('on'),
+     notch:st.train.notch,mode:actual,eye:vec(cam.position),direction:vec(cam.getWorldDirection(cam.position.clone()))});
+   window.waitEntryDoors=()=>timed(()=>{
+     for(let i=0;i<920&&st.doors!=='closed';i++)tick();
+     return state();
+   });
+   window.manualEntryDrive=(n=96)=>timed(()=>{for(let i=0;i<n;i++)tick();return state()});
+   window.stepEntryView=()=>timed(()=>{tick();mode=actual;return state()});
+   window.sampleReplay=()=>timed(()=>{
+     r.render=skip;tick();
+     const s0=st.train.s;
+     try{for(let i=0;i<200;i++)tick()}finally{r.render=render}
+     tick();gl.readPixels(1,1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+     return {s0,s1:st.train.s,mode:c.cameraMode,eye:vec(cam.position),lost:gl.isContextLost()};
+   });
+   window.endReplay=()=>timed(()=>{
+     r.render=skip;
+     try{for(let i=0;i<8500&&c.cameraMode==='replay';i++)tick()}finally{r.render=render}
+   });
+ }
  const subjects=['Hamadera_','Shell_','Detail_','station-hall-新今宮','Namba','nmb-','NM_','North_','running-rails','Canopy','Shin-','namba-'];
  const draws=new Map();
  const draw=r.renderBufferDirect;

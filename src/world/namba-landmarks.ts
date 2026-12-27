@@ -1,5 +1,6 @@
 import { JR_CROSSING as JR } from '../route/namba-sites';
 import { crushedStone } from './north/stone';
+import { tieFaces } from './north/tie-faces';
 import type { TerminalPart } from './north/namba';
 import {northPart} from './north/field';
 // 南海本線 堺〜難波（route.id = 'namba'）専用の景観（描画専用・静的）。実在の名称・ロゴは持たない概形。
@@ -408,7 +409,7 @@ function buildJr(ctx: GameContext): void {
         mesh.setColorAt(i*4+j,color.setHex([0x88857b,0x777571,0x696665,0x686056,0x7b736a][(i*13+j*2)%5]));
       });
     }
-    mesh.computeBoundingSphere();mesh.receiveShadow=true;scene.add(mesh);cullByDistance(ctx,mesh,234);
+    mesh.computeBoundingSphere();tieFaces(mesh);mesh.receiveShadow=true;scene.add(mesh);cullByDistance(ctx,mesh,234);
   }
   // Road underpasses have two abutments. No column on either side road.
   for(let nominal=-H+15;nominal<H;nominal+=25){

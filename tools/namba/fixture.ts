@@ -12,6 +12,7 @@ import {offline} from '@offline';
 import {volumes,clearance} from '@test';
 import {pairs} from '@pairs';
 import {sweep} from '@sweep';
+import {testTies} from '@tie-check';
 import {runningLines} from '../src/debug/clearance';
 const low=!!process.env.LITE;
 const out=process.env.OUT??'node_modules/.cache/namba';
@@ -43,6 +44,10 @@ stop();c.scene.updateMatrixWorld(true);
 const canonical=nambaFrame(c)!;
 const frame=sectionFrame(namba,c.route)!;
 assert(canonical&&frame&&paths.length);
+if(process.env.TIES){
+  const result=testTies(c.scene,canonical);
+  console.log('faces',id,JSON.stringify(result));
+}
 const report=volumes(c,canonical,paths);
 const stem=out+'/'+id+'-'+svc+(low?'-lite':'');
 writeFileSync(stem+'-shapes.json',JSON.stringify(report));

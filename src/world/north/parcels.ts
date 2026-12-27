@@ -14,6 +14,11 @@ interface Parcel {
 
 const parcels:Parcel[]=[
   {
+    asset:'NM_HanazonoWest',
+    lots:[[8396,8461,-94.8,-37.4],[8441,8463,-134.8,-104.5]],
+    anchors:[],
+  },
+  {
     asset:'NM_SouthCourt',
     lots:[[8344,8399,-60,-20]],
     anchors:[],
