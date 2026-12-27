@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { ROUTES } from '../../src/route';
 import { sectionFrame } from '../../src/world/section-frame';
+import mainlandPoints from './mainland-points.json';
 import plots from '../../src/data/garden-plots.json';
 import { createRng } from '../../src/core/rng';
 import { EventBus } from '../../src/core/events';
@@ -18,6 +19,8 @@ import { loadKoya, finishKoya } from '../../src/world/field/koya';
 import { hasForest } from '../../src/world/field/vegetation';
 import { loadGardenTrees } from '../../src/world/field/garden-trees';
 import { buildTown } from '../../src/world/town-jp';
+import { buildAirportTerminal } from '../../src/world/airport-terminal';
+import { rinkuLawn } from '../../src/world/rinku-landmarks';
 import { airportIslandTerrain } from '../../src/world/airport-island';
 import { placeScenery, prepareSceneryModels } from '../../src/world/scenery';
 import { GeoBatch } from '../../src/world/batch';
@@ -54,6 +57,11 @@ async function audit(id:string){
  await Promise.all([loadKoya(c,low),loadSouth(c,low),loadNorth(c,low),loadGardenTrees(c,low),loadHamadera(c,low)]);
  assert(hasForest(scene));
  airportIslandTerrain(c);
+ if(route.airportBridge){
+   c.state={train:{s:route.startS},t:0};
+   buildAirportTerminal(c);
+   assert(rinkuLawn(scene), 'Missing Rinku ground');
+ }
  const town=buildTown(c),water=waterMaskOf(osmFor(route));
  finishKoya(c,[]);finishNorth(c);
  placeScenery(c,southLandscape(c)??prepareSceneryModels({}),town.trees,water);
@@ -83,6 +91,12 @@ async function audit(id:string){
    }
    return group;
  }):[];
+ // Two existing road verges and two park trees at the mainland approach.
+ // The origin here is the airport short route, including on inbound services.
+ const coast=sectionFrame(ROUTES.airport,route);
+ const rinku=coast?mainlandPoints.map(([s,l])=>({
+   chain:s,pos:track.at(coast.mapS(s),coast.mapL(l),0),drawn:false
+ })):[];
  let gardenCount=0,borderCount=0,hedgeCount=0,yardCount=0;
 
  for(const pts of grass)if(pts.length)nearest(pts[0],pts[2]).part.grass++;
@@ -102,6 +116,8 @@ async function audit(id:string){
      const {s,l,part}=nearest(p.x,p.z);part.trees++;
      if((o.name==='Canopy_Tree'||o.name==='Canopy_Spire')&&Math.abs(l)<35)for(const g of gardens)
        if(Math.hypot(g.pos.x-p.x,g.pos.z-p.z)<.01)g.drawn=true;
+     if(o.name==='Canopy_Tree'&&Math.abs(l)<75)for(const plant of rinku)
+       if(Math.hypot(plant.pos.x-p.x,plant.pos.z-p.z)<.02)plant.drawn=true;
      const b=route.airportBridge;
      const island=b&&(b.islandAtStart?s<b.to:s>b.from);
      const [lo,hi]=trackSpan(route,s),rail=track.at(s,l,0);
@@ -116,7 +132,9 @@ async function audit(id:string){
  const plotsAtIharanosato=[gardens.filter(g=>g.key<split),gardens.filter(g=>g.key>=split)].map(points=>({
    available:points.length,planned:points.filter(g=>g.planned).length,drawn:points.filter(g=>g.drawn).map(g=>g.key)
  }));
- console.log(JSON.stringify({id,quality,sections,stats,alarms,gardenCount,borderCount,hedgeCount,yardCount,plotsAtIharanosato}));
+ const rinkuRoots=coast?rinku.filter(p=>p.drawn).map(p=>p.chain):undefined;
+ console.log(JSON.stringify({id,quality,sections,stats,alarms,gardenCount,borderCount,hedgeCount,yardCount,plotsAtIharanosato,rinkuRoots}));
+ if(coast)assert.equal(rinkuRoots!.length,4,id+' りんくう本土側の街路樹・公園');
  assert.equal(alarms.length,0,id);
  if(gardens.length){
    assert(plotsAtIharanosato[0].drawn.includes(6003.85),id+' 鶴原〜井原里の基準木');

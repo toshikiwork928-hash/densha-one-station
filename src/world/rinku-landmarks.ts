@@ -4,6 +4,7 @@ import type { GameContext } from '../core/context';
 import { GeoBatch, M, P } from './batch';
 import { cullByDistance } from './cull';
 import { getTerrain } from './terrain';
+import { meadowMaterial } from './field/vegetation';
 
 type Outline = [number, number][];
 const mall: Outline = [[12,-389],[34,-438],[154,-425],[155,-374],[30,-372],[19,-341],[11,-312],[50,-319],[45,-91],[-10,-101],[-9,-164],[28,-164],[28,-182],[-18,-183],[-15,-307]];
@@ -13,11 +14,17 @@ const lagoon: Outline = [[531,-197],[461,-181],[427,-222],[424,-254],[444,-282],
 const shore: Outline = [[200,1200],[201,884],[206,575],[458,284],[670,35],[671,-119],
   [178,-716],[194,-782],[223,-796],[205,-907],[177,-1089],[198,-1202]];
 
-function footprint(group: THREE.Group, outline: Outline, height: number, base: number, roof: number, wall: number): void {
+// The modelled park is slightly above the general land-use polygons.
+// Keep its exact station frame (including its reversal on inbound services).
+const lawns=new WeakMap<THREE.Scene,{local:THREE.Matrix4;height:number;land:number[];water:number[]}>();
+export const rinkuLawn=(scene:THREE.Scene)=>lawns.get(scene);
+
+function footprint(group: THREE.Group, outline: Outline, height: number, base: number, roof: number | THREE.Material, wall: number): void {
   const shape = new THREE.Shape(outline.map(([s, lat]) => new THREE.Vector2(lat, s)));
   const solid = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
   solid.rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(solid, [roof, wall].map(color => new THREE.MeshLambertMaterial({color})));
+  const top=typeof roof==='number'?new THREE.MeshLambertMaterial({color:roof}):roof;
+  const mesh = new THREE.Mesh(solid, [top, new THREE.MeshLambertMaterial({color:wall})]);
   mesh.position.y = base;
   group.add(mesh);
 }
@@ -66,7 +73,13 @@ export function buildRinkuLandmarks(ctx: GameContext, s: number, group: THREE.Gr
   }
   coping.build({wall: new THREE.MeshLambertMaterial({vertexColors:true})}, group);
   footprint(group, mall, 10, .08, 0xc2bbab, 0xaaa49d);
-  footprint(group, park, .18, .04, 0x709169, 0x8e9185);
+  const lawn=meadowMaterial(), depth=.18, base=.04;
+  lawn.vertexColors=false;
+  lawn.color.setHex(0x709169);
+  footprint(group, park, depth, base, lawn, 0x8e9185);
+  group.updateMatrix();
+  lawns.set(ctx.scene,{local:group.matrix.clone().invert(),height:group.position.y+base+depth,
+    land:park.flat(),water:lagoon.flat()});
   footprint(group, lagoon, .1, .22, 0x6998a2, 0x9da79e);
   ferrisWheel(group);
   cullByDistance(ctx, group, 1800);
