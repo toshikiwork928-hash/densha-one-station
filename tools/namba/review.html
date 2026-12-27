@@ -28,7 +28,9 @@ button[aria-pressed=true]{background:var(--a);border-color:var(--a);color:#0d192
 .choice button{font-size:14px}
 #section{font-size:13px;color:var(--a);margin:4px 0}
 #conditions,#trip,.notice{color:var(--muted);margin:0;font-size:14px;font-variant-numeric:tabular-nums}
-.legend{justify-content:space-between;line-height:28px;font-size:14px;font-weight:600}
+.legend{justify-content:space-between;line-height:28px;font-size:14px;font-weight:600;flex-wrap:wrap}
+#hudrow{cursor:pointer;white-space:nowrap}
+#hudrow input{vertical-align:middle;margin:0 6px 3px 0;width:17px;height:17px;accent-color:var(--a)}
 a{color:var(--a);text-decoration:underline;text-underline-offset:3px}
 #newlink{color:var(--b)}
 fieldset{border:0;padding:0;margin:0}
@@ -53,6 +55,7 @@ footer p{margin:5px 0}
 #status{font-size:14px;color:var(--b)}
 :focus-visible{outline:3px solid var(--b);outline-offset:3px}
 @media(max-width:680px){
+ #hudrow{order:3;flex-basis:100%;text-align:center}
  main{padding:11px 11px 28px}
  nav{margin:10px 0;gap:5px}
  button,select{font-size:14px;padding:5px 9px}
@@ -82,6 +85,7 @@ footer p{margin:5px 0}
 </div></div>
 </section>
 <div class="legend"><a id="oldlink" target="_blank" rel="noopener">公開版の原寸画像</a>
+<label id="hudrow" hidden><input type="checkbox" id="hud">運転情報と操作ボタンを表示</label>
 <a id="newlink" target="_blank" rel="noopener">候補版の原寸画像</a></div>
 <div id="stage">
 <div id="viewer" data-mode="wipe"><img alt="公開版" id="old"><img alt="候補版" id="new"></div>
@@ -140,13 +144,9 @@ function openPair(i){
     f.key==='photo-downphoto8'?'資料8に合わせ、停止目標を約2.40 m過ぎた位置で撮影しました。':
     'ゲームの視点切替で撮影しました。');
   write('status','');
+  id('hudrow').hidden=!f.hud;
+  id('hud').checked=false;
   id('viewer').style.setProperty('--ratio',s.px[0]/s.px[1]);
-  for(const [j,key] of ['old','new'].entries()){
-    const img=id(key);
-    img.onerror=()=>write('status','画像を読み込めません。ZIPをフォルダーごと展開してください。');
-    img.src=f.photos[j];id(key+'link').href=f.photos[j];
-    img.alt=(j?'候補版　':'公開版　')+f.title;
-  }
   id('facts').replaceChildren();
   function add(key,value){
     const dt=document.createElement('dt'),dd=document.createElement('dd');
@@ -163,8 +163,20 @@ function openPair(i){
   add('撮影環境','Chromium '+f.browser+' / '+f.tier);
   add('呼び出し数',f.match.calls.map(showNumber).join(' → '));
   add('三角形数',f.match.triangles.map(showNumber).join(' → '));
-  add('PNGの比較',f.match.changed?'変更あり':'完全一致');
+  add('景観画像の比較',f.match.changed?'変更あり':'完全一致');
+  images();
 }
+function images(){
+  const f=frames[current],hud=f.hud&&id('hud').checked;
+  const files=hud?f.hud:f.photos;
+  for(const [j,key] of ['old','new'].entries()){
+    const img=id(key);
+    img.onerror=()=>write('status','画像を読み込めません。ZIPをフォルダーごと展開してください。');
+    img.src=files[j];id(key+'link').href=files[j];
+    img.alt=(j?'候補版　':'公開版　')+f.title+(hud?'　運転情報あり':'');
+  }
+}
+id('hud').onchange=images;
 id('range').oninput=setSlider;
 id('prev').onclick=()=>openPair(current-1);id('next').onclick=()=>openPair(current+1);
 id('select').onchange=e=>openPair(Number(e.target.value)-1);

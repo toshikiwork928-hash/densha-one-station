@@ -17,15 +17,16 @@ export function sweep(c,canonical,frame){
   let samples=0,checks=0,facets=0;
   const origin=canonical.track.trackAt(9170);
   const step=+(process.env.SWEEP_STEP??.37);
-  const test=(mode:number,portrait:boolean)=>{
-    const aspect=portrait?393/798:1100/650;
+  const cases:Record<string,number>={};
+  const test=(mode:number,width:number,height:number,mobile:boolean)=>{
     const ctx={...c,camera:c.camera.clone(),events:new EventBus(),
        state:{...c.state,train:{...c.state.train}},cameraMode:mode===5?'replay':mode?'outside':'cab'};
-    ctx.camera.aspect=aspect;
-    globalThis.matchMedia=()=>({matches:portrait} as MediaQueryList);
+    ctx.camera.aspect=width/height;
+    globalThis.matchMedia=()=>({matches:mobile} as MediaQueryList);
     const control=createCabCamera(ctx);
     ctx.events.emit('cameraMode',{mode:ctx.cameraMode,outsideVariant:mode-1});
-    const tag=mode===5?'replay':(portrait?'mobile':'pc')+mode;
+    const tag=width+'x'+height+'-'+(mode===5?'replay':mode);
+    cases[tag]=0;
     let prev:Vector3|null=null;
     for(let stepId=0;stepId<=(last-first)/step;stepId++){
       const s=first+stepId*step;
@@ -37,7 +38,7 @@ export function sweep(c,canonical,frame){
       const it={p,d,prev:track,s,tag,seen:new Set()};
       if(!grid.has(k))grid.set(k,[]);
       grid.get(k).push(it);
-      samples++;
+      samples++;cases[tag]++;
       if(prev&&prev.distanceToSquared(p)<1e-8&&(mode===4||mode===5)){
         // A static shot is repeated until the train passes the station.
         // Remove coincident samples here, not from the filmed journeys.
@@ -46,9 +47,16 @@ export function sweep(c,canonical,frame){
       prev=p;
     }
   };
-  for(const view of [0,1,2,3,4])test(view,false);
-  for(const view of [3,4])test(view,true);
-  if(process.env.REPLAY)test(5,false);
+  const original=globalThis.matchMedia;
+  try{
+    const modes=[0,1,2,3,4];
+    if(process.env.REPLAY)modes.push(5);
+    for(const view of modes)test(view,1100,650,false);
+    if(process.env.DEVICES){
+      for(const [w,h] of [[320,690],[393,798],[844,390]])
+        for(const view of modes)test(view,w,h,true);
+    }else for(const view of [3,4])test(view,393,798,true);
+  }finally{globalThis.matchMedia=original}
   const v=new Vector3(),w=new Vector3(),u=new Vector3(),lo=new Vector3(),hi=new Vector3();
   const ball=new Sphere(),inst=new Matrix4(),world=new Matrix4();
   const ray=new Ray(),hit=new Vector3(),tri=new Triangle(v,w,u),near=new Vector3();
@@ -104,5 +112,5 @@ export function sweep(c,canonical,frame){
       }
     }
   });
-  return {service:c.service.id,cars:c.service.cars,length:route.trainLength,samples,checks,facets,step,hits,groups};
+  return {service:c.service.id,cars:c.service.cars,length:route.trainLength,samples,cases,checks,facets,step,hits,groups};
 }

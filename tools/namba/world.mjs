@@ -43,6 +43,8 @@ await build({entryPoints:['scripts/check-clearance.ts'],outfile,bundle:true,exte
       .replaceAll('@tie-check',here+'/tie-test').replaceAll('@blade-check',here+'/blade-test')
       .replaceAll('@range-check',here+'/range-test').replaceAll('@root-check',here+'/root-test')
       .replaceAll('@shelter-check',here+'/shelter-test')
+      .replaceAll('@end-check',here+'/end-test')
+      .replaceAll('@yard-check',here+'/yard-test')
       .replaceAll('@sweep',here+'/sweep'),loader:'ts'};
   });
  }}]});

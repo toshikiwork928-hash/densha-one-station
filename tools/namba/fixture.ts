@@ -1,8 +1,8 @@
-import {mkdirSync,writeFileSync} from 'node:fs';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {ROUTES} from '../src/route';
 import {observeReservedRoad,onPavement} from '../src/world/road-verge';
-import {loadNorth,finishNorth,hasNorthPart} from '../src/world/north/field';
+import {loadNorth,finishNorth} from '../src/world/north/field';
 import {readFieldGlb} from '../src/world/field/hamadera';
 import {registerForest,finishForest} from '../src/world/field/vegetation';
 import {loadSeating,installSeating} from '../src/world/field/seating';
@@ -17,8 +17,15 @@ import {bladeTest} from '@blade-check';
 import {rangeTest} from '@range-check';
 import {rootTest} from '@root-check';
 import {shelterTest} from '@shelter-check';
+import {endTest,longEdges} from '@end-check';
+import {yardTest} from '@yard-check';
 import {runningLines} from '../src/debug/clearance';
 const low=!!process.env.LITE;
+const release=process.argv.includes('--reference');
+if(release){
+  for(const key of ['PAIRS','WALKS','ENDS','ROOTS','SWEEP','PROJECTION','SHELTERS','TIES'])
+    assert(!process.env[key],key+' requires the new assets');
+}
 // Exercise the registered forest listener in isolation. Other listeners
 // need a real WebGL renderer and are driven in the browser by lod.js.
 const forestEvents=new EventBus();
@@ -37,7 +44,6 @@ mkdirSync(out,{recursive:true});
 async function install(ctx:GameContext){
   offline();
   await loadNorth(ctx,low);
-  assert(hasNorthPart(ctx.scene,'NM_Parks'),'missing actual Namba scenery');
   await loadSeating(ctx,low);
   const flora = new Map();
   const canopy=await readFieldGlb(new URL('koya'+(low?'-lite':'')+'.glb.gz',import.meta.url));
@@ -57,9 +63,64 @@ const paths=[];
 const stop=observeReservedRoad(c,(points,width)=>paths.push({points:points.map(p=>({...p})),width}));
 await build(c);
 stop();c.scene.updateMatrixWorld(true);
+// Check installation, not just availability in the kit. A failure to
+// load the new file must never masquerade as a valid candidate trial.
+const placed=!!c.scene.getObjectByName('North_Shell_NM_Parks');
+assert(placed!==release,'wrong site for this revision');
+if(release)assert(c.scene.getObjectByName('North_Shell_Bridge'),'missing released north kit');
 const canonical=nambaFrame(c)!;
 const frame=sectionFrame(namba,c.route)!;
 assert(canonical&&frame&&paths.length);
+if(process.env.BAND){
+  console.log('paving',id,JSON.stringify(longEdges(c,canonical)));
+  if(process.env.BAND==='only')process.exit(0);
+}
+if(process.env.PROJECTION){
+  // Recover the real assembly transforms. Never infer them from the
+  // camera orientation, and never relocate a model to fit a photograph.
+  const tr=canonical.track;
+  const parts={},rails=[],marks={};
+  for(const [key,s,l,h] of JSON.parse(readFileSync(process.env.PROJECTION,'utf8')))
+    marks[key]=tr.at(s,l,h).toArray();
+  const near=[tr.at(9790,17,0),tr.at(9640,8,0)];
+  const m=new THREE.Matrix4(),a=new THREE.Vector3(),b=new THREE.Vector3();
+  c.scene.traverse(o=>{
+    if(!o.isMesh)return;
+    if(o.isInstancedMesh&&o.name.startsWith('North_Shell_NM_')){
+      const rows=parts[o.name.slice(6)]??=[];
+      for(let i=0;i<o.count;i++){
+        o.getMatrixAt(i,m);rows.push(m.premultiply(o.matrixWorld).toArray());
+      }
+    }
+    if(o.material?.name!=='running-rails'||o.isInstancedMesh)return;
+    const p=o.geometry.attributes.position;
+    if(!p||p.count%4)return;
+    let line=[];
+    for(let i=0;i<p.count;i+=4){
+      // Each rail profile in extrudeFn has four vertices. Take the
+      // midpoint of the 70 mm running surface, not the ballast below it.
+      a.fromBufferAttribute(p,i+1).applyMatrix4(o.matrixWorld);
+      if(!near.some(v=>v.distanceToSquared(a)<70*70))continue;
+      b.fromBufferAttribute(p,i+2).applyMatrix4(o.matrixWorld);
+      if(Math.abs(a.distanceTo(b)-.07)>.002||Math.abs(a.y-b.y)>.002)continue;
+      a.lerp(b,.5);
+      if(line.length&&a.distanceToSquared(b.fromArray(line.at(-1)))>16){
+        if(line.length>1)rails.push(line);
+        line=[];
+      }
+      line.push(a.toArray());
+    }
+    if(line.length>1)rails.push(line);
+  });
+  assert(parts.Shell_NM_Parks&&parts.Shell_NM_Portal&&rails.length);
+  writeFileSync(out+'/projection.json',JSON.stringify({id,service:c.service.id,marks,parts,rails}));
+  process.exit(0);
+}
+if(process.env.ENDS){
+  console.log('ends',id,JSON.stringify(endTest(c,canonical)));
+  console.log('ballast',id,JSON.stringify(yardTest(canonical)));
+  if(process.env.ENDS==='only')process.exit(0);
+}
 if(process.env.ROOTS||process.env.SHELTERS){
   console.log('shelters',id,JSON.stringify(shelterTest(c,frame)));
   if(process.env.SHELTERS==='only')process.exit(0);
@@ -104,7 +165,7 @@ if(process.env.SWEEP){
   console.log('cameras',id,JSON.stringify({...result,hits:result.hits.length}));
   if(process.env.STRICT)assert.equal(result.hits.length,0);
 }
-if(!process.env.NO_GAUGE){
+if(!release&&!process.env.NO_GAUGE){
   const extra=clearance(c,canonical,frame,runningLines(c),paths);
   writeFileSync(stem+'-gauge.json',JSON.stringify(extra));
   console.log('gauge',id,svc,JSON.stringify({...extra,issues:extra.issues.length}));

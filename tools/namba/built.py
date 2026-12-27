@@ -4,7 +4,7 @@ Requires npm run build, Python Playwright, Chromium and the CC0 cache (cache.py)
 The game, including all .mp3 and .glb.gz files, comes from the actual build.
 The only interception serves the normal, unmodified third-party art from cache.
 """
-import json,os,re,sys,time,threading
+import json,math,os,re,statistics,sys,time,threading
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -52,6 +52,35 @@ with ThreadingHTTPServer(('127.0.0.1',0),Assets) as server,sync_playwright() as 
         write()
         t.screenshot(path=str(out/(which+'.png')))
         return row
+    def cadence(count):
+        # Observe consecutive browser callbacks during production play.
+        # No scene access, frame interception, clock overrides or captures
+        # while the observer is active. This is not a GPU throughput test.
+        assert 10<=count<=300
+        data=t.evaluate("""n=>new Promise(resolve=>{
+          const c=document.querySelector('#c'),times=[],samples=[];
+          let warm=3;
+          function sample(t){
+            if(warm){warm--;requestAnimationFrame(sample);return}
+            if(!times.length||times.length===n)samples.push({
+              distance:document.querySelector('#routeDistance').textContent,
+              clock:document.querySelector('#clock').textContent,
+              position:document.querySelector('#notches .on').textContent,
+              visible:document.visibilityState
+            });
+            times.push(t);
+            if(times.length<=n)requestAnimationFrame(sample);
+            else resolve({times,samples,px:[c.width,c.height],warmup:3});
+          }
+          requestAnimationFrame(sample);
+        })""",count)
+        assert all(s['visible']=='visible' and s['position']=='P3' for s in data['samples'])
+        dt=[b-a for a,b in zip(data['times'],data['times'][1:])]
+        assert len(dt)==count and min(dt)>0
+        data.update(median=statistics.median(dt),p95=sorted(dt)[math.ceil(.95*count)-1])
+        result['animationFrames']=data
+        log('rAF',count,'intervals',data['px'],'median/p95',data['median'],data['p95'])
+        write()
     try:
         t.set_default_timeout(3600000)
         t.goto(origin+base+'/',wait_until='domcontentloaded')
@@ -75,6 +104,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Assets) as server,sync_playwright() as 
             else:t.keyboard.press('ArrowUp')
         t.wait_for_function("document.querySelector('#notches .on')?.textContent==='P3'",polling=500)
         t.wait_for_function("d=>parseInt(document.querySelector('#routeDistance').textContent)<d-3",arg=before,polling=500)
+        if os.getenv('NM_RAF'):cadence(int(os.environ['NM_RAF']))
         moved=snapshot('moving')
         assert moved['notches .on']=='P3' and moved['doorLamp']=='戸閉'
         if mobile:press(t,True,'#touch [data-k="cam"]')

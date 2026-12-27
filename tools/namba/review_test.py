@@ -9,7 +9,7 @@ def check(root,origin):
     data=json.loads((root/'shots.json').read_text())
     frames=data['frames']
     for f in frames:
-        for path,expected in zip(f['photos'],f['match']['hashes'],strict=True):
+        for path,expected in zip(f['photos']+f.get('hud',[]),f['match']['hashes']+f.get('hudHashes',[]),strict=True):
             assert (root/path).resolve().is_relative_to(root)
             assert hashlib.sha256((root/path).read_bytes()).hexdigest()==expected
     with sync_playwright() as p:
@@ -28,7 +28,7 @@ def check(root,origin):
             assert page.locator('option').count()==len(frames)
             assert page.locator('#sha').text_content()==data['candidate']
             assert page.locator('#ref').text_content()==data['reference']
-            def display(i,mode='wipe'):
+            def display(i,mode='wipe',hud=False):
                 f=frames[i]
                 page.evaluate("Promise.all(['old','new'].map(k=>document.getElementById(k).decode()))")
                 assert page.locator('#select').input_value()==str(f['no'])
@@ -36,7 +36,9 @@ def check(root,origin):
                 assert page.locator('#viewer').get_attribute('data-mode')==mode
                 assert page.locator('#status').text_content()==''
                 assert page.locator('#range').is_visible()==(mode=='wipe')
-                for key,file in zip(('old','new'),f['photos'],strict=True):
+                assert page.locator('#hudrow').is_visible()==('hud'in f)
+                assert page.locator('#hud').is_checked()==hud
+                for key,file in zip(('old','new'),f['hud' if hud else 'photos'],strict=True):
                     assert page.locator('#'+key+'link').get_attribute('href')==file
                     img=page.locator('#'+key)
                     assert img.get_attribute('src')==file
@@ -74,6 +76,11 @@ def check(root,origin):
             for i in indices:
                 page.locator('#select').select_option(str(i+1))
                 display(i)
+                if 'hud' in frames[i]:
+                    click('#hudrow')
+                    display(i,hud=True)
+                    click('#hudrow')
+                    display(i)
                 if i in variations.values():
                     for mode in ('pair','old','new','wipe'):
                         click(f'[data-view="{mode}"]')

@@ -1,0 +1,179 @@
+"""Japanese comparison sheets made from the exact frames in review.py.
+
+No source photography is copied. The game captures stay intact and the
+original size PNGs, hash, pose and full service metadata stay in the ZIP.
+"""
+import argparse,base64,hashlib,html,json,os,struct
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from review import CASES,MODES,TIMES,WEATHER,QUALITY,clock
+
+# The order also determines the reference numbers in the full gallery.
+# Fail on a changed name, instead of silently using a neighbouring frame.
+BOARDS=[
+ ('platform',895,'なんば駅のホーム端',[
+   (1,'origin','サザンの運転台','黄色い帯と柱列を、出発前の運転台から見る。'),
+   (2,'windshield','実写の目線に合わせた柱と斜材','手前の柱を囲む柵、天井からの筋交いと奥の柱頭。'),
+   (3,'nose','分岐側から見返す床','片側が大きく引き込まれ、乗降域の手前で幅が変わる。')]),
+ ('ballast',895,'構内に続く道床と分岐',[
+   (8,'project2','分岐の上を渡る架線梁','線路が離れる所にも砕石が続き、灰褐色の中にさび色の帯が残る。'),
+   (10,'crossplate','交差部の鋼材','線路の交差角に合わせたガードと締結部。'),
+   (11,'gravel','まくらぎの周囲','近景では、留め具の脇に角のある石を配置した。')]),
+ ('parks',762,'なんばパークスの屋上庭園',[
+   (14,'museum','北側からの俯瞰','公式写真の建物と屋上の位置関係を車窓の外から確認。'),
+   (15,'jerdeaerial','駅と庭園の間','階ごとに幅の違う植栽と天窓が、線路の曲がりに沿う。'),
+   (17,'canyon','建物の内側','石の帯が折れ、段状の庭の中央に吹き抜けが開く。')]),
+ ('cinema',585,'駅から見える壁と映画館',[
+   (20,'parkface','ホームから見える東面','石の横縞、丸い開口、緑の方杖を線路越しに見る。'),
+   (22,'cinemaphoto','南側の歩道から','四つ一組の通気口と看板。手前の樹木と街灯は歩道上にある。')]),
+ ('streets',850,'高架に沿う街並み',[
+   (27,'ekikan','敷津東の通り','高架下の店舗の奥行きと、線路に並ぶ街路。'),
+   (29,'loop','今宮戎の北側','南海の線路をまたぐ阪神高速。'),
+   (30,'underloop','交差部の下面','高速の桁、架線と線路の高さを見比べる。'),
+   (33,'school','木津中学校と恵美公園の間','南へ走る列車の周囲に校庭や公園が開ける。')]),
+ ('arrival',412,'新今宮に停車したサザン',[
+   (34,'station2','資料8の時刻と停車位置','3列の上屋の間に線路が見える。JRは南海の下を横切る。')]),
+ ('shin',895,'新今宮の3列の上屋とJR交差',[
+   (41,'shinplan','上屋の並び','ホームごとに独立した屋根と、端の位置の違い。'),
+   (40,'p4','4番のりばから','線路の上には架線を支える梁が渡り、その間に空が見える。'),
+   (36,'westpier','西口側の交差部','駅の下から見た橋脚、桁と中央分離帯の切れ目。')]),
+ ('rain',393,'夜の雨と縦画面',[
+   (48,'origin','上りの運転台','新今宮からなんばへ出発する前の視界。'),
+   (50,'station2','下りの編成全景','夜間の上屋、線路の開口と街区を幅320で確認。')]),
+ ('hamadera',895,'浜寺公園と同じ画質で見る',[
+   (53,'origin','出発前の運転台',1),
+   (54,'ham','発車後の編成全景',23),
+   (55,'incoming','走行中の運転台',7)]),
+]
+INDEX=[(key,name) for _,entries in CASES for key,name,_ in entries]
+CSS="""
+:root{--ink:#122933;--teal:#006b68;--paper:#fafaf6;--blue:#234454}
+*{margin:0;box-sizing:border-box}
+body{font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;background:var(--paper);color:var(--ink);
+  font-size:var(--size);letter-spacing:.012em;font-variant-numeric:tabular-nums}
+main{padding:0 var(--pad) 1.38em;border-top:.44em solid var(--teal)}
+header{display:flex;align-items:center;justify-content:space-between;padding:1.24em 0 .42em;
+  font-weight:700;color:var(--teal);letter-spacing:.05em}
+small,footer{font-size:.90em}
+b{font-weight:700}
+h1{font-size:2.28em;letter-spacing:.015em;line-height:1.28;font-weight:700;margin:.09em 0 .63em}
+.columns,.pictures,.compare{display:grid;grid-template-columns:var(--col) var(--col);gap:var(--gap)}
+.columns>div{background:var(--blue);color:white;display:flex;justify-content:space-between;align-items:center;
+  border-radius:.18em .18em 0 0;padding:.46em .8em;font-weight:700}
+.columns>div:last-child{background:var(--teal)}
+.columns b{font-size:.88em;letter-spacing:.04em;font-weight:500}
+article{margin-bottom:1.22em}
+section{display:flex;justify-content:space-between;align-items:baseline;margin:.89em 0 .48em;gap:.35em}
+h2{font-size:1.15em;line-height:1.33}
+.num{color:var(--teal);margin-right:.5em}
+.meta{font-size:.8em;color:#405965;font-weight:500;letter-spacing:.002em}
+img{width:100%;display:block;height:auto}
+p{color:#284754;line-height:1.6;margin-top:.42em;font-size:.95em}
+.compare{margin-top:.31em;font-size:.89em}
+footer{padding-top:.76em;border-top:1px solid #97aba9;display:flex;justify-content:space-between;
+  align-items:baseline;color:#3a525c;line-height:1.6;font-weight:500}
+h1,header,footer,.columns>div,.meta,h2,.compare>div{white-space:nowrap}
+"""
+
+def make(page,folder,out,data,index,lookup):
+    slug,col,title,views=BOARDS[index]
+    control=slug=='hamadera'
+    size=round(14+col*.014)
+    gap=round(size*.86)
+    pad=round(1.78*size)
+    width=2*col+2*pad+gap
+    page.set_viewport_size({'width':width,'height':760})
+    lines=['<!doctype html><html lang="ja"><meta charset="utf-8"><style>'+CSS+'</style>',
+           f'<body style="--size:{size}px;--col:{col}px;--gap:{gap}px;--pad:{pad}px"><main>',
+           '<header><span>南海本線　なんば 〜 新今宮</span>',
+           f'<small>景観比較　{index+1:02d} / {len(BOARDS):02d}</small></header>',
+           f'<h1>{title}</h1><div class="columns">']
+    code=data['candidate'][:8]
+    cols=[('浜寺公園 → 諏訪ノ森',code),('なんば → 新今宮',code)] if control else [
+          ('公開版',data['reference'][:8]),('候補版',code)]
+    for label,sha in cols:
+        lines.append(f'<div>{label} <b>{sha}</b></div>')
+    lines.append('</div>')
+    def take(n):
+        rec=lookup[INDEX[n-1]]
+        return rec
+    def image(rec,side):
+        path=(folder/rec['photos'][side]).resolve()
+        assert path.parent==folder/'images'
+        raw=path.read_bytes()
+        assert hashlib.sha256(raw).hexdigest()==rec['match']['hashes'][side]
+        assert list(struct.unpack('>II',raw[16:24]))==rec['pose']['px'],path
+        return '<img src="data:image/png;base64,'+base64.b64encode(raw).decode()+'">'
+    def short(rec):
+        p=rec['pose']
+        return html.escape(f"図{rec['no']:02d}　{rec['train']}　{rec['cars']}両　{clock(p['clock'])}")
+    for no,name,heading,detail in views:
+        a=take(no)
+        assert a['name']==name
+        first,last=(a,take(detail)) if control else (a,a)
+        p=a['pose']
+        if control:
+            assert first['quality']==last['quality'] and p['px']==last['pose']['px']
+            assert p['env']==last['pose']['env'] and p['mode']==last['pose']['mode']
+            assert first['browser']==last['browser'] and first['tier']==last['tier']
+        quality=QUALITY[a['quality']['quality']]
+        px=' × '.join(map(str,p['px']))
+        env=TIMES[p['env']['timeOfDay']]+'・'+WEATHER[p['env']['weather']]
+        caption=f"{MODES[p['mode']]}　{env}　{quality}画質　{px} px"
+        lines.extend(['<article><section>',f'<h2><span class="num">{no:02d}</span>{heading}</h2>',
+                      f'<div class="meta">{caption}</div></section>',
+                      '<div class="pictures">',image(first,int(control)),image(last,1),'</div>'])
+        if control:
+            lines.append(f'<div class="compare"><div>{short(first)}</div><div>{short(last)}</div></div>')
+        else:
+            lines.append(f'<p>{detail}</p>')
+        lines.append('</article>')
+    if control:
+        note='候補版同士の画質比較。場所・列車・時刻は異なる。'
+    elif slug=='arrival':
+        note='0509列車　8両　09:47:19　停止目標の2.40 m先'
+    elif slug=='rain':
+        note='両列とも同じ描画倍率と天候'
+    else:
+        note='左右の視点・列車位置・時刻・天候・画質を照合済み'
+    lines.append(f'<footer><span>{note}</span><span>原寸画像と撮影条件は比較集に収録</span></footer>')
+    lines.append('</main></body></html>')
+    page.set_content(''.join(lines),wait_until='load')
+    result=page.evaluate("""async ()=>{
+      await document.fonts.ready;
+      for(const img of document.images)await img.decode();
+      const over=[...document.querySelectorAll('header,footer,section,.columns>div,.compare>div,h1')]
+        .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.textContent);
+      return {width:document.body.scrollWidth,height:document.body.scrollHeight,over,count:document.images.length}
+    }""")
+    assert not result['over'] and result['width']==width and result['count']==len(views)*2,result
+    target=out/f'{index+1:02d}-{slug}.png'
+    page.screenshot(path=str(target),full_page=True)
+    assert tuple(struct.unpack('>II',target.read_bytes()[16:24]))==(width,result['height'])
+    print(target.name,width,result['height'],flush=True)
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('gallery',type=Path)
+    parser.add_argument('output',type=Path)
+    parser.add_argument('--only',choices=[v[0]for v in BOARDS],nargs='+')
+    args=parser.parse_args()
+    folder=args.gallery.resolve()
+    data=json.loads((folder/'shots.json').read_text())
+    lookup={(r['key'],r['name']):r for r in data['frames']}
+    assert len(lookup)==len(data['frames'])
+    args.output.mkdir(exist_ok=True,parents=True)
+    with sync_playwright() as pw:
+        b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'))
+        page=b.new_page(locale='ja-JP',device_scale_factor=1)
+        faults=[]
+        page.on('pageerror',lambda e:faults.append(str(e)))
+        page.on('request',lambda r:faults.append(r.url))
+        for i,(slug,*_) in enumerate(BOARDS):
+            if args.only and slug not in args.only:continue
+            make(page,folder,args.output,data,i,lookup)
+        b.close()
+        assert not faults,faults
+
+if __name__=='__main__':
+    main()

@@ -5,7 +5,7 @@ photos, local pathnames and personal data are not included in the folder.
 """
 import argparse,csv,hashlib,json,os,zipfile
 from pathlib import Path
-from compare import compare,read
+from compare import compare,png,read
 
 BASE='249f8edfa39d7e8a2853ac66241a10cf766485c0'
 CASES=[
@@ -130,6 +130,18 @@ def prepare(root,out,tag,reference,revision,only=None):
                 description=desc,info=info,photos=photos,match=pair,quality=m['qualityProbe'],
                 route=m['route'],service=m['service'],train=m['train'],car=m['car'],cars=m['cars'],
                 stops=m["stops"],destination=m["destination"],tier=m['assetTier'],browser=m['version'])
+            if m['end'] and name in ('origin','station','station2','exit','incoming','arrival','start'):
+                # A second print of the same frozen frame, with the game's
+                # own buttons and indicators. No reference photographs.
+                r['hud']=[]
+                r['hudHashes']=[]
+                for folder,source in zip(folders,photos,strict=True):
+                    original=folder/(name+'-hud.png')
+                    h=png(original,row['px'])
+                    path=source.removesuffix('.png')+'-hud.png'
+                    copy_frame(original,out/path,h)
+                    r['hud'].append(path)
+                    r['hudHashes'].append(h)
             r['pose']={k:row[k] for k in ['mode','realMode','cameraMode','s','v','t','clock','doors',
               'canonical','eye','direction','rotation','fov','env','targets','px','aim','shift','meters']
               if k in row}
@@ -145,12 +157,13 @@ def write_files(out,data):
         writer=csv.writer(f)
         writer.writerow(['番号','区間','画面','撮影条件','運行','列車位置 m','カメラ原点 XYZ','方向 XYZ',
                          'FOV','変更前の三角形','候補の三角形','変更前の呼び出し','候補の呼び出し',
-                         '変更前PNG','候補PNG','変更前SHA256','候補SHA256'])
+                         '変更前PNG','候補PNG','変更前SHA256','候補SHA256',
+                         '変更前の操作画面','候補の操作画面','変更前の操作画面SHA256','候補の操作画面SHA256'])
         for r in records:
             p=r['pose']
             writer.writerow([r['no'],r['section'],r['title'],r['description'],r['info'],p['s'],
                p['eye'],p['direction'],p['fov'],*r['match']['triangles'],*r['match']['calls'],
-               *r['photos'],*r['match']['hashes']])
+               *r['photos'],*r['match']['hashes'],*r.get('hud',['','']),*r.get('hudHashes',['',''])])
     template=Path(__file__).with_name('review.html').read_text()
     page=template.replace('/*MATCHED*/',payload.replace('<',r'\u003c'))
     (out/'index.html').write_text(page)
@@ -160,7 +173,8 @@ def write_files(out,data):
                 z.write(path,str(path.relative_to(out.parent)),
                         compress_type=zipfile.ZIP_STORED if path.suffix=='.png' else zipfile.ZIP_DEFLATED)
     with zipfile.ZipFile(out.with_suffix('.zip')) as z:
-        assert z.testzip() is None and len(z.namelist())==3+2*len(records)
+        count=sum(2+len(r.get('hud',[])) for r in records)
+        assert z.testzip() is None and len(z.namelist())==3+count
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser(description=__doc__)
