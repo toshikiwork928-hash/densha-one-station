@@ -6,6 +6,7 @@ import type { GameContext } from '../../core/context';
 import { trackLines } from '../../route/service';
 import { cullByDistance } from '../cull';
 import { tieFaces } from './tie-faces';
+import { yardFinish } from './yard-light';
 import type { terminalSection } from './namba';
 
 type Clip=(s:number,lat:number,phi:number,y:number,fan:boolean)=>void;
@@ -18,7 +19,11 @@ export function turnoutTies(ctx:GameContext,frame:Section,gauge:number,clip:Clip
   const a=frame.mapS(from),b=frame.mapS(to);
   const here=(s:number)=>(s-a)*(s-b)<=0;
   const lines=trackLines(ctx.route).filter(l=>l.from<Math.max(a,b)&&l.to>Math.min(a,b));
-  function lay(geometry:THREE.BufferGeometry,material:THREE.Material) {
+  function lay(geometry:THREE.BufferGeometry,shared:THREE.Material) {
+    const material=shared.clone();
+    material.onBeforeCompile=shared.onBeforeCompile;
+    material.customProgramCacheKey=shared.customProgramCacheKey;
+    yardFinish(ctx,material);
     const color=new THREE.Color(),m=new THREE.Matrix4();
     const q=new THREE.Quaternion(),e=new THREE.Euler(),size=new THREE.Vector3();
     // Cull the platform and distant turnout sections independently.

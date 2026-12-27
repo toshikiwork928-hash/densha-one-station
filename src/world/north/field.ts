@@ -41,16 +41,18 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
     const sheltered=new Set(['Nose','West','East','Capital','Apron','Soffit','Vault',
       'Cover','Fascia','Post','Arm','Knee','Gable','Arch','Sankaku']);
     const sky=new Set(['SkyO','Swiss','Nankai','Arena','EbisuGate','Row','Gallery','BrickFlats','Rental','EastRow',
-      'Round','Elbow','Alley','Diagonal',
+      'Round','Elbow','Alley','Diagonal','Honmachi','RedRoof',
       'Centara','Residence','ParkTower','Approach','Hanazono','HanazonoWest','Inns','Airin','Concourse','WestGate']);
     const hallMaterials=new Map<THREE.Material,THREE.MeshStandardMaterial>();
     const townMaterials=new Map<THREE.Material,THREE.MeshStandardMaterial>();
+    const pale=new Set(['Mast','Portal','Peg','Witness','Relay']);
+    const steelMaterials=new Map<THREE.Material,THREE.MeshStandardMaterial>();
     for(const [name,part] of meshes){
       const type=name.split('_NM_')[1];
-      const outside=sky.has(type);
-      if(!sheltered.has(type)&&!outside)continue;
+      const outside=sky.has(type), lattice=pale.has(type);
+      if(!sheltered.has(type)&&!outside&&!lattice)continue;
       const source=part.material as THREE.MeshStandardMaterial;
-      const shared=outside?townMaterials:hallMaterials;
+      const shared=lattice?steelMaterials:outside?townMaterials:hallMaterials;
       let m=shared.get(source);
       if(!m){
         m=source.clone();
@@ -69,7 +71,12 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
         const lit=m;
         ctx.events.on('frame',()=>{
           const night=ctx.light.night;
-          if(outside){
+          if(lattice){
+            // Galvanised webs and white witness posts pick up the sky
+            // even when facing away from the orange western sun.
+            const k=(low?.43:.638)*(1-night*night)+.049*night;
+            returnLight.value.setRGB(k*.926,k*.974,k);
+          }else if(outside){
             const k=(low?.063:.215)*(1-night)+.032*night;
             returnLight.value.setRGB(k*.77,k*.89,k);
           }else{

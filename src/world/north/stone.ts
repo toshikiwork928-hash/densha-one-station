@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import type { GameContext } from '../../core/context';
 import { turnoutGrid } from './ties';
+import { yardLight } from './yard-light';
 
 // One repeating 3.2 m square. Neighbouring beds share the same aggregate.
 // Jittered centres with varying weights give a mixture of long fractured
@@ -53,15 +55,17 @@ export function crushedStone() {
 // The original track strips can be kilometres long, including through
 // services. Blend in by chainage in the existing metre-based UVs, keeping
 // the original river lighting, night headlamp and the rest of the line.
-export function bedFinish(mat: THREE.Material, origin: number, scale: number) {
+export function bedFinish(ctx:GameContext, mat: THREE.Material, origin: number, scale: number) {
   const before=mat.onBeforeCompile, key=mat.customProgramCacheKey();
   const rock=crushedStone();
+  const light=yardLight(ctx);
   mat.customProgramCacheKey=()=>key+'|namba-stone';
   mat.onBeforeCompile=(s,renderer)=>{
     before.call(mat,s,renderer);
     s.uniforms.aggregate={value:rock};
+    s.uniforms.yardLight=light;
     s.uniforms.yardFrame={value:new THREE.Vector2(origin,scale)};
-    s.fragmentShader='uniform sampler2D aggregate; uniform vec2 yardFrame;\n'+s.fragmentShader.replace(
+    s.fragmentShader='uniform sampler2D aggregate; uniform vec2 yardFrame; uniform float yardLight;\n'+s.fragmentShader.replace(
       '#include <map_fragment>',`
         #ifdef USE_MAP
           float alongYard=9300.+(vMapUv.y*3.2-yardFrame.x)*yardFrame.y;
@@ -83,6 +87,8 @@ export function bedFinish(mat: THREE.Material, origin: number, scale: number) {
       `).replace('#include <opaque_fragment>',`
         #ifdef USE_MAP
           float indoorBed=smoothstep(9752.,9776.,alongYard)*(1.-smoothstep(10025.,10050.,alongYard));
+          float openBed=smoothstep(9300.,9352.,alongYard)*(1.-smoothstep(9752.,9776.,alongYard));
+          outgoingLight += diffuseColor.rgb*vec3(1.,.896,.812)*yardLight*openBed;
           outgoingLight += diffuseColor.rgb*vec3(.117,.104,.09)*indoorBed;
         #endif
         #include <opaque_fragment>

@@ -59,6 +59,8 @@ export function buildNambaPlaces(ctx: GameContext,active:GameContext) {
   site(ctx,'NM_ColourWall',8635);
   site(ctx,'NM_HanazonoWest',8450);
   site(ctx,'NM_TileSite',8600);
+  site(ctx,'NM_Honmachi',8600);
+  site(ctx,'NM_RedRoof',8600);
   site(ctx,'NM_Round',8600);
   site(ctx,'NM_Elbow',8600);
   site(ctx,'NM_Alley',8600);

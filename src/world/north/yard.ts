@@ -34,7 +34,7 @@ export function nambaThroat(active:GameContext,mat:THREE.Material) {
   const {track}=nambaFrame(active)!;
   const {scene}=active;
   const s0=frame.mapS(start), scale=(end-start)/(frame.mapS(end)-s0);
-  bedFinish(mat,s0,scale);
+  bedFinish(active,mat,s0,scale);
   yardTints.set(mat,(q,x,out,k)=>{
     const s=start+(q-s0)*scale;
     if(s<=start-95||s>=10047)return 0;

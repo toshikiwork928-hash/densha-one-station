@@ -1,6 +1,7 @@
 import { ballastChips } from './shingle';
 import { compactNorth } from './field';
 import { turnoutTies } from './ties';
+import { yardFinish } from './yard-light';
 // Extra lines use real sleeper positions (the origin can change at a chunk
 // boundary). Record these when ties are built. Select by CAMERA distance
 // for the walking and external views, independently of the train's head.
@@ -54,6 +55,8 @@ export function terminalChairs(ctx:GameContext,gauge:number){
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.setIndex(ix);geometry.computeVertexNormals();
   const mat=new THREE.MeshLambertMaterial({vertexColors:true});
+  yardFinish(ctx,mat);
+  yardFinish(ctx,grit.material);
   const mesh=new THREE.InstancedMesh(geometry,mat,1400);
   mesh.name='nmb-chair';mesh.userData.noShadow=true;mesh.frustumCulled=false;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.count=0;
