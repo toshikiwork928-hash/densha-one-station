@@ -5,6 +5,11 @@ export const JR_CROSSING = {
   hw:10.5, hwSta:14.2, sta:{t0:60,t1:220}, gapFrom:-28, gapTo:44,
 };
 
+// Visual edges shared by the structures and exterior views.
+export const NAMBA_HALL_EDGE = 9760;
+export const NAMBA_FAN_START = 9426;
+export const IMAMIYA_LOOP_AXIS = 9093.3;
+
 // Use short steps to follow the rail corridor. Leave the public streets
 // beneath the elevated spans and the roads along its two outside edges.
 function crossingFootprint() {

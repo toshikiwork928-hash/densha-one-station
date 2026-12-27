@@ -29,7 +29,13 @@ async ({up,ratio,device,case:kind,env,ham})=>{
  up?[[0,'origin',0],[150,'exit',0],[270,'school',3],[556,'bypass',0],[850,'approach',3],[1050,'parks',2],[1160,'yard',0],[1280,'incoming',0],[1382,'arrival',0]]:
  [[0,'origin',0],[22,'pillar',0],[36,'exit',0],[53,'end',0],[87,'switch',0],[166,'fan',0],[198,'tip',2],[242,'parks',3],[315,'gardens',3],[465,'cinema',2],[630,'shikitsu',0],[763,'loop',3],[810,'bypass',0],[965,'ebisu',0],[1096,'school',3],[1200,'incoming',0],[1345,'platform',0],[1394,'arrival',3],[-1,'station',3],[-2,'station2',3]];
  const match8=kind.includes('photo8');
- const subset=match8?shots.filter(x=>['origin','arrival','station2'].includes(x[1])):mini?shots.filter(x=>['origin','exit','end','switch','tip','gardens','loop','incoming','arrival','station'].includes(x[1])):shots;
+ const probe=kind.includes('camtest');
+ const timing=kind.includes('measure');
+ const control=up?[[0,'face',2],[503,'ramp',2],[526,'girder',2],[550,'clear',2],[1160,'fan',2],[1196,'threshold',2],[1260,'under',2],[1380,'station',2]]:
+   [[0,'face',2],[9,'hall',1],[27,'threshold',2],[47,'girder',2],[67,'crossover',2],[89,'clear',2],
+    [149,'rearhall',1],[222,'roofedge',1],[710,'ramp',2],[718,'cross',2],[730,'under',2],[753,'clearance',2],[1200,'shinrear',1],[1380,'station',2]];
+ const subset=probe?control:timing?shots.filter(x=>['origin','switch','gardens','station2'].includes(x[1])):
+   match8?shots.filter(x=>['origin','arrival','station2'].includes(x[1])):mini?shots.filter(x=>['origin','exit','end','switch','tip','gardens','loop','incoming','arrival','station'].includes(x[1])):shots;
  r.render=skip;
  const tick=()=>{time+=50;window.tick();step++;if(step%40===0)record()};
  // The reference phone stopped 2.40 m past the mark. Simulate a few
@@ -77,6 +83,7 @@ async ({up,ratio,device,case:kind,env,ham})=>{
  const subjects=['Hamadera_','Shell_','Detail_','station-hall-新今宮','Namba','nmb-','NM_','North_','running-rails','Canopy','Shin-','namba-'];
  const draws=new Map();
  const draw=r.renderBufferDirect;
+ window.nambaDraw=draw;
  r.renderBufferDirect=function(camera,scene,g,m,o,...args){
    if(camera===cam)for(let p=o;p;p=p.parent){
      const n=p.name||p.material?.name;

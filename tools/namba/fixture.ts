@@ -11,6 +11,7 @@ import {sectionFrame} from '../src/world/section-frame';
 import {offline} from '@offline';
 import {volumes,clearance} from '@test';
 import {pairs} from '@pairs';
+import {sweep} from '@sweep';
 import {runningLines} from '../src/debug/clearance';
 const low=!!process.env.LITE;
 const out=process.env.OUT??'node_modules/.cache/namba';
@@ -49,6 +50,11 @@ if(process.env.PAIRS){
   const result=pairs(c.scene,canonical);
   writeFileSync(stem+'-pairs.json',JSON.stringify(result));
   console.log('pairs',id,JSON.stringify({...result,counts:undefined,findings:result.findings.length}));
+}
+if(process.env.SWEEP){
+  const result=sweep(c,canonical,frame);
+  writeFileSync(stem+'-sweep.json',JSON.stringify(result));
+  console.log('cameras',id,JSON.stringify({...result,hits:result.hits.length}));
 }
 if(!process.env.NO_GAUGE){
   const extra=clearance(c,canonical,frame,runningLines(c),paths);

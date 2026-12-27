@@ -7,7 +7,7 @@ import { PLATFORM_TOP } from '../platform-level';
 import { northPart } from './field';
 import type { TerminalPart } from './namba';
 
-export const HALL_EDGE=9760;
+export { NAMBA_HALL_EDGE as HALL_EDGE } from '../../route/namba-sites';
 
 export function terminalHall(ctx:GameContext,frame:GeoBatch,columns:number[],rows:number[]) {
   const {track,scene}=ctx;

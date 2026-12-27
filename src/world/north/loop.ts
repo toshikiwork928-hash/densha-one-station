@@ -5,6 +5,7 @@ import { M } from '../batch';
 import { deckSections, type Section } from '../viaduct-profile';
 import type { Grade, Highway } from '../viaduct-graph';
 import { terminalSection } from './namba';
+import { IMAMIYA_LOOP_AXIS } from '../../route/namba-sites';
 import { northPart } from './field';
 
 const ease=(x:number)=>x<0?0:x>1?1:x*x*(3-2*x);
@@ -33,7 +34,7 @@ export function ebisuLoop(ctx:GameContext,rows:Highway[],ground:(s:number)=>numb
   if(!frame)return;
   const {track}=ctx;
   const at=(s:number,l:number)=>(p:Grade)=>Math.abs(p.s-frame.mapS(s))<.01 && Math.abs(p.l-frame.mapL(l))<.01;
-  const crossing=at(9093.3,-1.5),east=at(9097.6,104.5),west=at(9165,-102.4);
+  const crossing=at(IMAMIYA_LOOP_AXIS,-1.5),east=at(9097.6,104.5),west=at(9165,-102.4);
   const line=rows.find(r=>points(r).some(crossing));
   if(!line)return;
   const branch=(check:(p:Grade)=>boolean)=>rows.find(r=>r!==line&&points(r).some(check));

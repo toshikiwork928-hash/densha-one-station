@@ -9,6 +9,8 @@ import { architectureOf } from '../world/station-architecture';
 import { TUNNEL_CENTER, getTerrain } from '../world/terrain';
 import { isMountain } from '../world/mountain-terrain';
 import { cabEyeLift, cabSeatOffset, leadingCabKind } from '../world/cab-shell';
+import { terminalSection } from '../world/north/namba';
+import { NAMBA_HALL_EDGE, NAMBA_FAN_START, IMAMIYA_LOOP_AXIS } from '../route/namba-sites';
 
 export interface CabCamera {
   update(time: number): void;
@@ -39,6 +41,31 @@ export function createCabCamera(ctx: GameContext): CabCamera {
   const bogieA = new THREE.Vector3(), bogieB = new THREE.Vector3();
   const viewDir = new THREE.Vector3(), viewRight = new THREE.Vector3(), viewUp = new THREE.Vector3(), viewPoint = new THREE.Vector3();
   const { events, route } = ctx;
+  const north=terminalSection(route);
+  const hall=north?.mapS(NAMBA_HALL_EDGE),loop=north?.mapS(IMAMIYA_LOOP_AXIS);
+  // The forward exterior camera normally rides ten metres above the
+  // rails. Cross the car-park deck edge below the soffit, changing
+  // height between the final two catenary portals. Under the expressway
+  // only a small height change is needed, with no lateral movement.
+  function forwardEye(s:number,clear=1){
+    const eye=s+26;
+    if(hall!==undefined){
+      const away=(hall-eye)*(north!.rev?-1:1);
+      clear=Math.min(clear,THREE.MathUtils.smoothstep(away,8,40));
+    }
+    const dip=loop===undefined?0:1.7*(1-THREE.MathUtils.smoothstep(Math.abs(eye-loop),19,44));
+    camPos.copy(ctx.track.pathAt(eye,.85+6.65*clear,3.55+6.45*clear-dip));
+  }
+  // In the fan, intermediate supports stand between the diverging
+  // tracks. Follow the actual running line above the car roof, inside
+  // the supports, including the chase shot used for replays.
+  const fan=north?.mapS(NAMBA_FAN_START);
+  function rearEye(eye:number,x:number,h:number){
+    const away=fan===undefined?80:(fan-eye)*(north!.rev?-1:1);
+    if(away>=72){camPos.copy(ctx.track.pathAt(eye,x,h));return}
+    const k=THREE.MathUtils.smoothstep(away,12,72);
+    camPos.copy(ctx.track.pathAt(eye,THREE.MathUtils.lerp(.86,x,k),THREE.MathUtils.lerp(5.16,h,k)));
+  }
   const T0 = getTerrain(ctx), MT = isMountain(T0) ? T0 : null;
   let outsideVariant = 0, snap = true;
   let shot: Shot | null = null, shotN = 0;
@@ -212,7 +239,7 @@ export function createCabCamera(ctx: GameContext): CabCamera {
         camLook.copy(pat(Math.min(s - 10, shot.s + 30), 0, 2));
         break;
       case 'chase':
-        camPos.copy(pat(s - L - 28, shot.lat, shot.h));
+        rearEye(s - L - 28, shot.lat, shot.h);
         camLook.copy(pat(s + 40, 0, 1.5));
         break;
       case 'heli': {
@@ -266,7 +293,7 @@ export function createCabCamera(ctx: GameContext): CabCamera {
           const kix = route.airportBridge && route.stations.find(st => st.name === '関西空港');
           const clear = kix ? THREE.MathUtils.smoothstep(
             Math.abs(rear - (kix.platform.from + kix.platform.to) / 2), 145, 215) : 1;
-          camPos.copy(at(rear, THREE.MathUtils.lerp(-.58, 2.2, clear), THREE.MathUtils.lerp(5.28, 6, clear)));
+          rearEye(rear, THREE.MathUtils.lerp(-.58, 2.2, clear), THREE.MathUtils.lerp(5.28, 6, clear));
           camLook.copy(at(s + 30, 0, 1.5));
         } else if (outsideVariant === 1) { // 顔と側面を見る。街側へ出ず、屋根の上から先頭車を撮る。
           setFov(45);
@@ -275,7 +302,7 @@ export function createCabCamera(ctx: GameContext): CabCamera {
           const terminal=route.stations.find(st=>st.name==='泉佐野');
           const clear=terminal?THREE.MathUtils.smoothstep(
             Math.max(terminal.platform.from-s-26,s-10-terminal.platform.to),10,46):1;
-          camPos.copy(at(s + 26, .85 + 6.65*clear, 3.55 + 6.45*clear));
+          forwardEye(s,clear);
           camLook.copy(at(s - 10, 0, 2.4));
         } else if (outsideVariant === 2) { // 先頭斜め上から編成全体。車両数に合わせて引き、駅の屋根より高く撮る。
           setFov(50);
@@ -299,7 +326,7 @@ export function createCabCamera(ctx: GameContext): CabCamera {
           } else {
             // 駅間では列車を追い、次の停車駅に近づいたらホームへ切り替える。
             setFov(45);
-            camPos.copy(at(s + 26, 7.5, 10));
+            forwardEye(s);
             camLook.copy(at(s - 10, 0, 2.4));
           }
         }

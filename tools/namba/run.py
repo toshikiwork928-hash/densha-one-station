@@ -81,6 +81,10 @@ with sync_playwright() as p:
   (out/(name+'.png')).write_bytes(base64.b64decode(row.pop('image')))
   stats.append(row)
   log(name,row.get('s'),row['eye'],row['api'],errors[:1])
+  if not fixed and name in os.getenv('NM_PROFILE','').split(','):
+   timing=t.evaluate(js('measure'),dict(samples=int(os.getenv('NM_SAMPLES',0)),warmup=int(os.getenv('NM_WARMUP',0))))
+   save(name+'-profile.json',timing)
+   log('profile',name,timing['total'],len(timing['times']))
   if name in ('origin','station','station2','exit','incoming','arrival','start'):
    t.screenshot(path=str(out/(name+'-hud.png')))
   record()

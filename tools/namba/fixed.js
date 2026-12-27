@@ -139,6 +139,19 @@ async ({ratio,filter})=>{
  ['westentrance',[8478,-42,-12],[8507,-7,-8],56],
  ['eastwalk',[8495,58,2],[8521,20,-2],53],
  ['stationstreet',[8465,-37,-12.5],[8524,-9,-8],57],
+ ['westcross',[8501,-17,-12.6],[8438,-25,-2.14],56],
+ ['southhotel',[8483,-14,-12.91],[8431,-27,4.22],53],
+ ['stationfront',[8487,-78,-10.48],[8476,21,-7.21],59],
+ ['railend',[8432,23,63],[8490,-26,-6],61],
+ ['cityside',[8441,-109,47],[8512,-12,-5],58],
+ ['shinnorth',[8527,-35,57],[8592,-24,-7],57],
+ ['eastmarket',[8440,108,39],[8523,28,-7],60],
+ ['neardesk',[8488,53,-12.12],[8518,26,-7.21],60],
+ ['platformline',[8446,6,2.79],[8547,4,1.9],57],
+ ['lowertransfer',[8533,95,-2.61],[8532,14,-4.3],53],
+ ['westfleet',[10014,-84,-9.3],[9970,-84,-9.1],63],
+ ['deckedge',[9854,-101,3.65],[9873,-83,-4.17],57],
+ ['overpark',[9823,-163,56],[9850,-64,1.53],55],
  ];
  c.actions.cycleCamera(); c.actions.cycleCamera();
  window.tick();
@@ -162,7 +175,11 @@ async ({ratio,filter})=>{
      cam.up.set(axis.rx*Math.sin(d)+axis.rz*Math.cos(d),0,axis.rz*Math.sin(d)-axis.rx*Math.cos(d));
    }
    if(cam.view?.enabled)cam.clearViewOffset();
-   if(name==='museum')cam.setViewOffset(762,799,0,205.175,762,799);
+   cam.aspect=innerWidth/innerHeight;
+   if(name==='museum'){
+     if(innerWidth!==762||innerHeight!==799)throw Error('Use the museum device for this reference');
+     cam.setViewOffset(762,799,0,205.175,762,799);
+   }
    cam.position.copy(tr.at(...eye));cam.lookAt(tr.at(...aim));cam.fov=fov;
    cam.near=.095;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
    c.events.emit('frame',{time:0,dt:0,state:c.state.state});
@@ -182,5 +199,6 @@ async ({ratio,filter})=>{
      env:c.envState,px:[r.domElement.width,r.domElement.height],lost:gl.isContextLost(),rotation:v(cam.quaternion),doors:st.doors,eye:v(cam.position),direction:v(cam.getWorldDirection(cam.position.clone())),aim:v(tr.at(...aim)),fov:meters?null:fov,
      api:{calls:r.info.render.calls,triangles:r.info.render.triangles},draws:[...draws],image:r.domElement.toDataURL().split(',')[1]};
  };
- return defs.map(([name],i)=>[i,name,9]).filter(a=>filter?filter.split(',').includes(a[1]):!a[1].startsWith('map'));
+ return defs.map(([name],i)=>[i,name,9]).filter(a=>filter?filter.split(',').includes(a[1]):
+    !a[1].startsWith('map')&&(a[1]!=='museum'||innerWidth===762&&innerHeight===799));
 }

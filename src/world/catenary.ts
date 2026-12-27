@@ -1,4 +1,5 @@
 import { HALL_EDGE } from './north/hall';
+import { NAMBA_FAN_START } from '../route/namba-sites';
 // 架線設備（シンプルカテナリ）: 吊架線・トロリー線・ハンガー、ジグザグ偏位、可動ブラケット・碍子、門形ビーム、
 // トンネル内の天井吊り金具、引留め（重錘）、き電線・架空地線。区間で架線柱の種類を変える
 //   駅構内（2面4線）: H鋼柱＋トラスビーム / 駅（1面）: H鋼柱＋H形ビーム / 市街地: 鋼管柱＋Vトラスビーム（駅近くは H鋼柱＋可動ブラケット）
@@ -276,7 +277,7 @@ export function buildCatenary(ctx: GameContext): void {
       originalPhase.set(s,i);
       return true;
     });
-    for(let t=9426;t<=9746;t+=20){
+    for(let t=NAMBA_FAN_START;t<=9746;t+=20){
       const s=station.mapS(t);
       if(s>S0+4&&s<S1-4)kept.push(adjust(s));
     }
