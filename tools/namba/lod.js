@@ -31,6 +31,8 @@ low=>{
       report.push({name:o.name,count:o.count,range,radius:sphere.radius,states});
     }
     const required=['Parks','Nose','Cover','Round','ParkTower','Portal','Shikitsu','Lantern',
+      'Toho','Seika','Kabuki','Nansan','WestWing','NansanShops','NankaiArcade','Rakuza',
+      'CityPassage','CityFront','NambanakaEast',
       'AvenueSpan','CrossFrame','JRBank','Nipponbashi','Hood','Cooler','Pipeway','RoofLot'];
     for(const part of required)if(!report.some(item=>item.name==='North_Shell_NM_'+part))
       throw Error('missing '+part);

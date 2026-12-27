@@ -10,7 +10,7 @@ out=Path(os.environ.get('QA_OUT','out/namba'))/tag/(device+'-'+case)
 out.mkdir(parents=True,exist_ok=True)
 cache=Path(os.environ.get('QA_CACHE','out/cc0'))
 origin='http://127.0.0.1:'+port
-width,height,ratio={'pc':(1100,650,1),'393':(393,798,1),'photo':(412,794,1),'320':(320,690,.75),'land':(844,390,.75),'test':(840,500,1),'map':(922,2048,1),'aerial':(810,1020,1),'record':(2048,922,1),'museum':(762,799,1),'facade':(494,742,1),'brick':(540,720,1),'plaza':(1000,666,1)}[device]
+width,height,ratio={'pc':(1100,650,1),'393':(393,798,1),'photo':(412,794,1),'320':(320,690,.75),'land':(844,390,.75),'test':(840,500,1),'map':(922,2048,1),'aerial':(810,1020,1),'record':(2048,922,1),'museum':(762,799,1),'facade':(494,742,1),'brick':(540,720,1),'plaza':(1000,666,1),'naka':(800,421,1)}[device]
 if device=='pc' and 'hall' in case:width,height=1100,824
 mobile=device in ('393','320','land','photo')
 up=case.startswith('up')
@@ -146,7 +146,7 @@ with sync_playwright() as p:
    timing=t.evaluate(js('measure'),dict(samples=int(os.getenv('NM_SAMPLES',0)),warmup=int(os.getenv('NM_WARMUP',0))))
    save(name+'-profile.json',timing)
    log('profile',name,timing['total'],len(timing['times']))
-  if name in ('origin','station','station2','exit','incoming','arrival','start'):
+  if name in ('origin','station','station2','exit','incoming','arrival','start','formation'):
    t.screenshot(path=str(out/(name+'-hud.png')))
   if not fixed and name=='station2' and os.getenv('NM_STABILITY'):
    stability=t.evaluate(js('stability'))

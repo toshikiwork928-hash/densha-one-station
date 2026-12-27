@@ -197,6 +197,10 @@ async ({ratio,filter})=>{
  ['shinnorth',[8527,-35,57],[8592,-24,-7],57],
  ['eastmarket',[8440,108,39],[8523,28,-7],60],
  ['neardesk',[8488,53,-12.12],[8518,26,-7.21],60],
+ // The old east-side observers now face the new hotel. Walk through
+ // the public gap between its western elevation and the station.
+ ['stationaisle',[8484,31.47,-9.28],[8510,26.4,-6.18],55],
+ ['ticketapproach',[8479,27.24,-12.11],[8488.74,7.92,-10.21],57],
  ['platformline',[8446,6,2.79],[8547,4,1.9],57],
  ['lowertransfer',[8533,95,-2.61],[8532,14,-4.3],53],
  ['westfleet',[10014,-84,-9.3],[9970,-84,-9.1],63],
@@ -213,6 +217,30 @@ async ({ratio,filter})=>{
  ['southcourt',[8422,-96,43],[8376,-65,-7],61],
  ['westtaxi',[8473.2,-36.2,-12.36],[8507,-57,-3],61],
  ['wedge',[8481,-120,50],[8510,-36,-8.6],60],
+ // Namba Hiroba, looking obliquely towards the clock and colonnade.
+ ['hirobaref',[10236,-17.03209,28.48381],[10181.25324,19.82971,25.77495],74.49394],
+ ['nansan',[10029,94.54,-9.16],[10153,98.33,3.6],64],
+ ['nansanplan',[10118,176,210],[10046,70,8],55],
+ ['midosuji',[10013,-165,120],[10174,-66,8],58],
+ ['frontplan',[10143,0,238],[10143,0,0],49,3,359,0],
+ ['northwalk',[10193,13,-7.82],[10242,33,.9],66],
+ ['arcadefront',[10212,99,-7.54],[10217.3,119,-3.2],58],
+ // A second fit includes the two subway exits and the planted seats.
+ // Independent offsets account for the perspective-corrected building.
+ ['hirobawide',[10233.95,-.87,28.56],[10179.40156,36.28465,27.68449],98.7468],
+ ['eventgate',[10232.6,36.8,-9.75],[10191,24.2,5],62],
+ ['plazatree',[10223.4,-2.8,-9.98],[10213.4,23.7,-8.78],61],
+ ['skyref',[9815,-63,12],[9880.66424,-56.35107,27.31006],65.0211],
+ ['skypedestal',[9954.81,-59.14,-4.84],[9998.51,-48.4,9.02],56.3],
+ // Nambanaka 2: the angular shopfront, the rounded entry opposite
+ // and the public road crossing beneath the platform floor.
+ ['cityunder',[9802.31,97.01,-10.22],[9825.27,51.23,-8.62],53],
+ ['cityback',[9883.19,-72.6,-10.37],[9861.94,-23.3,-8.67],52],
+ ['citystreet',[9794.26,82.18,-10.36],[9846,85.49,-2.51],51.8],
+ ['cityref',[9800.54731,82.3896,-10.04],[9859.91808,91.05631,-1.57874],40.13384],
+ ['cityinside',[9837.19,42.62,-10.44],[9860.57,-20.75,-9.08],63],
+ ['cityroof',[9814,71.4,127],[9863.51,146.89,-5.83],61],
+ ['cityblocks',[9924.33,85.75,-10.08],[9826.81,95.4,-3.42],56],
  ];
  const names=new Set();
  for(const [name] of defs){
@@ -258,6 +286,22 @@ async ({ratio,filter})=>{
      if(innerWidth!==1000||innerHeight!==666)throw Error('Use plaza for the lodging row');
      cam.setViewOffset(1000,666,0,-147.66754,1000,666);
    }
+   if(name==='hirobaref'){
+     if(innerWidth!==1000||innerHeight!==666)throw Error('Use plaza for the north facade');
+     cam.setViewOffset(1000,666,0,183.28515,1000,666);
+   }
+   if(name==='hirobawide'){
+     if(innerWidth!==1000||innerHeight!==666)throw Error('Use plaza for the square');
+     cam.setViewOffset(1000,666,89.33501,177.2271,1000,666);
+   }
+   if(name==='skyref'){
+     if(innerWidth!==494||innerHeight!==742)throw Error('Use facade for the office');
+     cam.setViewOffset(494,742,0,92.05017,494,742);
+   }
+   if(name==='cityref'){
+     if(innerWidth!==800||innerHeight!==421)throw Error('Use naka for the Nambanaka crossing');
+     cam.setViewOffset(800,421,0,-24.51335,800,421);
+   }
    if(name==='cornerphoto'){
      if(innerWidth!==540||innerHeight!==720)throw Error('Use brick for the south balcony reference');
      cam.setViewOffset(540,720,0,21.16,540,720);
@@ -298,7 +342,10 @@ async ({ratio,filter})=>{
      api:{calls:r.info.render.calls,triangles:r.info.render.triangles},draws:[...draws],image:r.domElement.toDataURL().split(',')[1]};
  };
  return defs.map(([name],i)=>[i,name,9]).filter(a=>filter?filter.split(',').includes(a[1]):
-    !a[1].startsWith('map')&&!['hanazono','curbside','innrow','foodlane','yatai','sankaku','eastwall',
+    !a[1].startsWith('map')&&!['hirobaref','arcadefront','stationaisle','ticketapproach',
+      'hirobawide','eventgate','plazatree','skyref','skypedestal','cityref',
+      'citystreet','cityunder','cityback','cityinside','cityroof','cityblocks',
+      'hanazono','curbside','innrow','foodlane','yatai','sankaku','eastwall',
       'crossunder','southcourt','westtaxi','wedge','eastflights','eastgrade','eastsky','eaststep',
       'roundflats','tilefront','towerpair','roofcurve','streetcorner',
       'honmarch','redcorner','westcurb','vendorrow','westroof','cornerphoto',

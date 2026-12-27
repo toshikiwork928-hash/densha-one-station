@@ -95,5 +95,9 @@ export function terminalSpans(ctx:GameContext, st:{from:number;to:number},
     }
   }
   between(from,hi);
-  return (s:number)=>(s-mapS(lo-8))*(s-mapS(hi+8))<=0;
+  const undercroft=hasNorthPart(scene,'NM_CityPassage');
+  // The load-bearing shop walls replace the free-standing bents here.
+  // A second set of generic piers would cross the road at an angle.
+  return (s:number)=>(s-mapS(lo-8))*(s-mapS(hi+8))<=0||
+    undercroft&&(s-mapS(9760))*(s-mapS(10032))<=0;
 }

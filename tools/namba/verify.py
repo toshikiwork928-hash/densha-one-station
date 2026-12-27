@@ -179,6 +179,8 @@ if __name__=='__main__':
         'Crown','Capital','Apron','Brace','Cooler','Pipeway','Hood','RoofLot','PlantEnd','Arena','Swiss','SkyO','Nankai','Junction','EbisuGate','Hiroba','Approach',
         'Concourse','Russet','Pearl','Lantern','Lawn','Shikitsu','Grounds','Display','Hanazono','Median','Inns','Airin',
         'WestSquare','SouthCourt','Sankaku','ColourWall','HanazonoWest','EastRow',
+        'Toho','Seika','Kabuki','Nansan','WestWing','NansanShops','NankaiArcade','Rakuza',
+        'CityPassage','CityFront','NambanakaEast',
         'TileSite','Round','Elbow','Alley','Diagonal','Honmachi','RedRoof','AvenueSpan','CrossFrame','JRBank','Nipponbashi'))
     silhouettes(full)
     bad=checkParts(full)

@@ -88,7 +88,7 @@ export function ebisuStreet(ctx:GameContext,active:GameContext){
   for(const mesh of [clock,board]){
     const s=mesh===clock?10190.86:10189.63;
     const t=ctx.track.trackAt(s);
-    mesh.position.copy(ctx.track.at(s,-6.1,(mesh===clock?34.61:19.7)-t.y));
+    mesh.position.copy(ctx.track.at(s,-7.45,(mesh===clock?34.61:20.53)-t.y));
     mesh.rotation.y=-t.phi+Math.PI;
     ctx.scene.add(mesh);cullByDistance(active,mesh,297);
   }

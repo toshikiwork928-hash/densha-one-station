@@ -37,7 +37,10 @@ def accessDeck():
         for side in [-1,1]:
             box(side*10.07,48,z+.573,.34,96,1.146,0xc1c1b5,1,True)
             box(side*10.07,48,z+1.19,.417,96,.091,0xe2dece,10,True)
-            for y in [4,18,33,48,63,78,94]:
+            # Kuramae-dori runs obliquely under the first two spans.
+            # Stagger the supports on the two sides of its clear opening.
+            start=[4,29.43] if side<0 else [1.43,21.8,33]
+            for y in start+[48,63,78,94]:
                 box(side*8.4,y,4.61,.89,1.27,9.25,0xaba795,1,True)
                 box(side*8.41,y,8.65,2.29,2.17,1.14,0xcac3b4,1,True)
             for i in range(18):

@@ -97,7 +97,7 @@ def main():
     d=args.directory
     d.mkdir(parents=True,exist_ok=True)
     if args.table!='render':
-        rows=[record(group,ref/key,tag/key) for group in ['entry','ride','crossings','roof','reduced','fixed']
+        rows=[record(group,ref/key,tag/key) for group in ['entry','ride','front','crossings','roof','reduced','fixed']
               for key in groups[group]]
         assert len({r['case'] for r in rows})==len(rows)
         save(d/'frames.csv',rows)

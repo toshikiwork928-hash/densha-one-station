@@ -256,11 +256,15 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   solid(big, 'body', CC0 - .12, CC0 - .05, -30, 80, 4.05, 8, 0x22305e);                    // 看板帯
   for (const lat of [-5, 25, 55]) pl(big, 'banner', CC0 - .14, lat, 6.03, 'F', 19.5, 3.65);
   // 高架下の店舗（地面から高架の床まで）
-  solid(big, 'body', 9760, CC1, -27, 75, dy0 - 1, top0, 0xaaa497);
-  pl(big, 'shop', 9759.95, 24, (dy0 + top0) / 2, 'F', 102, top0 - dy0, 5, 4);
-  // 側面は s 方向に長いので中心 s から置く
-  pl(big, 'shop', (9760 + CC1) / 2, -27.05, (dy0 + top0) / 2, 'L', CC1 - 9760, top0 - dy0, 5, 4);
-  pl(big, 'shop', (9760 + CC1) / 2, 75.05, (dy0 + top0) / 2, 'R', CC1 - 9760, top0 - dy0, 5, 4);
+  if(hasNorthPart(ctx.scene,'NM_CityPassage')) {
+    // 蔵前通を跨ぐ店舗と通路は地上から9.34 mまで。上部の床は従来の高さを保つ。
+    solid(big, 'body', 9760, CC1, -27, 75, dy0 + 9.34, top0, 0xaaa497);
+  } else {
+    solid(big, 'body', 9760, CC1, -27, 75, dy0 - 1, top0, 0xaaa497);
+    pl(big, 'shop', 9759.95, 24, (dy0 + top0) / 2, 'F', 102, top0 - dy0, 5, 4);
+    pl(big, 'shop', (9760 + CC1) / 2, -27.05, (dy0 + top0) / 2, 'L', CC1 - 9760, top0 - dy0, 5, 4);
+    pl(big, 'shop', (9760 + CC1) / 2, 75.05, (dy0 + top0) / 2, 'R', CC1 - 9760, top0 - dy0, 5, 4);
+  }
   // 百貨店（石造り風の大きな箱、地面から約45m）
   if (!hasNorthPart(ctx.scene,'NM_Nankai')) {
     const sTop = dy0 + 45;

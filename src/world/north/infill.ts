@@ -4,6 +4,7 @@ import { midriseOrigin } from '../shinimamiya-midrise';
 import { hasNorthPart, northNeighbours, northPart } from './field';
 import { terminalSection, type TerminalPart } from './namba';
 import { physicalStreetIndex, type FrontageLane } from '../street-frontage';
+import shopBounds from '../field/namba-shops.json';
 
 // The renderer reserves the widest mitre on a street for its full
 // length. Cover that strip as well as the nominal OSM width. In Namba
@@ -77,13 +78,15 @@ export function urbanFrontage(row:number[],restored:boolean,gap:number) {
   return {kind,floors};
 }
 
-// Keep the six OSM lots in the neighbour and random-sequence passes.
-// Their walls alone come from the common traced street (tools/namba/east.py).
+// Keep the six OSM lots and the single long row in the neighbour and
+// random-sequence passes. Their walls come from east.py and city.py.
 // midriseOrigin is canonical even on a through service heading south.
 const eastLots=new Map([[9465.3,59.471],[9432,64.07],[9420.9,44.27],
   [9414.7,53.278],[9403,44.345],[9392.3,42.292]]);
 export function eastBlock(ctx:GameContext,row:number[]){
   const key=midriseOrigin(row);
+  if(key?.[0]==='namba'&&key[1]===9895.9&&Math.abs(key[2]-155.012)<.01)
+    return hasNorthPart(ctx.scene,'NM_NambanakaEast');
   return !!key&&key[0]==='namba'&&Math.abs((eastLots.get(key[1])??Infinity)-key[2])<.01
     &&hasNorthPart(ctx.scene,'NM_EastRow');
 }
@@ -124,7 +127,21 @@ export function frontageCheck(ctx:GameContext,rows:number[][],restored:Set<numbe
     const side=Math.min(row[2],row[3]);
     return side/(side+2*houseEaves);
   };
-  return {blocked,houseScale};
+  // Depending on the journey's start, an unmeasured house can occupy
+  // one of the shop fronts on the pedestrian street. The inner alleys
+  // and existing mapped lots remain separate. Test the rotated eaves.
+  const axis=hasNorthPart(ctx.scene,'NM_NansanShops')&&terminalSection(ctx.route);
+  const start=axis?axis.mapS(10000):0;
+  const onNansan=(row:number[])=>{
+    if(!axis||Math.abs(row[0]-start)>268||midriseOrigin(row))return false;
+    const y=(row[0]-start)*(axis.rev?-1:1),x=axis.mapL(row[1]);
+    if(x<68||x>244||y>115)return false;
+    const a=row[4]*Math.PI/180,co=Math.abs(Math.cos(a)),si=Math.abs(Math.sin(a));
+    const u=(row[2]*si+row[3]*co)/2+houseEaves,v=(row[2]*co+row[3]*si)/2+houseEaves;
+    const hits=(x0:number,x1:number,y0:number,y1:number)=>x+u>x0&&x-u<x1&&y+v>y0&&y-v<y1;
+    return hits(82,105,13,98)||shopBounds.some(([l,r,b,t])=>hits(l,r,b,t));
+  };
+  return {blocked,houseScale,onNansan};
 }
 
 export function placeFrontage(scene:GameContext['scene'],parent:Matrix4,lot:ReturnType<typeof urbanFrontage>,

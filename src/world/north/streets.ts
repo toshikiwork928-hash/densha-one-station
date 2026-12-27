@@ -178,6 +178,23 @@ export function alignNambaStreets(data:OsmData):OsmData {
                9905,-109.95,9918,-112.6,9932,-118,9952,-128.1];
     return [row[0],[...pts.slice(0,i+3),...arc.flatMap((x,k)=>k%2?[x,12]:[x]),...pts.slice(j)],...row.slice(2)];
   });
-  return {...data,roads:arenaStreets(roads).map(([c,w,n,p])=>[c,w,n,westLine(p as number[])]),
+  const mapped=arenaStreets(roads).map(([c,w,n,p])=>{
+    const line=westLine(p as number[]);
+    // North of the last centred Namba track the official forecourt
+    // plan replaces the old taxi loop. Midosuji runs west of the new
+    // pedestrian area, turning by the southwest corner of the cinema.
+    if(n==='御堂筋'&&line[0]===10143.6)
+      line.unshift(10430,-85,10367,-78.1,10306,-69,10278,-65.5,10245,-62.5,
+                   10226,-62.7,10213,-65.5,10199,-70.8,10179,-76.1);
+    if(c===2&&w===11.6&&line[0]===10045.3&&line.at(-2)===10149)
+      line.push(10199.3,-241.6,10271.3,-284.6,10341,-328);
+    return [c,w,n,line];
+  });
+  // Side streets on the two sides of the elevated Hanshin route
+  // return to the projected ends of なんば楽座 and 大里筋.
+  mapped.push([3,5,'',[10213,-65.5,10203,-135,10199.3,-198.6,10199.3,-241.6]],
+    [3,5,'',[10278,-65.5,10266,-136.3,10258,-182.7,10249,-229.3,10199.3,-198.6]],
+    [3,5,'',[10199.3,-198.6,10173.3,-224.1,10199.3,-241.6]]);
+  return {...data,roads:mapped,
       areas,buildings,highways:highways?.map(([w,p,...attrs])=>[w,westLine(p as number[],3),...attrs])};
 }

@@ -216,10 +216,39 @@ if(process.env.WALKS){
   console.log('walks',id,result.rows.length,result.bridges.length,result.tests,result.issues.length,result.edges.length);
   if(process.env.STRICT){
     assert.equal(result.bridges.length,2);
-    assert.equal(result.rows.length,30);
+    assert.equal(result.rows.length,34);
     assert.equal(result.issues.length+result.edges.length,0);
   }
   if(process.env.WALKS==='only')process.exit(0);
+}
+if(process.env.ROOTS||process.env.STRICT){
+  // Kuramae-dori is below the parking deck. Ground roots and roots
+  // without a known height remain blocked, as do all open streets.
+  const lane=canonical.track.at(9874.307,-47.17,0);
+  const at=(y:number)=>({x:lane.x,z:lane.z,y});
+  assert(onPavement(c,{x:lane.x,z:lane.z},0)&&onPavement(c,at(.16),0));
+  assert(onPavement(c,at(9.33),0)&&!onPavement(c,at(11.14),0),'underpass planter levels');
+  const street=canonical.track.at(9810.3,82,0);
+  assert(onPavement(c,{x:street.x,z:street.z,y:11.14},.02),'open road height mask');
+  // A flat decal would float away from the curved stair enclosure, or
+  // disappear through it. Check each vertex against the actual shell
+  // after route reversal and the instanced Blender transform.
+  const letters=c.scene.getObjectByName('nmb-city-corner') as THREE.Mesh;
+  const front=c.scene.getObjectByName('North_Shell_NM_CityFront');
+  assert(letters?.isMesh&&front);
+  const {position,normal}=letters.geometry.attributes;
+  assert.equal(position.count,34);
+  const ray=new THREE.Raycaster(),gaps:number[]=[];
+  ray.far=.25;
+  for(let i=0;i<position.count;i++){
+    const p=new THREE.Vector3().fromBufferAttribute(position,i).applyMatrix4(letters.matrixWorld);
+    const d=new THREE.Vector3().fromBufferAttribute(normal,i).transformDirection(letters.matrixWorld);
+    ray.set(p,d.negate());
+    const hit=ray.intersectObject(front,false)[0];
+    assert(hit&&hit.distance>.025&&hit.distance<.165,'corner sign backing '+i+' '+hit?.distance);
+    gaps.push(hit.distance);
+  }
+  console.log('lettering',id,gaps.length,Math.min(...gaps),Math.max(...gaps));
 }
 if(process.env.ROOTS){
   const roots=forestPass(c,()=>rootTest(c,canonical,low));
@@ -229,6 +258,7 @@ if(process.env.ROOTS){
   if(process.env.ROOTS==='only')process.exit(0);
 }
 const report=volumes(c,canonical,paths);
+if(process.env.STRICT)assert.equal(report.passageSections,10);
 writeFileSync(stem+'-shapes.json',JSON.stringify(report));
 console.log('shapes',id,svc,JSON.stringify({...report,issues:report.issues.length,locations:undefined,objects:undefined,streets:undefined,edges:undefined}));
 if(process.env.PAIRS){

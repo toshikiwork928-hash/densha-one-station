@@ -6,7 +6,7 @@ import type { GameContext } from '../../core/context';
 import { M } from '../batch';
 import { ebisuStreet } from './ebisu';
 import { nambanaka } from './nambanaka';
-import { stationStreetSigns } from './inn-signs';
+import { cityCornerSign, nankaiArcadeSign, stationStreetSigns } from './inn-signs';
 import { getTerrain } from '../terrain';
 import { plant } from '../field/vegetation';
 import gardens from '../field/namba-garden.json';
@@ -92,5 +92,16 @@ export function buildNambaPlaces(ctx: GameContext,active:GameContext) {
   site(ctx,'NM_ParkTower',9420);
   site(ctx,'NM_Residence',9420);
   site(ctx,'NM_Arrival',9855,-38.5);
+  site(ctx,'NM_Toho',10000);
+  site(ctx,'NM_Seika',10000);
+  site(ctx,'NM_Kabuki',10000);
+  site(ctx,'NM_Nansan',10000);
+  site(ctx,'NM_WestWing',10000);
+  site(ctx,'NM_NansanShops',10000);
+  if (site(ctx,'NM_NankaiArcade',10000)) nankaiArcadeSign(ctx,active);
+  site(ctx,'NM_Rakuza',10000);
+  site(ctx,'NM_CityPassage',10000);
+  if(site(ctx,'NM_CityFront',10000))cityCornerSign(ctx,active);
+  site(ctx,'NM_NambanakaEast',10000);
   return true;
 }

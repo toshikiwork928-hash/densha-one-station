@@ -99,6 +99,31 @@ CASES=[
     ('pc-upshortlimitedfixed','boardcab','空港特急の進入方向から見た200 m標'),
     ('pc-upshortlimitedfixed','boardfoot','点字ブロックと標柱の足元'),
     ('pc-upshortlimitedfixed','boardrear','先細りの床の上で距離標を裏側から見る'),
+  ]),
+  ('編成全景で見るなんばの駅ビル',[
+    ('pc-downformation','formation','停車中の列車の真上にある駐車場'),
+    ('pc-downformation','post','約91 m進んだ地点から駅の東西を見比べる'),
+    ('393-downformation','formation','幅393で出発前のなんばを見下ろす'),
+    ('393-downformation','post','幅393で発車後の街路とホームを見る'),
+  ]),
+  ('なんば広場となんさん通り',[
+    ('plaza-downnorthfixed','hirobawide','百貨店の正面と時計、広場の段差'),
+    ('plaza-downnorthfixed','eventgate','時計の下の出入口'),
+    ('plaza-downnorthfixed','plazatree','広場の樹木と腰掛け'),
+    ('plaza-downfrontfixed','nansan','なんさん通りを北へ'),
+    ('plaza-downfrontfixed','arcadefront','なんば南海通のアーケード'),
+    ('facade-downnorthfixed','skyref','デッキ側からスカイオを見上げる'),
+  ]),
+  ('難波中2交差点と蔵前通',[
+    ('naka-downshortcityfixed','cityref','交差点を南から見たカーブと開口'),
+    ('pc-downshortgatefixed','cityunder','東側から見た高架下の入口'),
+    ('pc-downshortgatefixed','cityback','西側から見た通りと歩道'),
+    ('pc-downshortgatefixed','cityroof','駅と東側の街区の位置関係'),
+    ('320-downshortgatenightfixed','cityinside','夜雨の高架下の歩道と通路灯'),
+  ]),
+  ('新今宮の駅下',[
+    ('pc-downshortgatefixed','stationaisle','駅の下の通路'),
+    ('pc-downshortgatefixed','ticketapproach','通路から入口に近づく'),
   ])
 ]
 MODES={0:'運転台',1:'俯瞰追従',2:'前方斜め',3:'編成全景',4:'ホーム定点','fixed':'検査用固定視点','map':'検査用正投影'}
@@ -151,7 +176,7 @@ def prepare(root,out,tag,reference,revision,only=None):
                 description=desc,info=info,photos=photos,match=pair,quality=m['qualityProbe'],
                 route=m['route'],service=m['service'],train=m['train'],car=m['car'],cars=m['cars'],
                 stops=m["stops"],destination=m["destination"],tier=m['assetTier'],browser=m['version'])
-            if m['end'] and name in ('origin','station','station2','exit','incoming','arrival','start'):
+            if m['end'] and name in ('origin','station','station2','exit','incoming','arrival','start','formation'):
                 # A second print of the same frozen frame, with the game's
                 # own buttons and indicators. No reference photographs.
                 r['hud']=[]

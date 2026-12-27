@@ -42,7 +42,9 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
     const sheltered=new Set(['Nose','West','East','Capital','Apron','Brace','Soffit','Vault',
       'Cover','Fascia','Post','Arm','Knee','Gable','Arch','Sankaku','AvenueSpan','CrossFrame']);
     const sky=new Set(['SkyO','Swiss','Nankai','Arena','EbisuGate','Row','Gallery','BrickFlats','Rental','EastRow',
-      'Round','Elbow','Alley','Diagonal','Honmachi','RedRoof',
+      'Round','Elbow','Alley','Diagonal','Honmachi','RedRoof','Toho','Seika','Kabuki',
+      'Nansan','WestWing','NansanShops','NankaiArcade','Rakuza',
+      'CityPassage','CityFront','NambanakaEast',
       'Centara','Residence','ParkTower','Approach','Hanazono','HanazonoWest','Inns','Airin','Concourse','WestGate']);
     const hallMaterials=new Map<THREE.Material,THREE.MeshStandardMaterial>();
     const townMaterials=new Map<THREE.Material,THREE.MeshStandardMaterial>();

@@ -8,6 +8,7 @@
 
 |場所|形と材料|照合用の視点|
 |---|---|---|
+|駅北側と東側|なんば広場の段床、正面の連続アーチと時計、なんさん通りの角の店舗を形と位置で区別した。蔵前通は西から駅の下を抜けて難波中2の交差点に接続する。|`formation`、`post`、`hirobawide`、`cityref`、`cityinside`|
 |なんば駅|中央のホーム端は片側の後退が大きい。床、点字ブロック、鋼製の柵を斜辺に合わせ、柱頭から梁と筋交いを受ける。屋上には駐車場と送風機、南西に軒の切れ目がある。|`windshield`、`nose`、`hallroofplan`|
 |分岐|堺からのゲーム内距離9,300〜9,788 mの線路間に起伏のある連続道床を敷いた。灰褐色の砕石に鉄さび色の帯、まくらぎの近くに石と締結部がある。外側の側溝、橋の桁や駅の床版はそれぞれ別の材質。|`project2`、`crossplate`、`gravel`|
 |なんばパークス|段ごとの緑地と石の層、中央の吹抜け、楕円の天窓、映画館の機器と淡緑の屋根。ホームから見える面と南側の映画館では壁の開口も異なる。|`museum`、`parkface`、`cinemaphoto`、`map3`|
@@ -15,7 +16,7 @@
 |木津〜恵美須西|木津中学校のプール・校庭を西に、恵美公園や街区を東に置く。|`schooltrace`、`pool`、`map6`|
 |新今宮|旧来の駅全体を覆う面を外し、3列に分かれた屋根と鋼材に置き換えた。駅の下をJRが横切り、道路の上に鋼桁と乗り換え階が見える。|`station2`、`p4`、`overhead`、`map7`|
 
-`station2` は走行中に選べる編成全景。表のほかの視点は資料との照合用。推定を含む実物の寸法と、ゲームで測った寸法は区別する。特に駅の線路間隔とホームの長さは既存の運行を前提にしており、実写通りに列車や柱が重なるとは限らない。
+`formation`、`post`、`station2` はゲームで選べる編成全景。表のほかの視点は資料との照合用。推定を含む実物の寸法と、ゲームで測った寸法は区別する。特に駅の線路間隔とホームの長さは既存の運行を前提にしており、実写通りに列車や柱が重なるとは限らない。
 
 ## 実写・図面の台帳
 
@@ -37,6 +38,8 @@
 
 [パークスの公式俯瞰写真](https://nambaparks.com/assets/images/pages/museum/slide03_03.jpg)、[南海の広告配置図](https://www.adnankai.co.jp/wp/wp-content/uploads/2024/07/01_1101_nanba_7set.pdf)、[新今宮4番のりば](https://commons.wikimedia.org/wiki/File:南海_新今宮駅_4番のりば.jpg)も形の照合に使った。外部写真をゲーム内に貼ったり、比較用の配布物へ収録したりしない。
 
+なんば北側には[なんば広場の利用図面](https://www.namba-hiroba.jp/assets/uploads/2025/12/drawing2025-12.pdf#page=1)、[スカイオの施工写真](https://www.obayashi.co.jp/works/detail/work_2326.html)、[南海通の入口](https://nambanankai.com/about/)を使用。駅の東は[施設の案内](https://nambacity.com/access)、[交差点の写真](https://kansai-sanpo.com/nansan-street2025mar/)、国土地理院の[地図](https://maps.gsi.go.jp/xyz/std/18/229742/104133.png)と[航空写真](https://maps.gsi.go.jp/xyz/nendophoto2017/18/229742/104133.png)を比較した。駅両側の建物は国土交通省 [Project PLATEAU](https://www.mlit.go.jp/plateau/open-data/) の「3D都市モデル（Project PLATEAU）大阪市（2025年度）」の建物の輪郭・計測高も参照し、ゲームの敷地に合わせて作図した。元データの形状をそのまま配布していない。
+
 ## 原本・再生成
 
 正本は [Blenderシーン](../../tools/namba/namba-city.blend) と [生成スクリプト](../../tools/namba/build.py)。Blender 4.3.2 を使い、リポジトリのルートから以下を実行する。
@@ -44,6 +47,7 @@
 ```sh
 blender -b --factory-startup -t 3 --python-exit-code 1 -P tools/namba/build.py
 python3 tools/namba/verify.py
+blender -b --factory-startup -t 2 --python-exit-code 1 -P tools/namba/reopen.py
 npm run typecheck
 ```
 
@@ -51,5 +55,7 @@ npm run typecheck
 - `Shell_NM_*` は通常版と軽量版に共通。`Detail_NM_*` は通常版の近景に限る。輸送時は画像を重複させず、読み込み時に北部区間と同じ浜寺用の材質を割り当てる。`src/world/field/namba-city.glb.gz`、`namba-city-lite.glb.gz`、`namba-garden.json` がゲームで使うファイル。展開した作業用GLBは配布しない。
 - `verify.py` は頂点・面・色・法線・UV・軽量版と通常版の一致、樹木ごとに根元と土台が一致するかを検査する。共有植生を置く位置は固有敷地の座標から出力し、地面に投影し直さない。屋上の植物が道路まで落ちるのを防ぐ。
 - `tools/namba/` の `terminal.py`、`hall.py`、`roofplant.py` がなんば駅。`parks.py`、`garden.py`、`cinema.py`、`arrival.py`、`promenade.py`、`south.py` がパークスと駅南口。平面図の南が上であるため、`parkXY` で建物側の座標へ変換してから線路に対して配置する。
+- `hiroba.py`、`plaza.py`、`wings.py`、`city.py`、`skyline.py` が百貨店の外観、広場、駅の両側の街路と駅下の店舗。駅東の店舗の軒は `src/world/field/namba-shops.json` に範囲を出力し、補完家屋との重複を防ぐ。地図や店の範囲を変えたときは[区間外の建物と乱数の照合](qa.md#区間外の住宅公園街路樹)も行う。
 - `shikitsu.py`、`streets.py`、`civil.py`、`hotel.py`、`nipponbashi.py`、`grounds.py` が敷津東と今宮戎付近。`shin.py`、`shinsteel.py`、`interchange.py`、`lantern.py`、`hanazono.py` などが新今宮とJRの乗り換え・駅前。全ての読み込み順は `build.py` を参照。
 - `src/world/north/` の `yard.ts` と `stone.ts` が線路の広がりに追従する道床、`hall.ts` と `shin.ts` が駅の部材配置、`places.ts` が街区と植栽、`field.ts` が材質と距離による表示切替を担当する。
+- `reopen.py` は保存済みの浜寺となんばの原本を開き、同梱した表面・凹凸用の画像を照合する。編集用に広げた位置と表示材質だけをメモリ内で戻し、通常と軽量の両方を一時フォルダーに再出力する。配布用GLBを展開し、各部材の頂点位置・法線・色・UV・面の頂点順をバイト単位で照合する。元ファイルは変更しない。

@@ -24,7 +24,24 @@ async ({up,ratio,device,case:kind,env,ham})=>{
  const clock=performance.now.bind(performance),render=r.render;
  let time=Math.ceil(clock()),step=0,mode=0;
  window.nambaRender=render;
- const skip=(scene,eye,...args)=>{if(scene!==c.scene||eye!==cam)return render.call(r,scene,eye,...args)};
+ // Fast-forward suppresses the main pass but leaves the rain depth
+ // capture active. Without presentation SwiftShader can queue hundreds
+ // of off-screen passes. Periodically wait for one pixel of that target.
+ // No calls here run during a normal frame or during GPU timing.
+ let depthFrames=0;
+ const depthPixel=new Uint8Array(4);
+ const skip=(scene,eye,...args)=>{
+   if(scene===c.scene&&eye===cam)return;
+   const result=render.call(r,scene,eye,...args);
+   const target=r.getRenderTarget();
+   if(eye.isOrthographicCamera&&target?.depthTexture&&target.width===256&&target.height===256&&
+       ++depthFrames%12===0){
+     gl.readPixels(1,1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,depthPixel);
+     const err=gl.getError();
+     if(err)throw Error('rain target readback '+err);
+   }
+   return result;
+ };
  const journey=window.journey={events:[],ticks:[]};
  for(const k of ['depart','ats','arrive','doorOpen','doorClose','doorsClosed'])c.events.on(k,e=>journey.events.push([k,e.station?.name??e.kind,st.train.s,st.t,st.doors,e.judgement]));
  const record=()=>journey.ticks.push([st.train.s,st.train.v,st.t,st.train.notch,st.state,st.doors,st.target,st.ats.state]);
@@ -43,7 +60,10 @@ async ({up,ratio,device,case:kind,env,ham})=>{
  const control=up?[[0,'face',2],[503,'ramp',2],[526,'girder',2],[550,'clear',2],[1160,'fan',2],[1196,'threshold',2],[1260,'under',2],[1380,'station',2]]:
    [[0,'face',2],[9,'hall',1],[27,'threshold',2],[47,'girder',2],[67,'crossover',2],[89,'clear',2],
     [149,'rearhall',1],[222,'roofedge',1],[710,'ramp',2],[718,'cross',2],[730,'under',2],[753,'clearance',2],[1200,'shinrear',1],[1380,'station',2]];
- const subset=entry?shots.filter(x=>['exit','approach','switch','gardens','arrival','station2'].includes(x[1])):
+ // The west expressway and the shops beside the terminal are already
+ // visible in formation view at rest, well before the first curve.
+ const subset=kind==='downformation'?[[0,'formation',3],[8,'board',3],[42,'awake',3],[91,'post',3],[1394,'arrival',3]]:
+   entry?shots.filter(x=>['exit','approach','switch','gardens','arrival','station2'].includes(x[1])):
    probe?control:timing?shots.filter(x=>['origin','switch','gardens','station2'].includes(x[1])):
    match8||kind.includes('roof')?shots.filter(x=>['origin','arrival','station2'].includes(x[1])):mini?shots.filter(x=>['origin','exit','end','switch','tip','gardens','loop','incoming','arrival','station'].includes(x[1])):shots;
  r.render=skip;

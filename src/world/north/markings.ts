@@ -17,6 +17,7 @@ const junctions=[
   [8961.8,-49.4,8.91,6.65],[8963.4,26.3,8.62,5.93],
   [9150.6,24.6,4.22,5.13],[9286.5,22.3,4.42,4.65],
   [9445.9,32.7,5.69,5.38],[9694.7,76.5,4.29,3.38],
+  [9810.3,82,6.37,4.68],
 ] as const;
 
 export function nambaCrosswalks(frame:Axis){
@@ -27,7 +28,7 @@ export function nambaCrosswalks(frame:Axis){
   const waiting=new Map<number,Vector3[]>();
   return (b:GeoBatch,lane:Street,road:Vector3[],sl:Sample[],along:number[],openings?:Opening[])=>{
     const width=Math.min(lane.w,lane.first,lane.last);
-    if(road.length<2||width<5.2||lane.cls>3)return;
+    if(road.length<2||width<5||lane.cls>3)return;
     const marks:number[]=[];
     const quad=(x:number,y:number,z:number,dx:number,dz:number,
                 shift:number,advance:number,w:number,d:number,target=marks)=>{
@@ -38,6 +39,8 @@ export function nambaCrosswalks(frame:Axis){
       target.push(...a,...q,...c,...a,...c,...p);
     };
     for(const site of nodes){
+      // The two service approaches at Nambanaka 2 are only 5 m wide.
+      if(width<5.2&&site.s!==frame.mapS(9810.3))continue;
       const index=sl.findIndex(([s,l])=>Math.abs(s-site.s)<1&&Math.abs(l-site.l)<.24);
       if(index===-1)continue;
       const start=road[index];

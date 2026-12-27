@@ -1,4 +1,5 @@
 import { ebisuLoop, expresswaySteel } from './north/loop';
+import { terminalSection } from './north/namba';
 import { minatoFrame } from './field/minato-spans';
 import { shadeRoad, shadeFoot } from './field/rinku-ground';
 import { rinkuRamp } from './rinku-ramps';
@@ -37,6 +38,12 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
   const loop=ebisuLoop(ctx,rest,ground);
   const highways = joinDeckWays(loop?.rest??rest);
   const S0 = route.extent.from - 60, S1 = route.extent.to + 60;
+  // The Hanshin expressway continues past the buffers at Namba. Keep
+  // the surveyed continuation at that end only, in either direction.
+  // The terrain sampling limits and rail extent are independent.
+  const terminal=terminalSection(route);
+  const roadStart=terminal?.rev?-Infinity:S0;
+  const roadEnd=terminal&&!terminal.rev?Infinity:S1;
   // Hanshin 15 crosses both single-track Warren spans obliquely.
   // Work in the actual bridge frame, including reverse and through courses.
   const yamato=route.coastalLandmarks?.find(m=>m.label==='大和川橋梁');
@@ -50,7 +57,7 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
   const supports: { a: Section; b: Section; length: number; start: boolean; pilot: boolean }[] = [];
   const span = (a: Section, b: Section, d: number, start: boolean, pilot = false) => {
     const dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz);
-    if (length < .05 || a.s < S0 || a.s > S1) return d;
+    if (length < .05 || a.s < roadStart || a.s > roadEnd) return d;
     const batch = chunks.at(a.s);
     batch.parent = null;
     (pilot ? sweepTadaoka : sweepDeck)(batch, a, b, d, length);

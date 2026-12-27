@@ -27,7 +27,14 @@ def check(root):
                     raise AssertionError('accepted inconsistent report '+key)
                 reject(source[:source.rindex('exit ')])
                 reject(source.replace('exit 0','exit 1'))
+                reject(source.replace('walks airport-namba-up 34 2 ','walks airport-namba-up 30 2 '))
+                reject(source.replace('walks airport-namba-up 34 2 ','walks airport-namba-up 34 1 '))
+                letters,=[s for s in source.splitlines() if s.startswith('lettering ')]
+                reject(source.replace(letters,'lettering airport-namba-up 32 .075 .101'))
+                reject(source.replace(letters,'lettering airport-namba-up 34 .001 .101'))
+                reject(source.replace(letters,'lettering airport-namba-up 34 .071 .187'))
                 for label,field in [('ends','triangles'),('pairs','findings'),('cameras','hits'),
+                                    ('shapes','passageSections'),
                                     ('shapes','edgeCount'),('gauge','issues'),('shelters','faces'),
                                     ('shelters','open'),('shelters','covered'),('shelters','leastGap')]:
                     line,=[s for s in source.splitlines() if s.startswith(label+' ')]

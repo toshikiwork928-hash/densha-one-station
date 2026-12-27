@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 type V=THREE.Vector3;
 type XYZ={x:number;y:number;z:number};
-type Segment={a:XYZ;b:XYZ;len:number;w:number;dx:number;dz:number;h:number};
+type Segment={a:XYZ;b:XYZ;len:number;w:number;dx:number;dz:number;h:number;covered?:boolean};
 function cut(poly:V[],distance:(p:V)=>number){
   const out:V[]=[];
   for(let i=0;i<poly.length;i++){
@@ -46,7 +46,7 @@ export function coordinates(canonical){
   }
   function region(p:XYZ){
     const [s,l]=loc(p);
-    return s>=8350&&s<10140&&Math.abs(l)<(s<8610?402:s>9530&&l<0?365:235);
+    return s>=8350&&s<10460&&Math.abs(l)<(s<8610||s>10140?402:s>9530&&l<0?365:235);
   }
   return {loc,region};
 }
@@ -89,15 +89,23 @@ export function volumes(c,canonical,paths,walking=false){
   const {loc,region}=coordinates(canonical);
   const tile=(n:number)=>Math.floor(n/16);
   const grid=new Map<number,Segment[]>(),streets=[];
+  let passageSections=0;
   const cell=(x:number,z:number)=>x*65536+z;
   for(const {points,width} of paths){
+    if(points.length<2)continue;
+    // Audit the entire reserved width, including the wider west
+    // approach. A car-height check alone would miss a low cross beam.
+    const covered=!walking&&width>=11.59&&
+      ((p:number[],q:number[])=>Math.hypot(p[0]-9883.9,p[1]+69.6)<.024&&
+        Math.hypot(q[0]-9810.3,q[1]-82)<.024)(loc(points[0]),loc(points.at(-1)));
     for(let i=1;i<points.length;i++){
       const a=points[i-1],b=points[i];
       if(!region(a)&&!region(b))continue;
       const len=Math.hypot(a.x-b.x,a.z-b.z);
       if(len<.001||!Number.isFinite(a.y+b.y)||Math.max(a.y,b.y)>1)continue;
       const w=width/2;
-      const line={a,b,w,len,dx:(b.x-a.x)/len,dz:(b.z-a.z)/len,h:(b.y-a.y)/len};
+      const line={a,b,w,len,dx:(b.x-a.x)/len,dz:(b.z-a.z)/len,h:(b.y-a.y)/len,covered};
+      if(covered)passageSections++;
       streets.push([...loc(a),...loc(b),width]);
       for(let x=tile(Math.min(a.x,b.x)-w);x<=tile(Math.max(a.x,b.x)+w);x++)
       for(let z=tile(Math.min(a.z,b.z)-w);z<=tile(Math.max(a.z,b.z)+w);z++){
@@ -125,15 +133,16 @@ export function volumes(c,canonical,paths,walking=false){
       if(part)locations.push([id,...loc(p.setFromMatrixPosition(mat)),round(p.y)]);
       for(let i=0;i<num;i+=3){
         read(p,i);read(q,i+1);read(r,i+2);
-        if(Math.min(p.y,q.y,r.y)>4||Math.max(p.y,q.y,r.y)<(walking?.13:.23))continue;
+        if(Math.min(p.y,q.y,r.y)>4.9||Math.max(p.y,q.y,r.y)<(walking?.13:.23))continue;
         triangles++;
         const x0=tile(Math.min(p.x,q.x,r.x)),x1=tile(Math.max(p.x,q.x,r.x));
         const z0=tile(Math.min(p.z,q.z,r.z)),z1=tile(Math.max(p.z,q.z,r.z));
         for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)for(const line of grid.get(cell(x,z))??[]){
           tests++;
-          const hit=walking?roadTest(line,[p,q,r],1,.04,2.1):roadTest(line,[p,q,r],1);
+          const top=line.covered?4.5:3.5;
+          const hit=walking?roadTest(line,[p,q,r],1,.04,2.1):roadTest(line,[p,q,r],1,.23,top);
           if(!hit||!region(hit))continue;
-          const inside=walking?roadTest(line,[p,q,r],.9,.04,2.1):roadTest(line,[p,q,r],.9);
+          const inside=walking?roadTest(line,[p,q,r],.9,.04,2.1):roadTest(line,[p,q,r],.9,.23,top);
           const point=inside??hit;
           const [s,l]=loc(point), key=[id,!!inside,Math.floor(s/3),Math.floor(l/3)].join(':');
           if(seen.has(key))continue;
@@ -143,7 +152,7 @@ export function volumes(c,canonical,paths,walking=false){
       }
     }
   });
-  return {segments:streets.length,triangles,tests,issues,edgeCount:edges.length,edges,objects,locations,streets};
+  return {segments:streets.length,passageSections,triangles,tests,issues,edgeCount:edges.length,edges,objects,locations,streets};
 }
 
 // The course's normal .4 m checker is kept intact. This complementary

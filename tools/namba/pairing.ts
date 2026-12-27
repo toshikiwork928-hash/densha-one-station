@@ -6,7 +6,9 @@ import {coordinates} from './volumes';
 
 const stationStreet=new Set(['Hanazono','Median','Inns','Airin','SouthCourt','WestSquare','Sankaku','ColourWall','HanazonoWest',
   'Round','Elbow','Alley','Diagonal','Honmachi','RedRoof','AvenueSpan','CrossFrame','JRBank']);
-const places=new Set(['EbisuGate','Display','Junction','Shikitsu','Grounds','Nipponbashi','Lawn','Lantern','EastRow','TileSite',...stationStreet,
+const forecourt=new Set(['Toho','Seika','Kabuki','Nansan','WestWing','NansanShops','NankaiArcade','Rakuza',
+  'CityPassage','CityFront','NambanakaEast']);
+const places=new Set(['EbisuGate','Display','Junction','Shikitsu','Grounds','Nipponbashi','Lawn','Lantern','EastRow','TileSite',...stationStreet,...forecourt,
    'Parks','Square','ParkTower','Residence','Centara','Promenade','Arrival','SkyO','Nankai','Swiss','Arena','Hiroba','Approach']);
 const houses=new Set(['Gallery','BrickFlats','Rental','Row']);
 const shops=new Set(['Arcade','Brick','Outlet','Cafe','Lintel']);
@@ -22,6 +24,7 @@ const streetFurniture=new Set(['seating','stations','koya','signs','signals','te
 // Both the shell and local fittings are tested. Only look for cuts
 // between different systems, not the attachments of the same module.
 function inspect(a:string,b:string){
+  if(forecourt.has(a)&&(places.has(b)||streetFurniture.has(b)||hall.has(b)))return true;
   if(plant.has(a)&&plant.has(b))return true;
   if(stationStreet.has(a)&&['Lantern','Lawn'].includes(b))return true;
   if(stationStreet.has(a)&&(streetFurniture.has(b)||stationStreet.has(b)))return true;
@@ -95,7 +98,7 @@ export function pairs(scene,canonical){
       ball.copy(geometry.boundingSphere).applyMatrix4(tr);
       if(Math.hypot(ball.center.x-anchor.x,ball.center.z-anchor.z)>1100+ball.radius)continue;
       const [s,l]=loc(ball.center);
-      if(s+ball.radius<8310||s-ball.radius>10265||Math.abs(l)>ball.radius+365)continue;
+      if(s+ball.radius<8310||s-ball.radius>10355||Math.abs(l)>ball.radius+365)continue;
       const id=++ids,label=name+'@'+(stamp+'.'+j),origin=tr.elements.join(',');
       let m=0;
       for(let k=0;k<num;k+=3){
@@ -118,7 +121,7 @@ export function pairs(scene,canonical){
             checked++;
             if(!cuts(f,g)&&!cuts(g,f))continue;
             const [q,r]=loc(point);
-            if(q<8350||q>10265||Math.abs(r)>(q>9530&&r<0?365:258))continue;
+            if(q<8350||q>10355||Math.abs(r)>(q>9530&&r<0?365:258))continue;
             const incident=[g.label,label,Math.floor(q/3),Math.floor(r/3),Math.floor(point.y/3)].join(':');
             if(seen.has(incident))continue;
             seen.add(incident);
@@ -128,6 +131,8 @@ export function pairs(scene,canonical){
             // through anything above the car park's horizontal surface.
             const joint=(g.role==='Post'||g.role==='Arch')&&(part==='stations'||part==='koya')&&
                 Math.abs(point.y-canonical.track.trackAt(q).y-1.51)<.008?'foot':
+              g.role==='CityPassage'&&part==='terminal'&&Math.abs(point.y-9.34)<.001&&
+                Math.abs(g.hi.y-9.34)<.001&&Math.abs(f.lo.y-9.34)<.001?'transfer':
               g.role==='RoofLot'&&plant.has(part)&&Math.abs(point.y-canonical.track.trackAt(q).y-9.965)<.002&&
                 g.hi.y-g.lo.y<.002&&f.lo.y>=point.y-.004?'rooftop':
               g.role==='Soffit'&&part==='wiring'&&q>=9760&&q<=9940&&point.y>=21.24&&point.y<=21.508?'ceiling':null;

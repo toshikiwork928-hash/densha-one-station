@@ -42,6 +42,13 @@ fixed={
     'facade-downshortfixed':'hanazono curbside',
     'brick-downshortfixed':'cornerphoto cinemaphoto cinemaentry',
     'pc-upshortlimitedfixed':'boardcab boardfoot boardrear',
+    'plaza-downfrontfixed':'hirobaref nansan nansanplan midosuji frontplan northwalk arcadefront',
+    'pc-downshortgatefixed':'stationaisle ticketapproach cityunder cityback cityinside cityroof cityblocks',
+    '393-downshortgatefixed':'stationaisle ticketapproach cityunder citystreet cityroof',
+    '320-downshortgatenightfixed':'stationaisle ticketapproach cityunder citystreet cityinside',
+    'plaza-downnorthfixed':'hirobawide eventgate plazatree',
+    'facade-downnorthfixed':'skyref skypedestal',
+    'naka-downshortcityfixed':'cityref citystreet cityunder',
 }
 # "lite" in a case name selects fewer stops for photographs. It does
 # not set the render quality. The device, "mid" or "high" selects it.
@@ -52,6 +59,7 @@ groups={
     'reduced':['320-downnightlite','land-downlite'],
     'roof':['320-downroofnative','320-downroofnightnative'],
     'fixed':list(fixed),
+    'front':['pc-downformation','393-downformation'],
     'entry':['pc-downentry','393-downentry','320-upentry','land-downentry'],
     'cameras':['pc-downcamtest','pc-upcamtest'],
     'fallback':['393-downfallbacklite'],

@@ -93,10 +93,11 @@ def read(folder,joined,route,service,low):
         if not words:continue
         label=words[0]
         if label in ('ends','ballast','shelters','ranges','blades','faces','shapes','pairs',
-                     'cameras','gauge','connections','walks'):
+                     'cameras','gauge','connections','walks','lettering'):
             assert label not in data and words[1]==route,path
             if label in ('gauge','shapes'):assert words[2]==service
             if label=='walks':data[label]=list(map(int,words[2:]))
+            elif label=='lettering':data[label]=list(map(float,words[2:]))
             else:data[label]=json.loads(line[line.index('[' if label=='connections' else '{'):])
     assert all(k in data for k in ('ranges','blades','faces')),path
     assert joined==('connections' in data)
@@ -115,7 +116,9 @@ def read(folder,joined,route,service,low):
     assert b['cuts']==418 and b['open']==4*b['cuts'] and b['covered']==1137
     assert abs(b['leastGap']-7.62)<.005
     assert a['faces']==25376 and a['cuts']==968 and a['low']>.13 and a['high']<.17 and a['shoulder']>2.3
-    assert w[:2]==[30,2] and len(w)==5 and s['segments']>1200
+    assert w[:2]==[34,2] and len(w)==5 and s['segments']>1200 and s['passageSections']==10
+    letters,least,most=data['lettering']
+    assert letters==34 and .025<least<=most<.165
     assert p['checked']>0 and c['samples']>=120000 and g['wireTests']>0 and g['envelope']>0
     assert all(x==0 for x in (g['issues'],c['hits'],p['findings'],w[-2],w[-1],s['issues'],s['edgeCount']))
     return dict(scene='joined' if joined else 'north',route=route,service=service,tier='lite' if low else 'full',
@@ -125,6 +128,8 @@ def read(folder,joined,route,service,low):
         west_board_gap_m=round(t['westGap'],5) if t['westGap'] is not None else '',
         ballast_sections=a['cuts'],roof_sections=b['cuts'],roof_faces=b['faces'],roof_covered=b['covered'],
         roof_open=b['open'],roof_gap_m=b['leastGap'],crossing_tests=w[2],crossing_issues=sum(w[3:]),
+        zebra_crossings=w[0],median_links=w[1],passage_sections=s['passageSections'],
+        corner_sign_min_m=round(least,5),corner_sign_max_m=round(most,5),
         pavement_segments=s['segments'],road_tests=s['tests'],road_issues=s['issues']+s['edgeCount'],
         triangle_pairs=p['checked'],unexpected_cuts=p['findings'],gauge_tests=g['envelope'],
         wire_tests=g['wireTests'],deck_tests=g['deckTests'],gauge_issues=g['issues'],

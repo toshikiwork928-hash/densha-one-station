@@ -9,7 +9,7 @@ import { southAtlas, southFixtures, tannowaPond } from './field/south';
 import { southHomes } from './south-houses';
 import { namba as northBase } from '../route/routes/namba';
 import {sectionFrame as northSection} from './section-frame';
-import { groundRange, fitHome, northPart, northNeighbours } from './north/field';
+import { groundRange, fitHome, northPart, northNeighbours, hasNorthPart } from './north/field';
 import { northPlant } from './north/corridor';
 import { groveContacts } from './field/garden-trees';
 import { minatoFrame, senshuParcel } from './field/minato-spans';
@@ -1163,7 +1163,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const q=minato?.physical(s)??0, byMinato=senshuParcel(q);
     const extra=restored.has(row);
     const city=corners&&urbanFrontage(row,extra,g);
-    const traced=corners&&eastBlock(ctx,row);
+    const traced=corners&&(eastBlock(ctx,row)||eaveCheck?.onNansan(row));
     if(traced||city||local||(byMinato||northFrame&&(s-n0)*(s-n1)<=0) && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
       const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
       const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry);
@@ -1425,6 +1425,16 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       }
     }
   };
+  // The trunk street on the west side stops at the station reservation.
+  // Inside it, only the rebuilt hall has a through opening. Connect its
+  // mouths to the last paved section and the Nambanaka 2 intersection.
+  // Leave parcel selection and the random vehicle sequence unchanged.
+  const underStation:Street|null=nambaRoads&&shichido&&hasNorthPart(ctx.scene,'NM_CityPassage')&&
+    route.stations.some(s=>s.name==='なんば')?{
+      pc:[shichido.mapS(9883.9),shichido.mapL(-69.6),shichido.mapS(9882.64),shichido.mapL(-64),
+          shichido.mapS(9810.3),shichido.mapL(82)],cls:2,w:8.4,first:11.6,last:8.4,
+    }:null;
+  if(underStation)lanes.push(underStation);
   const openings = streetOpenings(lanes, (s, l) => !underNear(s, l, 2) && !T.riverNear(s, l, 3));
   // 河岸の道路は近景の白線を描く範囲より先でも橋の高欄と干渉しうる。
   // 立体交差・河川上の別桁には丁字路を作らない。
@@ -1471,7 +1481,12 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       !!northFrame&&Math.abs(pc[0]-northFrame.mapS(5100))<5100 ||
       !!minato&&senshuParcel(minato.physical(pc[0]))));
     streetPaint?.(b,lane,road,sl,along,openings.get(lane));
-    reserveRoad(ctx, road, envelope);
+    // The parking deck and its planters cross this passage on the
+    // level above. Keep the whole occupied height up to the transfer slab.
+    reserveRoad(ctx, road, envelope, lane===underStation?ground(pc[0])+9.34:undefined);
+    // Fixtures under the ceiling are built into the lintels. No free
+    // poles, vehicle spawns or secondary bridge decks inside the hall.
+    if(lane===underStation)continue;
     registerPilotRoad(ctx, road, sl, w, clearSpan, false, crossGrade);
     roadBridge(b, sl, w, road, dy, along, rises, joins);
     utilityPoles?.(pc, w);
