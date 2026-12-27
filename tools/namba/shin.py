@@ -62,6 +62,9 @@ def stationKnee():
     # Pair over the two tracks. The inner edge leaves the existing
     # staggered contact and messenger wires, and portal beams, clear.
     g=3.858
+    # House both flange lips (±.2415 m) inside the end fittings. The
+    # earlier .39 m block left the lips exposed across its outer face.
+    fitting=.56
     for d in [-1,1]:
         a,b=(d*g,0,6.91),(0,0,8.68)
         if not fine:
@@ -70,7 +73,7 @@ def stationKnee():
             beam(a,b,.193,.356,0xbdbfb5)
             for y in [-.204,.204]:
                 beam((a[0],y,a[2]),(0,y,b[2]),.075,.08,0x98988e)
-            box(d*g,0,6.99,.38,.39,.38,0xc6c6bd,10)
+            box(d*g,0,6.99,.38,fitting,.38,0xc6c6bd,10)
             box(d*1.58,0,8.76,.119,.14,1.644,0x93998f,10)
         else:
             for k in range(1,4):
@@ -78,7 +81,7 @@ def stationKnee():
                 box(*p,.121,.416,.171,0x98a098)
             for h in [6.08,6.42]:box(d*g,0,h,.275,.293,.083,0x878b83,10)
     if not fine:
-        box(0,0,8.68,.38,.397,.36,0x969c9c)
+        box(0,0,8.68,.38,fitting,.36,0x969c9c)
         box(0,0,9.61,3.36,.147,.142,0x9fa59e)
 
 def platformBack():

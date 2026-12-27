@@ -109,6 +109,20 @@ def silhouettes(parts):
     for i in range(12):
         assert not list(hits('Brace',0,9.054,-4.442-i)),i
         assert len(list(hits('Brace',0,9.074,-4.759-i)))==2,i
+    # At each end of all four diagonal rails, the mounting block should
+    # surround both outer lips. A narrower block used to leave alternating
+    # exposed triangles at the weld in the distant station overview.
+    margins=[]
+    for sign in (-1,1):
+        for x in (.034,.089,.141,3.717,3.769,3.824):
+            y=8.68-1.77*x/3.858
+            depth=list(hits('Knee',2,x*sign,y))
+            for end in (-1,1):
+                planes=sorted(end*z for z in depth if end*z>0)
+                assert len(planes)>=3 and abs(planes[-2]-.2415)<.002,(x,sign,end,depth)
+                margins.append(planes[-1]-planes[-2])
+    assert min(margins)>.03,min(margins)
+    print('knee plate sections',len(margins),'minimum lip clearance (m)',round(min(margins),4))
     # A roof above the platform, a through notch next to the fans.
     # After the glTF conversion positive local Z faces Shin-Imamiya.
     cut=-32.86
