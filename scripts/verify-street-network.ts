@@ -1,6 +1,6 @@
 // npm run verify:street-network
 import assert from 'node:assert/strict';
-import { Vector3 } from 'three';
+import { Scene, Vector3 } from 'three';
 import type { GameContext } from '../src/core/context';
 import { createRng } from '../src/core/rng';
 import { ROUTES } from '../src/route';
@@ -69,7 +69,8 @@ for (const base of Object.values(ROUTES)) {
   const route = structuredClone(base), frame = sectionFrame(kishiwada, route);
   if (!frame) continue;
   const track = buildTrack(route);
-  const ctx = { route, track, rng: createRng() } as GameContext;
+  // 空港直通の2経路では、岸和田の舗装だけを抜き出しても空港連絡橋の取付道路をシーンに載せる。
+  const ctx = { route, track, scene: new Scene(), rng: createRng() } as GameContext;
   await loadOsmFor(route);
   const data = osmSceneryFor(route)!;
   const gates = crossingSpans(ctx).filter(g => [2150, 2520, 3545, 4090].some(x => Math.abs(g.c.s - frame.mapS(x)) < .1));
@@ -84,6 +85,7 @@ for (const base of Object.values(ROUTES)) {
   const chunks = { at: () => batch };
   const kit = { detail: chunks, chunks, shadowChunks: chunks, kit: none, house: none, apartment: none, mansion: none, shop: none } as unknown as OsmKit;
   const { approaches } = buildOsmTown(ctx, district, kit, []);
+  if (route.airportBridge) assert.ok(ctx.scene.getObjectByName('airport-road-approach'), route.id);
   for (const { c, lo, hi } of gates) {
     const tag = route.id + '/' + c.id;
     assert.deepEqual(approaches.get(c.id), [true, true], tag);
