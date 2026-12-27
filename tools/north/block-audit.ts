@@ -8,12 +8,52 @@ import type {GameContext} from '../../src/core/context';
 import {sectionFrame} from '../../src/world/section-frame';
 import {namba} from '../../src/route/routes/namba';
 import {PLATFORM_TOP} from '../../src/world/platform-level';
+import {nambaFrame} from '../../src/world/namba-frame';
+
+// Match individual placements in the canonical Namba straight. A correct
+// total used to hide a missing bay offset by a duplicate in another row.
+function checkHall(ctx:GameContext,fixtures:Map<string,Matrix4[]>){
+ const reference=nambaFrame(ctx)!.track;
+ const take=(name:string,s:number,l:number,h=0,w=1,d=1)=>{
+   const row=fixtures.get('NM_'+name)??[],p=reference.at(s,l,h);
+   const i=row.findIndex(m=>{
+     const scale=new Vector3().setFromMatrixScale(m);
+     return new Vector3().setFromMatrixPosition(m).distanceTo(p)<.003
+       &&scale.distanceTo(new Vector3(w,1,d))<.0001;
+   });
+   assert(i>=0,`Namba ${name} missing at ${s}, ${l} (${w} x ${d})`);
+   row.splice(i,1);
+ };
+ // Two west columns start one interval later. The other six islands
+ // have short return supports on both sides of the apron. The outer
+ // platform has a single apron and no return supports.
+ const columns=[-22.7,-12,0,12,24,36,48,60,70.7];
+ for(const l of columns)for(let s=l<0?9820:9800;s<=10020;s+=20)
+   take('Capital',s,l,PLATFORM_TOP);
+ for(const l of [2.52,14.52,26.52,38.52,50.52,62.52,70.19]){
+   take('Capital',9780,l,PLATFORM_TOP,.687,.687);
+   take('Apron',9780,l);
+   if(l<70){
+     take('Capital',l<3?9774.69:9772.29,l,PLATFORM_TOP,.636,.636);
+     take('Capital',9788.26,l-.08,PLATFORM_TOP,.83,.931);
+   }
+ }
+ for(const l of [14.52,38.52,62.52])take('Brace',9782.614,l+.662);
+ // The first three ceiling strips stop at the recessed roof edge.
+ for(let s=9770;s<=9930;s+=20){
+   const cuts=s<9820?[-8.86,...columns.slice(2),74]:[-26,...columns,74];
+   for(let j=1;j<cuts.length;j++)
+     take('Soffit',s,(cuts[j-1]+cuts[j])/2,0,(cuts[j]-cuts[j-1])/12);
+ }
+ for(const [name,row] of fixtures)assert.equal(row.length,0,`unmatched ${name}`);
+}
 
 export function audit(ctx:GameContext){
  const {scene,route,track}=ctx,t=getTerrain(ctx);
  const frame=sectionFrame(namba,route)!;
  const edges=[110,1710,3210,4210,4810,6010,6910,8510,9910].map(frame.mapS);
  const counts=Array(8).fill(0),parts:Record<string,number>={};
+ const hall=new Map(['NM_Capital','NM_Apron','NM_Brace','NM_Soffit'].map(name=>[name,[] as Matrix4[]] as const));
  const yards:OBB[]=[],feet:OBB[]=[];
  const ranges=Array.from({length:8},()=>[0,0,0]);
  const houses:OBB[]=[],sky:OBB[]=[],beds:OBB[]=[];
@@ -37,6 +77,7 @@ export function audit(ctx:GameContext){
   for(let i=0;i<o.count;i++){
    const m=new Matrix4();o.getMatrixAt(i,m);
    const world=m.clone().premultiply(o.matrixWorld);
+   hall.get(name)?.push(world);
    const pos=new Vector3().setFromMatrixPosition(world);
    const box=new OBB().fromBox3(g.boundingBox!).applyMatrix4(world);
    box.center.copy(g.boundingBox!.getCenter(new Vector3()).applyMatrix4(world));
@@ -108,8 +149,9 @@ export function audit(ctx:GameContext){
    assert.equal(n,0,key);
  assert(parts.Tenga&&parts.Terrace&&parts.Bench);
  if(parts.NM_Cover){
+   checkHall(ctx,hall);
    for(const [name,count] of Object.entries({Cover:36,Glazing:24,Fascia:6,Post:34,Arm:22,
-     Nose:7,West:1,East:1,Capital:117,Apron:9,RoofLot:1,Vault:50,Soffit:90,
+     Nose:7,West:1,East:1,RoofLot:1,Vault:50,
      Parks:1,Residence:1,ParkTower:1,Concourse:1,WestGate:1}))
      assert.equal(parts['NM_'+name],count,name);
    assert(parts.NM_Knee>=12&&!parts.Shin&&!parts.Sky&&!parts.End);
