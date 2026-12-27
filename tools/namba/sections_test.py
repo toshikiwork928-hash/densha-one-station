@@ -28,7 +28,8 @@ def check(root):
                 reject(source[:source.rindex('exit ')])
                 reject(source.replace('exit 0','exit 1'))
                 for label,field in [('ends','triangles'),('pairs','findings'),('cameras','hits'),
-                                    ('shapes','edgeCount'),('gauge','issues')]:
+                                    ('shapes','edgeCount'),('gauge','issues'),('shelters','faces'),
+                                    ('shelters','open'),('shelters','covered'),('shelters','leastGap')]:
                     line,=[s for s in source.splitlines() if s.startswith(label+' ')]
                     msg=json.loads(line[line.index('{'):])
                     msg[field]+=1

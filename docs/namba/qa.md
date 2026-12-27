@@ -31,36 +31,43 @@ npm run dev -- --host 127.0.0.1 --strictPort --port 5771
 以下のコマンドは候補側のルートで実行する。`matrix.py` は `--run` を省くと収録済みの記録を読む。`--only pc-down 393-down` などで実行対象を絞れる。撮り直しは別の `--tag` を使い、前回の記録と混ぜない。
 
 ```sh
-python3 tools/namba/matrix.py entry ride reduced roof fixed --tag public --port 5770 --run
-python3 tools/namba/matrix.py entry ride reduced roof fixed --tag candidate --port 5771 --run --lod --reference public
+python3 tools/namba/matrix.py entry ride reduced roof fixed crossings --tag public --port 5770 --run
+python3 tools/namba/matrix.py entry ride reduced roof fixed crossings --tag candidate --port 5771 --run --lod --reference public
 python3 tools/namba/matrix.py cameras fallback --tag candidate --port 5771 --run
-python3 tools/namba/compare_test.py "$QA_OUT/public/pc-down"
+python3 tools/namba/compare_test.py "$QA_OUT/public/pc-down" \
+  "$QA_OUT/candidate/pc-hamadera" "$QA_OUT/candidate/393-hamadera"
 ```
 
 |組|操作と目的|
 |---|---|
 |`entry`|初期ストレージからTOP→南海本線→コース、区間、種別→開始。PC 1100×650、393×798、320×690、横844×390。クリックまたはタップ、戸閉、ノッチの往復、速度計、5視点の切替、走行、停車、結果、リプレイ。|
 |`ride`|昼の上下、夕方、夜雨、高画質、浜寺公園→諏訪ノ森、原本8の停止誤差に合わせた新今宮の全景。|
+|`crossings`|浜寺公園→諏訪ノ森は阪堺跨線橋、3号踏切の順、逆向きは3号踏切、跨線橋の順。橋の手前32 mと踏切の手前68 mを目安に運転台で撮り、路線座標と実画面で確かめる。|
 |`reduced`|画面幅は320と横844のまま、描画バッファを0.75倍にした補助検査。等倍での検査と混ぜない。|
 |`roof`|幅320の等倍で、晴天と夜雨の停車中に上屋を検査。|
 |`fixed`|実車窓、地図、地上、上空、橋の下面などの補助視点。営業運転で選択できる視点とは別集計。|
 |`cameras`|位置を修正した外部カメラを上下で確認。視点の変化を見る検査なので、異なる位置の画像を同一構図の比較には数えない。|
 |`fallback`|候補側で専用GLBだけを意図的に壊して従来形状で走行。通常の読み込み試験とは別に扱う。|
 
-`entry` は入力部を実際に操作する。`ride` などの反復では保存設定を固定して同じTOPから開始し、開始後の加減速には既存の開発用運転支援を使う。主ループを50 msずつ進め、撮影しないフレームのGPU描画を省く。進行、駅イベント、列車、カメラ更新はゲームのもの。`photo-downphoto8` は運動計算のコピーで惰行とブレーキ時機を選び、実列車にはノッチだけを与える。停止位置を書き換えない。別途、時刻・保存設定・描画ループに介入しない本番ビルドでも確認する。
+`entry` は入力部を実際に操作する。`ride` などの反復では保存設定を固定して同じTOPから開始し、開始後の加減速には既存の開発用運転支援を使う。主ループを50 msずつ進め、撮影しないフレームのGPU描画を省く。別の端末でも同じ撮影にするため乱数の初期値を固定する。ソフトウェア描画での読み込み用に外部GLBの待ち時間を撮影環境でのみ20秒から240秒に延ばす。駅と街区の圧縮GLBにある12秒の制限は変更しない。進行、駅イベント、列車、カメラ更新はゲームのもの。`photo-downphoto8` は運動計算のコピーで惰行とブレーキ時機を選び、実列車にはノッチだけを与える。停止位置を書き換えない。別途、時刻・保存設定・描画ループに介入しない本番ビルドでも確認する。
 
 ```sh
 npm run build
-python3 tools/namba/built.py built 320
+(cd ../namba-reference && npm run build)
+NM_RELEASE_DIST="$PWD/../namba-reference/dist" NM_RAF=30 python3 tools/namba/built.py built-public 320
+NM_RAF=30 python3 tools/namba/built.py built 320
 ```
 
-`built.py` は `dist` を `/densha-one-station/` で一時配信する。開発専用グローバルがないことを確認し、TOPから乗務を開始して戸閉後に加速させる。区間全体の定時運転は上の走行試験で扱う。
+`built.py` は `dist` を `/densha-one-station/` で一時配信する。開発専用グローバルがないことを確認し、TOPから乗務を開始して戸閉後に加速させる。区間全体の定時運転は上の走行試験で扱う。`NM_RAF` を付けるとP3の走行中、3回の予備フレームの後に指定回数の `requestAnimationFrame` 間隔を記録する。読み取った時刻と残距離は `built.json` に残す。実走時の端末負荷を含み、同じ位置での繰り返し測定とは区別する。
 
 ## 同一条件かを判定する
+
+浜寺公園→諏訪ノ森も、通常の選択画面から乗る。ゲームはこの普通車6832列車を泉佐野→なんばの内部経路に割り当てる。経路全体の組み立てが運転区間の選択より先なので、候補版では浜寺となんばの両GLBの受信を確認する。浜寺の街区は全画面、阪堺の橋は `ride` の全画面と `crossings` での橋の手前で実際に描画されたことを検査する。さらに通常版では近景も含まれ、なんばの部品は描画されないことを確かめる。公開版と候補版で浜寺の部品名と描画回数も照合する。
 
 - `stats.json` に実際のコースID、発着、列番、編成、時刻、天候、画質、影の解像度、配信モデル名、各画面の先頭位置・カメラ位置・向き・画角・モード・基準物の投影座標を記録する。ファイル名の `short` は開始前の保存値、`lite` は撮影箇所の絞り込みであり、採否は記録されたコースと、実際に取得できたアセットで決める。乗務開始時の選択確定時に、保存値が通し運転のコースへ変わる場合がある。
 - `journey.json` は走行中の標本と停車などのイベント。前後で標本、順序、駅間、扉状態が変われば棄却する。外部カメラの距離を列車先頭と視点から再計算し、注視方向も検査する。比較対象の両方で同じ撮影ミスをしても、列車だけが進んで視点が駅に残る画像は通さない。`compare_test.py` が不一致の例を作り、誤って受け付けないことを試す。
 - `comparison.json` は、実際に照合した画面のPNGハッシュと描画量を持つ。画像が変わったことは品質向上を意味しない。原本、公開版、候補の目視判定が必要。`entry` の視点切替のうち、なんばの屋根に入っていた2つの視点の座標差は別欄に出力する。操作と列車の状態はここでも照合する。
+- `lighting.js` で新今宮の上屋と床面の明かりを駅座標で照合する。新設時には36組の中心・幅・長さ、既存の蛍光灯の重複がないこと、列車が近くにあるときの点光源2灯の位置を検査する。専用モデルが読めないときは従来の蛍光灯と光だまりが両方残ることを確認する。
 - 屋根の検査は `station2` の目線を基準に時刻と姿勢を固定し、奥行135 m換算で0.09画素刻みに左右3点ずつ再描画する。上屋3列の雨樋から軒先までを実際の駅座標から投影し、周囲1画素を除いた内部を計測する。候補では36区画の実配置を2 mmの許容差で照合する。元位置での再現、同じ位置で不透明物の描画順を反転したときの差、視点移動中に20階調超の明暗変化が何度反転したかを `roof-analysis.json` に記録する。投影領域には手前の線材も含まれる。点滅が全く起きないことを全ての画角・端末について保証する試験ではない。
 
 撮影だけでは判別できない停車点・番線・ドア側の差は、配布時の全経路と種別適用後のデータを比較する。データから除外するのは、なんばと新今宮をともに含む経路の自動生成を抑える敷地指定 `reserved` だけ。運行用の構造体そのものを書き換えず、朝・昼・夕・夜の選択肢と実ダイヤも照合する。
@@ -69,12 +76,67 @@ python3 tools/namba/built.py built 320
 node tools/namba/operations.mjs ../namba-reference
 ```
 
+道路の検査は `npm run verify:street-network`。旧版では空港直通の2経路に入る際に `buildAirportApproach` の `scene.add` で停止する。検査コードに Three.js の場面を用意し、取付道路が実際に作られることも検査する。公開版にも同じ検査コードを用いて、公開版のソースは変更せずに確認できる。
+
+```sh
+npm run verify:street-network
+(
+  set -e
+  test_file="$PWD/scripts/verify-street-network.ts"
+  cd ../namba-reference/scripts
+  ../node_modules/.bin/esbuild --loader=ts --bundle --platform=node --format=esm \
+    --external:three --loader:.css=empty --outfile=../node_modules/.cache/street-control-namba.mjs \
+    --log-level=warning < "$test_file"
+  cd ..
+  node node_modules/.cache/street-control-namba.mjs
+)
+```
+
+駅と敷地は上下線と2段階の部品で調べる。従来の本数の検査は西側を後退させる前の平面を想定していた。今は9列の柱位置と太さ、前端7か所、斜材3か所、天井の84区画を基準座標に戻し、使い回しを許さず1点ずつ図面と突き合わせる。表示の違いを見つけるには、総数が同じで位置が違う場合も検出する必要がある。
+
+```sh
+for route in namba namba-up; do
+  node tools/north/sites.mjs "$route"
+  LITE=1 node tools/north/sites.mjs "$route"
+done
+node tools/north/inspect-roads.mjs --strict namba namba-up
+```
+
+## 区間外の住宅・公園・街路樹
+
+なんばを含む8経路が対象。通常と軽量を同じ画質同士で比較する。植栽監査と同じ組立を使うため、両方の作業ツリーに実際の地図とGLBを置く。画面描画と画像の復号は省いたCPU上の検査。位置照合の境界は堺基準8,240 m。道路は境界をまたぐため、街路樹は道路の先頭ではなく植栽候補点で判定する。
+
+```sh
+set -e
+for quality in pc low; do
+  node --expose-gc tools/namba/lottery.mjs reference ../namba-reference "$QA_OUT/town" "$quality"
+  node --expose-gc tools/namba/lottery.mjs check . "$QA_OUT/town" "$quality"
+  WITHOUT_HAMADERA=1 node --expose-gc tools/namba/lottery.mjs reference ../namba-reference "$QA_OUT/town" "$quality"
+  WITHOUT_HAMADERA=1 node --expose-gc tools/namba/lottery.mjs check . "$QA_OUT/town" "$quality"
+  bash tools/vegetation/audit.sh "$quality" >"$QA_OUT/$quality.jsonl"
+done
+bash tools/vegetation/lod.sh
+python3 tools/koya/verify.py
+```
+
+`reference` で公開時の住宅候補・建物・植栽点・樹木の配置入力を順序も含めて記録し、`check` が一致を検査する。比較するのは各配列の件数と内容のハッシュ、住宅抽選・外壁・公園・街路で実際に使った乱数列と樹種・向きの選択後の共有乱数の続き。樹木には植栽点に加えてモデルの寸法と向き、倍率を含める。モデルの選択後、植え付け処理の手前で測るため、描画された樹木の本数とは区別する。全経路の地図・植栽監査の集計は[植栽の再現手順](../vegetation/README.md)に従い、2つのJSONLと既存の除外台帳を一緒に検査する。
+
+`WITHOUT_HAMADERA=1` は接続する6経路で浜寺の組み立てを省き、既存の代替敷地で同じ照合を行う。通常時と代替時を別々に記録する。
+
+次は抽選表を再生成するときに使う。`local` は区間分割のない状態で今回の駅周辺を生成し、`write` は上の `reference` と合わせて `src/world/north/namba-streams.json` に両側の抽選回数と植栽枠だけを書き出す。資料や配置座標は含まない。地図や生成順を変えたときは再生成後にも両品質で `check` する。検査用の出力先は版ごとに分ける。
+
+```sh
+node --expose-gc tools/namba/lottery.mjs local . "$QA_OUT/town" pc
+WITHOUT_HAMADERA=1 node --expose-gc tools/namba/lottery.mjs local . "$QA_OUT/town" pc
+node --expose-gc tools/namba/lottery.mjs write . "$QA_OUT/town" pc
+```
+
 ## 写真に合わせた視点で測る
 
 比較対象の両方とも上の手順で撮影し、`fixed` の照合に通った候補版で行う。Python 3.10 以上を使用する。
 
 ```sh
-python3 tools/namba/projection.py "$QA_OUT/candidate" "$QA_OUT/survey"
+CONNECTIONS=1 python3 tools/namba/projection.py "$QA_OUT/candidate" "$QA_OUT/survey"
 ```
 
 撮影と同じ経路・サザンでワールドを再構築し、配置済み部品の変換行列とレール頭部の中心線を取り出す。Python 側は撮影時の視点位置、クォータニオン、解像度、画角、画面のシフトを読み、透視投影と平行投影を区別する。画面内の基準物をブラウザーが記録した座標に投影し直してから、以下を測る。
@@ -87,36 +149,56 @@ python3 tools/namba/projection.py "$QA_OUT/candidate" "$QA_OUT/survey"
 
 ## 実際のモデルを使った断面検査
 
+泉佐野→なんばの内部経路で発生した軒の交差は、次の近接視点で見直せる。この検査は修正前の試作と比較するため、ポート5772で `643d711` の作業ツリーを別途起動する。通常の読み込みと浜寺だけが読めない場合を分ける。後者ではブラウザー側だけで浜寺のGLBを壊れた応答に置き換え、代替表示への切り替えと、なんばのモデルが残っていることを確認する。短い堺発の経路では同じ補完住宅がない。
+
+```sh
+for view in upfixed upwithouttramfixed; do
+  NM_VIEWS=gallerygap,galleryroof,galleryside python3 tools/namba/run.py 5772 eave-before pc "$view"
+  NM_VIEWS=gallerygap,galleryroof,galleryside python3 tools/namba/run.py 5771 eave-after pc "$view"
+  python3 tools/namba/compare.py "$QA_OUT/eave-before/pc-$view" "$QA_OUT/eave-after/pc-$view"
+done
+```
+
+9番線の200 m標は、`286fa57b033860ea7be2393886f688d8999215d6` の開発用サーバーを5773で起動して取り付けを比較する。車両の検査では先頭から最後尾まで車体が配置されるよう、車外視点で通常の運行を進める。
+
+```sh
+NM_VIEWS=boardcab,boardfoot,boardrear python3 tools/namba/run.py 5773 sign-before pc upshortlimitedfixed
+NM_VIEWS=boardcab,boardfoot,boardrear NM_CHECK_MOUNT=1 python3 tools/namba/run.py 5771 sign-after pc upshortlimitedfixed
+python3 tools/namba/compare.py "$QA_OUT/sign-before/pc-upshortlimitedfixed" "$QA_OUT/sign-after/pc-upshortlimitedfixed"
+for route in namba namba-up namba-izumisano izumisano-namba namba-kishiwada-up kishiwada-namba airport-namba airport-namba-up; do
+  SIGN_CYCLE=1 node tools/namba/world.mjs "$route" limited
+  SIGN_CYCLE=1 LITE=1 node tools/namba/world.mjs "$route" limited
+done
+node tools/namba/cars_test.mjs
+python3 tools/namba/run.py 5771 rolling pc downshortrolling
+python3 tools/namba/run.py 5771 rolling pc upshortlimitedrolling
+python3 tools/namba/run.py 5771 rolling pc downshorteveningrolling
+```
+
+`cars.js` は固定の構造物と、ブラウザーで生成した車両の三角形を照合する。軌道上の同じ姿勢を繰り返す間は最初だけ検査する。車外カメラを使うのは、運転台視点では閉扉中の自列車の3Dモデルが移動しないため。乗降口を含む外板やパンタグラフも調べる。扉の開閉の画像処理は別途 `verify:door-motion` で調べる。上端から14 cm以内の集電部と架線の接触は別集計。通過空間の検査とは異なり、走行中の更新ごとの位置を調べるため、時点間の接触やすべての編成・ダイヤは保証しない。
+
+`cars_test.mjs` は箱形の試験車と架線を置き、障害なし、柱、集電部に当たる線、車内に食い込む低い線の4条件で照合する。ゲームと同じく次回の呼び出しを毎回登録し直す。走行試験でも視点切替の2回の準備を終えた撮影フレームから、終了まで毎回観測したかを更新回数と照合する。途中で観測が途切れた結果や、車体と周囲の部材が一面も比較されなかった結果は採用しない。
+
+軌道基準点から横に66 m離れた1番線にも留置車がいる。移動中の検査は横75 mまで、固定物は横80 mまで取り、留置5編成は乗務列車の番線で非表示になった編成も個別に調べる。対向列車は表示された時だけ。実ダイヤの対向列車には名前のないグループもあるため、直下の各車両に `train-shell` が入っているかを確認する。`cars.json` の `sets` は車両オブジェクト数で、異なる列番で再利用された車両は1両と数える。`placements` は同じ車両が動くたびに数える。車両同士の運行上の間隔は従来の `verify:oncoming` で別に調べる。
+
 `tools/namba/world.mjs` は `scripts/check-clearance.ts` と同じゲームの組立処理に、配布用GLB、植生、座席を読み込む検査を追加する。サーバーの描画や保存設定の反映は別途、上の走行試験で検査する。
 
 ```sh
 export OUT="$QA_OUT/sections"
 python3 tools/namba/roots.py --run "$OUT"
+python3 tools/namba/roots.py --run --connected "$OUT/joined"
 # ゲーム内部の namba は堺→なんば、namba-up はなんば→堺
-(
-  set -e
-  unset ROOTS NO_GAUGE
-  export STRICT=1 PAIRS=1 WALKS=1 SHELTERS=1 ENDS=1 TIES=1 SWEEP=1 REPLAY=1 DEVICES=1 SWEEP_STEP=.24
-  for r in namba namba-up namba-izumisano izumisano-namba namba-kishiwada-up kishiwada-namba airport-namba airport-namba-up; do
-    first=southern
-    services='local express airport southern limited'
-    case "$r" in
-      airport-*) first=limited; services='airport limited' ;;
-      kishiwada-namba) services="$services semiExpress" ;;
-    esac
-    for service in $services; do
-      skip=1
-      case "$r/$service" in namba/southern|namba-up/southern) skip='' ;; esac
-      LITE='' NO_RAIL="$skip" node tools/namba/world.mjs "$r" "$service"
-    done
-    LITE=1 NO_RAIL=1 node tools/namba/world.mjs "$r" "$first"
-  done
-)
+python3 tools/namba/sections.py "$OUT" --run all --csv "$QA_OUT/sections.csv"
+python3 tools/namba/sections_test.py "$OUT"
 ```
+
+`sections.py` の `--run north` と `--run joined` を分けて実行してもよい。個別のやり直しはたとえば `--run joined --only airport-namba-up-limited`。最後に `--csv` を単独で指定して既存のログを再照合できる。全74組の終了コード、経路、種別、画質、検査項目の有無と結果を確かめてから1つのCSVにする。試験途中のフォルダーを違う版のファイルと混ぜない。先端の三角形の合計は画質ごとにGLBから求める。`sections_test.py` は終了記録の欠落、面数の誤り、貫通・視点の異常、接続先モデルの取り違えを意図的に入れた30個の一時ログがどれも通らないことを調べる。
 
 全35組の種別・経路と各経路で1種別ずつの軽量版、計43組。車体の通過空間と架線の貫通を全組で調べ、堺〜なんばの上下サザン通常版では既存の広い検査枠（`rail`）も記録する。車体は後述の高さ別の近似。対向列車・留置車やパンタグラフ自体の動きをこの検査で再現することはできない。
 
-- `ENDS` はなんばの先端9面の実メッシュを線路座標へ戻す。三角形の頂点に加え、旧ホーム端 s=9775 と路盤から1.53 mの高さで辺を切り、既存床の横限界1.51 m、旧端より前の1.55 m、手すりなど上部の1.90 mに対する最小値を調べる。変換行列の単精度誤差には3 mmの許容を設ける。
+最初の43組は北部と植生・ベンチを中心に組み立てる。浜寺・石津川を通る6経路は、これに加えて通常25組・軽量6組を `CONNECTIONS=1` で再検査する。浜寺の道路の除外範囲が変わると、なんば側の補完住宅も変わるため。接続区間の検査では通常のゲームと同じGLB読込関数を呼び、既存の植生検査と同様に画像の復号と端末の機能を代用する。読み込んだファイル名を列挙し、警告が出た場合やモデルが欠けた場合は失敗させる。
+
+- `ENDS` はなんばの先端9面の実メッシュを線路座標へ戻す。三角形の頂点に加え、旧ホーム端 s=9775 と路盤から1.53 mの高さで辺を切り、既存床の横限界1.51 m、旧端より前の1.55 m、手すりなど上部の1.90 mに対する最小値を調べる。変換行列の単精度誤差には3 mmの許容を設ける。構内の標識は床面のある位置とない位置で支柱の下端を照合する。9番線の200 m標の横断面では、白線の外側と標識板の端との水平距離も測る。
 - 同時に `ballast` で線路間の連続道床も調べる。全三角形の向きと辺の共有数に加え、両端各2 mのすり付けを除いて0.5 m間隔で線路直角方向に切り、隙間や重なりがないことと、最外軌道の両側0.7 mまでの範囲の高さを確認する。床版上面は軌道基準から0.02 m、既存の個別の道床はおよそ0.22 m。駅の屋根や高架の側溝、JRの道床は別の形状。
 - `SHELTERS` は新今宮の上屋を対象とする。実配置した36区画の中心と大きな上向き面を取得し、約33 cmごとに線路の横断面を調べる。想定の3列が現れること、端部で列の数が変わること、各線中心から左右1.61 mが屋根板の下に入らないことを照合する。投影面積2.8 m²未満の三角形は対象外。線路を横断する細い支持材や架線は別に検査する。 `roots.py` の各経路でも実行する。
 - `WALKS` は新たに描いた30組の横断帯と新今宮の2か所の中央部分を対象とする。端の白線の位置と向きから帯を復元し、全幅3.23 m、白線から0.04〜2.1 mの空間に台座や柵を含む対象物がかからないことを調べる。
@@ -153,21 +235,33 @@ UI操作を繰り返しながら採った処理時間をFPSの代わりに使わ
 ```sh
 python3 tools/namba/matrix.py timing --tag public --port 5770 --run
 python3 tools/namba/matrix.py timing --tag candidate --port 5771 --run --reference public
-NM_BANDS=1 NM_PARITY=origin,switch,gardens,station2 python3 tools/namba/run.py 5771 rail-check pc downmeasure
+for device in pc 393; do
+  NM_BANDS=both NM_PARITY=origin,switch,gardens,station2 python3 tools/namba/run.py 5771 rail-check "$device" downmeasure
+done
+python3 tools/namba/tables.py "$QA_OUT/tables"
 ```
 
-`*-profile.json` に、実際の画質設定とカメラのまま1回の描画内訳、ウォームアップ3回の後の20回の測定値を保存する。提出終了までの時間と、1画素を読み戻して描画の完了を待った時間を区別する。カメラ、運動、時刻はこの間だけ凍結する。`*-parity.json` は画面外の線路の除外を一時解除した画像と、解除を戻した画像の差。描画後に元の描画範囲へ戻っているかも検査する。
+`*-profile.json` に、実際の画質設定とカメラのまま1回の描画内訳、ウォームアップ3回の後の20回の測定値を保存する。提出終了までの時間と、1画素を読み戻して描画の完了を待った時間を区別する。カメラ、運動、時刻はこの間だけ凍結する。`*-parity.json` は画面外の三角形の除外を一時解除した画像と、解除を戻した画像の差。`rails` は線路、`fittings` はまくらぎと屋上設備。描画後に元の描画範囲へ戻っているかも検査する。
+
+`tables.py` は既存の `comparison.json` を撮影原本から再計算する。通常試験の警告と音声、なんばのGLBの応答、転送した圧縮データと配布ファイルのバイト数を確かめ、撮影条件と組数を `frames.csv` に書き出す。`width` と `height` は描画バッファのピクセル数。列番の先頭の0を残すには `train` 列を文字列として読み込む。負荷は画面内の位置、回転、描画装置、各回の描画量の一致を確認し、個別の時間を `render-times.csv`、中央値と小さい順に19番目の値を `render.csv` に出力する。時間計測と走行を別々に集計する場合は `--table render` または `--table frames` を指定する。
 
 ## 照合済みの画像をまとめる
 
 同じビルドを収録したコミットを指定する。収録後に別のビルドへ変更した場合は `git rev-parse HEAD` をそのまま使わない。
 
 ```sh
-python3 tools/namba/review.py "$QA_OUT/namba-review" "$CAPTURE_COMMIT"
+python3 tools/namba/review.py "$QA_OUT/namba-review" "$CAPTURE_COMMIT" --survey "$QA_OUT/survey/points.json"
 python3 tools/namba/review_test.py "$QA_OUT/namba-review"
 python3 tools/namba/boards.py "$QA_OUT/namba-review" "$QA_OUT/namba-boards"
+python3 tools/namba/trace.py "$QA_OUT/namba-review" "$QA_OUT/survey/points.json" "$QA_OUT/namba-boards"
 ```
+
+資料1、2と地図3〜7には「資料と模型の位置を照合」欄がある。資料8の編成全景は、元の画面922×2048のうち、ゲームが写る上から235〜2,011画素の部分を表示する。画面を拡大して細部を補う処理は行わない。受け取った原本をそのまま入れると、該当する画像だけを手元の画面で重ね、濃さを変えられる。JPEGのSHA-256先頭12桁と画素数を確認してから開き、欄を閉じると解除する。ブラウザーは原本を送信しない。原本がなくても読取点と模型の投影点を比較できる。ZIP、リポジトリ、配布用ゲームに原本は含めない。
+
+原本を保管している環境では `python3 tools/namba/review_test.py "$QA_OUT/namba-review" "$ORIGINALS"` で、そのフォルダーのJPEGとの照合も検査できる。対応しない写真の拒否、重ねた画像と模型の表示寸法、表示を閉じた後の解除、外部通信のないことを調べる。
 
 `review.py` は元の撮影記録同士を再照合し、実際に対になった無加工PNG、画面ごとのメタデータ、一覧表、比較用HTMLを新しいフォルダーとZIPに書き出す。外部の写真や地図は含めない。原寸画像を一覧表のハッシュで検査できる。`review_test.py` はローカルのHTTPサーバーで同じフォルダーを開き、画像の寸法、地点選択、境界線・左右並列・単独表示の切り替え、表示幅1320 / 393 / 320 / 横向き844でのはみ出しを検査する。
 
-一部の運転画面は「運転情報と操作ボタンを表示」を選ぶと同時点のHUD付きの画像へ切り替わる。PNGへのリンクとスライダーも一緒に切り替える。`boards.py` は撮影データが揃った比較集からPNGの抜粋を9枚作る。元の画面の比率を保つ。浜寺との比較だけは左右とも候補版で、異なる列車と場所を使う。書き出しにはChromiumと日本語フォント（Noto Sans CJK JP）を使用する。
+一部の運転画面は「運転情報と操作ボタンを表示」を選ぶと同時点のHUD付きの画像へ切り替わる。PNGへのリンクとスライダーも一緒に切り替える。`boards.py` は撮影データが揃った比較集からPNGの抜粋を10枚作る。元の画面の比率を保つ。浜寺との比較だけは左右とも候補版で、異なる列車と場所を使う。書き出しにはChromiumと日本語フォント（Noto Sans CJK JP）を使用する。
+
+`trace.py` は再投影時の画像のSHA-256が比較用のゲーム画像と一致したときだけ、測定位置の図を作る。黄色の十字が写真から読んだ座標、水色の輪が模型の座標。画角合わせに使った点が含まれる。写真原本は同梱しない。

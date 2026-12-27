@@ -26,12 +26,30 @@ def png(path,dimensions):
     equal(list(struct.unpack('>II',b[16:24])),dimensions,path)
     return hashlib.sha256(b).hexdigest()
 
+def phone_stop(meta,rows):
+    # Guard against two otherwise identical runs both missing image 8.
+    equal((meta['route'],meta['service'],meta['train'],meta['cars'],meta['destination']),
+          ('namba-izumisano','southern','0509',8,'和歌山市'),'phone service')
+    row=rows[-1]
+    equal((row['name'],row['mode'],row['realMode'],row['cameraMode'],row['px']),
+          ('station2',3,3,'outside',[412,794]),'phone camera')
+    equal((row['v'],row['doors'],int(row['clock'])),(0,'open',9*3600+47*60+19),'phone HUD')
+    station=meta['stations'][1]
+    stop=meta['end']['stops'][0]
+    equal((station[0],stop['index'],stop['notchAtStop']),('新今宮',1,-4),'phone stop')
+    error=row['s']-station[1]
+    assert abs(error-stop['err'])<.0001 and round(error,2)==2.40,error
+
 def read(path):
     result=json.loads((path/'stats.json').read_text())
     journey=json.loads((path/'journey.json').read_text())
     equal(result['errors'],[],path)
     rows=result['stats']
     meta=result['meta']
+    expected=('なんば構内の近景' if 'fallback' in meta['case'] else
+              '浜寺の近景を読み込めないため' if meta['case']=='upwithouttramfixed' else None)
+    for warning in result['warnings']:
+        assert expected and expected in warning and 'AbortError' not in warning,(path,warning)
     assert rows and meta['train'] and meta['car'] and meta['service'],path
     assert len(set(r['name']for r in rows))==len(rows)
     equal([s[1]for s in meta['shots']],[r['name']for r in rows],f'{path} complete')
@@ -64,6 +82,7 @@ def read(path):
     if meta['end'] is not None:
         equal(meta['end']['state'],'result',path)
         assert journey['ticks'] and journey['events'],path
+    if meta['case']=='downphoto8':phone_stop(meta,rows)
     return meta,journey,rows
 
 def check_pose(row,path):
@@ -140,11 +159,55 @@ def compare_controls(a,b):
         changes.append(dict(mode=x['mode'],camera=[x['eye'],y['eye']],direction=[x['direction'],y['direction']]))
     return changes
 
+def hamadera_parts(meta,rows):
+    # TOP resolves this one stop to a through route. Its Namba file can be
+    # resident, but none of the terminal meshes should reach this camera.
+    reverse='return' in meta.get('case','')
+    field=reverse or 'forward' in meta.get('case','')
+    equal(meta['stops'],['諏訪ノ森','浜寺公園'] if reverse else ['浜寺公園','諏訪ノ森'],'control stations')
+    if field:
+        expected=['origin','crossing','ham','bridge'] if reverse else ['origin','bridge','crossing','ham']
+        equal([r['name'] for r in rows],expected,'order along the line')
+        assert all(a['s']<b['s'] for a,b in zip(rows,rows[1:]))
+        for row,(mark,name,mode) in zip(rows,meta['shots']):
+            # The player moves for two warm-up ticks and the captured frame.
+            assert 0<=row['s']-meta['start']-mark<6,(name,row['s'],mark)
+            equal(row['mode'],mode,name)
+            anchor={'bridge':'阪堺跨線橋','crossing':'諏訪ノ森3号踏切'}.get(name)
+            if anchor:
+                assert mode==0 and all(-1<z<1 for z in row['targets'][anchor]),(name,row['targets'])
+    out={}
+    for row in rows:
+        drawn=row['draws']
+        assert not any(k.startswith(('North_Shell_NM_','North_Detail_NM_')) for k in drawn),row['name']
+        parts={k:n for k,n in drawn.items() if k.startswith(('Shell_','Detail_'))}
+        # A northbound cab looking at the crossing faces away from the
+        # bridge, so a submitted bridge mesh is only mandatory at its approach.
+        if not field or row['name']=='bridge':
+            assert parts.get('Shell_Bridge'),row['name']
+        assert any(k.startswith('Shell_Blocks') for k in parts),row['name']
+        equal(any(k.startswith('Detail_') for k in parts),meta['assetTier']=='full','Hamadera detail')
+        out[row['name']]=parts
+    return out
+
 def compare(ref,after,extra=(),require_city=False,subset=False):
     am,aj,rows=read(ref)
     bm,bj,newrows=read(after)
     if require_city:
         assert any(a.startswith('namba-city') and s==200 for a,s in bm['assets']),after
+        if 'hamadera' not in bm['case']:
+            lamps=bm['shinLighting']
+            equal((lamps['covers'],lamps['pools'],lamps['bulbs']),(36,36,0),'shelter lighting')
+            if 'fixed' not in bm['case']:
+                equal(len(lamps['lights']),2,'station point lights')
+        if bm['case']=='upshortlimitedfixed':
+            equal((bm['train'],bm['service']),('0214','limited'),'west platform service')
+            equal([r['name']for r in newrows],['boardcab','boardfoot','boardrear'],'west views')
+            for row in newrows:
+                m=row['boardMount']
+                assert all(abs(m[k]-v)<.003 for k,v in
+                           dict(s=9780,l=-21.55,width=.7,foot=1.51,plate=2.2).items()),m
+            assert 'North_Shell_NM_West' in newrows[1]['draws']
     allrows={row['name']:(ref,row) for row in rows}
     def same(m,j):
         for k in route_keys:equal(am[k],m[k],k)
@@ -153,6 +216,8 @@ def compare(ref,after,extra=(),require_city=False,subset=False):
         equal(aj,j,'complete journey and events')
     same(bm,bj)
     changes=compare_controls(am,bm)
+    if bm['case'].startswith('hamadera'):
+        equal(hamadera_parts(am,rows),hamadera_parts(bm,newrows),'Hamadera parts in view')
     new={r['name']:r for r in newrows}
     for path in extra:
         assert am['end'] is None

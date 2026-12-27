@@ -46,6 +46,17 @@ fieldset{border:0;padding:0;margin:0}
 #range[hidden]{display:none}
 details{font-size:14px;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-top:18px}
 summary{cursor:pointer}
+#traceMap{position:relative;margin:12px auto;max-width:min(100%,calc(74vh * var(--shape)))}
+#traceMap img,#traceMap svg{display:block;width:100%;height:auto}
+#traceMap img+img,#traceMap svg{position:absolute;inset:0}
+#traceMap [hidden]{display:none}
+#traceMap svg{pointer-events:none;filter:drop-shadow(0 0 2px #0d1920)}
+#trace .line:not([hidden]){display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+#trace input{max-width:100%;accent-color:var(--b)}
+#trace .plus{color:#ffdf54}
+#trace .ring{color:#65ffff}
+#strength{width:100%;margin:0;height:32px}
+#localStatus{color:var(--muted)}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 20px}
 dt{color:var(--muted)}
 dd{margin:0;overflow-wrap:anywhere}
@@ -93,7 +104,18 @@ footer p{margin:5px 0}
 <input type="range" id="range" value="50" min="0" max="100" step="0.5" aria-label="公開版と候補版の境界">
 <p id="status" role="alert"></p>
 <p class="notice" id="notice"></p>
-<details><summary>撮影条件と照合記録</summary>
+<details id="trace" hidden>
+<summary id="traceTitle"></summary>
+<p class="line" id="pointKey"><span class="plus">＋ 資料の読取点</span><span class="ring">○ 模型の投影点</span>
+<label><input type="checkbox" checked id="pointsOn"> 対応点を表示</label></p>
+<p id="traceHint"></p>
+<div id="traceMap"></div>
+<label id="strengthRow" hidden>原本の濃さ　<output id="percent"></output>
+<input type="range" min="0" max="100" id="strength" value="50" aria-label="原本の濃さ"></label>
+<div class="line"><label for="localFile">手元の原本を重ねる</label><input id="localFile" type="file" accept="image/jpeg"></div>
+<p id="localStatus" role="status"></p>
+</details>
+<details><summary id="factsTitle">撮影条件と照合記録</summary>
 <dl id="facts"></dl>
 <p>走行中は同じ便と操作列を使い、カメラの位置・向き・画角・ランドマークの投影・天候・影設定を照合。固定視点では列車を移動させず、同じ場所に検査用カメラを置いています。</p>
 <p>呼び出し数と三角形数は収録フレームの描画量です。速度の実測には別の連続描画試験を使用しています。</p>
@@ -164,8 +186,84 @@ function openPair(i){
   add('呼び出し数',f.match.calls.map(showNumber).join(' → '));
   add('三角形数',f.match.triangles.map(showNumber).join(' → '));
   add('景観画像の比較',f.match.changed?'変更あり':'完全一致');
+  id('trace').open=false;
+  id('trace').hidden=!f.trace;
+  clearTrace();
+  if(f.trace)write('traceTitle',f.trace.viewport?'資料8の停車画面と重ねる':
+    '資料'+f.trace.number+'と模型の位置を照合　'+f.trace.points.length+'点');
   images();
 }
+let generation=0;
+function clearTrace(){
+  generation++;
+  id('localFile').value='';
+  id('traceMap').replaceChildren();
+  id('strengthRow').hidden=true;
+  id('pointsOn').checked=true;
+  write('localStatus','原本のJPEGはこの端末内だけで照合します。ZIPに原本は含みません。');
+}
+id('trace').ontoggle=()=>{
+  clearTrace();
+  const f=frames[current],t=f.trace;
+  if(!id('trace').open||!t)return;
+  id('pointKey').hidden=!!t.viewport;
+  write('traceHint',t.viewport?
+    '9時47分19秒、停止目標を約2.40 m過ぎたときの編成全景です。原本の上下にある端末の操作欄を除き、運転画面の幅を合わせます。':
+    t.number<=2?
+    '写真から画角を推定しました。線路の位置と曲がり方にはゲームの運行データを使っています。':
+    '地図の向きと縮尺を合わせるための対応点です。位置の差には縮小図の読み取り誤差や建物の高さの影響があります。');
+  const box=id('traceMap'),[w,h]=f.pose.px;
+  box.style.setProperty('--shape',w/h);
+  const model=new Image();model.alt=f.title;model.src=(t.viewport?f.hud:f.photos)[1];
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox',[0,0,w,h].join(' '));
+  const r=Math.min(w,h)/67;
+  for(const p of t.points){
+    const [x,y]=p.reference,[u,v]=p.model;
+    const plus=document.createElementNS(svg.namespaceURI,'path');
+    plus.setAttribute('d','M'+(x-r)+' '+y+'h'+2*r+'M'+x+' '+(y-r)+'v'+2*r);
+    plus.setAttribute('stroke','#ffdf54');plus.setAttribute('stroke-width',r*.34);
+    const ring=document.createElementNS(svg.namespaceURI,'circle');
+    for(const [k,a] of Object.entries({cx:u,cy:v,r:r*1.25,fill:'none',stroke:'#65ffff','stroke-width':r*.32}))ring.setAttribute(k,a);
+    svg.append(ring,plus);
+  }
+  box.append(model,svg);
+};
+id('pointsOn').onchange=()=>{id('traceMap').querySelector('svg').style.visibility=id('pointsOn').checked?'visible':'hidden'};
+id('strength').oninput=()=>{
+  const value=id('strength').value;
+  write('percent',value+'%');
+  id('original').style.opacity=value/100;
+};
+id('localFile').onchange=async()=>{
+  const token=++generation,file=id('localFile').files[0],f=frames[current];
+  id('original')?.remove();
+  id('strengthRow').hidden=true;
+  if(!file)return;
+  try{
+    if(!window.crypto?.subtle)throw Error('この環境では原本の照合を利用できません。');
+    const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+    const sha=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+    if(!sha.startsWith(f.trace.digest))throw Error('資料'+f.trace.number+'と一致しません。受け取り時のJPEGを選んでください。');
+    const photo=new Image();photo.alt='資料'+f.trace.number;photo.id='original';
+    photo.src=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();reader.onload=()=>resolve(reader.result);
+      reader.onerror=()=>reject(Error('原本を読み込めません。'));reader.readAsDataURL(file);
+    });
+    await photo.decode();
+    if(token!==generation)return;
+    const [w,h,top]=f.trace.viewport||f.pose.px;
+    if(photo.naturalWidth!==w||photo.naturalHeight!==h)throw Error('原本の寸法が一致しません。');
+    if(f.trace.viewport){
+      const extra=h-w*f.pose.px[1]/f.pose.px[0];
+      Object.assign(photo.style,{height:'100%',objectFit:'cover',objectPosition:'50% '+(100*top/extra)+'%'});
+    }
+    id('traceMap').firstChild.after(photo);
+    id('strengthRow').hidden=false;
+    id('strength').value=50;id('strength').oninput();
+    write('localStatus','資料'+f.trace.number+'と一致しました。この欄を閉じると原本の表示を解除します。');
+  }catch(e){if(token===generation)write('localStatus',e.message)}
+};
 function images(){
   const f=frames[current],hud=f.hud&&id('hud').checked;
   const files=hud?f.hud:f.photos;

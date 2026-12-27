@@ -1,11 +1,21 @@
 // The platform slabs, furniture, timetable and wire geometry are shared
 // with the other custom stations. Only replace the external hall here.
-import type { Group } from 'three';
+import type { Group, Object3D, Scene } from 'three';
 import type { GameContext } from '../../core/context';
 import { M } from '../batch';
 import { catenaryPoles } from '../catenary';
 import { hasNorthPart, northPart } from './field';
 import { terminalSection } from './namba';
+
+// Only a successfully installed shelter carries its own lighting. The
+// model cache has already been released when createNightLights runs.
+type Bay = { s:number; lat:number; width:number };
+const fitted = new WeakMap<Object3D, { bays:Bay[]; lamps:{s:number;lat:number}[] }>();
+
+export function shinLighting(scene:Scene) {
+  const hall = scene.children.find(o => o.name==='station-hall-新今宮');
+  return hall && fitted.get(hall);
+}
 
 export function shinShelters(ctx: GameContext, group: Group, sc: number) {
   const { scene } = ctx;
@@ -14,6 +24,7 @@ export function shinShelters(ctx: GameContext, group: Group, sc: number) {
   const { mapS, mapL, rev } = frame;
   const z = (s: number) => sc - mapS(s);
   const poles = catenaryPoles(scene);
+  const lighting = { bays:[] as Bay[], lamps:[] as {s:number;lat:number}[] };
   // South end of the 220 m in-game station. Three separate 124.8 m
   // roofs. The first platform projects farther south than the other two.
   for (const side of [-1,0,1]) {
@@ -21,8 +32,14 @@ export function shinShelters(ctx: GameContext, group: Group, sc: number) {
     const width = side ? 4.56 : 6.76;
     const start = side === 1 ? 8404.6 : 8415;
     for (let j=0;j<12;j++) {
-      const at = z(start+(j+.5)*10.4);
+      const centre = start+(j+.5)*10.4, at = z(centre);
       northPart(scene,'NM_Cover',M(mapL(x),0,at,0,width/6),group);
+      // One diffuse patch under each pair of continuous strips. Put the
+      // two existing real lights just below the main-line cassettes.
+      lighting.bays.push({ s:mapS(centre), lat:mapL(x), width });
+      if (!side && (j===4 || j===9)) {
+        lighting.lamps.push({ s:mapS(centre+2.55), lat:mapL(x-1.72*width/6) });
+      }
       if (side) northPart(scene,'NM_Glazing',M(mapL(9.2+side*15.58),0,at),group);
     }
     for (const s of [start,start+124.8]) {
@@ -48,5 +65,6 @@ export function shinShelters(ctx: GameContext, group: Group, sc: number) {
     if (poles.some(p=>Math.abs(p.s-mapS(s))<1.3)) continue;
     northPart(scene,'NM_Knee',M(mapL(x),0,z(s)),group);
   }
+  fitted.set(group,lighting);
   return true;
 }

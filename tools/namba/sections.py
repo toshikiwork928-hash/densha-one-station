@@ -63,7 +63,7 @@ def run(folder,joined,only):
         key=name(route,service,low)
         env=dict(os.environ,OUT=str(folder),STRICT='1',PAIRS='1',WALKS='1',SHELTERS='1',
             ENDS='1',TIES='1',SWEEP='1',REPLAY='1',DEVICES='1',SWEEP_STEP='.24')
-        for k in ('LITE','CONNECTIONS','PROJECTION','ROOTS','BAND','NO_GAUGE','NO_RAIL'):
+        for k in ('LITE','CONNECTIONS','PROJECTION','ROOTS','BAND','SIGN_CYCLE','NO_GAUGE','NO_RAIL'):
             env.pop(k,None)
         if low:env['LITE']='1'
         if joined:env['CONNECTIONS']='1'
@@ -110,7 +110,10 @@ def read(folder,joined,route,service,low):
     assert sum(c['cases'].values())==c['samples'] and c['step']==.24
     assert t['decks']==9 and t['triangles']==end_triangles(low) and t['front']<9767
     assert 1.507<=t['closest']<=1.513 and 1.85<t['extension'] and 2.05<t['raised']
-    assert b['bays']==36 and b['cuts']==418 and b['leastGap']>7.5
+    # 36 modules, two half-roofs, two panels and two triangles per panel.
+    assert b['bays']==36 and b['faces']==36*2*2*2
+    assert b['cuts']==418 and b['open']==4*b['cuts'] and b['covered']==1137
+    assert abs(b['leastGap']-7.62)<.005
     assert a['faces']==25376 and a['cuts']==968 and a['low']>.13 and a['high']<.17 and a['shoulder']>2.3
     assert w[:2]==[30,2] and len(w)==5 and s['segments']>1200
     assert p['checked']>0 and c['samples']>=120000 and g['wireTests']>0 and g['envelope']>0
@@ -120,7 +123,8 @@ def read(folder,joined,route,service,low):
         extension_gap_m=round(t['extension'],5),
         guard_gap_m=round(t['raised'],5),deck_signs=t['footed'],track_signs=t['grounded'],
         west_board_gap_m=round(t['westGap'],5) if t['westGap'] is not None else '',
-        ballast_sections=a['cuts'],roof_sections=b['cuts'],crossing_tests=w[2],crossing_issues=sum(w[3:]),
+        ballast_sections=a['cuts'],roof_sections=b['cuts'],roof_faces=b['faces'],roof_covered=b['covered'],
+        roof_open=b['open'],roof_gap_m=b['leastGap'],crossing_tests=w[2],crossing_issues=sum(w[3:]),
         pavement_segments=s['segments'],road_tests=s['tests'],road_issues=s['issues']+s['edgeCount'],
         triangle_pairs=p['checked'],unexpected_cuts=p['findings'],gauge_tests=g['envelope'],
         wire_tests=g['wireTests'],deck_tests=g['deckTests'],gauge_issues=g['issues'],

@@ -7,6 +7,19 @@ async ({ratio,filter})=>{
  let view=cam;
  const v=a=>a.toArray().map(x=>+x.toFixed(5));
  const defs=[
+ // Inspect the 200-m board from track 9 and both sides of the west deck.
+ // TOP resolves the one-stop limited selection onto the through service.
+ ...(c.state.sel.service==='limited'&&c.route.id==='izumisano-namba'?[
+   ['boardcab',[9745,-18,3.12],[9834,-18,2.9],44],
+   ['boardfoot',[9776.7,-19.25,3.27],[9780,-21.26,1.888],46],
+   ['boardrear',[9783.2,-23.2,4.46],[9780,-21.28,1.76],48],
+ ]:[]),
+ // The short route does not generate the small house beside this gallery.
+ ...(c.route.id==='izumisano-namba'?[
+   ['gallerygap',[9959.4,95.7,-1.26],[9956.47,101.86,-6.15],49],
+   ['galleryroof',[9958.07,102.23,9.85],[9956.47,101.86,-6.15],35],
+   ['galleryside',[9957.88,98.05,-4.59],[9956.47,101.86,-6.15],44],
+ ]:[]),
  // Vertical map checks. Orthographic extents and rotation fitted to
  // visible survey features, not a drone view or a passenger camera.
  ...[
@@ -265,7 +278,22 @@ async ({ratio,filter})=>{
    call.call(r,c.scene,view);
    gl.readPixels(1,1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
    const st=c.state;
-   return {name,ebisuClock:c.scene.getObjectByName('nmb-ebisu-clock')?.material.map.userData.minute,up:v(cam.up),...shotLocation(view),mode:meters?'map':'fixed',meters,shift:cam.view?.enabled?{...cam.view}:null,s:st.train.s,v:st.train.v,t:st.t,clock:c.route.startClock+st.t,
+   let boardMount;
+   if(name.startsWith('board')){
+     // Query the mounted board after choosing the real limited service.
+     // The construction kit is no longer present at this point.
+     const axis=tr.trackAt(9780);
+     const posts=c.scene.getObjectByName('stopSigns').children.map(group=>{
+       const p=group.getWorldPosition(cam.position.clone());
+       const x=p.x-axis.x,z=p.z-axis.z,[board,post]=group.children;
+       return {s:9780+x*axis.rz-z*axis.rx,l:x*axis.rx+z*axis.rz,
+         plate:p.y-axis.y+board.position.y,width:board.geometry.parameters.width,
+         foot:p.y-axis.y+post.position.y-post.geometry.parameters.height/2};
+     }).filter(p=>Math.abs(p.s-9780)<.005&&p.l<-18);
+     if(posts.length!==1)throw Error('expected one 200 m marker at platform 9');
+     [boardMount]=posts;
+   }
+   return {name,boardMount,ebisuClock:c.scene.getObjectByName('nmb-ebisu-clock')?.material.map.userData.minute,up:v(cam.up),...shotLocation(view),mode:meters?'map':'fixed',meters,shift:cam.view?.enabled?{...cam.view}:null,s:st.train.s,v:st.train.v,t:st.t,clock:c.route.startClock+st.t,
      env:c.envState,px:[r.domElement.width,r.domElement.height],lost:gl.isContextLost(),rotation:v(cam.quaternion),doors:st.doors,eye:v(cam.position),direction:v(cam.getWorldDirection(cam.position.clone())),aim:v(tr.at(...aim)),fov:meters?null:fov,
      api:{calls:r.info.render.calls,triangles:r.info.render.triangles},draws:[...draws],image:r.domElement.toDataURL().split(',')[1]};
  };

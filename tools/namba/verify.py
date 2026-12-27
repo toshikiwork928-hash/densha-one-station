@@ -110,6 +110,9 @@ def silhouettes(parts):
         for z in [.371,-.811,3.312]:
             heights=[q for q in hits('Cover',1,z,x) if abs(q-5.18-.133*abs(x))<.07]
             assert len(heights)==1 and abs(heights[0]-5.18-.133*abs(x))<.002,(x,z,heights)
+    # The weather face must be the same surface in the distance and at
+    # close range. No second battens intersecting it at grazing angles.
+    assert all(y<5.18+.133*abs(x)-.04 for x,y,z in parts['Detail_NM_Cover']['POSITION'])
     for i in range(12):
         assert not list(hits('Brace',0,9.054,-4.442-i)),i
         assert len(list(hits('Brace',0,9.074,-4.759-i)))==2,i

@@ -41,10 +41,12 @@ fixed={
     'plaza-downshortfixed':'innrow bridgeface westpier spanframe jrverge tracktop',
     'facade-downshortfixed':'hanazono curbside',
     'brick-downshortfixed':'cornerphoto cinemaphoto cinemaentry',
+    'pc-upshortlimitedfixed':'boardcab boardfoot boardrear',
 }
 # "lite" in a case name selects fewer stops for photographs. It does
 # not set the render quality. The device, "mid" or "high" selects it.
 groups={
+    'crossings':[device+'-hamadera'+direction for direction in ['return','forward'] for device in ['pc','393']],
     'ride':('pc-down pc-up 393-down 320-up 393-upnight 320-downnightlitenative land-downlitenative '
             'pc-downeveninglite pc-upnightlite pc-downhighlite pc-hamadera 393-hamadera photo-downphoto8').split(),
     'reduced':['320-downnightlite','land-downlite'],
@@ -59,7 +61,8 @@ groups={
 def capture(root,tag,port,key,record_lod=False):
     device,case=key.split('-',1)
     views=','.join(fixed.get(key,'').split())
-    env=dict(os.environ,QA_OUT=str(root),NM_VIEWS=views,NM_LOD='',NM_PROFILE='',NM_PARITY='',NM_STABILITY='',NM_BEDS='')
+    env=dict(os.environ,QA_OUT=str(root),NM_VIEWS=views,NM_LOD='',NM_PROFILE='',NM_PARITY='',NM_STABILITY='',NM_BEDS='',NM_CHECK_MOUNT='')
+    if record_lod and key=='pc-upshortlimitedfixed':env['NM_CHECK_MOUNT']='1'
     if record_lod and not any(v in case for v in ['hamadera','fallback','measure']):
         env['NM_BEDS']='1'
     if record_lod and key in ('pc-downshortfixed','393-downshortfixed'):
@@ -100,12 +103,7 @@ def main():
         if not args.reference:continue
         assert key not in groups['fallback']+groups['cameras'],'standalone tests'
         folder=root/args.tag/key
-        control=key.endswith('-hamadera')
-        result=compare(root/args.reference/key,folder,require_city=not control)
-        if control:
-            for path in (root/args.reference/key,folder):
-                meta=read(path)[0]
-                assert not any(a.startswith('namba-city') for a,_ in meta['assets']),path
+        result=compare(root/args.reference/key,folder,require_city=True)
         if key in groups['roof']+['pc-down','393-down','photo-downphoto8']:
             subprocess.run([sys.executable,Path(__file__).with_name('stability.py'),folder,
                             '--reference',root/args.reference/key],check=True)

@@ -7,7 +7,12 @@ async ({up,ratio,device,case:kind,env,ham})=>{
  const service=realTrainFor(route,st.sel.service,st.fromIndex,st.endIndex);
  const canonical=ham?null:(await import('/src/world/namba-frame.ts')).nambaFrame(c);
  const start=st.train.s;
- const anchors=ham?[['浜寺公園',start],['阪堺跨線橋',route.coastalLandmarks?.find(o=>o.kind==='tram-overpass').s],['諏訪ノ森',stations[st.endIndex].stopS]]:
+ const back=ham&&kind.includes('return');
+ const field=back||(ham&&kind.includes('forward'));
+ const bridge=ham?route.coastalLandmarks.find(o=>o.kind==='tram-overpass').s:0;
+ const crossing=ham?route.crossings.find(o=>o.id.endsWith('hamadera-road')).s:0;
+ if(ham&&!(back?start<crossing&&crossing<bridge:start<bridge&&bridge<crossing))throw Error('Hamadera landmark order');
+ const anchors=ham?[[back?'諏訪ノ森':'浜寺公園',start],['阪堺跨線橋',bridge],[back?'浜寺公園':'諏訪ノ森',stations[st.endIndex].stopS]]:
    [['なんば',9910],['端',9780,17],['分岐',9650],['パークス',9660,-93,21],['敷津東',9350,-40,-5],['高速',9140,2,15],['今宮戎',9020],['木津中',8810,-60,-10],['JR',8530,2,-8],['新今宮',8510,2,9]];
  let actual=0;
  c.events.on('cameraMode',e=>{actual=e.mode==='cab'?0:e.outsideVariant+1});
@@ -25,7 +30,10 @@ async ({up,ratio,device,case:kind,env,ham})=>{
  const record=()=>journey.ticks.push([st.train.s,st.train.v,st.t,st.train.notch,st.state,st.doors,st.target,st.ats.state]);
  const mobile=device!=='pc'&&device!=='test';
  const mini=kind.includes('lite');
- const shots=ham?[[0,'origin',0],[53,'exit',0],[135,'ham',3],[315,'incoming',0]]:
+ if(field)anchors.push(['諏訪ノ森3号踏切',crossing]);
+ const shots=back?[[0,'origin',0],[crossing-start-68,'crossing',0],[crossing-start+31,'ham',3],[bridge-start-32,'bridge',0]]:
+ field?[[0,'origin',0],[bridge-start-32,'bridge',0],[crossing-start-68,'crossing',0],[crossing-start+31,'ham',3]]:
+ ham?[[0,'origin',0],[53,'exit',0],[135,'ham',3],[315,'incoming',0]]:
  up?[[0,'origin',0],[150,'exit',0],[270,'school',3],[556,'bypass',0],[850,'approach',3],[1050,'parks',2],[1160,'yard',0],[1267,'ridge',3],[1280,'incoming',0],[1315,'terraces',3],[1382,'arrival',0]]:
  [[0,'origin',0],[22,'pillar',0],[36,'exit',0],[53,'end',0],[87,'switch',0],[166,'fan',0],[176,'walkway',3],[198,'tip',2],[242,'parks',3],[315,'gardens',3],[465,'cinema',2],[630,'shikitsu',0],[763,'loop',3],[810,'bypass',0],[965,'ebisu',0],[1096,'school',3],[1200,'incoming',0],[1345,'platform',0],[1394,'arrival',3],[-1,'station',3],[-2,'station2',3]];
  const match8=kind.includes('photo8');
@@ -39,7 +47,7 @@ async ({up,ratio,device,case:kind,env,ham})=>{
    probe?control:timing?shots.filter(x=>['origin','switch','gardens','station2'].includes(x[1])):
    match8||kind.includes('roof')?shots.filter(x=>['origin','arrival','station2'].includes(x[1])):mini?shots.filter(x=>['origin','exit','end','switch','tip','gardens','loop','incoming','arrival','station'].includes(x[1])):shots;
  r.render=skip;
- const tick=()=>{time+=50;window.tick();step++;if(step%40===0)record()};
+ const tick=()=>{time+=50;window.tick();step++;if(step%40===0)record();window.observeNambaCars?.()};
  // The reference phone stopped 2.40 m past the mark. Simulate a few
  // possible coasting/brake inputs on copies. Drive only via setNotch,
  // never move either the actual train or the route's stop coordinates.

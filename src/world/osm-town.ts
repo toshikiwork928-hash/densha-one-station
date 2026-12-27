@@ -1,4 +1,5 @@
 import { nambaCrosswalks } from './north/markings';
+import { townStreams } from './north/namba-streams';
 import { frontageCheck, cornerClearance, compactLots, urbanFrontage, placeFrontage, eastBlock } from './north/infill';
 import { terminalLots } from './north/parcels';
 import { alignNambaStreets } from './north/streets';
@@ -538,6 +539,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   // 七道駅前交差道路は高架下を横断しており、駅一律の地上マスクで切ると歩道橋の真下にも路面が無くなる。
   // OSMの交差点（上り基準s≈1721〜1725m、lat −31〜42）だけを上下・通し運転で同じ場所に写す。
   const shichido = sectionFrame(namba, route);
+  const streams=townStreams(route,shichido);
+  const ordinary=rnd;
   const shichidoCrossing = shichido && shichido.inR(1722) ? {
     roadS0: Math.min(shichido.mapS(1690),shichido.mapS(1740)),
     roadS1: Math.max(shichido.mapS(1690),shichido.mapS(1740)),
@@ -835,8 +838,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   }
   const filler: number[][] = [];
   {
-    const frnd = createRng(777);
+    const fallbackPlots=createRng(777);
     for (const sd of [-1, 1]) for (let cs = S0 + 6; cs < S1; cs += 12) {
+      const frnd=streams?.lot(cs)??fallbackPlots;
       if (route.noInfill?.some(z => cs > z.from && cs < z.to)) continue; // 山あい・海上橋は補完住宅を置かない
       const [lo, hi] = span(cs);
       for (let d = 13; d < 200; d += 12.5) {
@@ -1123,6 +1127,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const discarded=new GeoBatch();
   discarded.add=()=>{};
   for (const row of buildings) {
+    const rnd=streams?.wall(row[0])??ordinary;
     const [s, lat, len, wid, angDeg, lv0, tc] = row;
     const a = angDeg * Math.PI / 180;
     const type = String.fromCharCode(tc), g = gap(s, lat);
@@ -1620,6 +1625,10 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const mappedStart = trees.length;
   let nT = 0;
   const TREE_MAX = Math.min(TREE_CAP, Math.round((S1 - S0) / 1000 * TREE_PER_KM));
+  // On long routes the mapped tree limit is shared with plots as far
+  // away as Rinku. Reserved local slots cannot spill into another town.
+  const reservedTrees=streams?.capacity??0;
+  let localTrees=0;
   const roadNear = buildRoadIndex(data);
   const reservedAt = (s: number, l: number) => forecourt(s,l,3,3,0) || reserved.some(z => s > z.from && s < z.to && l > z.lat0 && l < z.lat1);
   const hamadera=route.stations.find(st=>st.name==='浜寺公園');
@@ -1652,6 +1661,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const order: Record<string, number> = { wood: 0, shrine: 1, park: 2, grave: 3 };
   treeAreas.sort((p, q) => order[p.type] - order[q.type]);
   for (const { type, pts } of treeAreas) {
+    const rnd=streams?.park(pts[0])??ordinary;
+    const terminal=reservedTrees>0&&streams?.near(pts[0]);
     let s0 = Infinity, s1 = -Infinity, l0 = Infinity, l1 = -Infinity;
     for (let i = 0; i < pts.length; i += 2) { s0 = Math.min(s0, pts[i]); s1 = Math.max(s1, pts[i]); l0 = Math.min(l0, pts[i + 1]); l1 = Math.max(l1, pts[i + 1]); }
     // 大きな公園（浜寺公園の松林など）は森に近い密度
@@ -1660,7 +1671,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const rinkuPark = shorePark(type,s0,s1);
     const reverse = rinkuPark && coast?.rev;
     for (let s = s0 + sp / 2; s < s1; s += sp) for (let l = l0 + sp / 2; l < l1; l += sp) {
-      if (!rinkuPark && nT >= TREE_MAX) break;
+      if (!rinkuPark && (terminal?localTrees>=reservedTrees:nT-localTrees>=TREE_MAX-reservedTrees)) break;
       const a = reverse ? s1-(s-s0) : s, b = reverse ? l1-(l-l0) : l;
       const sample = rinkuPark ? localSample(a,b) : rnd;
       const step = reverse ? -sp : sp;
@@ -1675,6 +1686,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       if (rinkuPark && !shoreTree(t,sample)) continue;
       trees.push(t);
       nT++;
+      if(terminal)localTrees++;
     }
   }
   // 山あいの区間（route.noInfill）: OSM に森が無くても、線路際から斜面へ木を植える（実際は線路のすぐ脇まで樹木が迫る）。
@@ -1736,7 +1748,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   }
   // 道路沿いの街路樹（幹線・主要道路、線路から 40m 以上）
   const street:TreeSpot[]=[];
-  const remaining = () => nT + gardens.length + street.length < TREE_MAX;
+  const vacant=reservedTrees-localTrees;
+  const remaining = () => nT + vacant + gardens.length + street.length < TREE_MAX;
   for (const r of data.roads) {
     if ((r[0] as number) > 1) continue;
     const w = r[1] as number, pts = r[3] as number[];
@@ -1747,6 +1760,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
         for (const side of [-1, 1]) {
           const ts = ss + ns * side * (w / 2 + 4), tl = ll + nl * side * (w / 2 + 4);
           const priority = mainland(ts) && gap(ts,tl)<=122;
+          const rnd=streams?.road(ts)??ordinary;
           if (!priority && !remaining()) continue;
           if (guidedLot.length && waterFootprint(ts, tl, 3, 3, guidedLot)) continue;
           if (occ.has(ck(ts, tl)) || waterFootprint(ts, tl, 2, 2, parkingAreas) || reservedAt(ts, tl) || roadBlocksFootprint(ts, tl, 6.5, 6.5, 0)) continue;
@@ -1761,7 +1775,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   }
   // Preserve each group together. Only a saturated route needs to give back
   // slots. Prefer thinning distant dense stands over a small park by the line.
-  const excess = nT + gardens.length + street.length - TREE_MAX;
+  const excess = nT + vacant + gardens.length + street.length - TREE_MAX;
   if (excess > 0) {
     const mapped = trees.slice(mappedStart, mappedStart+nT);
     const counts = new Map<number,number>();

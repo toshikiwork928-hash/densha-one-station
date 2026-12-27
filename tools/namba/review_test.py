@@ -4,10 +4,15 @@ import functools,http.server,threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-def check(root,origin):
+def check(root,origin,photos=None):
     root=Path(root).resolve()
     data=json.loads((root/'shots.json').read_text())
     frames=data['frames']
+    originals={}
+    if photos:
+        originals={hashlib.sha256(p.read_bytes()).hexdigest()[:12]:p.resolve()
+                   for p in Path(photos).iterdir() if p.suffix.lower() in ('.jpg','.jpeg')}
+        assert any('trace' in f for f in frames) and originals
     for f in frames:
         for path,expected in zip(f['photos']+f.get('hud',[]),f['match']['hashes']+f.get('hudHashes',[]),strict=True):
             assert (root/path).resolve().is_relative_to(root)
@@ -69,7 +74,7 @@ def check(root,origin):
             display(1%len(frames))
             page.keyboard.press('ArrowLeft')
             display(0)
-            click('summary')
+            click('#factsTitle')
             assert data['frames'][0]['destination'] in page.locator('#facts').inner_text()
             variations={tuple(f['pose']['px']):i for i,f in enumerate(frames)}
             indices=range(len(frames)) if w>844 else sorted(variations.values())
@@ -85,7 +90,49 @@ def check(root,origin):
                     for mode in ('pair','old','new','wipe'):
                         click(f'[data-view="{mode}"]')
                         display(i,mode)
-            print(w,h,'verified',len(indices),'frames and',len(variations),'aspect presets',flush=True)
+            tested=0
+            for i,f in enumerate(frames):
+                if 'trace' not in f:continue
+                t=f['trace']
+                if w<=844 and t['number'] not in (1,3,8):continue
+                page.locator('#select').select_option(str(i+1))
+                display(i)
+                click('#traceTitle')
+                page.locator('#traceMap svg').wait_for()
+                assert page.locator('#traceMap circle').count()==len(t['points'])
+                page.locator('#traceMap img').evaluate('(el)=>el.decode()')
+                if t.get('viewport'):
+                    assert not page.locator('#pointKey').is_visible()
+                    assert page.locator('#traceMap img').get_attribute('src')==f['hud'][1]
+                else:
+                    click('#pointsOn')
+                    assert not page.locator('#traceMap svg').is_visible()
+                    click('#pointsOn')
+                if photos:
+                    local=page.locator('#localFile')
+                    wrong=next(p for k,p in originals.items() if k!=t['digest'])
+                    local.set_input_files(wrong)
+                    page.locator('#localStatus').filter(has_text='一致しません').wait_for()
+                    assert not page.locator('#original').count()
+                    local.set_input_files(originals[t['digest']])
+                    page.locator('#original').wait_for()
+                    assert page.locator('#original').bounding_box()==page.locator('#traceMap img').first.bounding_box()
+                    if t.get('viewport'):
+                        assert page.locator('#original').evaluate("""el=>{
+                            const [x,y]=el.style.objectPosition.split(' ').map(parseFloat);
+                            return el.style.objectFit==='cover' && x===50 &&
+                              Math.abs((2048-922*794/412)*y/100-235)<.01;
+                        }""")
+                    page.locator('#strength').fill('26')
+                    assert page.locator('#original').evaluate('el=>el.style.opacity')=='0.26'
+                assert page.evaluate('document.documentElement.scrollWidth')<=w
+                click('#traceTitle')
+                page.locator('#traceMap svg').wait_for(state='detached')
+                assert not page.locator('#traceMap img').count()
+                assert page.locator('#localFile').input_value()==''
+                assert not errors,errors[:2]
+                tested+=1
+            print(w,h,'verified',len(indices),'frames',len(variations),'aspect presets',tested,'traces',flush=True)
             page.close()
         b.close()
 
@@ -98,6 +145,6 @@ if __name__=='__main__':
     with http.server.ThreadingHTTPServer(('127.0.0.1',0),handler) as server:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
-            check(root,'http://127.0.0.1:'+str(server.server_port))
+            check(root,'http://127.0.0.1:'+str(server.server_port),sys.argv[2] if len(sys.argv)>2 else None)
         finally:
             server.shutdown()

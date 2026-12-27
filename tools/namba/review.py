@@ -78,6 +78,27 @@ CASES=[
     ('pc-hamadera','ham','浜寺公園を出た編成全景'),
     ('pc-hamadera','incoming','諏訪ノ森へ向かう運転台'),
     ('393-hamadera','ham','幅393で比べる沿線の密度'),
+  ]),
+  ('通常の入口から乗務',[
+    ('pc-downentry','exit','PCでノッチを操作した後のなんば駅'),
+    ('393-downentry','station2','幅393で乗務を始めた列車の新今宮停車'),
+    ('320-upentry','arrival','幅320で上りを選んでなんばに進入'),
+    ('land-downentry','exit','横向きのタッチ操作でなんばを出発'),
+  ]),
+  ('比較区間を上下に走る',[
+    ('pc-hamaderaforward','bridge','浜寺公園から諏訪ノ森へ　阪堺跨線橋の手前'),
+    ('pc-hamaderaforward','crossing','浜寺公園から諏訪ノ森へ　3号踏切の手前'),
+    ('pc-hamaderareturn','crossing','諏訪ノ森から浜寺公園へ　3号踏切の手前'),
+    ('pc-hamaderareturn','bridge','諏訪ノ森から浜寺公園へ　阪堺跨線橋の手前'),
+  ]),
+  ('列車から見る庭園の移り変わり',[
+    ('pc-down','parks','画面23から約66 m進み、映画館の屋根が入る'),
+    ('pc-down','gardens','画面23から約139 m進み、ホテルが庭園を隠す'),
+  ]),
+  ('9番線の距離標',[
+    ('pc-upshortlimitedfixed','boardcab','空港特急の進入方向から見た200 m標'),
+    ('pc-upshortlimitedfixed','boardfoot','点字ブロックと標柱の足元'),
+    ('pc-upshortlimitedfixed','boardrear','先細りの床の上で距離標を裏側から見る'),
   ])
 ]
 MODES={0:'運転台',1:'俯瞰追従',2:'前方斜め',3:'編成全景',4:'ホーム定点','fixed':'検査用固定視点','map':'検査用正投影'}
@@ -104,7 +125,7 @@ def prepare(root,out,tag,reference,revision,only=None):
                 continue
             folders=[root/tagname/key for tagname in (reference,tag)]
             if key not in sessions:
-                report=compare(*folders,require_city='hamadera' not in key)
+                report=compare(*folders,require_city=True)
                 a=read(folders[0])[0]
                 m,_,frames=read(folders[1])
                 assert m['qualityProbe']==a['qualityProbe']
@@ -149,6 +170,34 @@ def prepare(root,out,tag,reference,revision,only=None):
     assert len(set((r['key'],r['name']) for r in records))==len(records)>0
     return dict(reference=BASE,candidate=revision,frames=records,sessions=counts)
 
+def add_alignment(data,points,partial=False):
+    # Private source photographs stay out of the archive. A local file can
+    # only be paired with the view measured from that exact photograph.
+    sources=[
+        ('record-downshortfixed','windshield','54de9f9143a1'),
+        ('record-downshorteveningfixed','project2','0a743b1264bc'),
+        ('map-downshortfixed','map3','ce2deffff2eb'),
+        ('map-downshortfixed','map4','c9a33c5afee5'),
+        ('map-downshortfixed','map5','ff05a3cb993e'),
+        ('map-downshortfixed','map6','7f16614577d2'),
+        ('map-downshortfixed','map7','94efdb0b911a'),
+    ]
+    rows={(v['key'],v['name']):v for v in data['frames']}
+    for n,(key,view,source) in enumerate(sources,1):
+        if partial and (key,view) not in rows:continue
+        record=rows[(key,view)]
+        scan=points[view]
+        assert record['match']['hashes'][1]==scan['sha256'],view
+        assert record['pose']['px']==scan['size'] and scan['points'],view
+        record['trace']=dict(number=n,digest=source,points=scan['points'])
+    # Image 8 is the phone screen, including the browser bars. The
+    # gameplay rectangle starts at row 235 and ends before row 2012.
+    key=('photo-downphoto8','station2')
+    if key in rows or not partial:
+        record=rows[key]
+        assert record['pose']['px']==[412,794] and len(record['hud'])==2
+        record['trace']=dict(number=8,digest='cd6920e05725',points=[],viewport=[922,2048,235])
+
 def write_files(out,data):
     records=data['frames']
     payload=json.dumps(data,ensure_ascii=False,indent=1,allow_nan=False)
@@ -182,6 +231,7 @@ if __name__=='__main__':
     ap.add_argument('revision',help='full candidate revision of the recorded build')
     ap.add_argument('--tag',default='candidate')
     ap.add_argument('--reference',default='public')
+    ap.add_argument('--survey',type=Path,help='points.json from projection.py on these exact images')
     ap.add_argument('--only',nargs='+',help='include selected capture folders only')
     args=ap.parse_args()
     assert len(args.revision)==40 and all(c in '0123456789abcdef' for c in args.revision)
@@ -189,5 +239,6 @@ if __name__=='__main__':
     args.out.mkdir(parents=True)
     (args.out/'images').mkdir()
     data=prepare(Path(os.environ['QA_OUT']),args.out,args.tag,args.reference,args.revision,args.only)
+    if args.survey:add_alignment(data,json.loads(args.survey.read_text()),bool(args.only))
     write_files(args.out,data)
     print(len(data['frames']),'matched pairs,',len(data['sessions']),'cases',args.out)

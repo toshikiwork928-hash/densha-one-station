@@ -4,6 +4,7 @@ Use the same route and train as the fixed shots. Survey marks are manual
 readings, not independent ground truth. No photographic data are bundled.
 """
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -101,13 +102,15 @@ def check_camera(row,marks):
     return max(errors)
 
 
-def aligned(marks,row,number):
+def aligned(marks,row,number,record=None):
     errors=[]
     u,v=row['px']
     for i,(_,_,x,y) in enumerate(MAPS[number]):
         assert 0<x<276 and 0<y<613
         p=pixel(row,marks[f'{number}/{i}'])
-        errors.append(math.dist(p,[x*u/276,y*v/613])*row['meters']/v)
+        q=[x*u/276,y*v/613]
+        if record:record(row['name'],f'{number}/{i}',p,q)
+        errors.append(math.dist(p,q)*row['meters']/v)
     return len(errors),sum(errors)/len(errors),max(errors)
 
 
@@ -126,11 +129,15 @@ def vertex(part,p):
 
 def report(frames,assembled,parts):
     marks=assembled['marks']
+    readings={}
     def placement(key):
         return assembled['parts']['Shell_NM_'+key]
     def geo(key):
         return parts['Shell_NM_'+key]
-    def survey(key,p,q):
+    def mark(view,key,p,q):
+        readings.setdefault(view,[]).append(dict(name=key,model=p,reference=q,delta=math.dist(p,q)))
+    def survey(view,key,p,q):
+        mark(view,key,p,q)
         print(key,'target',q,'projected',[round(v,2)for v in p],
               'delta',round(math.dist(p,q),2),'px')
     def scan(key,p,q):
@@ -139,18 +146,19 @@ def report(frames,assembled,parts):
     errors=[check_camera(row,marks)for row in frames.values()]
     print('maximum visible landmark error',round(max(errors),4),'px')
     for j in MAPS:
-        n,avg,worst=aligned(marks,frames['map'+str(j)],j)
+        n,avg,worst=aligned(marks,frames['map'+str(j)],j,mark)
         print('map',j,n,'initial controls, mean / max',round(avg,2),round(worst,2),'m')
     first=frames['windshield']
     right,=[m for m in placement('Nose')if math.dist(m[12:15],marks['join'])<.002]
     tip=on_model(right,vertex(geo('Nose'),(3.83,1.51,19.24)))
     join=on_model(right,vertex(geo('Nose'),(4.49,1.51,0)))
-    survey('taper',pixel(first,tip),(1082,485))
+    survey('windshield','taper',pixel(first,tip),(1082,485))
     # Follow the full-width edge towards Namba for the lower scanline.
     along=on_model(right,(4.49,1.51,-10))
-    print('edge at y=643, target 1149 projected',round(cross(pixel(first,join),pixel(first,along),643),2))
+    edge=cross(pixel(first,join),pixel(first,along),643)
+    survey('windshield','edge',(edge,643),(1149,643))
     p,=[m for m in placement('Capital')if math.dist(m[12:15],marks['foot'])<.002]
-    survey('column',pixel(first,p[12:15]),(1158,499))
+    survey('windshield','column',pixel(first,p[12:15]),(1158,499))
 
 
     other=frames['project2']
@@ -158,6 +166,8 @@ def report(frames,assembled,parts):
         points=sorted(x for line in assembled['rails']for x in section(row,line,y)if 780<x<1080)
         assert len(points)==2,points
         scan(row['name']+' rail centres',points,expect)
+        for i,x in enumerate(points):
+            mark(row['name'],'rail '+str(i),(x,y),(expect[i],y))
     levels=[]
     for matrix in placement('Portal'):
         p,q=[on_model(matrix,(x,.55,0))for x in (-5,5)]
@@ -169,7 +179,10 @@ def report(frames,assembled,parts):
             if y>0:
                 levels.append(y)
     assert len(levels)>=4
-    scan('beam centres at x=1024',sorted(levels)[:4],(225,314,351,371))
+    beams=(225,314,351,371)
+    scan('beam centres at x=1024',sorted(levels)[:4],beams)
+    for i,y in enumerate(sorted(levels)[:4]):
+        mark('project2','beam '+str(i),(1024,y),(1024,beams[i]))
     movie=frames['cinemaphoto']
     assert movie['px']==[540,720]
     def corner(key,u,v,h):
@@ -177,13 +190,15 @@ def report(frames,assembled,parts):
         return on_model(matrix,park_vertex(geo(key),u,v,h))
     for t,expect in [(325,(70,139)),(156,(295,6))]:
         x,y=pixel(movie,corner('Parks',t,172,44.3))
-        survey('cinema '+str(t),(x*377/540,y*503/720),expect)
+        survey('cinemaphoto','cinema '+str(t),(x*377/540,y*503/720),expect)
     for key,u,v,h,expect in [
       ('ParkTower',759,959,149.12,(579,34)),('ParkTower',826,959,149.12,(647,34)),
       ('ParkTower',759,959,16.45,(581,562)),('ParkTower',826,959,16.45,(642,562)),
       ('ParkTower',660,748,149.12,(523,19)),('ParkTower',660,748,16.45,(525,456)),
       ('Parks',156,402,44.3,(294,260)),('Parks',325,402,44.3,(384,260))]:
-        survey(key,pixel(frames['museum'],corner(key,u,v,h)),expect)
+        survey('museum',key,pixel(frames['museum'],corner(key,u,v,h)),expect)
+    return {key:dict(sha256=frames[key]['sha256'],points=values,
+        size=[377,503] if key=='cinemaphoto' else frames[key]['px']) for key,values in readings.items()}
 
 
 def landmarks():
@@ -206,7 +221,7 @@ def load(root):
         assert not data['errors']
         for k in want:
             row,=[r for r in data['stats']if r['name']==k]
-            assert (root/case/(k+'.png')).is_file()
+            row['sha256']=hashlib.sha256((root/case/(k+'.png')).read_bytes()).hexdigest()
             result[k]=row
     return result
 
@@ -217,4 +232,5 @@ if __name__=='__main__':
     ap.add_argument('out',type=Path)
     args=ap.parse_args()
     shots=load(args.captures)
-    report(shots,data(args.out,landmarks()),gltf('namba-city-lite'))
+    points=report(shots,data(args.out,landmarks()),gltf('namba-city-lite'))
+    (args.out/'points.json').write_text(json.dumps(points,ensure_ascii=False,indent=1,allow_nan=False)+'\n')

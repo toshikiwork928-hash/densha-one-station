@@ -20,8 +20,10 @@ mobile=width!=1100
 out=Path(os.environ.get('QA_OUT','out/namba'))/tag/str(width)
 out.mkdir(exist_ok=True,parents=True)
 cache=Path(os.environ.get('QA_CACHE','out/cc0'))
-dist=root/'dist'
+reference=os.getenv('NM_RELEASE_DIST')
+dist=Path(reference).resolve() if reference else root/'dist'
 assert (dist/'index.html').is_file() and not any(p.is_symlink()for p in dist.rglob('*'))
+assert bool(list((dist/'assets').glob('namba-city*.gz')))==(not reference)
 
 class Assets(SimpleHTTPRequestHandler):
     def __init__(self,*args,**kw):super().__init__(*args,directory=str(dist),**kw)
@@ -38,7 +40,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Assets) as server,sync_playwright() as 
     worker.start()
     origin=f'http://127.0.0.1:{server.server_port}'
     b,t,errors,warnings,assets=open_game(p,origin,width,height,mobile,cache)
-    result=dict(version=b.version,size=[width,height],assets=assets,errors=errors,warnings=warnings,states=[])
+    result=dict(version=b.version,size=[width,height],reference=bool(reference),assets=assets,errors=errors,warnings=warnings,states=[])
     started=time.monotonic()
     def write():
         (out/'built.json').write_text(json.dumps(result,indent=1,ensure_ascii=False))
@@ -115,7 +117,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Assets) as server,sync_playwright() as 
         t.wait_for_selector('#pauseOverlay:not([hidden])')
         snapshot('paused')
         assert len({name for name,status in assets if name.endswith('.mp3') and status==200})==5
-        assert any(name.startswith('namba-city') and status==200 for name,status in assets)
+        assert any(name.startswith('namba-city') and status==200 for name,status in assets)==(not reference)
         assert not any('近景を読' in w or 'WebGL context lost' in w for w in warnings)
         assert not errors,errors[:5]
         result['success']=True

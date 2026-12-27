@@ -1,7 +1,7 @@
 """Negative controls for the comparison. Supply one complete moving journey."""
 import copy, json, math, sys, tempfile
 from pathlib import Path
-from compare import check_pose, compare, read
+from compare import check_pose, compare, hamadera_parts, phone_stop, read
 
 def must_reject(reason,fn):
     try:
@@ -31,6 +31,9 @@ def run(folder):
         # before the first PNG is read from the empty temporary directory.
         original=json.loads((folder/'stats.json').read_text())
         journey=json.loads((folder/'journey.json').read_text())
+        (path/'stats.json').write_text(json.dumps(dict(original,warnings=['AbortError'])))
+        (path/'journey.json').write_text(json.dumps(journey))
+        must_reject('fallback after timeout',lambda:compare(folder,path))
         def trial(reason,mutate):
             data=copy.deepcopy(original)
             j=copy.deepcopy(journey)
@@ -61,3 +64,18 @@ def run(folder):
 
 if __name__=='__main__':
     run(Path(sys.argv[1]))
+    phone=Path(sys.argv[1]).parent/'photo-downphoto8'
+    if phone.is_dir():
+        meta,_,rows=read(phone)
+        for label,change in [('phone clock',{'clock':rows[-1]['clock']+1}),
+                             ('phone stop',{'s':rows[-1]['s']+.02})]:
+            must_reject(label,lambda:phone_stop(meta,[dict(rows[-1],**change)]))
+    for folder in sys.argv[2:]:
+        meta,_,rows=read(Path(folder))
+        hamadera_parts(meta,rows)
+        bad=copy.deepcopy(rows)
+        bad[0]['draws']['North_Shell_NM_Parks']=1
+        must_reject('terminal model submitted at Hamadera',lambda:hamadera_parts(meta,bad))
+        bad=copy.deepcopy(rows)
+        del bad[0]['draws']['Shell_Bridge']
+        must_reject('tram bridge not drawn',lambda:hamadera_parts(meta,bad))

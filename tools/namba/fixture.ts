@@ -30,7 +30,7 @@ import {runningLines} from '../src/debug/clearance';
 const low=!!process.env.LITE;
 const release=process.argv.includes('--reference');
 if(release){
-  for(const key of ['PAIRS','WALKS','ENDS','ROOTS','SWEEP','PROJECTION','SHELTERS','TIES'])
+  for(const key of ['PAIRS','WALKS','ENDS','ROOTS','SWEEP','PROJECTION','SHELTERS','TIES','SIGN_CYCLE'])
     assert(!process.env[key],key+' requires the new assets');
 }
 // Exercise the registered forest listener in isolation. Other listeners
@@ -122,6 +122,33 @@ if(release)assert(c.scene.getObjectByName('North_Shell_Bridge'),'missing release
 const canonical=nambaFrame(c)!;
 const frame=sectionFrame(namba,c.route)!;
 assert(canonical&&frame&&paths.length);
+if(process.env.SIGN_CYCLE){
+  // TOP first constructs one service, then replaces its signs after
+  // finishNorth has disposed the construction kit. A single assembly
+  // cannot detect loss of the platform mount on the second service.
+  const ids=c.route.services!.map(s=>s.id);
+  const others=ids.filter(k=>k!==svc);
+  assert(ids.includes(svc)&&others.length>0);
+  const samples=[];
+  for(const event of ['serviceChange','reset'] as const){
+    const first=c.scene.getObjectByName('stopSigns')!.children[0];
+    for(const id of [...others,svc]){
+      c.service=applyService(c.route,id);
+      assert.equal(c.service?.id,id);
+      if(event==='reset')c.events.emit('reset',{});
+      else c.events.emit('serviceChange',{service:c.service!});
+      c.scene.updateMatrixWorld(true);
+      const {footed,grounded,westGap}=endTest(c,canonical);
+      samples.push({event,id,footed,grounded,westGap});
+    }
+    assert.notEqual(c.scene.getObjectByName('stopSigns')!.children[0],first,'no sign rebuild');
+  }
+  assert.equal(samples.length,2*ids.length);
+  assert.deepEqual(samples.slice(ids.length).map(({event,...s})=>s),
+                   samples.slice(0,ids.length).map(({event,...s})=>s));
+  console.log('mounts',id,JSON.stringify({low,samples}));
+  process.exit(0);
+}
 if(process.env.BAND){
   console.log('paving',id,JSON.stringify(longEdges(c,canonical)));
   if(process.env.BAND==='only')process.exit(0);

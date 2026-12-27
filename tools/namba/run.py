@@ -19,9 +19,11 @@ if entry or 'native' in case:ratio=1
 fallback='fallback' in case
 short='short' in case
 ham='hamadera' in case
-route='shiokaze' if ham else ('namba' if up else 'namba-up') if short else ('izumisano-namba' if up else 'namba-izumisano')
-service='local' if ham or 'local' in case else 'southern'
+reverse_ham=ham and 'return' in case
+route=('shiokaze-up' if reverse_ham else 'shiokaze') if ham else ('namba' if up else 'namba-up') if short else ('izumisano-namba' if up else 'namba-izumisano')
+service='local' if ham or 'local' in case else 'limited' if 'limited' in case else 'southern'
 first,last=('浜寺公園','諏訪ノ森') if ham else ('新今宮','なんば') if up else ('なんば','天下茶屋')
+if reverse_ham:first,last=last,first
 sel=dict(routeId=route,service=service,stageId='all',mode='normal',vehicles={})
 env=dict(timeOfDay='night' if 'night' in case else 'evening' if 'evening' in case else 'noon',weather='rain' if 'night' in case else 'clear',intensity=.6,quality='low' if mobile else 'mid')
 if 'high' in case:env['quality']='high'
@@ -32,6 +34,10 @@ def save(name,v):
 def log(*s):print(time.strftime('%T'),*s,flush=True)
 with sync_playwright() as p:
  b,t,errors,warnings,assets=open_game(p,origin,width,height,mobile,cache,fallback)
+ if case=='upwithouttramfixed':
+  # The alternate road mask at Hamadera changes which infill houses can
+  # fit farther along the northern part of this same through route.
+  t.route('**/hamadera.glb.gz',lambda r:r.fulfill(status=200,body=b'invalid for field failure control'))
  t.add_init_script("""if(!%s){localStorage.setItem('densha.selection.v1',JSON.stringify(%s));localStorage.setItem('densha.env.v1',JSON.stringify(%s));}
  performance.setResourceTimingBufferSize(4096);
  const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>{if(f.name==='loop'){window.tick=f;return 0}return raf(f)};
@@ -79,11 +85,30 @@ with sync_playwright() as p:
  meta['downloads']=downloads()
  assert probe['quality']==env['quality'] and probe['dpr']==1,probe
  assert all(probe[k]==probe['spec'][k] for k in ('shadows','shadowSize')),probe
+ if case=='upwithouttramfixed':
+  assert any('浜寺の近景を読み込めないため' in w for w in warnings),warnings
+  assert t.evaluate("()=>!__densha.scene.getObjectByName('Hamadera_2021')&&!!__densha.scene.getObjectByName('North_Shell_NM_Parks')")
+ elif case=='upfixed':
+  assert t.evaluate("()=>!!__densha.scene.getObjectByName('Hamadera_2021')")
  if fallback:
   assert any('なんば構内の近景' in w for w in warnings),warnings
   assert t.evaluate("()=>!__densha.scene.getObjectByName('North_Shell_NM_Parks')")
+ # Network timeouts can leave an otherwise valid pose with the fallback town.
+ # Only the deliberate corrupt-asset controls may emit their own warning.
+ def check_assets():
+  expected=('なんば構内の近景' if fallback else
+            '浜寺の近景を読み込めないため' if case=='upwithouttramfixed' else None)
+  bad=[w for w in warnings if not expected or expected not in w or 'AbortError' in w]
+  if bad:raise RuntimeError(str(bad[:3]))
+ check_assets()
+ if not ham:
+  meta['shinLighting']=t.evaluate(js('lighting'),False)
+  log('shelter lighting',meta['shinLighting'])
  fixed='fixed' in case
  if fixed:meta['shots']=t.evaluate(js('fixed'),dict(ratio=ratio,filter=os.getenv('NM_VIEWS')))
+ if 'rolling' in case:
+  assert not (entry or fixed or ham or fallback)
+  meta['shots']=[[0,'outside',2]]
  meta.update(menu=init,assets=assets,version=b.version,init_seconds=round(time.monotonic()-launch,2),case=case)
  log('ready',str(meta)[:385],errors[:2],warnings[:3])
  assert meta['stops']==[first,last] and meta['service']==service
@@ -100,10 +125,23 @@ with sync_playwright() as p:
   (out/(name+'.png')).write_bytes(base64.b64decode(row.pop('image')))
   stats.append(row)
   log(name,row.get('s'),row['eye'],row['api'],errors[:1])
+  point_view=('exit' if entry else 'origin') if up else 'arrival'
+  if not (ham or fixed) and name==point_view:
+   meta['shinLighting']=t.evaluate(js('lighting'),True)
+  if fixed and name.startswith('board'):
+   mount=row['boardMount']
+   log('200 m',mount)
+   if os.getenv('NM_CHECK_MOUNT'):
+    assert meta['train']=='0214' and meta['service']=='limited'
+    assert all(abs(mount[k]-goal)<.003 for k,goal in
+               dict(s=9780,l=-21.55,plate=2.2,width=.7,foot=1.51).items()),mount
   if not fixed and name in os.getenv('NM_PARITY','').split(','):
-   result=t.evaluate(js('parity'),bool(os.getenv('NM_BANDS')))
-   save(name+'-parity.json',result)
-   log('geometry',name,result)
+   bands=os.getenv('NM_BANDS')
+   passes=[('rails-',True),('fittings-',False)] if bands=='both' else [('',bool(bands))]
+   for label,rails in passes:
+    result=t.evaluate(js('parity'),rails)
+    save(name+'-'+label+'parity.json',result)
+    log('geometry',name,result)
   if not fixed and name in os.getenv('NM_PROFILE','').split(','):
    timing=t.evaluate(js('measure'),dict(samples=int(os.getenv('NM_SAMPLES',0)),warmup=int(os.getenv('NM_WARMUP',0))))
    save(name+'-profile.json',timing)
@@ -117,7 +155,21 @@ with sync_playwright() as p:
    save('roof.json',stability)
    log('station roof',stability['covers'],'bays',stability['step'],'m per step')
   record()
- meta['end']=None if fixed else t.evaluate('()=>finishNamba()')
+ if 'rolling' in case:
+  rolling=t.evaluate(js('cars'))
+  save('cars.json',rolling)
+  log('vehicle triangles',rolling['placements'],rolling['narrow'],'pairs',rolling['conflicts'],'cuts')
+  assert rolling['frames']==rolling['result']['steps']-2 and rolling['frames']>500,rolling['frames']
+  assert rolling['sets']['playerTrain']==meta['cars'] and rolling['placements']['playerTrain']>1000
+  assert len(rolling['parked'])==5 and all(rolling['sets'].get(k)==n for k,(_,n) in rolling['parked'].items())
+  assert rolling['faces'].get('platform-slab') and rolling['faces'].get('pilot-platform-trim')
+  if case=='downshorteveningrolling':
+   assert rolling['placements'].get('timetable-counter',0)>0
+  assert rolling['maxStep']<3 and rolling['tops']['playerTrain']>4.5
+  assert rolling['broad']>0 and rolling['narrow']>0
+  assert not rolling['conflicts'],rolling['issues'][:3]
+  meta['end']=rolling['result']
+ else:meta['end']=None if fixed else t.evaluate('()=>finishNamba()')
  if fixed and os.getenv('NM_LOD'):
   lod=t.evaluate(js('lod'),probe['quality']=='low')
   save('lod.json',lod)
@@ -145,3 +197,4 @@ with sync_playwright() as p:
  log('done',str(meta['end'])[:430],errors[:3])
  b.close()
  if errors:raise RuntimeError(str(errors[:4]))
+ check_assets()

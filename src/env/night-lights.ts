@@ -1,5 +1,6 @@
 import { litConcourse } from '../world/field/south-scope';
 import { PLATFORM_TOP } from '../world/platform-level';
+import { shinLighting } from '../world/north/shin';
 // 夜間照明: 自列車の前照灯、駅ホーム照明（点光源少数 + 偽の光だまり）、沿線の街灯
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -50,7 +51,7 @@ export function createNightLights(ctx: GameContext): NightLights {
     polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: true, color: 0x000000,
   });
   const poolGeo = new THREE.PlaneGeometry(1, 1); poolGeo.rotateX(-Math.PI / 2);
-  const pools: { s: number; lat: number; y: number; r: number; g?: number }[] = [];
+  const pools: { s: number; lat: number; y: number; r: number; w?: number; g?: number }[] = [];
   // 光源の芯（発光体）
   const bulbs: { s: number; lat: number; y: number; w: number; d: number; g?: number }[] = [];
   const glows: { s: number; lat: number; g: number }[] = [];
@@ -62,6 +63,13 @@ export function createNightLights(ctx: GameContext): NightLights {
   // 2面4線駅はホームが待避線側（lat0 だけずれる）で、対向側の外にもホーム
   for (const sta of route.stations) {
     const s0 = sta.platform.from, s1 = sta.platform.to, len = s1 - s0;
+    const fitted = sta.name==='新今宮' && shinLighting(scene);
+    if (fitted) {
+      for (const {s,lat,width} of fitted.bays)
+        pools.push({ s, lat, y:PLATFORM_TOP+.03, w:width, r:10.4 });
+      platSpots.push({ wash:false, sc:(s0+s1)/2, pos:fitted.lamps.map(p=>track.at(p.s,p.lat,4.5)) });
+      continue;
+    }
     const L1 = Math.max(...route.tracks), lp = sta.loop?.lat ?? 0;
     // [蛍光灯の横位置, 照らす床の横位置[]]。島式ホームは中央に蛍光灯、床は両側
     const L0 = Math.min(...route.tracks), mid = (L0 + L1) / 2;
@@ -139,7 +147,7 @@ export function createNightLights(ctx: GameContext): NightLights {
   const poolMesh = new THREE.InstancedMesh(poolGeo, poolMat, pools.length);
   pools.forEach((p, i) => {
     const t = track.trackAt(p.s); q.setFromEuler(e.set(0, -t.phi, 0));
-    poolMesh.setMatrixAt(i, m4.compose(place(p.s, p.lat, p.y, p.g), q, v.set(p.r, 1, p.r)));
+    poolMesh.setMatrixAt(i, m4.compose(place(p.s, p.lat, p.y, p.g), q, v.set(p.w ?? p.r, 1, p.r)));
   });
   poolMesh.renderOrder = 2; poolMesh.userData.noShadow = true; poolMesh.visible = false; scene.add(poolMesh);
   // 街灯のにじみ（スプライト）

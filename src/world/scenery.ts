@@ -1,4 +1,5 @@
 import { plant, finishForest } from './field/vegetation';
+import { treeStreams } from './north/namba-streams';
 import { fieldSkin } from './field/south-finish';
 import { passExtent, releaseRanges } from './field/south-scope';
 import { allSouth,southAtlas,southLandscape } from './field/south';
@@ -256,7 +257,8 @@ export function prepareSceneryModels(loaded: LoadedAssets): SceneryModels {
 
 // 沿線に配置。各カテゴリはモデル配列からランダムに選ぶ
 export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot[] = [], water: WaterMask | null = null): void {
-  const { rng: rnd, route, track: { trackAt } } = ctx, T = getTerrain(ctx);
+  const { rng, route, track: { trackAt } } = ctx, T = getTerrain(ctx);
+  let rnd=rng;
   const bridge = route.airportBridge;
   const airportSites = bridge ? airportArchitectureReservations(route) : [];
   const TS0 = bridge?.islandAtStart ? bridge.to : route.extent.from;
@@ -348,7 +350,9 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
   const coast=releaseRanges(route)[1];
   const local=coast&&southLandscape(ctx,true,true);
   const localGarden=local?.trees.slice(0,5);
+  const paletteStreams=osm?treeStreams(route,rng):undefined;
   for (const t of spots) {
+    rnd=paletteStreams?.at(t.s)??rng;
     const shore=coast&&t.s>=coast.from&&t.s<=coast.to&&local;
     if(t.grove!==undefined){
       put((shore?shore.trees:passTrees??M.trees)[t.grove]??M.trees[0],t.s,t.lat,t.s*2.397,t.k,t.y,t);
@@ -371,6 +375,7 @@ export function placeScenery(ctx: GameContext, M: SceneryModels, spots: TreeSpot
     const yaw=rnd()*6;
     if(!t.fieldPlanted)put(model,t.s,t.lat,yaw,(t.small ? KIT_SCALE.bushes*1.3 : KIT_SCALE.trees)*t.k,t.y,t);
   }
+  paletteStreams?.finish();
   finishForest(ctx);
   buildSceneryBatches(ctx, items);
   groveContacts(ctx,roots);

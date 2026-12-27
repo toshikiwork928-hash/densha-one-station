@@ -77,11 +77,11 @@ function define(sg: Sign, lat0: number, parent: THREE.Object3D, sixOnly = false)
 
 /** 標識を立てる。優先度の高いもの（停止位置目標 → 距離標 → 速度制限 → 解除 → 予告）から順に、前後 NEAR_S 以内で横に重なる標識があれば
  *  外側（走行線から離れる向き）へ横にずらす。標識の向きは走行線の接線に直角（待避線の S字区間でも正対する） */
-function place(ctx: GameContext, defs: Def[], base: (d: Def) => number): void {
+function place(ctx: GameContext, defs: Def[], base: (d: Def) => number,
+               terminal: ReturnType<typeof terminalSection>): void {
   const placed: { s: number; lat: number; w: number }[] = [];
   const rails = trackLines(ctx.route), loops = loopTracks(ctx);
   const thirds = ctx.route.stations.flatMap(st => coastalThirdTracks(ctx.route, st));
-  const terminal = hasNorthPart(ctx.scene, 'NM_West') ? terminalSection(ctx.route) : null;
   for (const d of [...defs].sort((a, b) => a.pri - b.pri || a.s - b.s)) {
     const dir = d.lat >= base(d) ? 1 : -1;
     const nearbyPoles = catenaryPoles(ctx.scene).filter(p => Math.abs(p.s - d.s) < 1.2);
@@ -124,10 +124,13 @@ function clear(group: THREE.Group): void {
 
 export function buildSigns(ctx: GameContext): void {
   const { route, track, events } = ctx;
+  // finishNorth discards its construction kit before TOP can change
+  // services. The installed platform and its section frame stay in place.
+  const terminal = hasNorthPart(ctx.scene, 'NM_West') ? terminalSection(route) : null;
   const stopGroup = new THREE.Group(); stopGroup.name = 'stopSigns'; ctx.scene.add(stopGroup);
   const group = new THREE.Group(); group.name = 'limitSigns'; ctx.scene.add(group);
   if (!route.services) {
-    place(ctx, route.signs.filter(sg => sg.kind !== 'stopMarker').map(sg => define(sg, 0, ctx.scene)), () => 0);
+    place(ctx, route.signs.filter(sg => sg.kind !== 'stopMarker').map(sg => define(sg, 0, ctx.scene)), () => 0, terminal);
     return;
   }
   // 停止位置と制限の標識は同じ並びで重なりを判定するため、まとめて作り直す
@@ -159,7 +162,7 @@ export function buildSigns(ctx: GameContext): void {
         defs.push(define({ kind: 'limitNotice', s: c.notice, kmh: c.kmh }, track.pathLat(c.notice), group));
       }
     }
-    place(ctx, defs, d => track.pathLat(d.s));
+    place(ctx, defs, d => track.pathLat(d.s), terminal);
   };
   rebuild();
   events.on('serviceChange', rebuild);

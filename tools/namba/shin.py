@@ -17,6 +17,9 @@ def platformCover():
                 A=[(sign*x1,-y,slope(x1)),(sign*x2,-y,slope(x2)),
                    (sign*x2,y,slope(x2)),(sign*x1,y,slope(x1))]
                 if sign<0:A=A[::-1]
+                # The Hamadera atlas already has standing seams with
+                # colour and normal mips in cell 5. Do not add subpixel
+                # metal strips over it in the close-up layer.
                 face(A,randomizer.choice([0x898988,0x908c81,0x8e8981]),5)
                 face([(x,q,z-.13) for x,q,z in A[::-1]],0x747776,5)
             box(a,0,5.37,.13,10.4,.48,0xc8c8c0,10)
@@ -30,9 +33,6 @@ def platformCover():
             for q in [-2.55,2.55]:
                 box(sign*1.72,q,4.635,.211,4.81,.082,0xfff5d9,7)
         else:
-            for i in range(1,6):
-                x=.489*i
-                box(x*sign,0,slope(x)+.022,.045,10.38,.052,0xb0afa4,10)
             for q in [-4.8,-2.44,-.24,2.22,4.74]:
                 box(sign*1.72,q,5.04,.067,.079,.54,0xbababa)
             for x in [2.49,2.59]:
