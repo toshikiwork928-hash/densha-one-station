@@ -375,19 +375,31 @@ def parkTower():
                         # windows and full-height piers on each side.
                         u,v=lerp(a,b,.072),lerp(a,b,.928)
                         for p,q in [(a,u),(v,b)]:wall([p,q],z,z+4.47,0x858589,10)
-                        wall([u,v],z,z+1.35,0xb0afb0,1)
-                        bands(u,v,z+1.35,z+2.82,0xaacdda,lambda k:7 if (k+f*4)%11==0 else 14,3)
-                        wall([u,v],z+2.82,z+4.47,0xadabae,1)
+                        wall([u,v],z,z+1.49,0x736e68,1)
+                        bands(u,v,z+1.49,z+2.72,0xc2e5ee,lambda k:7 if (k+f*4)%11==0 else 14,3)
+                        wall([u,v],z+2.72,z+4.47,0x766f6c,1)
+                        beam((*u,z+1.44),(*v,z+1.44),.158,.145,0xb5bbbc,10)
                     else:
                         wall([a,b],z,z+.79,0x8a969f,10)
                         bands(a,b,z+.79,z+3.76,0xb4c9d2,
                               lambda k:7 if randomizer.random()<.22 else 14,max(1,round(d/5.1)))
                         wall([a,b],z+3.76,z+4.47,0x798287,10)
-            c=0xc4c1bf if i<7 else 0x364657
+            c=0xd6d5d4 if i<7 else 0x645e5c
             wall([a,b],137.14,147.78,c,1 if i<7 else 8)
             wall([a,b],147.78,149.12,0xb6b8b5 if i<7 else 0x838991,10)
             if i in (0,7,8,9,10,11):
                 beam((*a,plaza),(*a,149.82),.68,.87,0x566170,10)
+            if i==9:
+                # The top edge folds down over a recessed louvred panel.
+                for k in range(1,19):
+                    p=offset(lerp(a,b,k/19),b,.15)
+                    beam((*p,137.25),(*p,147.73),.135,.193,0x8a8c8b)
+                p=offset(a,b,.633);q=offset(b,a,-.633)
+                beam((*p,147.81),(*q,147.81),1.176,.62,0xa6afb2)
+                v=lerp(p,q,.57)
+                beam((*v,147.94),(*q,149.76),.522,.841,0xd6dcdb)
+                for u in [p,q]:
+                    beam((*u,136.24),(*u,149.7),.91,.86,0xadb4b6)
             if i in (10,11):
                 count=math.ceil(d/4.1)
                 for k in range(1,count):

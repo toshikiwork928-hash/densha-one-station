@@ -1,0 +1,156 @@
+"""Compare moving journeys and supplementary field shots after run.py.
+
+Example: python3 tools/namba/compare.py out/namba/base/pc-down out/namba/next/pc-down
+For the fixed scenes only, additional reference folders may be appended.
+No images or recordings are modified.
+"""
+import argparse, hashlib, json, math, shutil, struct, subprocess, tempfile
+from pathlib import Path
+
+repo = Path(__file__).resolve().parents[2]
+if not __debug__:
+    raise RuntimeError('Run with Python assertions enabled')
+route_keys = ('route','train','service','from','destination','car','cars','start','startClock',
+              'timeOfDay','env','camera','shadows','stations','stops','menu','version','case','end')
+pose_keys = ('mode','realMode','cameraMode','s','v','t','clock','doors','env','eye','direction',
+             'fov','rotation','exposure','px','canonical','targets','up','meters','aim','shift',
+             'head','offset')
+
+def equal(a,b,label):
+    if a!=b:
+        raise AssertionError(f'{label} differs. Reference {str(a)[:212]}, candidate {str(b)[:212]}')
+
+def png(path,dimensions):
+    b=path.read_bytes()
+    assert b[:8]==b'\x89PNG\r\n\x1a\n',path
+    equal(list(struct.unpack('>II',b[16:24])),dimensions,path)
+    return hashlib.sha256(b).hexdigest()
+
+def read(path):
+    result=json.loads((path/'stats.json').read_text())
+    journey=json.loads((path/'journey.json').read_text())
+    equal(result['errors'],[],path)
+    rows=result['stats']
+    meta=result['meta']
+    assert rows and meta['train'] and meta['car'] and meta['service'],path
+    assert len(set(r['name']for r in rows))==len(rows)
+    equal([s[1]for s in meta['shots']],[r['name']for r in rows],f'{path} complete')
+    audio={a:s for a,s in meta['assets'] if a.endswith('.mp3')}
+    assert len(audio)==5 and set(audio.values())=={200},(path,audio)
+    # Verify the actual downloaded version of the shared library and the
+    # renderer, not just a localStorage preference.
+    lite=not meta['shadows']
+    assets={a for a,s in meta['assets']if s==200}
+    suffix=('-lite' if lite else '')+'.glb.gz'
+    assert 'hamadera'+suffix in assets,path
+    if any(name.startswith('namba-city')for name in assets):
+        assert 'namba-city'+suffix in assets,path
+    if meta['end'] is not None:
+        equal(meta['end']['state'],'result',path)
+        assert journey['ticks'] and journey['events'],path
+    return meta,journey,rows
+
+def check_pose(row,path):
+    name=row['name']
+    assert row['lost'] is False and row['api']['calls']>0 and row['api']['triangles']>0,(path,name)
+    assert row['targets'] and all(math.isfinite(x)for v in row['targets'].values()for x in v),(path,name)
+    d=row['direction']
+    assert abs(math.hypot(*d)-1)<.00002 and abs(math.hypot(*row['rotation'])-1)<.00002,(path,name)
+    if row['mode'] in ('fixed','map'):
+        assert row['aim'] and row['cameraMode']=='outside',(path,name)
+        return
+    equal(row['mode'],row['realMode'],(name,'requested/observed camera'))
+    eye=row['eye']
+    head=row['head']
+    dist=math.dist(eye,head)
+    assert abs(dist-row['offset'])<.00003,(path,name,dist)
+    if row['mode']==0:
+        assert 0<dist<7 and row['cameraMode']=='cab',(path,name,dist)
+    else:
+        # A changing chainage with an old camera is a failed photograph.
+        # Require the actual train to remain near and in front of it.
+        cosine=sum((h-e)*a for h,e,a in zip(head,eye,d))/dist
+        assert row['cameraMode']=='outside' and dist<210 and cosine>.88,(name,dist,cosine)
+
+def common_format(path,target,meta,journey,rows):
+    # The common checker accepts camera names rather than numeric codes,
+    # a per-frame journey array and a single PNG for each sample. For
+    # every shot use an actual recorded tick, never synthetic interpolation.
+    # The original full tick and event logs are compared separately.
+    target.mkdir()
+    samples=[]
+    captures=[]
+    for row in rows:
+        point=[row['s'],row['v'],row['t']]
+        saved=next(t for t in journey['ticks'] if t[:3]==point and t[5]==row['doors'])
+        s,v,t,n,mode,door,goal,ats=saved[:8]
+        cam=row['cameraMode']+'-'+str(row['realMode'])
+        samples.append(dict(s=s,v=v,t=t,n=n,mode=mode,door=door,cam=cam,ats=ats,goal=goal))
+        captures.append(dict(row,mode=cam))
+        shutil.copyfile(path/(row['name']+'.png'),target/(row['name']+'.png'))
+    (target/'journey.json').write_text(json.dumps(samples))
+    (target/'stats.json').write_text(json.dumps(dict(meta=meta,stats=captures,errors=[])))
+
+def compare(ref,after,extra=(),require_city=False,subset=False):
+    am,aj,rows=read(ref)
+    bm,bj,newrows=read(after)
+    if require_city:
+        assert any(a.startswith('namba-city') and s==200 for a,s in bm['assets']),after
+    allrows={row['name']:(ref,row) for row in rows}
+    def same(m,j):
+        for k in route_keys:equal(am[k],m[k],k)
+        equal(aj,j,'complete journey and events')
+    same(bm,bj)
+    new={r['name']:r for r in newrows}
+    for path in extra:
+        assert am['end'] is None
+        m,j,r=read(path)
+        same(m,j)
+        for v in r:
+            if subset and v['name'] not in new:continue
+            if v['name'] in allrows:
+                for k in pose_keys:equal(v.get(k),allrows[v['name']][1].get(k),(v['name'],k))
+            allrows[v['name']]=(path,v)
+    if subset:
+        assert am['end'] is None
+        assert new.keys()<=allrows.keys(),set(new)-set(allrows)
+    else:equal(set(new),set(allrows),'available photographs')
+    pairs=[]
+    for name,b in new.items():
+        source,a=allrows[name]
+        for k in pose_keys:
+            equal(a.get(k),b.get(k),(name,k))
+        check_pose(a,source)
+        check_pose(b,after)
+        p=png(source/(name+'.png'),a['px'])
+        q=png(after/(name+'.png'),b['px'])
+        pairs.append(dict(name=name,changed=p!=q,hashes=[p,q],train=b['s'],mode=b['mode'],
+                 eye=b['eye'],direction=b['direction'],clock=b['clock'],px=b['px'],
+                 calls=[a['api']['calls'],b['api']['calls']],
+                 triangles=[a['api']['triangles'],b['api']['triangles']]))
+    if bm['end'] is not None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            common_format(ref,root/'a',am,aj,rows)
+            common_format(after,root/'b',bm,bj,newrows)
+            audit=subprocess.check_output(['node',repo/'scripts/compare-field-views.mjs',root/'a',root/'b'],text=True)
+            legacy=[json.loads(s) for s in audit.splitlines()]
+            equal(legacy,[{k:p[k] for k in ('name','changed','calls','triangles')}|{'s':p['train']} for p in pairs],
+                   'common field check')
+    return dict(id=after.name,route=bm['route'],service=bm['service'],train=bm['train'],
+         env=bm['env'],shadows=bm['shadows'],car=bm['car'],cars=bm['cars'],moving=bm['end'] is not None,
+         ticks=len(bj['ticks']),events=len(bj['events']),frames=len(pairs),changed=sum(p['changed']for p in pairs),
+         landmarks=len(newrows[0]['targets']),pairs=pairs)
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('reference',type=Path)
+    parser.add_argument('candidate',type=Path)
+    parser.add_argument('additional',nargs='*',type=Path)
+    parser.add_argument('--require-city',action='store_true',help='fail if the candidate did not load Namba')
+    parser.add_argument('--subset',action='store_true',help='allow partial fixed-camera reference coverage')
+    parser.add_argument('--output',type=Path)
+    args=parser.parse_args()
+    result=compare(args.reference,args.candidate,args.additional,args.require_city,args.subset)
+    if args.output:args.output.write_text(json.dumps(result,ensure_ascii=False,indent=1)+'\n')
+    print(json.dumps({k:v for k,v in result.items() if k!='pairs'},ensure_ascii=False))

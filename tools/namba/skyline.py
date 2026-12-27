@@ -57,7 +57,8 @@ def skyOffice():
         for y in [8.87,23.73]:
             box(-29.95,y,14.37,6.14,.121,2.47,0x78909a,6)
         for z in [12.11,16.6]:box(-29.95,16.3,z,6.21,15.89,.44,pearl,10)
-        strip(core[:4],2.2,5.24,5.69,0xdacdbf,10,under=True)
+        # The entrance cornice spans *above* the new 2F walkway.
+        strip(core[:4],2.2,10.62,11.09,0xdacdbf,10,under=True)
     else:
         for j,(p,q) in enumerate(sides(pts)):
             ribs(p,q,46.28,147.76,2.01,0x647488,.058)
@@ -150,7 +151,7 @@ def nankaiBuilding():
     part('Nankai')
     # Rounded north corners, giant pilasters, segmental window arches
     # and parapet urns. The historic hotel podium is a separate mass.
-    stone=0xe2d4bc;shade=0xbfb09a;glass=0x869796
+    stone=0xe5ddcc;shade=0xbfb6a8;glass=0xb7bab2
     ring=[(-30.47,115.62),(81.06,115.62),(84.1,119.6)]
     ring+=arc(66.1,170.25,18,18,0,math.pi/2,4)
     ring+=arc(-13.67,170.25,16.8,18,math.pi/2,math.pi,4)
@@ -164,9 +165,15 @@ def nankaiBuilding():
             wall([p,q],6.13,9.64,0xbdac93,1)
             for j in range(4):
                 z=9.64+j*4.34
-                room(p,q,z,z+4.34,.65,.58,stone,glass,length(p,q)/(3*n))
+                room(p,q,z,z+4.34,.87,.84,stone,glass,length(p,q)/(3*n))
             wall([p,q],27,29.1,stone,1)
-            room(p,q,29.1,33.1,.78,.81,stone,glass,length(p,q)/(3*n))
+            # Narrow openings in a much thicker continuous stone frieze.
+            for col in range(n*3):
+                a,b=lerp(p,q,col/(3*n)),lerp(p,q,(col+1)/(3*n))
+                u,v=lerp(a,b,.27),lerp(a,b,.73)
+                wall([a,u],29.1,33.1,stone,1)
+                room(u,v,29.1,33.1,.77,.83,stone,glass,3.91,False)
+                wall([v,b],29.1,33.1,stone,1)
             for j in range(n):
                 a=lerp(p,q,j/n)
                 b=lerp(p,q,(j+1)/n)
@@ -184,7 +191,7 @@ def nankaiBuilding():
                     if prev is not None:beam(prev,(*pt,z),.34,.52,0xddcfb9,1)
                     prev=(*pt,z)
                 for off in (1/3,2/3):
-                    u,v=lerp(a,b,off),lerp(a,b,off+.041)
+                    u,v=lerp(a,b,off-.039),lerp(a,b,off+.039)
                     strip([u,v],.44,9.51,26.81,stone,1)
         cap(ring,33.1,0x918e85)
         for z,w,h,c in [(6.48,2.8,.6,ironPaint),(9.31,.91,.32,stone),

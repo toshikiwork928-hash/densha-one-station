@@ -16,8 +16,18 @@ const roots: Record<string, Root[]> = gardens as unknown as Record<string, Root[
 
 function site(ctx: GameContext, name: TerminalPart, s: number, lat = 0, angle = 0) {
   const { track, scene } = ctx;
-  const p = track.at(s,lat,0);
-  const base = M(p.x,getTerrain(ctx).groundY(s),p.z,-track.trackAt(s).phi+angle).clone();
+  // The curved mall, its walks and the station form one rigid site.
+  // Reversing a route maps its local centre to the other track. An
+  // offset arc and a straight then meet at different local distances.
+  // Express the mall's Blender datum in the straight *walk* frame, so
+  // that the 2F threshold and its columns agree in both directions.
+  const onCurve=s===9420,anchor=onCurve?9950:s;
+  const p = track.at(anchor,lat,0);
+  const base = M(p.x,getTerrain(ctx).groundY(s),p.z,-track.trackAt(anchor).phi+angle).clone();
+  if(onCurve){
+    const a=.75,r=375;
+    base.multiply(M(r*(Math.cos(a)-1),0,anchor-9419.908-r*(a-Math.sin(a)),-a));
+  }
   if (!northPart(scene,name,base)) return false;
   // The exported roots are in the same coordinates as the building, so
   // even a rotated footprint has the same soil contact on both LODs.
@@ -45,6 +55,7 @@ export function buildNambaPlaces(ctx: GameContext,active:GameContext) {
   site(ctx,'NM_Swiss',10000);
   site(ctx,'NM_Nankai',10000);
   site(ctx,'NM_Hiroba',10208);
+  site(ctx,'NM_Approach',9950);
   site(ctx,'NM_Display',9360);
   site(ctx,'NM_Junction',9100);
   site(ctx,'NM_Shikitsu',9200);

@@ -40,7 +40,8 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
     // as they are. The lite renderer has no sun shadow.
     const sheltered=new Set(['Nose','West','East','Capital','Apron','Soffit','Vault',
       'Cover','Fascia','Post','Arm','Knee','Gable','Arch']);
-    const sky=new Set(['SkyO','Swiss','Nankai','Arena','EbisuGate','Row','Gallery','BrickFlats','Rental']);
+    const sky=new Set(['SkyO','Swiss','Nankai','Arena','EbisuGate','Row','Gallery','BrickFlats','Rental',
+      'Centara','Residence','ParkTower','Approach']);
     const hallMaterials=new Map<THREE.Material,THREE.MeshStandardMaterial>();
     const townMaterials=new Map<THREE.Material,THREE.MeshStandardMaterial>();
     for(const [name,part] of meshes){

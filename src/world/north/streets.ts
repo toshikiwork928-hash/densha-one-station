@@ -36,6 +36,47 @@ function shift(s:number,l:number) {
 }
 const move=(p:number[])=>p.map((value,i)=>i%2?value+shift(p[i-1],value):value);
 
+// From the west entrance to the department store the survey alignment
+// diverges from the straight station axis. Carry *both* sides of the
+// avenue, the overhead deck and all connecting streets with it, instead
+// of filling a false gap against the 2F walkway with detached houses.
+// [survey station, shift, eastern edge of the uncompressed avenue].
+const west=[
+  [9883.9,0,-96.1],[9903.7,3.61,-99.7],[9921.8,10.4,-106],
+  [9973.2,35.1,-130.8],[10014.1,54.2,-150.5],[10024.9,57.6,-154.4],
+  [10045.3,57.4,-155.6],[10052.8,51.1,-143.5],[10076.6,39.5,-127.2],
+  [10088.5,39.1,-123.9],[10143.6,38.6,-118],[10200,38.6,-118],
+  [10366,0,-118],
+];
+function westShift(s:number,l:number){
+  if(s<=9883.9||s>=10366||l>=-59||l<=-450)return 0;
+  const i=west.findIndex(p=>p[0]>s),[a,y,k]=west[i-1],[b,z,t]=west[i];
+  const f=(s-a)/(b-a),axis=k+(t-k)*f;
+  return (y+(z-y)*f)*Math.min(1,(l+450)/260,(l+59)/(axis+59));
+}
+function slope(s:number,l:number){return shift(s,l)+westShift(s,l);}
+function westLine(p:number[],step=2) {
+  const points:number[]=[];
+  for(let i=0;i<p.length;i+=step){
+    const s=p[i],l=p[i+1];
+    points.push(s,l+westShift(s,l));
+    if(step===3)points.push(p[i+2]);
+    if(i+step>=p.length||l>=-70||l<=-450)continue;
+    const end=p[i+step],v=p[i+step+1];
+    if(Math.max(end,s)<9884||Math.abs(end-s)<24)continue;
+    // A straight projected edge through the inflection would leave a
+    // strip of asphalt detached from its frontage. Only split long edges.
+    const cut=west.filter(([x])=>x>Math.min(s,end)+5&&x<Math.max(s,end)-5);
+    if(end<s)cut.reverse();
+    for(const [x] of cut){
+      const f=(x-s)/(end-s),u=l+(v-l)*f;
+      points.push(x,u+westShift(x,u));
+      if(step===3)points.push(p[i+2]+(p[i+5]-p[i+2])*f);
+    }
+  }
+  return points;
+}
+
 // On the inside of the 375 m curve, several streets are projected to
 // one point and then back across the gymnasium. Trace the side streets
 // on the final tangent. Join their ends at the original road crossings.
@@ -112,13 +153,13 @@ export function alignNambaStreets(data:OsmData):OsmData {
   roads.push([3,5,'',[9154.2,-14.3,9079.8,-14.9,8967,-13.2]]);
   const buildings=data.buildings.map(row=>{
     const [s,l,w,d,angle,...attributes]=row;
-    const offset=shift(s,l);
+    const offset=slope(s,l);
     if(!offset || Math.max(w,d)>97)return row;
-    const a=angle*Math.PI/180,delta=(shift(s+4,l)-shift(s-4,l))/8;
+    const a=angle*Math.PI/180,delta=(slope(s+4,l)-slope(s-4,l))/8;
     const facing=Math.atan2(Math.sin(a)+delta*Math.cos(a),Math.cos(a));
     return [s,l+offset,w,d,facing*180/Math.PI,...attributes];
   });
-  const areas=data.areas.map(([type,p])=>[type,move(p as number[])]);
+  const areas=data.areas.map(([type,p])=>[type,westLine(move(p as number[]))]);
   // Remove a fold at the west approach while preserving the
   // endpoints and grade of the entire elevated loop.
   const highways=data.highways?.map(row=>{
@@ -128,5 +169,6 @@ export function alignNambaStreets(data:OsmData):OsmData {
                9905,-109.95,9918,-112.6,9932,-118,9952,-128.1];
     return [row[0],[...pts.slice(0,i+3),...arc.flatMap((x,k)=>k%2?[x,12]:[x]),...pts.slice(j)],...row.slice(2)];
   });
-  return {...data,roads:arenaStreets(roads),areas,buildings,highways};
+  return {...data,roads:arenaStreets(roads).map(([c,w,n,p])=>[c,w,n,westLine(p as number[])]),
+      areas,buildings,highways:highways?.map(([w,p,...attrs])=>[w,westLine(p as number[],3),...attrs])};
 }

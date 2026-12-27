@@ -98,7 +98,7 @@ if __name__=='__main__':
     assert all(k.startswith(('Shell_NM_','Detail_NM_')) for k in full)
     assert all('Shell_NM_'+name in low for name in ('Nose','West','East','Portal',
                'Parks','ParkTower','Residence','Cover','Glazing','Knee','Arm','Post',
-        'Crown','Capital','Apron','Cooler','PlantEnd','Arena','Swiss','SkyO','Nankai','Junction','EbisuGate',
+        'Crown','Capital','Apron','Cooler','PlantEnd','Arena','Swiss','SkyO','Nankai','Junction','EbisuGate','Hiroba','Approach',
         'Concourse','Russet','Pearl','Lantern','Lawn','Shikitsu','Grounds','Display'))
     bad=checkParts(full)
     roots=treeContact(full)

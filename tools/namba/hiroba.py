@@ -29,6 +29,20 @@ def northFront():
                 box(x+side*3.53,189.56,20.32,.55,.84,18.38,0xb2a58d,1)
             box(x,189.46,32.06,7.09,1.51,5.62,0xd5c8ad,1)
             box(x,189.47,34.96,7.69,1.78,.48,0xc6b799,10)
+            if x>0:
+                # The department-store display is not a second clock.
+                # Two cloth panels suggest a changing exhibition. Do not
+                # reproduce a particular ad or a seasonal date.
+                box(x,189.59,19.55,6.47,.17,16.47,0xd9d4b9,1)
+                for j,c in enumerate([0x6e98ab,0xebe4d8]):
+                    u=x+(-1 if j==0 else 1)*1.43
+                    box(u,189.71,18.77,2.66,.09,11.92,c,10)
+                    for k in range(5):
+                        box(u,189.794,21.51-k*1.47,.763,.11,1.19,
+                            0xe6e8e0 if not j else 0xa5352a,15)
+                box(x,189.69,12.49,5.59,.118,1.12,0x707d95,10)
+                box(x,189.64,26.74,6.23,.74,3.35,0xdfd6c3,1)
+                continue
             # Stone voussoirs follow the clock opening.
             for j in range(15):
                 a,b=j*pi/15,(j+1)*pi/15

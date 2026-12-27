@@ -85,25 +85,36 @@ def centara():
             num=8 if index%2==0 else 13
             for f in range(27):
                 h=16.32+4.019*f
-                wall([a,b],h,h+.58,0x929a9b if f%3 else 0xa1a3a8,14)
-                bands(a,b,h+.58,h+3.61,0xc1ddeb if f%4 else 0xb6cedf,
+                wall([a,b],h,h+.58,0x8bacc1 if f%3 else 0xacc5d4,14)
+                bands(a,b,h+.58,h+3.61,0xc1e9fc if f%4 else 0xb2d8ea,
                       lambda k:7 if randomizer.random()<.23 else 14,num)
                 wall([a,b],h+3.61,h+4.019,0xa2a9a6,10)
             z=16.32+27*4.019
             # Glazed restaurant crown with the projecting lantern uprights.
             for j in range(4):
                 y=z+j*(140.76-z)/4
-                room(a,b,y,y+(140.76-z)/4,.37,.291,0x506973,0x90b7c5,2.94,False)
-            ribs(a,b,16.32,z,2.97,0xf6eee1,.99)
+                room(a,b,y,y+(140.76-z)/4,.37,.291,0x768e94,0xbfe7ee,2.94,False)
+            # Recesses occur in pairs. The Hotel's white fins turn back
+            # in section, and reach different heights in the lantern.
             for i in range(num):
-                end=140.71 if i%4 in (0,3) else z+8.1 if i%4==1 else z+.94
-                p=offset(lerp(a,b,i/num),b,.52)
-                beam((*p,16.46),(*p,end),.176,.24,0xded9d2,10)
+                end=140.71 if i in (0,num-1) else z+8.1 if i%4==1 else z+.94
+                c,d=lerp(a,b,i/num),lerp(a,b,(i+(.43 if i%3 else .51))/num)
+                u,v=offset(c,d,.45),offset(d,c,-.45)
+                wall([u,v],16.32,end,0xf3f5f2,15)
+                wall([c,u],16.32,end,0xe0e5e3,1)
+                wall([v,d],16.32,end,0xe0dfd6,1)
+                cap([c,u,v,d],end,0xfaf9ee)
+                p=lerp(u,v,.54)
+                beam((*p,16.46),(*p,end),.167,.24,0xeaeae4,10)
+                p=offset(lerp(a,b,(i+.71)/num),b,.146)
+                beam((*p,z),(*p,140.73),.125,.177,0x7e979f,10)
             p=offset(a,b,.151)
             beam((*p,z),(*p,140.72),.29,.21,0x374c54)
-            if index in (0,1):
-                beam((*offset(lerp(a,b,.69),b,.15),140.67),
-                     (*offset(lerp(a,b,.998),b,.15),z),.221,.177,0xb8bbb9)
+            if index in (0,2):
+                for t,u in [(.38,.65),(.986,.848)]:
+                    beam((*offset(lerp(a,b,t),b,.826),140.67),
+                         (*offset(lerp(a,b,u),b,.826),z+.183),.624,.517,0xe2e8e9,15)
+            beam((*a,140.63),(*b,140.63),.74,.52,0x91a8b3,10)
         cap(shaft,140.76,0x757e7b,5)
         strip(shaft,.211,140.76,141.56,0x64747a,10,loop=True)
         rotateSite(-60.35,85.82,.287,lightwell)

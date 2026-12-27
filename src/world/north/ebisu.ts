@@ -63,7 +63,8 @@ export function ebisuStreet(ctx:GameContext,active:GameContext){
     face.rotation.y=-ctx.track.trackAt(9014).phi+(direction>0?0:Math.PI);
     ctx.scene.add(face);cullByDistance(active,face,108);
   }
-  // Two circular clocks above the Nankai building share the same dial.
+  // Only the western bay is the station entrance. The eastern bay
+  // belongs to the department store and has its own display.
   // They are scenery, kept separate from the platform departure boards.
   const front=ctx.track.at(10190.94,21.81,0);
   const west=canvasTex(288,640,g=>{
@@ -80,18 +81,16 @@ export function ebisuStreet(ctx:GameContext,active:GameContext){
   });
   const banner=new MeshLambertMaterial({map:west,emissiveMap:west,emissive:0xffffff,emissiveIntensity:.07});
   onLight(active,f=>banner.emissiveIntensity=.07+f*.49);
-  for(const x of [-6.1,49.72]){
-    const clock=new Mesh(new CircleGeometry(2.21,32),material);
-    clock.name='nmb-concourse-clock';
-    const sign=new Mesh(new PlaneGeometry(6.37,15.82),banner);
-    sign.name='nmb-north-name';
-    for(const mesh of [clock,sign]){
-      const s=mesh===clock?10190.86:10189.63;
-      const t=ctx.track.trackAt(s);
-      mesh.position.copy(ctx.track.at(s,x,(mesh===clock?34.61:19.7)-t.y));
-      mesh.rotation.y=-t.phi+Math.PI;
-      ctx.scene.add(mesh);cullByDistance(active,mesh,297);
-    }
+  const clock=new Mesh(new CircleGeometry(1.84,32),material);
+  clock.name='nmb-concourse-clock';
+  const board=new Mesh(new PlaneGeometry(6.37,15.82),banner);
+  board.name='nmb-north-name';
+  for(const mesh of [clock,board]){
+    const s=mesh===clock?10190.86:10189.63;
+    const t=ctx.track.trackAt(s);
+    mesh.position.copy(ctx.track.at(s,-6.1,(mesh===clock?34.61:19.7)-t.y));
+    mesh.rotation.y=-t.phi+Math.PI;
+    ctx.scene.add(mesh);cullByDistance(active,mesh,297);
   }
   const draw=(time:number)=>{
     shown=time;
