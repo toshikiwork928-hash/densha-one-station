@@ -486,7 +486,15 @@ export function buildTerrain(ctx: GameContext): Terrain {
   // The terminal concrete invert already supports the tracks through the cut.
   const terminal = route.airportBridge && route.stations.find(st => st.name === '関西空港');
   const terminalCenter = terminal ? (terminal.platform.from + terminal.platform.to) / 2 : 0;
-  embank(S0, S1, q => !(terminal&&Math.abs(terminalCenter-q)<948) && !joints.some(s => Math.abs(s-q) <= 2), bankSpan);
+  // Ground extends 400 m past the route. The Namba viaduct ends at
+  // the buffers, so extrapolating the raised track profile behind the
+  // concourse would form a green bank right through the north entrance.
+  const nankai=route.lineId==='shiokaze'||route.lineId==='airport';
+  const first=route.stations[0],last=route.stations.at(-1);
+  const startBank=nankai&&first?.name==='なんば'?first.platform.from:S0;
+  const endBank=nankai&&last?.name==='なんば'?last.platform.to:S1;
+  embank(S0, S1, q => q>=startBank&&q<=endBank &&
+    !(terminal&&Math.abs(terminalCenter-q)<948) && !joints.some(s => Math.abs(s-q) <= 2), bankSpan);
   // 線路をくぐる道路の床版・擁壁（掘り下げは terrainY）。地面の帯の色は線路から離れた所の地面の色
   if (T.underpasses) buildUnderpasses(ctx, T.underpasses, T.dryY);
   for (const x of bankX) {

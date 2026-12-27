@@ -14,6 +14,12 @@ export function registerForest(scene:THREE.Scene,parts:Map<string,THREE.Mesh>,lo
   forests.set(scene,{parts,low,groups:new Map()});
 }
 
+// Supplementary inclined oak sprays in the roof garden share the
+// exact leaf mask, depth test and lighting of the roadside foliage.
+export function broadleafMaterial(scene:THREE.Scene){
+  return forests.get(scene)?.parts.get('Shell_Leaves')?.material;
+}
+
 export function hasForest(scene:THREE.Scene){return forests.has(scene);}
 
 // Fit both LODs to the SAME root and to the original clearance cylinder.

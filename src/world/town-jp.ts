@@ -564,6 +564,10 @@ export function buildTown(ctx: GameContext): TownResult {
     wireMesh: new THREE.MeshLambertMaterial({ map: meshMap, vertexColors: true, transparent: true, opacity: .48, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }),
     fence: new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .38, depthWrite: false, side: THREE.DoubleSide }),
   };
+  if(route.stations.some(st=>st.name==='なんば')){
+    mats.lanePaint=new THREE.MeshLambertMaterial({name:'north-lane-paint',vertexColors:true,
+      polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  }
   islandSoil(ctx,mats['mapped-grass'],true);
   const atlasSouth=southAtlas(ctx)??koyaAtlas(ctx), pass=passExtent(ctx.route);
   if(atlasSouth)fieldSkin(ctx,mats.road,atlasSouth,'street');
@@ -698,8 +702,11 @@ export function buildTown(ctx: GameContext): TownResult {
   const osm = osmSceneryFor(route);
   let approaches: RoadApproaches = new Map();
   if (osm) {
+    // GeoBatch.add is suppressed for a replaced house. Pane recording
+    // has its own queue, so it must be disabled separately.
+    const layoutOnly=route.stations.some(st=>st.name==='なんば')?{...atlas,pane:undefined}:atlas;
     approaches = buildOsmTown(ctx, osm, {
-      detail: osmDetail, chunks, shadowChunks, kit: (b,r,_s,form,offset,reliefFace) => {
+      detail: osmDetail, chunks, shadowChunks, kit: (b,r,_s,form,offset,reliefFace,discarded) => {
         const rich = architecture && (offset ?? Infinity)<=43;
         // 商業/工場には既存形状を維持し、本試作の住宅用ベランダ部品を流用しない。
         const residential = rich && form==='a';
@@ -707,7 +714,7 @@ export function buildTown(ctx: GameContext): TownResult {
         const detached=form==='h' || rearBays;
         const nearHouse = rich && detached && _s != null;
         const tone = nearHouse ? southernTone(_s) : undefined;
-        return new Kit(b,r,atlas,false,rich,residential,reliefFace,depth && rich && detached && (offset??Infinity)<30,
+        return new Kit(b,r,discarded?layoutOnly:atlas,false,rich,residential,reliefFace,depth && rich && detached && (offset??Infinity)<30,
           nearHouse && (inSenshu(_s) || tone !== undefined),rearBays,tone);
       },
       house: (k, w, d) => house(k as Kit, w, d), apartment: (k, w, d) => apartment(k as Kit, w, d),

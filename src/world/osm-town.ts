@@ -1,3 +1,4 @@
+import { nambaCrosswalks } from './north/markings';
 import { frontageCheck, cornerClearance, compactLots, urbanFrontage, placeFrontage } from './north/infill';
 import { terminalLots } from './north/parcels';
 import { alignNambaStreets } from './north/streets';
@@ -452,7 +453,7 @@ export interface OsmKit {
   chunks: ChunkedBatch;
   shadowChunks: ChunkedBatch;
   /** 局所座標で部品を積む道具（town-jp の Kit） */
-  kit(b: GeoBatch, rnd: () => number, s?: number, form?: string, offset?: number, reliefFace?: number): unknown;
+  kit(b: GeoBatch, rnd: () => number, s?: number, form?: string, offset?: number, reliefFace?: number, discarded?: boolean): unknown;
   house(k: unknown, w: number, d: number): void;
   apartment(k: unknown, w: number, d: number): void;
   mansion(k: unknown, w: number, d: number, floors: number): void;
@@ -1176,11 +1177,13 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
         Math.abs(y-T.terrainY(s+i*w*Math.cos(a)-j*d*Math.sin(a),lat+i*w*Math.sin(a)+j*d*Math.cos(a)))<.08));
       if(level&&Math.abs(y-T.terrainY(s,lat))<.09&&(fits(0)||compact&&(fits(.55)||fits(1.05)||(lv>=4&&Math.min(w,d)>=18&&fits(2.5))))){
         if(extra)continue;
-        // Keep subsequent lighting and buildings on the original RNG stream.
-        if(existing==='house')K.house(K.kit(discarded,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));
-        else if(existing==='apartment')K.apartment(K.kit(discarded,rnd,s,type,g,reliefFace),w,d);
-        else if(existing==='mansion')K.mansion(K.kit(discarded,rnd,s,type,g,reliefFace),w,d,lv);
-        else if(existing==='shop')K.shop(K.kit(discarded,rnd,s,type,g,reliefFace),w,d);
+        // Consume the original draws but never enqueue local-space panes
+        // from the discarded house at the origin, outside Namba station.
+        const previous=()=>K.kit(discarded,rnd,s,type,g,reliefFace,true);
+        if(existing==='house')K.house(previous(),Math.min(w,13),Math.min(d,12));
+        else if(existing==='apartment')K.apartment(previous(),w,d);
+        else if(existing==='mansion')K.mansion(previous(),w,d,lv);
+        else if(existing==='shop')K.shop(previous(),w,d);
         else if((type==='a'||type==='c')&&midrises.get(row)?.kind!=='neutral')for(let j=1;j<Math.min(lv,14);j++)rnd();
         continue;
       }
@@ -1200,7 +1203,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
           }
         }
       }
-      K.house(K.kit(target,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));
+      K.house(K.kit(target,rnd,s,type,g,reliefFace,target===discarded),Math.min(w,13),Math.min(d,12));
       continue;
     }
     if(existing==='apartment') {K.apartment(K.kit(b,rnd,s,type,g,reliefFace),w,d);continue;}
@@ -1429,6 +1432,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     if(!lane.pc.some((s,i)=>i%2===0&&Math.abs(s-south.mapS(4037.2))<.1&&Math.abs(lane.pc[i+1]-south.mapL(-227.1))<.1))continue;
     for(const opening of openings){opening.from-=1.32;opening.to+=1.32;}
   }
+  const streetPaint=nambaRoads&&shichido&&route.stations.some(st=>st.name==='なんば')?nambaCrosswalks(shichido):undefined;
   for (const lane of lanes) {
     const { pc, cls, w, first, last } = lane;
     const b = K.chunks.at(pc[0]); b.parent = null;
@@ -1458,6 +1462,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }, first, last, openings.get(lane),!!ihara||w>=7&&(
       !!northFrame&&Math.abs(pc[0]-northFrame.mapS(5100))<5100 ||
       !!minato&&senshuParcel(minato.physical(pc[0]))));
+    streetPaint?.(b,lane,road,sl,along,openings.get(lane));
     reserveRoad(ctx, road, envelope);
     registerPilotRoad(ctx, road, sl, w, clearSpan, false, crossGrade);
     roadBridge(b, sl, w, road, dy, along, rises, joins);

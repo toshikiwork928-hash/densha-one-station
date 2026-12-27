@@ -74,17 +74,20 @@ def treeContact(parts):
             for i in range(math.floor(min(x)/5),math.floor(max(x)/5)+1):
                 for j in range(math.floor(min(z)/5),math.floor(max(z)/5)+1):
                     grid[(i,j)].append(t)
-        def support(x,z,height):
+        def levels(x,z):
             for (x0,y0,z0),(x1,y1,z1),(x2,y2,z2) in grid[math.floor(x/5),math.floor(z/5)]:
                 det=(x1-x0)*(z2-z0)-(x2-x0)*(z1-z0)
                 f=((x-x0)*(z2-z0)-(z-z0)*(x2-x0))/det
                 g=((x1-x0)*(z-z0)-(z1-z0)*(x-x0))/det
                 if min(f,g,1-f-g)<-1e-5:continue
-                if abs(y0+(y1-y0)*f+(y2-y0)*g-height)<.031:return True
-            return False
+                yield y0+(y1-y0)*f+(y2-y0)*g
         for x,y,z,h,r,kind in roots:
             assert kind in ['Tree','Spire','Bush'] and h>0 and r>0
-            if not support(x,-y,z):failed.append((name,x,y,z))
+            # A surface at the root alone is insufficient: a planter may
+            # sit under a canopy, or a second bed may bury the trunk.
+            skin=list(levels(x,-y))
+            if not any(abs(v-z)<.031 for v in skin):failed.append((name,x,y,z,'unseated'))
+            if any(z+.05<v<=z+h+.31 for v in skin):failed.append((name,x,y,z,'covered'))
         print(name,len(roots),'plant roots')
     return failed
 
@@ -94,8 +97,10 @@ if __name__=='__main__':
     assert low=={k:v for k,v in full.items() if k.startswith('Shell_')}
     assert all(k.startswith(('Shell_NM_','Detail_NM_')) for k in full)
     assert all('Shell_NM_'+name in low for name in ('Nose','West','East','Portal',
-               'Parks','ParkTower','Residence','Cover','Glazing','Knee','Arm','Post'))
+               'Parks','ParkTower','Residence','Cover','Glazing','Knee','Arm','Post',
+        'Crown','Capital','Apron','Cooler','PlantEnd','Arena','Swiss','SkyO','Nankai','Junction','EbisuGate',
+        'Concourse','Russet','Pearl','Lantern','Lawn','Shikitsu','Grounds','Display'))
     bad=checkParts(full)
     roots=treeContact(full)
-    print('triangle issues',len(bad),bad[:6],'unseated roots',len(roots),roots[:6])
+    print('triangle issues',len(bad),bad[:6],'root issues',len(roots),roots[:6])
     assert not bad and not roots

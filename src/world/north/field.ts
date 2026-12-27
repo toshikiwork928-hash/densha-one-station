@@ -1,5 +1,5 @@
 import { terminalSection, loadTerminal, bindTerminal, type TerminalPart } from './namba';
-import { landscapeGroup, plantBeds } from '../field/vegetation';
+import { landscapeGroup, plantBeds, broadleafMaterial } from '../field/vegetation';
 import {senshuBanks} from '../field/senshu-banks';
 import {platformClearance} from '../platform-clearance';
 import {stationFootMesh,type StationFoot} from '../station-finish';
@@ -35,19 +35,24 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
     bindTerminal(terminal,meshes);
     fieldMaterials(ctx,low,materials);
     // A small diffuse return, as the real cream lintels are visible
-    // against the roof in midday shadow. Keep this off windows and all
-    // buildings outside the station. The lite renderer has no sun shadow.
+    // against the roof in midday shadow. Across the street the blue
+    // glazing reflects the cooler sky. Leave the atlas night windows
+    // as they are. The lite renderer has no sun shadow.
     const sheltered=new Set(['Nose','West','East','Capital','Apron','Soffit','Vault',
       'Cover','Fascia','Post','Arm','Knee','Gable','Arch']);
+    const sky=new Set(['SkyO','Swiss','Nankai','Arena','EbisuGate','Row','Gallery','BrickFlats','Rental']);
     const hallMaterials=new Map<THREE.Material,THREE.MeshStandardMaterial>();
+    const townMaterials=new Map<THREE.Material,THREE.MeshStandardMaterial>();
     for(const [name,part] of meshes){
       const type=name.split('_NM_')[1];
-      if(!sheltered.has(type))continue;
+      const outside=sky.has(type);
+      if(!sheltered.has(type)&&!outside)continue;
       const source=part.material as THREE.MeshStandardMaterial;
-      let m=hallMaterials.get(source);
+      const shared=outside?townMaterials:hallMaterials;
+      let m=shared.get(source);
       if(!m){
         m=source.clone();
-        hallMaterials.set(source,m);
+        shared.set(source,m);
         const previous=source.onBeforeCompile;
         const returnLight={value:new THREE.Color()};
         m.customProgramCacheKey=()=> 'north-station-warm';
@@ -62,8 +67,13 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
         const lit=m;
         ctx.events.on('frame',()=>{
           const night=ctx.light.night;
-          const k=(low?.102:.354)*(1-night)+.241*night;
-          returnLight.value.setRGB(k,k*.886,k*.711);
+          if(outside){
+            const k=(low?.063:.215)*(1-night)+.032*night;
+            returnLight.value.setRGB(k*.77,k*.89,k);
+          }else{
+            const k=(low?.102:.354)*(1-night)+.241*night;
+            returnLight.value.setRGB(k,k*.886,k*.711);
+          }
           lit.roughness=source.roughness;
         });
       }
@@ -157,10 +167,19 @@ export function finishNorth(ctx:GameContext){
     for(const detail of [false,true]){
       const part=kit.meshes.get((detail?'Detail_':'Shell_')+name);
       if(!part)continue;
-      const o=new THREE.InstancedMesh(part.geometry,byMinato?street(part.material as THREE.MeshStandardMaterial):part.material,matrices.length);
+      const material=name==='NM_Crown'?broadleafMaterial(ctx.scene):
+        byMinato?street(part.material as THREE.MeshStandardMaterial):part.material;
+      if(!material)continue;
+      const o=new THREE.InstancedMesh(part.geometry,material,matrices.length);
       o.name='North_'+part.name;
       if(byMinato)o.userData.minatoLot=true;
-      matrices.forEach((m,i)=>o.setMatrixAt(i,m));
+      matrices.forEach((m,i)=>{
+        o.setMatrixAt(i,m);
+        if(name==='NM_Crown'){
+          const d=Math.sin(m.elements[12]*4+m.elements[14]*4.87);
+          o.setColorAt(i,new THREE.Color(.71+.26*d,.82+.14*d,.84+.11*d));
+        }
+      });
       o.computeBoundingSphere();o.receiveShadow=!kit.low;o.castShadow=!kit.low&&!detail;
       // The passenger walk map reads ordinary meshes, not instance matrices.
       // Keep its previous furniture footprints separate from the rendered kit.

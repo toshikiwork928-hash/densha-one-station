@@ -20,10 +20,14 @@ export function terminalHall(ctx:GameContext,frame:GeoBatch,columns:number[],row
     frame.add(material,P.box,M(p.x,p.y,p.z,-track.trackAt(s).phi,w,h,d),c);
   };
   part('NM_RoofLot',9850,24);
+  for(const x of [-23.55,1.61,26.66]){
+    for(const s of [9780.9,9802.69,9824.48])part('NM_Cooler',s,24+x,9.965);
+  }
+  part('NM_PlantEnd',9839.22,24,9.965);
   for(let i=0;i<4;i++){
-    for(const [j,t] of [-65,-31,13.6,48.4].entries()){
+    for(const [j,t] of [13.6,48.4].entries()){
       const x=(i-1.5)*16.3;
-      part((i+j)%3?'NM_Motor':'NM_MotorB',9850+t,24+x,9.965,1,1,(i+j)%2===0);
+      part((i+j+2)%3?'NM_Motor':'NM_MotorB',9850+t,24+x,9.965,1,1,(i+j)%2===0);
     }
   }
   for(const [i,cx] of columns.entries()){

@@ -46,7 +46,7 @@ export function coordinates(canonical){
   }
   function region(p:XYZ){
     const [s,l]=loc(p);
-    return s>=8350&&s<10045&&Math.abs(l)<(s<8610?402:235);
+    return s>=8350&&s<10140&&Math.abs(l)<(s<8610?402:s>9530&&l<0?365:235);
   }
   return {loc,region};
 }

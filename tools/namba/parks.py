@@ -76,16 +76,24 @@ def parkBase():
             room(a,b,-.37,plaza,.85,1.12,0xc4ad90,0x91b8c1,5.7)
         # Two-storey forecourt: open sight line from the north, a
         # lightly glazed arcade on the outside of the western curve.
-        route=path((725,957),(710,1025),(707,1083),(710,1145),(726,1200),(746,1240))
+        route=path((740,979),(713,994),(678,1025),(676,1064),(686,1115),(702,1182),(731,1237))
         for a,b in zip(route,route[1:]):
-            n=math.ceil(length(a,b)/4.7)
+            n=math.ceil(length(a,b)/3.63)
             for i in range(n):
                 xy=lerp(a,b,i/n)
                 box(*xy,8.93,.22,.22,5.68,0xb0b9b9,10,True)
                 p=offset(xy,b,2.3)
                 q=lerp(a,b,(i+1)/n)
                 beam((*p,11.62),(*offset(xy,b,-2.4),11.62),.15,.24,0xd8ddda)
-                cap([p,offset(q,a,-2.3),offset(q,a,2.4),offset(xy,b,-2.4)],11.68,0x92b4bd,14)
+                # A clear cover over a pale steel space frame. Let the
+                # paving show between the ribs instead of a solid panel.
+                for d in [-2.25,-.79,.84,2.3]:
+                    u,v=offset(xy,b,d),offset(q,a,-d)
+                    beam((*u,11.82),(*v,11.82),.177,.17,0xced4cb,10)
+                u,v=offset(q,a,-2.29),offset(q,a,2.34)
+                beam((*p,11.74),(*v,11.74),.118,.146,0xe2e1d8,10)
+                beam((*xy,10.23),(*u,11.74),.117,.126,0xc6cbc8,10)
+                beam((*xy,10.23),(*v,11.74),.117,.126,0xc6cbc8,10)
         # Perimeter setback. In-game expressway curves inward here:
         # pull in only the tip, keeping the building and railway tie points.
         for x,y in [(778,986),(781,1033),(771,1102),(765,1160)]:
@@ -160,12 +168,17 @@ def bank(east):
             rows=rows[1:];outer=outer[1:];inner=inner[1:]
         # Broad planted mounds alternating with the two-tone walk.
         # Leave the theatre lantern and the eastern service apron clear.
-        zones=[(.14,.67)]
-        if east and rows[0][0]==405:zones=[(.674,.901)]
-        elif east and rows[0][0]==669:zones=[(.66,.878)]
-        elif east and rows[0][0]==785:zones=[(.11,.38),(.65,.878)]
-        elif east and rows[0][0]==885:zones=[(.12,.44),(.72,.879)]
-        elif not east and rows[0][0]>=976:zones=[(.15,.49)]
+        head=rows[0][0]
+        zones=[(.087,.665)]
+        if east and head==175:zones=[(.07,.32)]
+        elif east and head==405:zones=[(.659,.894)]
+        elif east and head==669:zones=[(.059,.28),(.69,.894)]
+        elif east and head==785:zones=[(.064,.414),(.671,.928)]
+        elif east and head==885:zones=[(.061,.401),(.67,.917)]
+        elif east and head>=976:zones=[(.17,.563)]
+        elif not east and head==669:zones=[(.136,.32)]
+        elif not east and head==785:zones=[(.063,.693)]
+        elif not east and head>=976:zones=[(.107,.377)]
         for j,(low,high) in enumerate(zones):
             rng=random.Random(643+rows[0][0]+j)
             start=[];end=[]
@@ -173,7 +186,8 @@ def bank(east):
                 if idx==0:
                     a=lerp(a,outer[1],.151);b=lerp(b,inner[1],.151)
                 if idx==len(outer)-1:
-                    a=lerp(a,outer[idx-1],.137);b=lerp(b,inner[idx-1],.137)
+                    a=lerp(a,outer[idx-1],.41 if not east and head==785 else .137)
+                    b=lerp(b,inner[idx-1],.41 if not east and head==785 else .137)
                 start.append(lerp(a,b,low+rng.uniform(-.04,.04)))
                 end.append(lerp(a,b,high+rng.uniform(-.045,.045)))
             bed=start+end[::-1]
@@ -183,12 +197,13 @@ def bank(east):
                     cap([start[n],end[n],end[n+1],start[n+1]],h+.56,
                         randomizer.choice([0x658249,0x577540,0x87a264,0x567440]),9)
                 wide=sum(length(a,b) for a,b in zip(start,end))/len(start)
-                for f in ([.23,.52,.81] if wide>12 else [.24,.77] if wide>6.3 else [.53]):
-                    r=min(3.32,wide*.54)
+                for f in ([.17,.50,.81] if wide>11.8 else [.25,.76] if wide>5.76 else [.53]):
+                    r=min(3.88,wide*.64)
                     # Broken, overlapping groups. Keep the root inside
                     # its own bed rather than moving it with the crown.
                     pts=[lerp(a,b,max(.12,min(.88,f+rng.uniform(-.19,.18)))) for a,b in zip(start,end)]
-                    plants('Parks',pts,h+.55,3.07,r,7.51 if r>2 else 4.7)
+                    height=4.15 if head>=976 else 7.48 if r>2 else 4.7
+                    plants('Parks',pts,h+.55,3.26,r,height)
             elif j==0:
                 strip(end,.16,h+.55,h+.64,0xc4bba0,10)
                 for p,q in zip(end,end[1:]):
@@ -248,7 +263,9 @@ def cinema():
     loc=lambda a,b:oval(307,556,a,b,32)
     ring=loc(46,81)
     if not fine:
-        strip(ring,.74,33.1,41.8,0xd2af88,1,loop=True)
+        strip(ring,.74,33.1,41.8,0xabafb1,1,loop=True)
+        for z in [34.88,36.09,39.18]:
+            strip(ring,.91,z,z+.14,0x6f8285,10,True,True)
         strip(ring,.91,41.8,42.18,0xe7e0cc,10,loop=True)
         cap(ring,38.84,0x758a91,14)
         slit=loc(17,65)
@@ -266,19 +283,14 @@ def cinema():
     # Upper gardens flanking the skylight.
     pts=path((249,457),(282,444),(336,438),(386,457),(396,525),(383,586),(370,643))
     if not fine:
-        strip(pts,5.4,33.1,33.54,0x697e4c,9)
-        plants('Parks',pts,33.53,3.9,1.83,5.6)
+        strip(pts,5.4,33.1,33.79,0x597441,9)
+        plants('Parks',pts,33.788,3.9,1.83,5.6)
         for v in [707,815]:
-            u=359 if v==707 else 437
+            u=359 if v==707 else 424
             z=27.9 if v==707 else 23.1
-            ring=oval(u,v,36,31)
-            solid(ring,z,z+.35,0x98856d,3,0xc6a67c,True)
-            for k,p in enumerate(ring):
-                if k%3==0:
-                    box(*p,z+1.94,.16,.16,3.18,0x8c7965,10)
-                    beam((*p,z+3.56),(*ring[(k+3)%len(ring)],z+3.56),.20,.22,0xe4e3d6)
-                    if k%2==0:
-                        beam((*p,z+3.48),(*ring[(k+12)%len(ring)],z+3.48),.14,.17,0xdedac8)
+            ring=oval(u,v,29,28)
+            solid(ring,z,z+.35,0x98856d,3,0xb58d6b,True)
+            rotunda(u,v,z)
     else:
         for p,q in zip(pts,pts[1:]):
             beam((*p,33.53),(*q,33.53),.16,.15,0xc4b496)
@@ -306,13 +318,17 @@ def walks():
     # Central lift core and its curved white cap over the crossing.
     tower=oval(464,607,29,22,20)
     if not fine:
-        cap(tower,33.54,0xe7dcc1,1)
+        cap(tower,33.54,0xd2d2c6,1)
+        # White elliptical observation platform and paired curved fins.
+        turned(*parkXY(463,607),[(32.42,3.17,2.04,0x95978b,1),
+            (34.14,6.76,4.27,0xf2eadb,1),(34.68,7.18,4.67,0xe7e6d8,10)],24)
+        cap(ellipse(*parkXY(463,607),7.18,4.67,24),34.68,0xd7d7c6,10)
         for i,(a,b) in enumerate(sides(tower)):
             wall([a,b],plaza,32.73,0xdbd3bf if i<8 else 0x90b7bf,1 if i<8 else 6)
             wall([a,b],32.73,33.54,0xb5a791,10)
             if i%3==0:beam((*a,plaza),(*a,32.81),.23,.21,0xd5c6af)
         strip(oval(460,607,32,24),.54,33.43,34.13,0xf0ead7,0,True,True)
-        solid(tile(452,595,476,623),33.54,35.53,0xe9decb,8,0xe4e3d2,True)
+        solid(tile(452,595,476,623),34.68,36.41,0xe9decb,8,0xe4e3d2,True)
         # The northern ramp is an elevated loop entrance. Stay well
         # west of the existing station wall and taper into the podium.
         road=path((447,983),(468,1005),(491,1027),(506,1053),(525,1094),(532,1130),(532,1160),(518,1187),(486,1203)) + [tangent(9847,-40.1),tangent(9851,-38.5),tangent(9855.16,-38.5)]
@@ -539,5 +555,6 @@ def parks():
     bank(True);bank(False)
     cinema();walks()
     gardenHead();gardenStairs(True);gardenStairs(False)
+    gardenCourts()
     part('ParkTower');parkTower()
     part('Residence');residence()

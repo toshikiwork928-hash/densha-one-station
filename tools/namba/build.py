@@ -60,7 +60,7 @@ def wall(pts,z,h,c,i=15,rev=False):
 def lerp(a,b,t):return tuple(x+(y-x)*t for x,y in zip(a,b))
 def foliage(name,x,y,z,h,r,kind='Tree'):
     if not fine:roots.setdefault(name,[]).append([*(round(t,2) for t in (x,y,z,h,r)),kind])
-for script in ['places','terminal','parks','shin','interchange','civil','arrival','grounds','promenade','south','shikitsu','streets','lantern','hall','hotel','blocks','skyline','ebisu']:
+for script in ['places','terminal','parks','shin','interchange','civil','arrival','grounds','promenade','south','shikitsu','streets','lantern','hall','hotel','blocks','skyline','ebisu','arena','roofplant','garden','hiroba']:
     exec(compile((root/(script+'.py')).read_text(),script+'.py','exec'))
 for fine in [False,True]:
     terminal()
@@ -68,7 +68,7 @@ for fine in [False,True]:
     shin()
     interchange()
     spans()
-    accessDeck();mound();greens()
+    accessDeck();gardenCrown();greens()
     yardEquipment();mallExterior()
     southBlocks()
     shikitsu()
@@ -81,12 +81,24 @@ for fine in [False,True]:
     blockKit()
     skyline()
     ebisuExterior()
+    arena()
+    plantRoof()
+    hiroba()
 
+matchPlanters()
 data={k:v for k,v in data.items() if v[0]}
 tail=source[source.index('# Ray-baked'):source.index('if not seats',source.index('# Commit only'))]
 # north-city uses this same full atlas. Bind the existing texture at runtime;
 # skip the duplicate PNGs in transport, retaining UVs and the editable master.
 tail=tail.replace('print(k,len(f),flush=True)',"""n=stages[k.split('_',1)[1]]
+ if k.endswith('_NM_Crown'):
+  # Match the UV convention in tools/koya/build.py. The mask, not
+  # other branches, determines the opacity of a leaf spray.
+  for poly in me.polygons:
+   for loop,(u,v) in zip(poly.loop_indices,[(0,0),(1,0),(1,1),(0,1)]):
+    me.uv_layers.active.data[loop].uv=(.002+.996*u,.002+.996*v)
+    tint=.58+.32*v+.05*(poly.index%3)
+    me.color_attributes['Occluded'].data[loop].color=(tint*.697,tint,tint*.876,1)
  me.transform(Matrix.Translation((-(n%6)*480,-(n//6)*480,0)))
  print(k,len(f),flush=True)""").replace("export_format='GLB',","export_format='GLB',export_image_format='NONE',")
 tail=tail.replace("bpy.ops.wm.save_as_mainfile(filepath=str(root/(asset+'.blend')),compress=True)","")
@@ -98,6 +110,19 @@ if roots:(out/'namba-garden.json').write_text(json.dumps(roots,separators=(',','
 for ob in bpy.context.scene.objects:
     n=stages[ob.name.split('_',1)[1]]
     ob.location=((n%6)*480,(n//6)*480,0)
+    if ob.name.endswith('_NM_Crown'):
+        foliageMaterial=bpy.data.materials.get('Rooftop oak')
+        if not foliageMaterial:
+            foliageMaterial=bpy.data.materials.new('Rooftop oak')
+            foliageMaterial.use_nodes=True
+            nt=foliageMaterial.node_tree
+            leaf=nt.nodes.new('ShaderNodeTexImage')
+            leaf.image=bpy.data.images.load(str(out/'koya-oak.webp'))
+            leaf.image.pack()
+            node=nt.nodes.get('Principled BSDF')
+            nt.links.new(leaf.outputs['Color'],node.inputs['Base Color'])
+            nt.links.new(leaf.outputs['Alpha'],node.inputs['Alpha'])
+        ob.data.materials[0]=foliageMaterial
 vc=tree.nodes.new('ShaderNodeVertexColor');vc.layer_name='Occluded'
 mix=tree.nodes.new('ShaderNodeMixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=1
 tree.links.new(bs.inputs['Base Color'].links[0].from_socket,mix.inputs[1])

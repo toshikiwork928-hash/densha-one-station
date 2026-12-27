@@ -1,0 +1,96 @@
+// Only paint the observed surface intersections. These are visual
+// marks in the ground-road batches. No road, traffic, or rail control
+// points are added by this module.
+import type { Vector3 } from 'three';
+import type { GeoBatch } from '../batch';
+import type { Street, Opening } from '../street-network';
+
+type Axis={mapS:(s:number)=>number;mapL:(l:number)=>number};
+type Sample=[number,number];
+// Crossing centre and the distance from it to the two curbs along
+// and across the railway. The split Route 25 approaches are wider.
+const junctions=[
+  [8477.9,-13.2,4.7,4.9],[8476.7,31.8,4.55,4.5],
+  [8785.7,21.4,3.2,4.55],[8892.3,25.8,5.3,4.94],
+  [8961.8,-49.4,8.91,6.65],[8963.4,26.3,8.62,5.93],
+  [9150.6,24.6,4.22,5.13],[9286.5,22.3,4.42,4.65],
+  [9445.9,32.7,5.69,5.38],[9694.7,76.5,4.29,3.38],
+] as const;
+
+export function nambaCrosswalks(frame:Axis){
+  const nodes=junctions.map(([s,l,u,v])=>({s:frame.mapS(s),l:frame.mapL(l),u,v,split:s===8963.4}));
+  const painted:{x:number;z:number}[]=[];
+  return (b:GeoBatch,lane:Street,road:Vector3[],sl:Sample[],along:number[],openings?:Opening[])=>{
+    const width=Math.min(lane.w,lane.first,lane.last);
+    if(road.length<2||width<5.2||lane.cls>3)return;
+    const marks:number[]=[];
+    const quad=(x:number,y:number,z:number,dx:number,dz:number,
+                shift:number,advance:number,w:number,d:number)=>{
+      // X across the lane, Z away from the junction. Following an
+      // approach in the other direction also reverses its left lane.
+      const point=(u:number,v:number)=>[x-dz*(shift+u)+dx*(advance+v),y,z+dx*(shift+u)+dz*(advance+v)];
+      const a=point(-w/2,-d/2),q=point(w/2,-d/2),c=point(w/2,d/2),p=point(-w/2,d/2);
+      marks.push(...a,...q,...c,...a,...c,...p);
+    };
+    for(const site of nodes){
+      const index=sl.findIndex(([s,l])=>Math.abs(s-site.s)<1&&Math.abs(l-site.l)<.24);
+      if(index===-1)continue;
+      const start=road[index];
+      for(const step of [-1,1]){
+        if(!road[index+step])continue;
+        // Walk the actual line, including its bends, in world metres.
+        // The inside of a curve can be much shorter than its chainage.
+        const at=(d:number)=>{
+          let p=start;
+          for(let k=index+step;road[k];k+=step){
+            const v=road[k],w=p.distanceTo(v);
+            if(w>d)return p.clone().lerp(v,d/w);
+            d-=w;
+            p=v;
+          }
+        };
+        const [s,l]=sl[index+step],across=Math.abs(s-site.s)<Math.abs(l-site.l);
+        // Two carriageways diverge immediately west of this point.
+        // The island and the crossing on that arm are under the rail deck.
+        if(site.split&&across&&lane.w<10)continue;
+        if(site.split&&width<10&&Math.abs(l-site.l)>.11)continue;
+        const from=(across?site.v:site.u)+.96;
+        const a=at(from),v=at(from+3.32),end=at(from+4.94);
+        if(!a||!v||!end||Math.abs(a.y-end.y)>.036)continue;
+        const len=Math.hypot(v.x-a.x,v.z-a.z);
+        if(len<3.24)continue;
+        const x=(a.x+v.x)/2,y=(a.y+v.y)/2+.007,z=(a.z+v.z)/2,dx=(v.x-a.x)/len,dz=(v.z-a.z)/len;
+        if(painted.some(p=>(p.x-x)**2+(p.z-z)**2<12))continue;
+        painted.push({x,z});
+        const n=Math.floor((width-1.14)/.85);
+        for(let i=0;i<n;i++)quad(x,y,z,dx,dz,(i-(n-1)/2)*.85,0,.426,3.23);
+        // Approaching vehicles use the left, with space for the gutter.
+        if(width>=7)quad(x,y,z,dx,dz,(width-1.53)*.25,2.86,(width-1.58)*.5,.38);
+      }
+    }
+    // A centre marking on the straight sections of the ordinary avenues.
+    // Stop before side streets, shared crossings and the split carriageway.
+    if(lane.cls<=2&&width>=7&&width<12){
+      const [min,max]=[frame.mapS(8450),frame.mapS(9452)].sort((a,b)=>a-b);
+      const lat=frame.mapL(0);
+      const road25=frame.mapS(8963.4);
+      for(let i=1;i<road.length;i++){
+        const [s,l]=sl[i];
+        if(s<min||s>max||Math.abs(l-lat)>96||Math.abs(s-road25)<16)continue;
+        const a=road[i-1],v=road[i],len=Math.hypot(v.x-a.x,v.z-a.z);
+        if(len<6.47||Math.abs(v.y-a.y)>.035)continue;
+        const dx=(v.x-a.x)/len,dz=(v.z-a.z)/len;
+        const count=Math.max(1,Math.round(len/8.74));
+        for(let j=0;j<count;j++){
+          const t=(j+.5)/count;
+          const k=along[i-1]+t*(along[i]-along[i-1]);
+          if(openings?.some(q=>k>q.from-7.31&&k<q.to+7.31))continue;
+          const p=a.clone().lerp(v,t);
+          if(painted.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<31))continue;
+          quad(p.x,p.y+.006,p.z,dx,dz,0,0,.132,3.51);
+        }
+      }
+    }
+    if(marks.length)b.addTris('lanePaint',marks,0xe5e1d5);
+  };
+}

@@ -75,16 +75,24 @@ def accessDeck():
             if (i+d)%5:
                 car(d*6.93,30.42+2.84*i,z+.032,-d,palette[(i*3+2*d)%len(palette)],i%3==1)
 
-def mound():
-    # Low crowns under the leaf fans preserve irregular mass from above.
-    # All instances share the hand-baked mesh. Bottom is at the soil line.
-    part('Mound')
-    if fine:return
-    angles=[i*pi*.25 for i in range(8)]
-    a=[(cos(t)*.68,sin(t)*.62,-.03) for t in angles]
-    b=[(cos(t+.11)*randomizer.uniform(.84,1.01),sin(t+.11)*.93,.38+.126*sin(4*t+.34)) for t in angles]
-    c=[(cos(t-.05)*.62+.1,sin(t-.05)*.63,.77+.13*sin(3*t)) for t in angles]
-    for i in range(8):
-        face([a[i-1],a[i],b[i],b[i-1]],0x668141,9)
-        face([b[i-1],b[i],c[i],c[i-1]],randomizer.choice([0x6d8b47,0x638443,0x91a953,0x869b43]),9)
-        face([c[i-1],c[i],(.1,0,1.066)],0x8ca14e if i%2 else 0x95ae5b,9)
+def gardenCrown():
+    # Leaf sprays face the sky as well as the walkway. Vertical crossed
+    # fans alone vanish on the aerial map. Reuse the Koya oak mask.
+    part('Crown')
+    n=10 if not fine else 4
+    for j in range(n):
+        a=j*2.39996+(.96 if fine else 0)
+        b=cos(a);c=sin(a)
+        # The cut ends overlap near the centre. Leave a few longer tips
+        # around the outside so adjacent crowns do not form a set of discs.
+        w=randomizer.uniform(.555,.758) if not fine else .44
+        r=randomizer.uniform(.88,1.27) if not fine else .9
+        d=randomizer.uniform(-.32,.046)
+        z=randomizer.uniform(.236,.476)
+        h=randomizer.uniform(.78,1.13)
+        if j%3==2:z,h=.77,.53
+        if fine:z,h=.854,1.03
+        side=.123*sin(j*6.997)
+        face([(b*d+c*w,c*d-b*w,z),(b*d-c*w,c*d+b*w,z),
+              (b*r-c*w*1.06,c*r+b*w*1.06,h+side),
+              (b*r+c*w*1.06,c*r-b*w*1.06,h+side)],0xffffff)

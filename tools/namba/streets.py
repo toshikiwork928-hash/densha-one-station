@@ -100,7 +100,7 @@ def display():
             foliage('Display',-17.19,y+4.42,.51,2.7,1.11,'Bush')
         strip([(-29.83,32),(-29.7,55)],6.8,.17,.232,0x7c9557,9)
         plants('Display',[(-32.14,34.2),(-32.14,52)],.23,5.04,1.93,4.8)
-        plants('Display',[(-26,-57),(-25.66,-8)],.16,5.4,1.36,3.97)
+        plants('Display',[(-25.47,-51.6),(-25.46,-8)],.16,5.4,1.36,3.97)
         plants('Display',[(-81,24.88),(-40,25.01)],.16,5.2,1.49,4.69)
         # A low light-coloured pavilion flanked by side parking and yard.
         core=rect(-61.92,-15.87,37.7,47.56,.087)

@@ -222,3 +222,4 @@ def skyline():
     skyOffice()
     hotelCrown()
     nankaiBuilding()
+    northFront()

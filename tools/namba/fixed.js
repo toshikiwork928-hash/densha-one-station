@@ -42,6 +42,14 @@ async ({ratio,filter})=>{
  ['gate',[8965,8,-13.2],[8977,11,-10.6],56],
  ['hoteltrace',[9802,-42.7,2.5],[10042,-9,55.9],49.6],
  ['facade',[10265,-63,28],[10155,20,8],48],
+ ['hiroba',[10222.6,-28.05,20.71],[10194.8,18.21,7.4],49],
+ ['clock',[10226,-3.2,-8.89],[10188,-6.71,9.41],54],
+ ['northgate',[10259,22.31,-4],[10191,24.2,4],44],
+ ['walkhead',[9945,-101,23],[9945,-29,1],61],
+ ['approach',[10004,-157,109],[9951,-56,2],57],
+ ['join',[9962,-98,1.2],[9854,-45,-1.32],54],
+ ['corner',[10099,-132,19.2],[10049,-26,4.8],56],
+ ['fins',[9767,-48,120.4],[9516,-39,88],37],
  ['forecourt',[9800,-9,13],[10060,-14,54],53],
  ['northend',[9838,-88,161],[10055,-9,21],55],
  ['eastend',[9717,147,39],[9938,72,13],55],
@@ -62,6 +70,13 @@ async ({ratio,filter})=>{
  ['canyon',[9840,-81,48],[9660,-81,14],53],
  ['southbowl',[9609,-96,70],[9574,-92,18],55],
  ['entrance',[9928,-40,32],[9842,-48,0],49],
+ // From the north of the garden, with the small vertical shift of
+ // the architectural photo. The tower stays behind the camera.
+ ['museum',[9994,-47.2053,133.1651],[9814.38034,-58.90054,100.39525],52.2254],
+ ['leafbank',[9816,-65.4,37],[9724,-71.2,15.4],52],
+ ['frontsteps',[9864,-79,3.1],[9812,-79,4.11],57],
+ ['parksdoor',[9677,-22.3,1.84],[9712,-59.5,5.04],56],
+ ['plantdeck',[9857,-22,26.71],[9797,29,9.26],62],
  ['jerdeaerial',[10044,-92,122],[9686,-97,9],56],
  ['roofpark',[9867,-60,110],[9692,-103,19],59],
  ['plan',[9710,-100,289],[9709,-100,5],59],
@@ -130,7 +145,7 @@ async ({ratio,filter})=>{
  const draw=r.renderBufferDirect;
  r.renderBufferDirect=function(camera,scene,g,m,o,...args){
    if(camera===view)for(let p=o;p;p=p.parent){
-    if(p.name&&/^(NM_|Namba|nmb-|station-hall|running-rails|North_)/.test(p.name))draws.add(p.name)
+    if(p.name&&/^(NM_|Canopy_|Namba|nmb-|station-hall|running-rails|North_)/.test(p.name))draws.add(p.name)
    }
    return draw.call(this,camera,scene,g,m,o,...args)
  };
@@ -142,6 +157,8 @@ async ({ratio,filter})=>{
      const d=plan===3?angle:plan===2?2.692:0;
      cam.up.set(axis.rx*Math.sin(d)+axis.rz*Math.cos(d),0,axis.rz*Math.sin(d)-axis.rx*Math.cos(d));
    }
+   if(cam.view?.enabled)cam.clearViewOffset();
+   if(name==='museum')cam.setViewOffset(762,799,0,205.175,762,799);
    cam.position.copy(tr.at(...eye));cam.lookAt(tr.at(...aim));cam.fov=fov;
    cam.near=.095;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
    c.events.emit('frame',{time:0,dt:0,state:c.state.state});
@@ -157,7 +174,7 @@ async ({ratio,filter})=>{
    call.call(r,c.scene,view);
    gl.readPixels(1,1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
    const st=c.state;
-   return {name,ebisuClock:c.scene.getObjectByName('nmb-ebisu-clock')?.material.map.userData.minute,up:v(cam.up),...shotLocation(view),mode:meters?'map':'fixed',meters,s:st.train.s,v:st.train.v,t:st.t,clock:c.route.startClock+st.t,
+   return {name,ebisuClock:c.scene.getObjectByName('nmb-ebisu-clock')?.material.map.userData.minute,up:v(cam.up),...shotLocation(view),mode:meters?'map':'fixed',meters,shift:cam.view?.enabled?{...cam.view}:null,s:st.train.s,v:st.train.v,t:st.t,clock:c.route.startClock+st.t,
      env:c.envState,px:[r.domElement.width,r.domElement.height],lost:gl.isContextLost(),rotation:v(cam.quaternion),doors:st.doors,eye:v(cam.position),direction:v(cam.getWorldDirection(cam.position.clone())),aim:v(tr.at(...aim)),fov:meters?null:fov,
      api:{calls:r.info.render.calls,triangles:r.info.render.triangles},draws:[...draws],image:r.domElement.toDataURL().split(',')[1]};
  };

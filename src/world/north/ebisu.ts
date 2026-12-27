@@ -2,7 +2,7 @@ import type { GameContext } from '../../core/context';
 import type { Group } from 'three';
 import { M, onLight } from '../batch';
 import { northPart } from './field';
-import { Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry } from 'three';
+import { CircleGeometry, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry } from 'three';
 import { FONT } from '../../core/config';
 import { canvasTex } from '../canvas-tex';
 import { cullByDistance } from '../cull';
@@ -63,6 +63,36 @@ export function ebisuStreet(ctx:GameContext,active:GameContext){
     face.rotation.y=-ctx.track.trackAt(9014).phi+(direction>0?0:Math.PI);
     ctx.scene.add(face);cullByDistance(active,face,108);
   }
+  // Two circular clocks above the Nankai building share the same dial.
+  // They are scenery, kept separate from the platform departure boards.
+  const front=ctx.track.at(10190.94,21.81,0);
+  const west=canvasTex(288,640,g=>{
+    g.fillStyle='#345b53';g.fillRect(0,0,288,640);
+    g.textAlign='center';g.fillStyle='#eeeede';
+    g.font='bold 56px '+FONT;g.fillText('南　海',144,104,251);
+    g.font='bold 53px '+FONT;g.fillText('なんば駅',144,169,265);
+    g.font='25px '+FONT;g.fillText('NAMBA STATION',144,213,254);
+    g.fillStyle='#6f9b9e';g.fillRect(14,251,260,368);
+    for(let j=0;j<8;j++){
+      g.fillStyle=j%2?'#598781':'#5b8088';
+      g.fillRect(15+j*32,318+j%3*66,30,300-j%3*66);
+    }
+  });
+  const banner=new MeshLambertMaterial({map:west,emissiveMap:west,emissive:0xffffff,emissiveIntensity:.07});
+  onLight(active,f=>banner.emissiveIntensity=.07+f*.49);
+  for(const x of [-6.1,49.72]){
+    const clock=new Mesh(new CircleGeometry(2.21,32),material);
+    clock.name='nmb-concourse-clock';
+    const sign=new Mesh(new PlaneGeometry(6.37,15.82),banner);
+    sign.name='nmb-north-name';
+    for(const mesh of [clock,sign]){
+      const s=mesh===clock?10190.86:10189.63;
+      const t=ctx.track.trackAt(s);
+      mesh.position.copy(ctx.track.at(s,x,(mesh===clock?34.61:19.7)-t.y));
+      mesh.rotation.y=-t.phi+Math.PI;
+      ctx.scene.add(mesh);cullByDistance(active,mesh,297);
+    }
+  }
   const draw=(time:number)=>{
     shown=time;
     dial.userData.minute=time;
@@ -83,6 +113,7 @@ export function ebisuStreet(ctx:GameContext,active:GameContext){
   const minute=()=>Math.floor((active.route.startClock+active.state.t)/60);
   draw(minute());
   active.events.on('frame',()=>{
-    if(minute()!==shown&&active.camera.position.distanceToSquared(root)<130*130)draw(minute());
+    if(minute()!==shown&&(active.camera.position.distanceToSquared(root)<130*130||
+       active.camera.position.distanceToSquared(front)<346*346))draw(minute());
   });
 }

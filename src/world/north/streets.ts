@@ -36,6 +36,28 @@ function shift(s:number,l:number) {
 }
 const move=(p:number[])=>p.map((value,i)=>i%2?value+shift(p[i-1],value):value);
 
+// On the inside of the 375 m curve, several streets are projected to
+// one point and then back across the gymnasium. Trace the side streets
+// on the final tangent. Join their ends at the original road crossings.
+function arenaStreets(roads:OsmData['roads']){
+  const ring=roads.filter(row=>{
+    const [a,b,c]=row[3] as number[];
+    return !(a===9883.9&&[-135.3,-210.6,-165.7,-331.4,-298.5].includes(b)||
+      a===9893.2&&b===-289.5&&c===9886||a===9608.1&&b===-228.6&&c===9715.3);
+  });
+  ring.push(
+    [2,12,'',[9893.2,-345.9,9800,-348.2,9743.5,-349.2,9702,-350.6]],
+    [3,5,'',[9893.2,-289.5,9800,-289.3,9743.5,-287.9,9575.1,-279.1]],
+    [3,5,'',[9800,-348.2,9800,-289.3]],
+    [3,5,'',[9743.5,-349.2,9743.5,-287.9,9748,-211.2,9742.3,-194.2]],
+    [3,5,'',[9608.1,-228.6,9715.3,-219,9748,-211.2,9826,-204.3,9854,-203.6,9885.1,-203.4]],
+    [3,5,'',[9854,-203.6,9852.4,-154.7,9850.2,-137.1]],
+    [3,5,'',[9826,-204.3,9828.1,-166.9,9833.9,-153.8]],
+    [3,5,'',[9884.5,-135.3,9883.9,-95.7,9927.2,-136,10005.4,-173.5,10005.2,-180.9]],
+  );
+  return ring;
+}
+
 export function alignNambaStreets(data:OsmData):OsmData {
   const roads=data.roads.map(row=>{
     const [cls,width,name]=row, raw=row[3] as number[];
@@ -106,5 +128,5 @@ export function alignNambaStreets(data:OsmData):OsmData {
                9905,-109.95,9918,-112.6,9932,-118,9952,-128.1];
     return [row[0],[...pts.slice(0,i+3),...arc.flatMap((x,k)=>k%2?[x,12]:[x]),...pts.slice(j)],...row.slice(2)];
   });
-  return {...data,roads,areas,buildings,highways};
+  return {...data,roads:arenaStreets(roads),areas,buildings,highways};
 }

@@ -67,8 +67,8 @@ def roofLot():
             box(d*49.78,0,z+.971,.391,179.35,.15,0x8c938f,10,True)
             box(0,d*89.82,9.78,99.45,.36,.56,0xb4b5a7,1,True)
             box(0,d*89.72,z+.495,99.49,.41,.99,0xb1b5a9,1,True)
-        # Two banks around the transverse drive. Retain an access lane
-        # on the west and the plant room to the south east.
+        # Parking in the two northern rows. The southern banks of
+        # roof equipment leave a service driveway around the perimeter.
         for x in [-38.2,38.2]:
             cap(rect(x,.42,.18,159),z+.018,0xdab35e)
             for y in [-69,-26,18,59]:
@@ -91,9 +91,9 @@ def roofLot():
             for d in [-1,1]:
                 box(34.83*d,y,z+.337,.27,14.98,.683,0x888a81,10,True)
         for x in [-32.7,-16.3,0,16.3,32.7]:
-            for y in [-46.3,30.13]:
-                box(x,y,z+2.094,.172,.161,4.18,0x9e9e90,10,True)
-                box(x,y,z+4.13,.437,1.07,.14,0xf4eed1,7)
+            y=30.13
+            box(x,y,z+2.094,.172,.161,4.18,0x9e9e90,10,True)
+            box(x,y,z+4.13,.437,1.07,.14,0xf4eed1,7)
     else:
         for d in [-1,1]:
             for k in range(36):

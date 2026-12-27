@@ -5,12 +5,12 @@ import {Matrix4,Vector3,Ray} from 'three';
 import {coordinates} from './volumes';
 
 const places=new Set(['EbisuGate','Display','Junction','Shikitsu','Grounds','Lawn','Lantern',
-   'Parks','Square','ParkTower','Residence','Centara','Promenade','Arrival','SkyO','Nankai','Swiss']);
+   'Parks','Square','ParkTower','Residence','Centara','Promenade','Arrival','SkyO','Nankai','Swiss','Arena','Hiroba']);
 const houses=new Set(['Gallery','BrickFlats','Rental','Row']);
 const shops=new Set(['Arcade','Brick','Outlet','Cafe','Lintel']);
 const marker=new Set(['Witness','Peg','Relay','Duct','Drive']);
 const gantry=new Set(['Mast','Portal']);
-const hall=new Set(['Capital','East','West','Nose','Soffit','Vault','Apron','RoofLot','Motor','MotorB']);
+const hall=new Set(['Capital','East','West','Nose','Soffit','Vault','Apron','RoofLot','Cooler','PlantEnd','Motor','MotorB']);
 const roof=new Set(['Cover','Glazing','Fascia','Arm','Knee','Post','Gable','Arch']);
 const viaduct=new Set(['BlueSpan','Bent','Headstock','Stringer']);
 const interchange=new Set(['WestGate','Russet','Pearl','Concourse']);
@@ -47,7 +47,7 @@ export function pairs(scene,canonical){
     if(!mesh.isMesh||mesh.isBatchedMesh)return;
     const id=mesh.name??'',name=id.replace(/^North_(Shell|Detail)_NM_/,'');
     if(id!==name){
-      if(name!=='Mound'&&name!=='Rivet'&&name!=='Web')roles.push({name:id,part:name,stamp:mesh.id,mesh});
+      if(name!=='Crown'&&name!=='Rivet'&&name!=='Web')roles.push({name:id,part:name,stamp:mesh.id,mesh});
       return;
     }
     const tag=mesh.userData.qaPair||mesh.userData.qaLayer||
@@ -88,7 +88,7 @@ export function pairs(scene,canonical){
       ball.copy(geometry.boundingSphere).applyMatrix4(tr);
       if(Math.hypot(ball.center.x-anchor.x,ball.center.z-anchor.z)>1100+ball.radius)continue;
       const [s,l]=loc(ball.center);
-      if(s+ball.radius<8310||s-ball.radius>10220||Math.abs(l)>ball.radius+268)continue;
+      if(s+ball.radius<8310||s-ball.radius>10265||Math.abs(l)>ball.radius+365)continue;
       const id=++ids,label=name+'@'+(stamp+'.'+j),origin=tr.elements.join(',');
       let m=0;
       for(let k=0;k<num;k+=3){
@@ -109,7 +109,7 @@ export function pairs(scene,canonical){
             checked++;
             if(!cuts(f,g)&&!cuts(g,f))continue;
             const [q,r]=loc(point);
-            if(q<8350||q>10220||Math.abs(r)>258)continue;
+            if(q<8350||q>10265||Math.abs(r)>(q>9530&&r<0?365:258))continue;
             const incident=[g.label,label,Math.floor(q/3),Math.floor(r/3),Math.floor(point.y/3)].join(':');
             if(seen.has(incident))continue;
             seen.add(incident);

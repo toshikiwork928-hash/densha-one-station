@@ -1,8 +1,10 @@
 // Site coordinates are in the local Blender frame, measured from the
 // canonical 堺→なんば line. downFrame maps that frame to either direction.
+import { Vector3 } from 'three';
 import type { GameContext } from '../../core/context';
 import { M } from '../batch';
 import { ebisuStreet } from './ebisu';
+import { nambanaka } from './nambanaka';
 import { getTerrain } from '../terrain';
 import { plant } from '../field/vegetation';
 import gardens from '../field/namba-garden.json';
@@ -22,8 +24,12 @@ function site(ctx: GameContext, name: TerminalPart, s: number, lat = 0, angle = 
   for (const [x,y,z,h,r,kind] of roots[name.slice(3)] ?? []) {
     const pose = base.clone().multiply(M(x,z,-y,x*2.35+y*3.1));
     if (name==='NM_Parks'&&kind!=='Spire'){
-      const spread=r*(.97+.11*Math.sin(x*31+y));
-      northPart(scene,'NM_Mound',base.clone().multiply(M(x,z-.043,-y,y*.72,spread,h*.328,r)));
+      // Low, spreading crowns on the terrace. The tree kit's common
+      // fit is intended for narrow sidewalks, so adapt both LODs here.
+      const tree=kind==='Tree',large=tree&&r>1.86;
+      const spread=r*((large?1.237:.976)+.14*Math.sin(x*31+y));
+      if(tree)pose.scale(new Vector3(large?1.58:1.22,large?.726:.84,large?1.41:1.16));
+      northPart(scene,'NM_Crown',base.clone().multiply(M(x,z,-y,y*.72,spread,h*(large?.623:.692),spread*.947)));
     }
     if (!plant(scene,scene,kind,pose,h,r)) northPart(scene,'Tree',pose);
   }
@@ -34,9 +40,11 @@ export function buildNambaPlaces(ctx: GameContext,active:GameContext) {
   if (!hasNorthPart(ctx.scene,'NM_Parks')) return false;
   site(ctx,'NM_Lawn',8600);
   if(site(ctx,'NM_EbisuGate',8986))ebisuStreet(ctx,active);
+  if(site(ctx,'NM_Arena',9800,-250))nambanaka(ctx);
   site(ctx,'NM_SkyO',10000);
   site(ctx,'NM_Swiss',10000);
   site(ctx,'NM_Nankai',10000);
+  site(ctx,'NM_Hiroba',10208);
   site(ctx,'NM_Display',9360);
   site(ctx,'NM_Junction',9100);
   site(ctx,'NM_Shikitsu',9200);
