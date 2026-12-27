@@ -13,6 +13,8 @@ import {volumes,clearance} from '@test';
 import {pairs} from '@pairs';
 import {sweep} from '@sweep';
 import {testTies} from '@tie-check';
+import {bladeTest} from '@blade-check';
+import {rangeTest} from '@range-check';
 import {runningLines} from '../src/debug/clearance';
 const low=!!process.env.LITE;
 const out=process.env.OUT??'node_modules/.cache/namba';
@@ -45,6 +47,8 @@ const canonical=nambaFrame(c)!;
 const frame=sectionFrame(namba,c.route)!;
 assert(canonical&&frame&&paths.length);
 if(process.env.TIES){
+  console.log('ranges',id,JSON.stringify(rangeTest(c,canonical)));
+  console.log('blades',id,JSON.stringify(bladeTest()));
   const result=testTies(c.scene,canonical);
   console.log('faces',id,JSON.stringify(result));
 }

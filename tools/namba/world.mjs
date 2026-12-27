@@ -31,7 +31,8 @@ await build({entryPoints:['scripts/check-clearance.ts'],outfile,bundle:true,exte
        .replace('  placeScenery(ctx,', '  finishNorth(ctx);installSeating(ctx);finishForest(ctx);placeScenery(ctx,');
     return {contents:f+include.replaceAll('@offline',here+'/../north/offline')
       .replaceAll('@test',here+'/volumes').replaceAll('@pairs',here+'/pairing')
-      .replaceAll('@tie-check',here+'/tie-test').replaceAll('@sweep',here+'/sweep'),loader:'ts'};
+      .replaceAll('@tie-check',here+'/tie-test').replaceAll('@blade-check',here+'/blade-test')
+      .replaceAll('@range-check',here+'/range-test').replaceAll('@sweep',here+'/sweep'),loader:'ts'};
   });
  }}]});
 await import(outfile);

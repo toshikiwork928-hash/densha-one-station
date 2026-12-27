@@ -1,5 +1,7 @@
 import { bedFinish } from './stone';
-import { railSky } from './yard-light';
+import { railSky, yardFinish } from './yard-light';
+import { addBlades, crossingBlades } from './crossing';
+import { markTerminalRails } from './rail-bounds';
 import * as THREE from 'three';
 import type { GameContext } from '../../core/context';
 import { namba } from '../../route/routes/namba';
@@ -37,6 +39,7 @@ export function nambaThroat(active:GameContext,mat:THREE.Material,rails:THREE.Ma
   const s0=frame.mapS(start), scale=(end-start)/(frame.mapS(end)-s0);
   bedFinish(active,mat,s0,scale);
   railSky(active,rails,frame.mapS(9670));
+  markTerminalRails(active.camera,track.at(9240,0,0),rails,mat);
   yardTints.set(mat,(q,x,out,k)=>{
     const s=start+(q-s0)*scale;
     if(s<=start-95||s>=10047)return 0;
@@ -80,26 +83,7 @@ export function nambaThroat(active:GameContext,mat:THREE.Material,rails:THREE.Ma
 
   const lines=trackLines(namba);
   const metal=new GeoBatch();
-  // Crossing check rails and short flared ends. Find crossings from
-  // relative rail offsets, including the common throat's crossover.
-  for(const [j,line] of lines.entries())for(const other of lines.slice(0,j)){
-    const a=Math.max(line.from,other.from,start),b=Math.min(line.to,other.to,end);
-    const gap=(s:number)=>Math.abs(line.lat(s)-other.lat(s))-1.07;
-    for(let s=a+1;s<=b;s++)if((gap(s-1)<0)!==(gap(s)<0)){
-      const sc=s-gap(s)/(gap(s)-gap(s-1));
-      for(const [u,v] of [[line,other],[other,line]]){
-        const side=Math.sign(u.lat(sc)-v.lat(sc));
-        const at=(q:number)=>track.at(sc+q,u.lat(sc+q)+side*(.397-Math.max(0,Math.abs(q)-1.7)*.15),.347);
-        const xs=[-2.31,-1.7,0,1.7,2.31];
-        for(let i=1;i<xs.length;i++){
-          const p=at(xs[i-1]),r=at(xs[i]), d=r.distanceTo(p);
-          const angle=-Math.atan2(r.x-p.x,p.z-r.z);
-          metal.add('body',P.box,M((p.x+r.x)/2,p.y,(p.z+r.z)/2,angle,.073,.068,d),0x655143);
-          metal.add('body',P.box,M((p.x+r.x)/2,p.y+.033,(p.z+r.z)/2,angle,.048,.006,d),0x958d80);
-        }
-      }
-    }
-  }
+  addBlades(metal,track,crossingBlades(lines,start,end));
   // Pick the equipment bays from physical gaps between ALL approach
   // tracks, including the two connecting tracks at each turnout. Save
   // each footprint so a later support cannot be built inside a cabinet.
@@ -176,6 +160,8 @@ export function nambaThroat(active:GameContext,mat:THREE.Material,rails:THREE.Ma
     if(open(s,l,1.48,.5))fixture('NM_Witness',s,l);
   }
   const group=new THREE.Group();group.name='nmb-check-rails';
-  metal.build({body:new THREE.MeshLambertMaterial({vertexColors:true})},group);
+  const steel=new THREE.MeshLambertMaterial({vertexColors:true});
+  yardFinish(active,steel);
+  metal.build({body:steel},group);
   scene.add(group);cullByDistance(active,group,280);
 }

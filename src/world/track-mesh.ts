@@ -1,5 +1,6 @@
 import { terminalChairs } from './north/chairs';
 import { nambaThroat, yardTints } from './north/yard';
+import { railBounds } from './north/rail-bounds';
 import { koyaAtlas } from './field/koya';
 import { fieldSkin } from './field/south-finish';
 import { southAtlas } from './field/south';
@@ -76,7 +77,9 @@ export function extrudeFn(track: Pick<Track, 'trackAt'>, fn: (s: number) => [num
   if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   if (colors) g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   g.setIndex(idx); g.computeVertexNormals();
-  return new THREE.Mesh(g, mat);
+  const mesh=new THREE.Mesh(g,mat);
+  if(tone===railTone||tone===ballastTone)railBounds(mesh,mat,n,m);
+  return mesh;
 }
 
 /** 2面4線駅の待避線1本（base = 本線の横位置、off = 本線からの振れ） */
