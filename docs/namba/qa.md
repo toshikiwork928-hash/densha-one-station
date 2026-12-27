@@ -138,6 +138,21 @@ WITHOUT_HAMADERA=1 node --expose-gc tools/namba/lottery.mjs local . "$QA_OUT/tow
 node --expose-gc tools/namba/lottery.mjs write . "$QA_OUT/town" pc
 ```
 
+### 同じ道路で柱の間隔と上部の機器を比べる
+
+`lottery.mjs` は同じ出力フォルダーに `.json.poles` も保存する。従来の道路から生じた配電柱の候補を、最終的に孤立して非表示になる分も含めて数える。経路上の位置、横位置、3軸座標と前の柱の位置はメートル、向きはラジアンで小数点以下6桁に丸め、配電柱の色と変圧器を選ぶ番号の4による余りも比較する。再生成では公開版の通常品質で得た候補数の差だけを `namba-streams.json` の `poles` に加える。
+
+新今宮の西は元の街路のうち、進入できる最初の地点から合流地点までの長さを使う。元の線分を3 m以内で区切ると82区間。通行できる51区間分を反映すれば、次に柱を調べる位置が合流地点の27.4876 m先になる。線路、高架、敷地、他の柱といった元の設置条件の検査は引き続き行う。
+
+付随する固定視点の取り直しの要否は `pole_views.py` で調べる。配電柱を修正する前に撮ったPCの固定視点だけが対象。先の版 `b8a1278` と現行の各候補を220 mごとのグループに分け、電線は一つ前の柱まで含める。柱と電線を含む最大の箱の中心を使うと誤差が出るので、箱のどこに実際の中心があってもよいよう最近接点を使い、箱の対角線の半分と表示距離230 mを差し引く。新旧どちらかが0.5 mを切るか、1画面でも判定できないセッションは再撮影する。移動する視点や別の品質の代替には使わない。ここで `before` が作るのはこの検査用の比較元だけで、公開版と照合する `reference` や `check` とは別。
+
+```sh
+git worktree add --detach ../namba-before-poles b8a1278abd4cde361e8b323f2f1f67a1cf4f70f3
+(cd ../namba-before-poles && npm ci --ignore-scripts)
+node --expose-gc tools/namba/lottery.mjs before ../namba-before-poles "$QA_OUT/earlier" pc namba-izumisano izumisano-namba
+python3 tools/namba/pole_views.py "$QA_OUT/earlier" "$QA_OUT/town" "$QA_OUT/pc-before-poles" --csv "$QA_OUT/affected.csv"
+```
+
 ## 街路の車と通行人、街区と住宅の窓
 
 `lottery.mjs` の後で、住宅や道路に加わる細部を照合する。建物と道路が同じでも、車の色、歩行者の歩幅、窓の絵柄が変わる例があった。対象は同じ8経路と、浜寺の部品がない6経路。品質と読込条件をそれぞれそろえる。次は現在の生成表のまま調べる手順。
@@ -301,6 +316,8 @@ python3 tools/namba/trace.py "$QA_OUT/namba-review" "$QA_OUT/survey/points.json"
 ```
 
 資料1、2と地図3〜7には「資料と模型の位置を照合」欄がある。資料8の編成全景は、元の画面922×2048のうち、ゲームが写る上から235〜2,011画素の部分を表示する。画面を拡大して細部を補う処理は行わない。受け取った原本をそのまま入れると、該当する画像だけを手元の画面で重ね、濃さを変えられる。JPEGのSHA-256先頭12桁と画素数を確認してから開き、欄を閉じると解除する。ブラウザーは原本を送信しない。原本がなくても読取点と模型の投影点を比較できる。ZIP、リポジトリ、配布用ゲームに原本は含めない。
+
+配電柱に手を入れる前に確認済みの固定視点を引き継ぐ場合に限り、上の `review.py` に `--previous-poles "$QA_OUT/affected.csv"` を付ける。上記の `pole_views.py` により変更が表示範囲外と分かったセッションのみ。配電柱以外に差がある版には適用しない。撮り直したセッションには現在の版、それ以外には撮影時の版 `b8a1278` と変更対象までの余裕を付けて、比較画面・一覧表・個別記録に残す。一から全て撮る場合はこの指定を省く。
 
 原本を保管している環境では `python3 tools/namba/review_test.py "$QA_OUT/namba-review" "$ORIGINALS"` で、そのフォルダーのJPEGとの照合も検査できる。対応しない写真の拒否、重ねた画像と模型の表示寸法、表示を閉じた後の解除、外部通信のないことを調べる。
 

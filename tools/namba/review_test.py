@@ -38,6 +38,10 @@ def check(root,origin,photos=None):
                 page.evaluate("Promise.all(['old','new'].map(k=>document.getElementById(k).decode()))")
                 assert page.locator('#select').input_value()==str(f['no'])
                 assert page.locator('#title').text_content()==f['title']
+                assert f['recordedRevision'] in page.locator('#facts').text_content()
+                reused=f['recordedRevision']!=data['candidate']
+                assert ('配電柱の変更' in page.locator('#notice').text_content())==reused
+                if reused:assert f['poleClearance']>=.5 and f['pose']['mode'] in ('fixed','map')
                 assert page.locator('#viewer').get_attribute('data-mode')==mode
                 assert page.locator('#status').text_content()==''
                 assert page.locator('#range').is_visible()==(mode=='wipe')

@@ -54,8 +54,8 @@ aside p{margin-top:18px;font-size:19px;color:#374e59;line-height:1.7}
 footer{border-top:2px solid #476276;padding-top:21px;font-size:19px;color:#345665}
 """
 NAMES=[
- ('13-platform-trace','なんば駅　実写に合わせた位置の照合',['windshield','project2']),
- ('14-parks-trace','なんばパークス　建物の角の照合',['museum','cinemaphoto']),
+ ('15-platform-trace','なんば駅　実写に合わせた位置の照合',['windshield','project2']),
+ ('16-parks-trace','なんばパークス　建物の角の照合',['museum','cinemaphoto']),
 ]
 NOTES={
  'windshield':'手前の縁は上から643 px、レールは700 pxの高さで左右の位置を測定。先端の角と柱は二次元の距離を示す。',

@@ -165,6 +165,7 @@ function openPair(i){
     f.key.includes('hamadera')?'浜寺公園〜諏訪ノ森は同じ画質で撮影した基準区間です。':
     f.key==='photo-downphoto8'?'資料8に合わせ、停止目標を約2.40 m過ぎた位置で撮影しました。':
     'ゲームの視点切替で撮影しました。');
+  if(f.poleClearance!==undefined)id('notice').append(' 配電柱の変更が表示範囲外のため、修正前の固定画像を使用。');
   write('status','');
   id('hudrow').hidden=!f.hud;
   id('hud').checked=false;
@@ -177,6 +178,8 @@ function openPair(i){
   }
   add('経路',f.route+' / '+f.service);
   add('行き先',f.destination);
+  add('候補側の撮影版',f.recordedRevision);
+  if(f.poleClearance!==undefined)add('変更した柱までの余裕',f.poleClearance.toFixed(2)+' m 以上（同じ撮影回の最小値）');
   add('列車位置',s.s.toFixed(3)+' m');
   add('視点 XYZ',s.eye.join(' / '));
   add('方向 XYZ',s.direction.join(' / '));

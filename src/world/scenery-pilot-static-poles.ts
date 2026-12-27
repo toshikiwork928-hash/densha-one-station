@@ -7,26 +7,31 @@ import { canvasTex } from './canvas-tex';
 import { basePart, GeoBatch, M, P } from './batch';
 import { cullByDistance } from './cull';
 
-interface Pole { s: number; lat: number; p: THREE.Vector3; yaw: number; prev?: Pole }
+interface Pole { s: number; lat: number; p: THREE.Vector3; yaw: number; pattern: number; prev?: Pole }
 const layouts = new WeakMap<GameContext, Pole[]>();
 
 /** OSMデータを解放する前に、描画する道路端のうち設置できる地点だけを控える。 */
 export function collectUtilityPoles(ctx: GameContext, footY: (s: number, lat: number) => number | undefined,
-  clearSpan?: (s0: number, l0: number, s1: number, l1: number, pad: number) => boolean) {
+  clearSpan?: (s0: number, l0: number, s1: number, l1: number, pad: number) => boolean,
+  order?: { s: number; lat: number; run: number; number(s: number, original: number): number }) {
   const poles: Pole[] = [];
   layouts.set(ctx, poles);
   const track = ctx.track;
   return (points: number[], width: number) => {
     if (width < 4.5 || width > 10) return;
     let prev: Pole | undefined;
-    let toNext = 5;
+    const first = 5, pitch = 29;
+    let toNext = first;
     for (let j = 0; j + 3 < points.length; j += 2) {
       const s0 = points[j], lat0 = points[j + 1];
       const ds = points[j + 2] - s0, dl = points[j + 3] - lat0, len = Math.hypot(ds, dl);
-      if (Math.abs(ds) < len * .87 || len < .1) { prev = undefined; toNext = 5; continue; }
+      if (Math.abs(ds) < len * .87 || len < .1) { prev = undefined; toNext = first; continue; }
+      if (order && width === 9 && Math.abs(s0 - order.s) < .001 && Math.abs(lat0 - order.lat) < .001) {
+        toNext = first + Math.ceil((order.run - first) / pitch) * pitch - order.run;
+      }
       const side = -Math.sign(ds * lat0);
       const offset = (width / 2 + .56) * side / len;
-      for (; toNext <= len; toNext += 29) {
+      for (; toNext <= len; toNext += pitch) {
         const s = s0 + toNext * ds / len - offset * dl, lat = lat0 + toNext * dl / len + offset * ds;
         const y = Math.abs(lat) > 56 || Math.abs(lat) < 11 ? undefined : footY(s, lat);
         if (y === undefined) { prev = undefined; continue; }
@@ -35,7 +40,8 @@ export function collectUtilityPoles(ctx: GameContext, footY: (s: number, lat: nu
         const yaw = -track.trackAt(s).phi - Math.atan(dl / ds);
         if (prev && (Math.abs(prev.yaw - yaw) > .16 || prev.p.distanceToSquared(p) > 35 ** 2 ||
           (clearSpan && !clearSpan(prev.s, prev.lat, s, lat, 3)))) prev = undefined;
-        const pole: Pole = { s, lat, p, yaw, prev };
+        const pattern = order?.number(s, poles.length) ?? poles.length;
+        const pole: Pole = { s, lat, p, yaw, prev, pattern };
         poles.push(pole); prev = pole;
       }
       toNext -= len;
@@ -92,8 +98,8 @@ export function buildUtilityPoles(ctx: GameContext, root: THREE.Group) {
   const chunks = new Map<number, { batch: GeoBatch; wires: number[] }>();
   // 片方だけ置くと不自然なため、前後に接続できない孤立した候補を落とす。
   const connected = new Set(poles.map(o => o.prev));
-  poles.forEach((pole, i) => {
-    const { s, p, yaw, prev } = pole;
+  poles.forEach(pole => {
+    const { s, p, yaw, prev, pattern: i } = pole;
     if (!prev && !connected.has(pole)) return;
     const index = Math.floor(s / 220);
     if (!chunks.has(index)) chunks.set(index, { batch: new GeoBatch(new Set(['distribution']), compact), wires: [] });

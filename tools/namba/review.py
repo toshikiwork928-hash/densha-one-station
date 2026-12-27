@@ -124,6 +124,20 @@ CASES=[
   ('新今宮の駅下',[
     ('pc-downshortgatefixed','stationaisle','道路から見た高架下の入口'),
     ('pc-downshortgatefixed','ticketapproach','道路に沿う柱と庇'),
+  ]),
+  ('なんばパークス北の車路と歩道',[
+    ('pc-downshortparkfixed','driveplan','庭園と屋上駐車場をつなぐ車路'),
+    ('pc-downshortparkfixed','driveview','駅側から車路と入口を見る'),
+    ('pc-downshortparkfixed','driveport','カーブの先の入口と庇'),
+    ('pc-downshortparkfixed','drivefoot','車路の下を通る歩道'),
+  ]),
+  ('恵美公園と旧校地',[
+    ('pc-downshortparkfixed','emiplan','公園と旧校地の囲いを上から見る'),
+    ('pc-downshortparkfixed','emiline','南海の高架から見た恵美公園'),
+    ('pc-downshortparkfixed','emiplay','遊具と四阿'),
+    ('pc-downshortparkfixed','emihall','会館とその前の広場'),
+    ('pc-downshortparkfixed','emipitch','グラウンドから見た外周の設備'),
+    ('pc-downshortparkfixed','emifence','旧校地の東側'),
   ])
 ]
 MODES={0:'運転台',1:'俯瞰追従',2:'前方斜め',3:'編成全景',4:'ホーム定点','fixed':'検査用固定視点','map':'検査用正投影'}
@@ -172,7 +186,7 @@ def prepare(root,out,tag,reference,revision,only=None):
                           ' × '.join(map(str,row['px']))+' px'])
             direction=' → '.join(m['stops'])
             info=f"選択区間　{direction}　{m['train']}　{m['cars']}両　{clock(row['clock'])}"
-            r=dict(no=no,key=key,section=section,name=name,title=title,
+            r=dict(no=no,key=key,section=section,name=name,title=title,recordedRevision=revision,
                 description=desc,info=info,photos=photos,match=pair,quality=m['qualityProbe'],
                 route=m['route'],service=m['service'],train=m['train'],car=m['car'],cars=m['cars'],
                 stops=m["stops"],destination=m["destination"],tier=m['assetTier'],browser=m['version'])
@@ -223,6 +237,23 @@ def add_alignment(data,points,partial=False):
         assert record['pose']['px']==[412,794] and len(record['hud'])==2
         record['trace']=dict(number=8,digest='cd6920e05725',points=[],viewport=[922,2048,235])
 
+def with_previous_poles(data,path):
+    """Only retain earlier fixed shots for which both pole assemblies were culled."""
+    with path.open(encoding='utf-8-sig',newline='') as f:
+        rows=list(csv.DictReader(f))
+    by_key={row['case']:row for row in rows}
+    assert len(by_key)==len(rows)>0
+    for r in data['frames']:
+        item=by_key.get(r['key'])
+        if not item:continue
+        assert item['route']==r['route'] and item['repeat']in ('True','False')
+        assert r['pose']['mode'] in ('map','fixed') and 'fixed' in r['key']
+        if item['repeat']=='True':continue
+        gap=float(item['min_bound_m'])
+        assert gap>=.5
+        r['recordedRevision']='b8a1278abd4cde361e8b323f2f1f67a1cf4f70f3'
+        r['poleClearance']=gap
+
 def write_files(out,data):
     records=data['frames']
     payload=json.dumps(data,ensure_ascii=False,indent=1,allow_nan=False)
@@ -232,12 +263,13 @@ def write_files(out,data):
         writer.writerow(['番号','区間','画面','撮影条件','運行','列車位置 m','カメラ原点 XYZ','方向 XYZ',
                          'FOV','変更前の三角形','候補の三角形','変更前の呼び出し','候補の呼び出し',
                          '変更前PNG','候補PNG','変更前SHA256','候補SHA256',
-                         '変更前の操作画面','候補の操作画面','変更前の操作画面SHA256','候補の操作画面SHA256'])
+                         '変更前の操作画面','候補の操作画面','変更前の操作画面SHA256','候補の操作画面SHA256','候補側の撮影コミット','変更した柱の表示範囲からの余裕 m'])
         for r in records:
             p=r['pose']
             writer.writerow([r['no'],r['section'],r['title'],r['description'],r['info'],p['s'],
                p['eye'],p['direction'],p['fov'],*r['match']['triangles'],*r['match']['calls'],
-               *r['photos'],*r['match']['hashes'],*r.get('hud',['','']),*r.get('hudHashes',['',''])])
+               *r['photos'],*r['match']['hashes'],*r.get('hud',['','']),*r.get('hudHashes',['','']),
+               r['recordedRevision'],r.get('poleClearance','')])
     template=Path(__file__).with_name('review.html').read_text()
     page=template.replace('/*MATCHED*/',payload.replace('<',r'\u003c'))
     (out/'index.html').write_text(page)
@@ -257,6 +289,7 @@ if __name__=='__main__':
     ap.add_argument('--tag',default='candidate')
     ap.add_argument('--reference',default='public')
     ap.add_argument('--survey',type=Path,help='points.json from projection.py on these exact images')
+    ap.add_argument('--previous-poles',type=Path,help='pole_views.py CSV, only for mixed capture sets including b8a1278')
     ap.add_argument('--only',nargs='+',help='include selected capture folders only')
     args=ap.parse_args()
     assert len(args.revision)==40 and all(c in '0123456789abcdef' for c in args.revision)
@@ -264,6 +297,7 @@ if __name__=='__main__':
     args.out.mkdir(parents=True)
     (args.out/'images').mkdir()
     data=prepare(Path(os.environ['QA_OUT']),args.out,args.tag,args.reference,args.revision,args.only)
+    if args.previous_poles:with_previous_poles(data,args.previous_poles)
     if args.survey:add_alignment(data,json.loads(args.survey.read_text()),bool(args.only))
     write_files(args.out,data)
     print(len(data['frames']),'matched pairs,',len(data['sessions']),'cases',args.out)

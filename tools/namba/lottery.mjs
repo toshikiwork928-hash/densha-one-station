@@ -1,6 +1,6 @@
 // Preserve the pre-existing neighbourhoods when the northern parcels change.
 // This uses the real OSM/GLB assembly and vegetation fixture in each checkout.
-// Only counts of skipped random draws go into the game. No meshes or positions.
+// Only counts of skipped random draws and pole candidates enter the table.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
@@ -12,20 +12,38 @@ const ids=['airport-namba','airport-namba-up','izumisano-namba','kishiwada-namba
 const through=ids.filter(id=>!['namba','namba-up'].includes(id));
 const fallback=process.env.WITHOUT_HAMADERA==='1';
 const [mode,source,target,quality='pc',...subset]=process.argv.slice(2);
-assert(source&&target,'lottery.mjs reference|local|write|check SOURCE CACHE [pc|low] [ROUTES...]');
+assert(source&&target,'lottery.mjs reference|local|write|check|before SOURCE CACHE [pc|low] [ROUTES...]');
 const cache=resolve(target), project=resolve(source);
 const file=resolve('node_modules/.cache/namba-lottery-'+process.pid+'.mjs');
 const table=resolve('src/world/north/namba-streams.json');
 const path=(id,kind=mode,bare=fallback)=>resolve(cache,id+'-'+kind+'-'+quality+(bare?'-fallback':'')+'.json');
 const read=(id,kind,bare)=>JSON.parse(readFileSync(path(id,kind,bare),'utf8'));
 const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
-assert(['reference','local','write','check'].includes(mode)&&['pc','low'].includes(quality));
+assert(['reference','local','write','check','before'].includes(mode)&&['pc','low'].includes(quality));
+// Observe the whole pole sequence. Match position and yaw to a micrometre
+// and a microradian. The periodic variation is assigned *before* culling.
+function poleSchedule(id,kind,bare=fallback){
+  const {cut,rev,poleRows}=JSON.parse(readFileSync(path(id,kind,bare)+'.poles','utf8'));
+  const skipped=[],outside=[];
+  let gap=0;
+  for(const [index,row] of poleRows.entries()){
+    const [s,l,x,y,z,yaw,link,n]=row;
+    if(rev?s<=cut:s>=cut){gap++;continue;}
+    if(gap){skipped.push(outside.length,gap);gap=0;}
+    const pattern=kind==='reference'?index:n;
+    assert(Number.isInteger(pattern));
+    outside.push([...[s,l,x,y,z,yaw,link].map(v=>v===null?null:Math.round(v*1e6)),pattern%4]);
+  }
+  assert(outside.length>0);
+  return {skipped,outside};
+}
 if(mode==='write'){
   assert.equal(quality,'pc');
   function schedule(id,bare){
     const a=read(id,'reference',bare),b=read(id,'local',bare);
     assert.equal(a.cut,b.cut);assert.equal(a.rev,b.rev);
-    return {outside:a.plan,inside:b.plan,capacity:a.capacity,foliage:a.foliage};
+    return {outside:a.plan,inside:b.plan,capacity:a.capacity,foliage:a.foliage,
+      poles:poleSchedule(id,'reference',bare).skipped};
   }
   const rows=ids.map(id=>{
     const value=schedule(id,false);
@@ -41,10 +59,14 @@ process.chdir(project);
 function measure(id,frame){
   const cut=frame.mapS(8240),rev=frame.rev,inside=s=>rev?s<=cut:s>=cut;
   const selected=s=>inside(s)===(mode==='local');
+  const poleRows=[];
   const plan=[[],[],[],[]],samples=[[],[],[],[]],row=[0,0,0,0],entries=[],trees=[],foliage=[];
   const planSkip=(a,index,count)=>{if(count)a.push(index,count)};
   let skip=0,active=true,previous=-1,capacity=0,lots,faces,spots,continuation;
   return {
+    pole(p){
+      poleRows.push([p.s,p.lat,p.p.x,p.p.y,p.p.z,p.yaw,p.prev?.s??null,p.pattern]);
+    },
     // Plots use their own generator. Facades, mapped areas and avenues share one.
     start(pass,s){
       if(pass===1&&previous!==pass)skip=0;
@@ -81,12 +103,26 @@ function measure(id,frame){
     },
     next(value){continuation=value},
     save(){
+      const output=()=>writeFileSync(path(id)+'.poles',JSON.stringify({id,cut,rev,poleRows}));
+      if(mode==='before'){
+        // Old placement, for the optional fixed-view culling check only.
+        // Keep that output distinct from both lottery comparison inputs.
+        output();
+        return;
+      }
       for(const x of [lots,faces,spots,continuation])assert.notEqual(x,undefined);
       for(const x of [lots,faces,spots,trees]){assert(x.length);entries.push([x.length,digest(x)])}
       // Empty street passes occur when the mapped vegetation uses the whole budget.
       assert(samples[0].length&&samples[1].length&&samples[2].length);
       const draws=samples.map(list=>[list.length,digest(list)]);
       const check={entries,continuation,draws};
+      output();
+      if(mode==='check'){
+        const before=poleSchedule(id,'reference'),after=poleSchedule(id,'check');
+        assert.equal(before.outside.length,after.outside.length,id+' pole count changed');
+        after.outside.forEach((row,i)=>assert.deepEqual(row,before.outside[i],id+' pole '+i));
+        console.log('matched poles',id,after.outside.length);
+      }
       if(mode==='check')assert.deepEqual(check,read(id,'reference').check,id+' changed outside Namba');
       writeFileSync(path(id),JSON.stringify({cut,rev,plan,capacity,foliage,check}));
       console.log(mode,quality,id,'outside',entries.map(x=>x[0]).join('/'),'slots',capacity);
@@ -113,6 +149,8 @@ function instrument(path){
     after('for (const { type, pts } of treeAreas) {','nm.start(2,pts[0]);');
     after('const street:TreeSpot[]=[];','nm.forest(trees.slice(mappedStart,mappedStart+nT),TREE_MAX);');
     after('const priority = mainland(ts) && gap(ts,tl)<=122;','nm.start(3,ts);');
+  }else if(path.endsWith('scenery-pilot-static-poles.ts')){
+    after('poles.push(pole);','nm.pole(pole);');
   }else if(path.endsWith('namba-streams.ts')){
     // Observe the values actually consumed in the active row, after the gap.
     if(mode==='check')change('=>(near(s)?local:outer)[i]();',
@@ -131,7 +169,7 @@ function instrument(path){
 }
 await build({entryPoints:['tools/vegetation/audit.ts'],absWorkingDir:project,bundle:true,platform:'node',
   format:'esm',outfile:file,loader:{'.css':'empty'},external:['three'],plugins:[{name:'namba-count',setup(b){
-    b.onLoad({filter:/\/(world\/(osm-town|scenery|north\/namba-streams)|vegetation\/audit)\.ts$/},args=>instrument(args.path));
+    b.onLoad({filter:/\/(world\/(osm-town|scenery|scenery-pilot-static-poles|north\/namba-streams)|vegetation\/audit)\.ts$/},args=>instrument(args.path));
   }}]});
 const routes=fallback?through:ids;
 assert(subset.every(id=>routes.includes(id)));

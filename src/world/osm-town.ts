@@ -917,7 +917,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       !inReserved(s - 1, s + 1, l - 1, l + 1) && !blocked(s - 1, s + 1, l - 1, l + 1, g) &&
       !underNear(s, l, 2) && !inSea(s, l, 2) && !T.riverNear(s, l, 2) && !waterFootprint(s, l, 1, 1);
     return allowed && !viaducts.obstructs(s, l, 2.4, 2.4, 0, 11) ? T.terrainY(s, l) : undefined;
-  }, clearSpan) : undefined;
+  }, clearSpan, streams?.poles) : undefined;
   // 建物を置けても、敷地の端が線路・橋脚・用水路・校庭などにかかる場合は地表を残す。
   const footprints = [...osmB, ...filler];
   const buildings = hamaderaFrame.has(route)
