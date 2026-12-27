@@ -11,7 +11,7 @@ import { terminalSection } from './namba';
 
 // Blend the ballast of rails already drawn by track-mesh with the low
 // infill. Scoping by material keeps this off unrelated courses and decks.
-type Tint=(s:number,l:number,out:Float32Array,k:number)=>void;
+type Tint=(s:number,l:number,out:Float32Array,k:number)=>number;
 export const yardTints=new WeakMap<THREE.Material,Tint>();
 const equipment=new WeakMap<THREE.Scene,THREE.Vector3[]>();
 export function openMastSeat(scene:THREE.Scene,p:THREE.Vector3){
@@ -37,8 +37,12 @@ export function nambaThroat(active:GameContext,mat:THREE.Material) {
   bedFinish(mat,s0,scale);
   yardTints.set(mat,(q,x,out,k)=>{
     const s=start+(q-s0)*scale;
-    if(s<=start-95||s>=end+65)return;
-    gravel(s,frame.mapL(x),out,k,Math.min(1,(s-start+95)/95,(end+65-s)/65));
+    if(s<=start-95||s>=10047)return 0;
+    const l=frame.mapL(x);
+    gravel(s,l,out,k,Math.max(0,Math.min(1,(s-start+95)/95,(end+65-s)/65)));
+    // Fill to part-way up the wood. Add a few mm of unevenness so
+    // adjacent shoulders do not occupy exactly the same plane.
+    return Math.max(0,Math.min(1,(s-9300)/20,(10047-s)/15))*(.086+.006*Math.sin(.53*s+2.71*l));
   });
 
   // A single surface in the joined deck. Leave concrete gutters on both
@@ -56,7 +60,7 @@ export function nambaThroat(active:GameContext,mat:THREE.Material) {
       const bed=.148+.009*Math.cos(s*.77+l*1.25)+.006*Math.sin(l*4.52-s*.68);
       pos.set([t.x+l*t.rx,t.y+.015+(bed-.015)*edge,t.z+l*t.rz],3*k);
       // Fixed in metres, not stretched across the varying rail spacing.
-      uv.set([frame.mapL(l)/3.2,frame.mapS(s)/3.2],2*k);
+      uv.set([64+frame.mapL(l)/3.2,frame.mapS(s)/3.2],2*k);
       const t0=.91+.141*Math.sin(l*1.73+s*.084)+.133*Math.sin(l*2.44-s*1.45)
         +.098*Math.sin(s*.17+l*.32);
       rgb.fill(t0,3*k,3*k+3);
@@ -83,12 +87,13 @@ export function nambaThroat(active:GameContext,mat:THREE.Material) {
       const sc=s-gap(s)/(gap(s)-gap(s-1));
       for(const [u,v] of [[line,other],[other,line]]){
         const side=Math.sign(u.lat(sc)-v.lat(sc));
-        const at=(q:number)=>track.at(sc+q,u.lat(sc+q)+side*(.397-Math.max(0,Math.abs(q)-1.7)*.15),.353);
+        const at=(q:number)=>track.at(sc+q,u.lat(sc+q)+side*(.397-Math.max(0,Math.abs(q)-1.7)*.15),.347);
         const xs=[-2.31,-1.7,0,1.7,2.31];
         for(let i=1;i<xs.length;i++){
           const p=at(xs[i-1]),r=at(xs[i]), d=r.distanceTo(p);
           const angle=-Math.atan2(r.x-p.x,p.z-r.z);
-          metal.add('body',P.box,M((p.x+r.x)/2,p.y,(p.z+r.z)/2,angle,.073,.042,d),0x746457);
+          metal.add('body',P.box,M((p.x+r.x)/2,p.y,(p.z+r.z)/2,angle,.073,.068,d),0x655143);
+          metal.add('body',P.box,M((p.x+r.x)/2,p.y+.033,(p.z+r.z)/2,angle,.048,.006,d),0x958d80);
         }
       }
     }
@@ -96,7 +101,7 @@ export function nambaThroat(active:GameContext,mat:THREE.Material) {
   // Pick the equipment bays from physical gaps between ALL approach
   // tracks, including the two connecting tracks at each turnout. Save
   // each footprint so a later support cannot be built inside a cabinet.
-  const sites:THREE.Vector3[]=[];
+  const sites:THREE.Vector3[]=[],covers:THREE.Vector3[]=[];
   equipment.set(scene,sites);
   const open=(s:number,l:number,clear:number,span:number)=>{
     for(const line of lines)for(let i=-span;i<=span+.001;i+=.5){
@@ -108,15 +113,21 @@ export function nambaThroat(active:GameContext,mat:THREE.Material) {
   const fixture=(id:'NM_Peg'|'NM_Witness'|'NM_Relay'|'NM_Drive'|'NM_Duct',
                  s:number,l:number,rot=0,y=.113)=>{
     const p=track.at(s,l,y);
-    if(sites.some(q=>p.distanceToSquared(q)<1.11))return;
+    const duct=id==='NM_Duct';
+    if(sites.some(q=>p.distanceToSquared(q)<1.11)||covers.some(q=>q.distanceToSquared(p)<.45))return;
+    if(duct)for(let j=-2;j<=2;j+=.25){
+      const point=track.at(s+j,l,y);
+      if(sites.some(q=>point.distanceToSquared(q)<.56)||covers.some(q=>q.distanceToSquared(point)<.145))return;
+    }
+    if(duct)for(let j=-2;j<=2;j+=.25)covers.push(track.at(s+j,l,y));
     if(northPart(scene,id,M(p.x,p.y,p.z,-track.trackAt(s).phi+rot)))sites.push(p);
   };
   const aligned=(s:number)=>lines.filter(x=>x.from<=s&&x.to>=s).map(x=>x.lat(s)).sort((a,b)=>a-b);
-  for(let k=0;k<50;k++){
-    const s=9361+8.29*k+1.28*Math.sin(2.31*k);
+  for(let k=0;k<86;k++){
+    const s=9359+4.749*k+.89*Math.sin(2.31*k);
     const centres=aligned(s);
     for(let i=1;i<centres.length;i++){
-      const d=centres[i]-centres[i-1], relay=d>6.8&&(k+i*3)%9===1;
+      const d=centres[i]-centres[i-1], relay=d>6.8&&(k+i*3)%14===1;
       if(d<4.23||(!relay&&(i+2*k)%5===2))continue;
       const l=centres[i-1]+d*(.5+.118*Math.sin(3*i+.47*k));
       const c=Math.max(centres[i-1]+2.11,Math.min(centres[i]-2.11,l));
@@ -124,12 +135,12 @@ export function nambaThroat(active:GameContext,mat:THREE.Material) {
       if(relay){
         fixture('NM_Relay',s,c,Math.PI);
         if(open(s+1.44,c,2.59,1))fixture('NM_Relay',s+1.44,c);
-        for(const u of [-2.47,-6.47]){
+        for(const u of [-2.88,-7.31]){
           if(!open(s+u,c,2.3,2))break;
           fixture('NM_Duct',s+u,c);
         }
       }else{
-        fixture((k+3*i)%4===1?'NM_Peg':'NM_Witness',s,c);
+        fixture((k+3*i)%3===1?'NM_Witness':'NM_Peg',s,c);
         if((k+5*i)%4===3&&open(s+1.87,c,2.09,.5))fixture('NM_Witness',s+1.87,c);
       }
     }

@@ -28,10 +28,42 @@ async ({up,ratio,device,case:kind,env,ham})=>{
  const shots=ham?[[0,'origin',0],[53,'exit',0],[135,'ham',3],[315,'incoming',0]]:
  up?[[0,'origin',0],[150,'exit',0],[270,'school',3],[556,'bypass',0],[850,'approach',3],[1050,'parks',2],[1160,'yard',0],[1280,'incoming',0],[1382,'arrival',0]]:
  [[0,'origin',0],[22,'pillar',0],[36,'exit',0],[53,'end',0],[87,'switch',0],[166,'fan',0],[198,'tip',2],[242,'parks',3],[315,'gardens',3],[465,'cinema',2],[630,'shikitsu',0],[763,'loop',3],[810,'bypass',0],[965,'ebisu',0],[1096,'school',3],[1200,'incoming',0],[1345,'platform',0],[1394,'arrival',3],[-1,'station',3],[-2,'station2',3]];
- const subset=mini?shots.filter(x=>['origin','exit','end','switch','tip','gardens','loop','incoming','arrival','station'].includes(x[1])):shots;
+ const match8=kind.includes('photo8');
+ const subset=match8?shots.filter(x=>['origin','arrival','station2'].includes(x[1])):mini?shots.filter(x=>['origin','exit','end','switch','tip','gardens','loop','incoming','arrival','station'].includes(x[1])):shots;
  r.render=skip;
  const tick=()=>{time+=50;window.tick();step++;if(step%40===0)record()};
- const driver=()=>{if(!step)return;if(step<480&&st.state==='run'&&st.train.s-start<2)c.actions.setNotch(3);else __qa.hook()};
+ // The reference phone stopped 2.40 m past the mark. Simulate a few
+ // possible coasting/brake inputs on copies. Drive only via setNotch,
+ // never move either the actual train or the route's stop coordinates.
+ const stepTrain=match8?(await import('/src/sim/train.ts')).stepTrain:null;
+ function approach(){
+   const end=stations[1].stopS+2.40;
+   let best={error:Infinity};
+   for(const brake of [-4,-3,-5,-2,-6]){
+     for(let coast=0;coast<64;coast++)for(let hold=0;hold<124;hold++){
+       const test={...st.train},env={...c.trainEnv};
+       let i=0;
+       for(;i<255&&test.v>0&&test.s<end+.1;i++){
+         test.notch=i<coast?0:i<coast+hold?brake:-4;
+         env.gradePermil=t.gradeAt(test.s);
+         stepTrain(test,env,.05);
+       }
+       const error=Math.abs(test.s-end);
+       if(test.v===0&&error<best.error)best={coast,brake,hold,error,step};
+       if(best.error<.002)return best;
+     }
+   }
+   if(best.error>.0049)throw Error('Stop alignment '+best.error);
+   return best;
+ }
+ const driver=()=>{
+   if(!step)return;
+   if(step<480&&st.state==='run'&&st.train.s-start<2)c.actions.setNotch(3);
+   else if(match8&&st.state==='run'&&st.target===1&&st.train.s>stations[1].stopS-17){
+     const p=journey.plan??=approach(),i=step-p.step;
+     c.actions.setNotch(i<p.coast?0:i<p.coast+p.hold?p.brake:-4);
+   }else __qa.hook();
+ };
  function timed(f){Object.defineProperty(performance,'now',{value:()=>time,configurable:true});try{return f()}finally{delete performance.now}}
  function until(mark){
    while(step<8500&&st.state!=='result'){
@@ -66,7 +98,7 @@ async ({up,ratio,device,case:kind,env,ham})=>{
   if(THREE&&mode===3&&['arrival','station','station2'].includes(name)){
     const ray=new THREE.Raycaster();
     ray.camera=cam;ray.far=435;
-    const objects=[];c.scene.traverseVisible(o=>{if(o.isMesh&&!o.isBatchedMesh&&!o.isInstancedMesh)objects.push(o)});
+    const objects=[];c.scene.traverseVisible(o=>{if(o.isMesh&&!o.isBatchedMesh&&(!o.isInstancedMesh||o.name.startsWith('North_Shell_NM_')))objects.push(o)});
     for(const [x,y] of [[0,0],[-.16,.3],[.2,-.26],[.49,.26],[-.7,-.06]]){
       ray.setFromCamera({x,y},cam);
       const hit=ray.intersectObjects(objects,false).slice(0,3);
@@ -75,7 +107,7 @@ async ({up,ratio,device,case:kind,env,ham})=>{
   }
   const direction=cam.getWorldDirection(cam.position.clone());
   record();
-  return {name,...shotLocation(),s:st.train.s,v:st.train.v,t:st.t,clock:route.startClock+st.t,env:c.envState,eye:vec(cam.position),direction:vec(direction),head:vec(head),offset,rotation:vec(cam.quaternion),fov:cam.fov,px:[r.domElement.width,r.domElement.height],mode,doors:st.doors,lost:gl.isContextLost(),api,draws:Object.fromEntries(draws),rays,image}
+  return {name,ebisuClock:c.scene.getObjectByName('nmb-ebisu-clock')?.material.map.userData.minute,...shotLocation(),s:st.train.s,v:st.train.v,t:st.t,clock:route.startClock+st.t,env:c.envState,eye:vec(cam.position),direction:vec(direction),head:vec(head),offset,rotation:vec(cam.quaternion),fov:cam.fov,px:[r.domElement.width,r.domElement.height],mode,doors:st.doors,lost:gl.isContextLost(),api,draws:Object.fromEntries(draws),rays,image}
  }
  window.sampleNamba=(mark,name,view)=>timed(()=>{
    until(mark);

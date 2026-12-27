@@ -1,3 +1,4 @@
+import { frontageCheck, cornerClearance, compactLots, urbanFrontage, placeFrontage } from './north/infill';
 import { terminalLots } from './north/parcels';
 import { alignNambaStreets } from './north/streets';
 import { buildAirportApproach } from './airport-terminal';
@@ -545,7 +546,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     l1: Math.max(shichido.mapL(-40),shichido.mapL(50)),
   } : null;
   const nambaRoads=shichido?.inR(8520)&&shichido.inR(9590) ?
-    [shichido.mapS(8350),shichido.mapS(9726)].sort((a,b)=>a-b) : undefined;
+    [shichido.mapS(8350),shichido.mapS(10032)].sort((a,b)=>a-b) : undefined;
   const blocked = (s0: number, s1: number, l0: number, l1: number, g: number, road = false, stationPad = 12) => {
     const s = (s0 + s1) / 2, [a, b] = span(s), sd = (l0 + l1) / 2 < (a + b) / 2 ? -1 : 1;
     if (towers.some(t => t.side === sd && s0 < t.to && s1 > t.from)) return true;
@@ -917,6 +918,13 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const buildings = hamaderaFrame.has(route)
     ? footprints.filter(([s,l,len,w])=>!fieldLot(ctx,s,l,len,w))
     : footprints;
+  const corners=cornerClearance(ctx,lanes);
+  const restored=compactLots(ctx,data.buildings,buildings,row=>{
+    const [s,l,w,d,angle,levels]=row;
+    if(!placeable(row)||corners?.(s,l,w,d,angle*Math.PI/180)||inArea(s,l,NOFILL)||Math.abs(T.terrainY(s,l)-ground(s)-T.reliefY(s,l))>.07)return false;
+    return !viaducts.obstructs(s,l,w,d,angle*Math.PI/180,levels*3.14+3);
+  });
+  for(const row of restored)buildings.push(row);
   const occupiedAreas = new Map<number, typeof polys>();
   for (const q of polys) if (NOFILL.has(q.type)) {
     for (let i = Math.floor((q.s0 - 40) / 64); i <= Math.floor((q.s1 + 40) / 64); i++) {
@@ -968,6 +976,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const frame = plots && sectionFrame(base, route);
     return frame ? [{plots,frame}] : [];
   });
+  const eaveCheck=corners&&frontageCheck(ctx,buildings,restored);
   const neighbours=northNeighbours(ctx,buildings,!!gardenFrame || !!mappedGardens.length);
   const aprons:{s:number,l:number,u:number,v:number}[]=[];
   const occupiedYard=(s:number,l:number,u:number,v:number)=>
@@ -1146,23 +1155,27 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const existing=priorBuildingModel(near,type,w,d,lv);
     const local=senshu&&s>=senshu.from&&s<=senshu.to&&g<85&&existing!=='house'&&(type==='a'||type==='c'&&lv>=3);
     const q=minato?.physical(s)??0, byMinato=senshuParcel(q);
-    if(local||(byMinato||northFrame&&(s-n0)*(s-n1)<=0) && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
+    const extra=restored.has(row);
+    const city=corners&&urbanFrontage(row,extra,g);
+    if(city||local||(byMinato||northFrame&&(s-n0)*(s-n1)<=0) && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
       const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
       const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry);
       // Narrow yards between Suminoe and Kishinosato. Inset only where
       // the full oriented lot would cross another wall or the street.
       // A shallow setback keeps the adjoining roof and fence clear.
       // The rail viaduct gradients do not imply sloping parcels below.
-      const compact=byMinato?g<(q<5580?62:74):local||!!northFrame&&g<58&&(s-northFrame.mapS(3210))*(s-northFrame.mapS(6010))<=0;
+      const compact=!!city||(byMinato?g<(q<5580?62:74):local||!!northFrame&&g<58&&(s-northFrame.mapS(3210))*(s-northFrame.mapS(6010))<=0);
       const fits=(inset:number)=>{
         const u=w-inset*2,v=d-inset*2;
         return u>3&&v>3&&!neighbours(row,inset)&&!viaducts.obstructs(s,lat,u,v,a,Math.max(12,lv*3.1+4))&&
-          !(byMinato&&besideRoad(s,lat,u,v,a))&&!roadBlocksFootprint(s,lat,u,v,a)&&fitHome(ctx.scene,parent,s,g,u,v,lv,type,face,h,byMinato);
+          !(city&&(corners?.(s,lat,u,v,a)||eaveCheck?.(row,inset)))&&!(byMinato&&besideRoad(s,lat,u,v,a))&&!roadBlocksFootprint(s,lat,u,v,a)&&
+          (placeFrontage(ctx.scene,parent,city,u,v)||fitHome(ctx.scene,parent,s,g,u,v,lv,type,face,h,byMinato));
       };
       const inSuburb=byMinato&&q<5580;
       const level=!inSuburb||[-.48,.48].every(i=>[-.48,.48].every(j=>
         Math.abs(y-T.terrainY(s+i*w*Math.cos(a)-j*d*Math.sin(a),lat+i*w*Math.sin(a)+j*d*Math.cos(a)))<.08));
       if(level&&Math.abs(y-T.terrainY(s,lat))<.09&&(fits(0)||compact&&(fits(.55)||fits(1.05)||(lv>=4&&Math.min(w,d)>=18&&fits(2.5))))){
+        if(extra)continue;
         // Keep subsequent lighting and buildings on the original RNG stream.
         if(existing==='house')K.house(K.kit(discarded,rnd,s,type,g,reliefFace),Math.min(w,13),Math.min(d,12));
         else if(existing==='apartment')K.apartment(K.kit(discarded,rnd,s,type,g,reliefFace),w,d);
@@ -1172,6 +1185,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
         continue;
       }
     }
+    if(extra)continue; // A restored parcel never falls through to a larger generic house.
     if(existing==='house') {
       let target=b;
       if(type==='h' && g<42 && g>7 && w>=5.4 && w<=13 && d>=6 && d<=12 && southern(s)){

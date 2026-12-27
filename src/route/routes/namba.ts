@@ -275,7 +275,11 @@ export const namba: Route = {
     { from: 1740, to: 2040, lat0: -190, lat1: -14 },  // 七道駅の北西の大型商業施設（交差道路は南側）
     { from: 1694, to: 1740, lat0: -25, lat1: -14, keepRoads: true }, // 駅前デッキ・昇降設備のみ。実データの道路は残す
     { from: 1714, to: 1733, lat0: -40, lat1: 50, keepRoads: true, noPiers: true }, // 高架下を横断する駅前交差道路。車道の上には橋脚を置かない
-    { from: 9740, to: 10400, lat0: -60, lat1: 95 },   // 難波の駅ビル・大屋根（手前の線路の広がりは osm-town.ts が線路から離す）
+    // Keep the eastern street open beyond the shop fronts. Reserve
+    // the frontage for the footway even where the walls step back.
+    { from: 9740, to: 10032, lat0: -60, lat1: 75.9 },
+    { from: 9740, to: 10032, lat0: 75.9, lat1: 94, keepRoads:true },
+    { from: 10032, to: 10400, lat0: -60, lat1: 95 },
     { from: 4170, to: 4247, lat0: 232, lat1: 356 },   // 住吉大社の本宮・玉垣・角鳥居（world/sumiyoshi-taisha.ts）
     ...NAMBA_SITES,  // パークスと新今宮のJR交差部（景観の敷地のみ）
   ],

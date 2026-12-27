@@ -60,7 +60,12 @@ export function extrudeFn(track: Pick<Track, 'trackAt'>, fn: (s: number) => [num
         uv[offset] = (l - prof[0][0]) / 3.2;
         uv[offset + 1] = s / 3.2;
       }
-      if (colors) { const c = tone!(s, j); colors[k] = c; colors[k + 1] = c; colors[k + 2] = c; tint?.(s,l,colors,k); }
+      if (colors) { const c = tone!(s, j); colors[k] = c; colors[k + 1] = c; colors[k + 2] = c;
+        if(tint){
+          const fill=tint(s,l,colors,k);
+          if(y>.2)pos[k+1]+=fill;
+        }
+      }
     }
   }
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < m - 1; j++) {

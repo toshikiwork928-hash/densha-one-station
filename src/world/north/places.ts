@@ -2,6 +2,7 @@
 // canonical 堺→なんば line. downFrame maps that frame to either direction.
 import type { GameContext } from '../../core/context';
 import { M } from '../batch';
+import { ebisuStreet } from './ebisu';
 import { getTerrain } from '../terrain';
 import { plant } from '../field/vegetation';
 import gardens from '../field/namba-garden.json';
@@ -29,9 +30,13 @@ function site(ctx: GameContext, name: TerminalPart, s: number, lat = 0, angle = 
   return true;
 }
 
-export function buildNambaPlaces(ctx: GameContext) {
+export function buildNambaPlaces(ctx: GameContext,active:GameContext) {
   if (!hasNorthPart(ctx.scene,'NM_Parks')) return false;
   site(ctx,'NM_Lawn',8600);
+  if(site(ctx,'NM_EbisuGate',8986))ebisuStreet(ctx,active);
+  site(ctx,'NM_SkyO',10000);
+  site(ctx,'NM_Swiss',10000);
+  site(ctx,'NM_Nankai',10000);
   site(ctx,'NM_Display',9360);
   site(ctx,'NM_Junction',9100);
   site(ctx,'NM_Shikitsu',9200);

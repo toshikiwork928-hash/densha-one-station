@@ -106,6 +106,10 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
   }
 }
 
+export function compactNorth(scene:THREE.Scene) {
+  return kits.get(scene)?.low??true;
+}
+
 export function hasNorthPart(scene:THREE.Scene,name:Module) {
   return kits.get(scene)?.meshes.has('Shell_'+name)??false;
 }
@@ -165,7 +169,7 @@ export function finishNorth(ctx:GameContext){
       const {center,radius}=o.boundingSphere!.clone().applyMatrix4(o.matrixWorld);
       // Keep the skyline on the southern approach, even after the small
       // station fittings and close-up architectural trim have gone.
-      const tower=name==='NM_ParkTower'||name==='NM_Residence'||name==='NM_Centara'||name==='NM_Shikitsu'||name==='NM_Lantern';
+      const tower=name==='NM_SkyO'||name==='NM_Swiss'||name==='NM_Nankai'||name==='NM_ParkTower'||name==='NM_Residence'||name==='NM_Centara'||name==='NM_Shikitsu'||name==='NM_Lantern';
       const range=tower?1800:name==='NM_Parks'?980:name.startsWith('NM_')?680:
         houses.includes(name as Home)?630:name==='Bridge'?800:name==='Balcony'?280:185;
       chunks.push({o,center,limit:radius+(detail?94:range)});
@@ -225,9 +229,9 @@ function overlap(a:Parcel,b:Parcel){
 export function northNeighbours(ctx:GameContext,rows:number[][],extraLots=false){
  const bins=new Map<number,Parcel[]>(),lots=new Map<number[],Parcel>();
  if(!extraLots&&!kits.has(ctx.scene))return ()=>false;
- for(const row of rows){
+ const append=(row:number[])=>{
   const [s,l,w,d,deg]=row;
-  if(Math.abs(l)>190)continue;
+  if(Math.abs(l)>190)return;
   const p=ctx.track.at(s,l,0),theta=ctx.track.trackAt(s).phi+deg*Math.PI/180;
   const lot={x:p.x,z:p.z,c:Math.sin(theta),s:-Math.cos(theta),a:Math.max(3,w)*.5,b:Math.max(3,d)*.5};
   lots.set(row,lot);
@@ -236,8 +240,9 @@ export function northNeighbours(ctx:GameContext,rows:number[][],extraLots=false)
    if(!bins.has(i))bins.set(i,[]);
    bins.get(i)!.push(lot);
   }
- }
- return (row:number[],inset=0)=>{
+ };
+ rows.forEach(append);
+ return (row:number[],inset=0,addIfFree=false)=>{
   let lot=lots.get(row);
   if(!lot){
    const [s,l,w,d,deg]=row,p=ctx.track.at(s,l,0),theta=ctx.track.trackAt(s).phi+deg*Math.PI/180;
@@ -247,6 +252,7 @@ export function northNeighbours(ctx:GameContext,rows:number[][],extraLots=false)
   const r=a.a+a.b;
   for(let i=Math.floor((a.z-r)/45);i<=Math.floor((a.z+r)/45);i++)
    if(bins.get(i)?.some(b=>b!==lot&&Math.abs(b.x-a.x)<r+b.a+b.b&&overlap(a,b)))return true;
+  if(addIfFree)append(row);
   return false;
  };
 }

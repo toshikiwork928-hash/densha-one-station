@@ -262,19 +262,21 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   pl(big, 'shop', (9760 + CC1) / 2, -27.05, (dy0 + top0) / 2, 'L', CC1 - 9760, top0 - dy0, 5, 4);
   pl(big, 'shop', (9760 + CC1) / 2, 75.05, (dy0 + top0) / 2, 'R', CC1 - 9760, top0 - dy0, 5, 4);
   // 百貨店（石造り風の大きな箱、地面から約45m）
-  const sTop = dy0 + 45;
-  solid(big, 'body', CC1, ST1, -40, 90, dy0 - 1, sTop, 0xd6ccb4);
-  pl(big, 'store', CC1 - .05, 25, (8.5 + sTop) / 2, 'F', 130, sTop - 8.5, 3.6, 4.5);
-  for (const lat of [-35, 85]) pl(big, 'store', CC1 - .05, lat, (dy0 + 8.5) / 2, 'F', 10, 8.5 - dy0, 3.6, 4.5);
-  pl(big, 'store', (CC1 + ST1) / 2, -40.05, (dy0 + sTop) / 2, 'L', ST1 - CC1, sTop - dy0, 3.6, 4.5);
-  pl(big, 'store', (CC1 + ST1) / 2, 90.05, (dy0 + sTop) / 2, 'R', ST1 - CC1, sTop - dy0, 3.6, 4.5);
-  solid(big, 'body', CC1 - 1, ST1 + 1, -41, 91, sTop - 1.4, sTop + .2, 0xe4dcc8);          // 軒蛇腹
-  solid(big, 'body', CC1 + 10, ST1 - 10, -30, 80, sTop + .2, sTop + 3.4, 0x8a8f86);       // 屋上の段
-  solid(big, 'body', CC1 + 25, ST1 - 25, -5, 55, sTop + 3.4, sTop + 7.6, 0x5d7d6a);       // 銅葺き風の屋根
-  solid(big, 'body', CC1 + 35, CC1 + 45, 14, 36, sTop + 7.6, sTop + 12, 0x6d8d78);
+  if (!hasNorthPart(ctx.scene,'NM_Nankai')) {
+    const sTop = dy0 + 45;
+    solid(big, 'body', CC1, ST1, -40, 90, dy0 - 1, sTop, 0xd6ccb4);
+    pl(big, 'store', CC1 - .05, 25, (8.5 + sTop) / 2, 'F', 130, sTop - 8.5, 3.6, 4.5);
+    for (const lat of [-35, 85]) pl(big, 'store', CC1 - .05, lat, (dy0 + 8.5) / 2, 'F', 10, 8.5 - dy0, 3.6, 4.5);
+    pl(big, 'store', (CC1 + ST1) / 2, -40.05, (dy0 + sTop) / 2, 'L', ST1 - CC1, sTop - dy0, 3.6, 4.5);
+    pl(big, 'store', (CC1 + ST1) / 2, 90.05, (dy0 + sTop) / 2, 'R', ST1 - CC1, sTop - dy0, 3.6, 4.5);
+    solid(big, 'body', CC1 - 1, ST1 + 1, -41, 91, sTop - 1.4, sTop + .2, 0xe4dcc8);          // 軒蛇腹
+    solid(big, 'body', CC1 + 10, ST1 - 10, -30, 80, sTop + .2, sTop + 3.4, 0x8a8f86);       // 屋上の段
+    solid(big, 'body', CC1 + 25, ST1 - 25, -5, 55, sTop + 3.4, sTop + 7.6, 0x5d7d6a);       // 銅葺き風の屋根
+    solid(big, 'body', CC1 + 35, CC1 + 45, 14, 36, sTop + 7.6, sTop + 12, 0x6d8d78);
+  }
 
   // 配置図の輪郭は北部の浜寺材質と一緒に読み込む。通信失敗時は従来の段状の低層棟と2塔を残す。
-  if (!buildNambaPlaces(ctx)) {
+  if (!buildNambaPlaces(ctx,active)) {
     const TIERS = 6, TW = 19, STEP = 20, PK0 = 9570, PK1 = 9850;
     const TOWERS = [{ s: 9756, lat: -121, h: 148, w: 26 }, { s: 9584, lat: -150, h: 149, w: 28 }];
     const onTower = (sc: number, lc: number) => TOWERS.some(t => Math.abs(sc - t.s) < t.w / 2 + STEP / 2 && Math.abs(lc - t.lat) < t.w / 2 + TW / 2);

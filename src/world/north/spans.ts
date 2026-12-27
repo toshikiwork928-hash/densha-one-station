@@ -41,7 +41,7 @@ export function terminalSpans(ctx:GameContext, st:{from:number;to:number},
   function shopBay(start:number,pitch:number,index:number){
     const u=start+pitch/2,s=mapS(u);
     if(s<st.from||s>st.to||!hasNorthPart(scene,'NM_Cafe'))return;
-    const yaw=-track.trackAt(s).phi,g=T.groundY(s),height=T.trackY(s)-g-1.11;
+    const yaw=-track.trackAt(s).phi,g=T.groundY(s);
     const stop=Math.min(T.trackY(mapS(start)),T.trackY(mapS(start+pitch)))-g-1.12;
     const west=-2.77,east=15.39+Math.max(0,u-9377)*.068;
     const platform=track.at(s,mapL((west+east)/2),0);
@@ -51,10 +51,10 @@ export function terminalSpans(ctx:GameContext, st:{from:number;to:number},
       const turn=yaw+((face<0)!==rev?Math.PI:0);
       const v=track.at(s,x,0);
       if((u>9221&&u<9238)||(u>9358&&u<9375)){
-        northPart(scene,'NM_Brick',M(v.x,g+height,v.z,turn,1,1,pitch/16));
+        northPart(scene,'NM_Brick',M(v.x,g+stop-.04,v.z,turn,1,1,(pitch-3.72)/16));
         continue;
       }
-      const length=(pitch-2.17)/16;
+      const length=(pitch-(u>9419?2.73:2.17))/16;
       northPart(scene,(index+face*2+5)%3?'NM_Cafe':'NM_Outlet',M(v.x,g,v.z,turn,1,1,length));
       northPart(scene,'NM_Lintel',M(v.x,g+5.88,v.z,turn,1,stop-5.88,length));
     }
@@ -72,6 +72,13 @@ export function terminalSpans(ctx:GameContext, st:{from:number;to:number},
     // girders where the fan expands. Underside stays above JR wires.
     const center=(a+b)/2, dist=b-a, strips=Math.ceil(dist/4);
     const e=bounds(mapS(center)),n=Math.ceil((e[1]-e[0])/3.65);
+    if(a===8947&&hasNorthPart(scene,'NM_BlueSpan')){
+      const s=mapS(center);
+      for(const x of [e[0]-.227,e[1]+.227]){
+        const at=track.at(s,x,0);
+        northPart(scene,'NM_BlueSpan',M(at.x,at.y,at.z,-track.trackAt(s).phi));
+      }
+    }
     for(let k=0;k<n;k++){
       const point=(u:number)=>{
         const s=mapS(a+dist*u/strips),[l,r]=bounds(s);

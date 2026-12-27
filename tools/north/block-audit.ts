@@ -71,7 +71,7 @@ export function audit(ctx:GameContext){
     const b=g.boundingBox!.clone().applyMatrix4(m);
     if(Math.abs(b.min.y-1.10)>.01||b.max.y>9.3)hallGap++;
    }
-   if(!/^(Hip|Tile|Flat|Estate|Court|Tower|Arcade|High|Office)$/.test(name))continue;
+   if(!/^(Hip|Tile|Flat|Estate|Court|Tower|Arcade|High|Office|NM_Row|NM_Gallery|NM_BrickFlats|NM_Rental)$/.test(name))continue;
    for(const other of houses)if(box.intersectsOBB(other))buildingContacts++;
    houses.push(box);
    let s=0,d=Infinity;

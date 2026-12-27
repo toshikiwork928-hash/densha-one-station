@@ -29,6 +29,24 @@ async ({ratio,filter})=>{
  ['switchview',[9650.5,8.02,2.62],[9590.5,6.37,1.56],48],
  ['project2',[9652.7,8.1,2.702],[9593.92,7.94,.921],50.53],
  ['forelock',[9771,9.6,5.6],[9786,15.3,3.1],53],
+ ['r25east',[8961.5,43,-10.06],[8964,7,-6.44],58],
+ ['westgrid',[9861,-230,345],[9810,-218,0],59],
+ ['arena',[9884,-240,-8.5],[9838,-267,1],58],
+ ['westarc',[9928,-120,65],[9896,-52,7],66],
+ ['mallwest',[9706,-169,83],[9788,-236,2],58],
+ ['r25plan',[8979,15,87],[8962,1,0],63],
+ ['r25road',[8994,28.1,-9.75],[8956,22,-9.73],54],
+ ['jrwestroad',[8478.45,-65,-12.45],[8481,-6,-9],57],
+ ['r516',[9428,26.4,38],[9447,32.7,-10],61],
+ ['r25west',[8955,-42,-9.63],[8969,-1,-6.24],57],
+ ['gate',[8965,8,-13.2],[8977,11,-10.6],56],
+ ['hoteltrace',[9802,-42.7,2.5],[10042,-9,55.9],49.6],
+ ['facade',[10265,-63,28],[10155,20,8],48],
+ ['forecourt',[9800,-9,13],[10060,-14,54],53],
+ ['northend',[9838,-88,161],[10055,-9,21],55],
+ ['eastend',[9717,147,39],[9938,72,13],55],
+ ['highway',[9820,-147,49],[9941,-99,2],65],
+ ['terminalplan',[9982,1,286],[9982,1,0],48,3,425,0],
  ['hallroof',[9648,-21,122],[9928,33,13],54],
  ['southernend',[9789,-46,58],[9904,24,4],58],
  ['hallroofplan',[9900,24,255],[9900,24,0],52,1],
@@ -139,7 +157,7 @@ async ({ratio,filter})=>{
    call.call(r,c.scene,view);
    gl.readPixels(1,1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
    const st=c.state;
-   return {name,up:v(cam.up),...shotLocation(view),mode:meters?'map':'fixed',meters,s:st.train.s,v:st.train.v,t:st.t,clock:c.route.startClock+st.t,
+   return {name,ebisuClock:c.scene.getObjectByName('nmb-ebisu-clock')?.material.map.userData.minute,up:v(cam.up),...shotLocation(view),mode:meters?'map':'fixed',meters,s:st.train.s,v:st.train.v,t:st.t,clock:c.route.startClock+st.t,
      env:c.envState,px:[r.domElement.width,r.domElement.height],lost:gl.isContextLost(),rotation:v(cam.quaternion),doors:st.doors,eye:v(cam.position),direction:v(cam.getWorldDirection(cam.position.clone())),aim:v(tr.at(...aim)),fov:meters?null:fov,
      api:{calls:r.info.render.calls,triangles:r.info.render.triangles},draws:[...draws],image:r.domElement.toDataURL().split(',')[1]};
  };

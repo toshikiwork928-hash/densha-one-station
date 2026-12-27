@@ -14,6 +14,9 @@ await build({entryPoints:['scripts/check-clearance.ts'],outfile,bundle:true,exte
     let f=readFileSync(path,'utf8').split('const all = process.argv')[0];
     f=f.replace('env: null!', 'env: {fog:{color:0}}')
        .replace('  buildTerrain(ctx);', '  await install(ctx); buildTerrain(ctx);')
+       .replace('  const town = buildTown(ctx);', "  const before=ctx.scene.children.length;const town=buildTown(ctx);for(const o of ctx.scene.children.slice(before))o.traverse(m=>m.userData.qaPair='town');")
+       .replace('  buildSigns(ctx);', "  layer(ctx,'signs',()=>buildSigns(ctx));")
+       .replace('  buildSignals(ctx);', "  layer(ctx,'signals',()=>buildSignals(ctx));")
        .replace('  buildCatenary(ctx);', "  layer(ctx,'wiring',()=>buildCatenary(ctx));")
        .replace('  buildStationLandmarks(ctx);', "  layer(ctx,'landmarks',()=>buildStationLandmarks(ctx));")
        .replace('  buildStations(ctx);', "  layer(ctx,'stations',()=>buildStations(ctx));")
@@ -26,7 +29,7 @@ await build({entryPoints:['scripts/check-clearance.ts'],outfile,bundle:true,exte
           "    const landmarks=await import('../src/world/namba-landmarks');layer(ctx,'crossing',()=>landmarks.buildNambaLandmarks(nctx));")
        .replace('  placeScenery(ctx,', '  finishNorth(ctx);installSeating(ctx);finishForest(ctx);placeScenery(ctx,');
     return {contents:f+include.replaceAll('@offline',here+'/../north/offline')
-      .replaceAll('@test',here+'/volumes'),loader:'ts'};
+      .replaceAll('@test',here+'/volumes').replaceAll('@pairs',here+'/pairing'),loader:'ts'};
   });
  }}]});
 await import(outfile);

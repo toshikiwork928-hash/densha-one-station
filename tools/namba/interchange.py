@@ -90,16 +90,16 @@ def westEntry():
     # would have extended through the lower railway and the stair hood.
     ink=0x486562
     if not fine:
-        p=[(-13.28,-5.1),(-6.39,-5.1),(-6.39,13.38),(-13.28,13.38)]
-        cap(p,13.45,0xa0a198,5)
+        p=[(-13.28,-5.1),(-7.56,-5.1),(-7.56,9.34),(-13.28,9.34)]
+        cap(p,12.94,0xa0a198,5)
         for i in [0,2,3]:
             a,b=sides(p)[i]
             room(a,b,-.14,4.1,.42,.59,0xbcbdb3,0x909797,2.49,False)
             wall([a,b],4.1,5.94,0xc8c9c5,1)
             for z in [5.94,9.76]:
-                room(a,b,z,z+3.71,.49,1.09,0xc8cdcb,0xa2b4b1,2.62,False)
+                room(a,b,z,min(12.94,z+3.71),.49,1.09,0xc8cdcb,0xa2b4b1,2.62,False)
             wall([a,b],9.65,9.76,0x969e9b,10)
-            beam((*a,-.06),(*a,13.62),.53,.43,0xcccbc1,1)
+            beam((*a,-.06),(*a,12.94),.53,.43,0xcccbc1,1)
         # recessed entrance, central mullions, bright fascia
         box(-13.36,4.97,1.86,.24,10.24,3.66,0x485758,14,True)
         for k in [0,2.5,5,7.5,10]:
@@ -109,12 +109,12 @@ def westEntry():
         box(-14.48,4.98,3.74,2.61,11.14,.21,0x90928b,10)
         box(-10.19,4.28,.043,13.94,19.69,.136,0xb2ad9f,11,True)
         # The highway crossing rests on dark green riveted plate girders.
-        for x,d in [(-7,-1),(25.4,1)]:
-            box(x,-33,13.63,.24,43.98,1.64,ink,10)
+        for x,d in [(-7.49,-1),(25.89,1)]:
+            box(x,-33,13.63,.24,41.75,1.64,ink,10)
             for h in [12.81,14.45]:
-                box(x,-33,h,.46,44,.119,0x5c716c,10)
+                box(x,-33,h,.46,41.77,.119,0x5c716c,10)
             for j in range(16):
-                y=-12.2-j*2.7
+                y=-12.46-j*2.73
                 box(x+.158*d,y,13.62,.156,.12,1.51,ink)
             for y in [-53,-12.71,-7.3]:
                 box(x,y,6.37,.72,.81,12.84,ink,10,True)
@@ -122,17 +122,13 @@ def westEntry():
             for z in [2,7.65]:
                 for k in [0,1]:
                     beam((x,-12.69,z+5.32*k),(x,-7.36,z+5.32*(1-k)),.25,.28,0x586d65,10)
-        for x in [-5.8,23.95]:
-            for y in [-12.8,-7.32]:
-                box(x,y,2.39,.29,.49,4.78,0x5e797b,10,True)
-            box(x,-10.1,4.83,.58,6.82,.25,0x7e9894,10)
     else:
-        for x,d in [(-7,-1),(25.4,1)]:
+        for x,d in [(-7.49,-1),(25.89,1)]:
             for k in range(21):
-                y=-12.01-2.02*k
+                y=-12.41-2.02*k
                 beam((x+.16*d,y,14.45),(x+.62*d,y,14.93),.089,.114,0x3e5551)
                 box(x+.38*d,y,14.9,.67,.128,.11,0x5b6867)
-            box(x+.38*d,-32.1,14.53,.106,40.41,.106,0xbabdb5)
+            box(x+.38*d,-32.61,14.53,.106,40.41,.106,0xbabdb5)
             for y in [-12.78,-7.3]:
                 box(x+.57*d,y,6.5,.21,.22,12.94,0x5c706d)
                 for h in [2.03,5.81,9.58,12.27]:box(x+.49*d,y,h,.48,.28,.119,0x84918d,10)
@@ -180,14 +176,17 @@ def nankaiFrontage():
     westEntry()
     # Mezzanine and ticket hall beneath the platforms. Low frontage and
     # recessed bays towards the divided road on the south side.
-    ring=[(-6.42,-12.85),(22.2,-12.85),(25.62,-9.51),(25.62,11.9),(-6.42,11.9)]
+    ring=[(-7.52,-12.85),(24.79,-12.85),(25.9,-12.21),(25.9,9.24),(-7.52,9.24)]
     if not fine:
-        cap(ring,13.92,0x978e80,1)
+        # The actual four columns and the cap beam pass through this
+        # bay. The low ceiling terminates on both sides of that beam.
+        cap([ring[0],ring[1],ring[2],(25.9,-12.08),(-7.52,-12.08)],12.79,0x978e80,1)
+        cap([(-7.52,-9.92),(25.9,-9.92),ring[3],ring[4]],12.79,0x978e80,1)
         for i,(p,q) in enumerate(sides(ring)):
             room(p,q,.19,4.46,.49,.84,0xc8bca3,0xc6cdd4,2.58)
             bands(p,q,4.46,7.22,0xc2bfae,1)
             room(p,q,7.22,10.86,1.15,.83,0xb8b3a3,0xb5c3c3,3.91)
-            bands(p,q,10.86,13.92,0xaeafa8,1)
+            bands(p,q,10.86,12.94,0xaeafa8,1)
             w=2.18 if i in [0,4] else 1.19
             strip([offset(p,q,w*.42),offset(q,p,-w*.42)],w,3.81,4.08,0xb4bab9,10,True)
         box(9,-.21,.096,33.26,27.74,.192,0x98958b,11,True)
@@ -203,7 +202,7 @@ def nankaiFrontage():
             a,b=offset(p,q,.075),offset(q,p,-.075)
             for j in range(n):
                 v=lerp(a,b,j/n)
-                box(*v,7.25,.26,.26,13.29,0xd5d0bc,10)
+                box(*v,6.74,.26,.26,12.27,0xd5d0bc,10)
             strip([a,b],.31,7.1,7.37,0x8b887c,10,True)
             strip([a,b],.32,10.72,10.92,0xc6c6ba,10,True)
         for x in [4.95,7.9,10.85]:

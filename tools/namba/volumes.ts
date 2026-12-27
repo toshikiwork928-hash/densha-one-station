@@ -29,7 +29,7 @@ function roadTest(line:Segment,pts:V[],frac:number,low=.23,high=3.5){
   return q[0];
 }
 const round=(x:number)=>+x.toFixed(3);
-function coordinates(canonical){
+export function coordinates(canonical){
   const {track}=canonical;
   const center=track.trackAt(9420);
   function loc({x,z}:XYZ){

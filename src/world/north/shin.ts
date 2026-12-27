@@ -31,7 +31,7 @@ export function shinShelters(ctx: GameContext, group: Group, sc: number) {
     }
     // Back of the side platforms and centreline of the island. Leave
     // the stair head, clock, benches and vending positions unobstructed.
-    const posts = side ? [-102,-92,-81,-70,-59,-46,-33,-22,-11,1,12,23]
+    const posts = side ? [-102,-92,-81,-70,-59,-50.4,-33,-22,-11,1,12,23]
                        : [-92,-81,-71.5,-57,-48,-32,-24,-14,-9,9,15,23.3];
     for (const delta of posts) {
       const s = 8510 + delta;

@@ -10,6 +10,7 @@ import {nambaFrame} from '../src/world/namba-frame';
 import {sectionFrame} from '../src/world/section-frame';
 import {offline} from '@offline';
 import {volumes,clearance} from '@test';
+import {pairs} from '@pairs';
 import {runningLines} from '../src/debug/clearance';
 const low=!!process.env.LITE;
 const out=process.env.OUT??'node_modules/.cache/namba';
@@ -44,6 +45,11 @@ const report=volumes(c,canonical,paths);
 const stem=out+'/'+id+'-'+svc+(low?'-lite':'');
 writeFileSync(stem+'-shapes.json',JSON.stringify(report));
 console.log('shapes',id,svc,JSON.stringify({...report,issues:report.issues.length,locations:undefined,objects:undefined,streets:undefined,edges:undefined}));
+if(process.env.PAIRS){
+  const result=pairs(c.scene,canonical);
+  writeFileSync(stem+'-pairs.json',JSON.stringify(result));
+  console.log('pairs',id,JSON.stringify({...result,counts:undefined,findings:result.findings.length}));
+}
 if(!process.env.NO_GAUGE){
   const extra=clearance(c,canonical,frame,runningLines(c),paths);
   writeFileSync(stem+'-gauge.json',JSON.stringify(extra));

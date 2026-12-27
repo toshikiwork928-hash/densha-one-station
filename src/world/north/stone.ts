@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { turnoutGrid } from './ties';
 
 // One repeating 3.2 m square. Neighbouring beds share the same aggregate.
 // Jittered centres with varying weights give a mixture of long fractured
@@ -64,9 +65,20 @@ export function bedFinish(mat: THREE.Material, origin: number, scale: number) {
       '#include <map_fragment>',`
         #ifdef USE_MAP
           float alongYard=9300.+(vMapUv.y*3.2-yardFrame.x)*yardFrame.y;
-          float nearYard=smoothstep(8400.,8440.,alongYard)*(1.-smoothstep(9950.,10032.,alongYard));
+          float nearYard=smoothstep(8400.,8440.,alongYard)*(1.-smoothstep(10032.,10055.,alongYard));
           vec4 grainSample=texture2D(aggregate,vMapUv);
           diffuseColor*=mix(texture2D(map,vMapUv),grainSample,nearYard);
+          // Contact shadows under timber and rust running off the rail.
+          // Only apply to an actual track strip, not the space between.
+          float alongTie=(alongYard-${turnoutGrid.from}.0)/${turnoutGrid.pitch.toFixed(7)};
+          float fan=smoothstep(0.,8.,alongTie)*(1.-smoothstep(${turnoutGrid.steps-7}.0,${turnoutGrid.steps}.0,alongTie));
+          float offRail=abs(vMapUv.x*3.2-2.3);
+          float tie=1.-smoothstep(.129,.312,abs(fract(alongTie)-.5)*.65);
+          float edge=1.-smoothstep(.91,1.21,offRail);
+          float oxide=1.-smoothstep(.025,.338,abs(offRail-.535));
+          float sharp=1.-smoothstep(.33,1.24,fwidth(alongTie));
+          diffuseColor.rgb*=1.-fan*(vec3(.353*tie*edge*sharp)+vec3(.117,.304,.367)*oxide);
+
         #endif
       `).replace('#include <opaque_fragment>',`
         #ifdef USE_MAP

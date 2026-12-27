@@ -43,8 +43,21 @@ export function alignNambaStreets(data:OsmData):OsmData {
     // side of the station. Boundaries stay connected at the same points.
     if(raw[0]===8526.4&&raw[1]===341.2)
       return [cls,width,name,[...raw.slice(0,8),...east.filter(([s])=>s<=9445.9).flat()]];
-    if(raw[0]===9810.3&&raw[1]===72.2)
+    if(raw[0]===9810.3&&raw[1]===72.2&&raw[2]===9801.4)
       return [cls,width,name,east.filter(([s])=>s>=9445.9).reverse().flat()];
+    // The other two streets share that first point. One runs north
+    // along the station, the other turns towards the shops to the east.
+    if(raw[0]===9810.3&&raw[2]===9806.1)
+      return [cls,width,name,move([...raw.slice(0,-4),...raw.slice(-2)])];
+    if(raw[0]===9429.1&&raw[1]===-188.4)
+      return [cls,width,name,[...raw.slice(0,10),9794,-174.4,9819,-154.2,9837.9,-137.6,
+              9855.4,-124.4,9870.4,-114.1,9883.9,-102.6]];
+    if(raw[0]===10045.3&&raw[1]===-155.6&&raw[2]===10024.9)
+      return [cls,width,name,[...raw.slice(0,8),9903.7,-99.7,9883.9,-96.1]];
+    if(raw.at(-2)===9883.9&&raw.at(-1)===-80.2&&raw[0]===9893.2)
+      return [cls,width,name,[...raw.slice(0,-2),9883.9,-96.1]];
+    if(raw[0]===9883.9&&raw[1]===-80.2)
+      return [cls,width,name,[9883.9,-96.1,9883.9,-69.6,9877.8,-60.3]];
     if(raw[0]===8478.8&&raw[1]===-8.2)
       return [cls,width,name,[8478.8,-13.2,8396,-13.2,8334,-9.6,...raw.slice(2)]];
     if(raw[0]===8476.7&&raw[1]===29.2)
@@ -69,6 +82,11 @@ export function alignNambaStreets(data:OsmData):OsmData {
     }
     return [cls,width,name,pts];
   });
+  // Two distinct carriageways, clear of the actual tree pits and the
+  // curved end of the mall. Both meet the same transverse public road.
+  roads.push([2,8.4,'パークス通',[9883.9,-90.2,9874,-99.7,9862,-107.9,9847,-115.7,
+    9831,-126.3,9814.1,-141.2,9792.5,-158.3,9781.9,-166.8,9770,-167.9,
+    9746,-169.8,9718.2,-175.4,9673.3,-185.5,9534.3,-188.4,9429.7,-179.2]]);
   roads.push([3,5,'',[9154.2,-14.3,9079.8,-14.9,8967,-13.2]]);
   const buildings=data.buildings.map(row=>{
     const [s,l,w,d,angle,...attributes]=row;
@@ -79,5 +97,14 @@ export function alignNambaStreets(data:OsmData):OsmData {
     return [s,l+offset,w,d,facing*180/Math.PI,...attributes];
   });
   const areas=data.areas.map(([type,p])=>[type,move(p as number[])]);
-  return {...data,roads,areas,buildings};
+  // Remove a fold at the west approach while preserving the
+  // endpoints and grade of the entire elevated loop.
+  const highways=data.highways?.map(row=>{
+    const pts=row[1] as number[],i=pts.indexOf(9838.5),j=pts.indexOf(9973.2);
+    if(i<0||j<i||pts[i+1]!==-134.9||pts[j+1]!==-139.2)return row;
+    const arc=[9854,-123.1,9866,-116.6,9879,-111.9,9892,-109.8,
+               9905,-109.95,9918,-112.6,9932,-118,9952,-128.1];
+    return [row[0],[...pts.slice(0,i+3),...arc.flatMap((x,k)=>k%2?[x,12]:[x]),...pts.slice(j)],...row.slice(2)];
+  });
+  return {...data,roads,areas,buildings,highways};
 }
