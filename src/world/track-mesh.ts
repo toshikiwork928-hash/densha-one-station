@@ -1,3 +1,4 @@
+import { terminalChairs } from './north/chairs';
 import { nambaThroat, yardTints } from './north/yard';
 import { koyaAtlas } from './field/koya';
 import { fieldSkin } from './field/south-finish';
@@ -172,7 +173,7 @@ function sleeperBevel(): THREE.BufferGeometry {
 }
 
 /** 近景の締結金具。既存枕木と同じ距離・自線座標を使い、飾りだけを1 drawへ集約。 */
-function attachNearFasteners(ctx: GameContext, loops: LoopTrack[]): void {
+function attachNearFasteners(ctx: GameContext, loops: LoopTrack[], chairs: ReturnType<typeof terminalChairs>): void {
   const { route, track, state, scene, events } = ctx;
   const box = (x: number, y: number, w: number, h: number, d: number) =>
     new THREE.BoxGeometry(w, h, d).translate(x, y, 0);
@@ -202,6 +203,7 @@ function attachNearFasteners(ctx: GameContext, loops: LoopTrack[]): void {
     };
     for (let k = Math.max(0, Math.ceil((center - 32 - origin) / .65)); origin + k * .65 < Math.min(route.extent.to, center + 32); k++) {
       const s = origin + k * .65;
+      if(chairs?.inside(s))continue;
       q.setFromEuler(e.set(0, -track.trackAt(s).phi, 0));
       for (const lane of route.tracks) {
         if (route.hiddenTracks?.some(h => h.track === lane && s >= h.from && s <= h.to)) continue;
@@ -257,6 +259,7 @@ export function buildTrackMesh(ctx: GameContext): void {
   // 島式1面2線駅の区間は線路が左右へ開く（S字）ので断面を s ごとに求める。それ以外は直線の押し出し
   shadeTrack(ctx,[matRail,matBallast,matSleeper]);
   nambaThroat(ctx,matBallast);
+  const chairs=detail?terminalChairs(ctx,GAUGE):undefined;
   const isl = islandZones(route);
   for (const c of route.tracks) {
     let a = TS0;
@@ -312,7 +315,8 @@ export function buildTrackMesh(ctx: GameContext): void {
     const geo = detail ? sleeperBevel() : new THREE.BoxGeometry(2.0, 0.14, 0.22), sp = 0.65, CH = 200;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
     const loops = loopTracks(ctx), wide = new THREE.Vector3();
-    if (detail) attachNearFasteners(ctx, loops);
+    chairs?.fan.lay(geo,matSleeper);
+    if (detail) attachNearFasteners(ctx, loops,chairs);
     // 堺市の2021年9月の現地写真で読める石津川8号の仮上り線前後に限定。
     // https://www.city.sakai.lg.jp/shisei/toshi/rittaisuishin/honsen/shincyoku/dai2.images/2_202109.jpg
     // 他区間は運転方向・施工時期別の材質確認が済むまで推測で置き換えない。
@@ -331,6 +335,8 @@ export function buildTrackMesh(ctx: GameContext): void {
         const lp = loops.find(o => o.base === c && s > o.z.inFrom && s < o.z.outTo);
         const d = lp ? lp.lat(s) - c : 0;
         const co = c + islandOffset(route, c, s); // 島式ホーム駅の S字
+        if(chairs?.fan.here(s))continue;
+        chairs?.record(s,co,t.phi,.34);
         if (lp && Math.abs(d) < LONG_SLEEPER_MAX_GAP) {
           // 分岐器の入口・出口付近: 本線と分岐線にまたがる長枕木（線間隔が枕木長より広がるまで）
           const si = i++; inst.setMatrixAt(si, m4.compose(at(s, c + d / 2, .27), q, wide.set((Math.abs(d) + 2) / 2, 1, 1))); inst.setColorAt(si, sleeperTone(s, sleeperColor));
@@ -356,7 +362,7 @@ export function buildTrackMesh(ctx: GameContext): void {
   buildLoopTracks(ctx, matBallast, matRail);
   if (route.singleTrack) buildSingleTrackExtras(ctx, matBallast, matRail, matSleeper);
   // 追加の線路が無くても、頭端駅の route.tracks の終端には車止めを作る（みさき公園〜和歌山港の和歌山港）
-  else if (route.extraTracks?.length || trackLines(route).some(l => l.bumpers.length)) buildExtraTracks(ctx, matBallast, matRail, matSleeper);
+  else if (route.extraTracks?.length || trackLines(route).some(l => l.bumpers.length)) buildExtraTracks(ctx, matBallast, matRail, matSleeper,chairs);
   // 地面は terrain.ts
   // 架線柱・架線は catenary.ts
 }
@@ -411,7 +417,7 @@ function buildLoopTracks(ctx: GameContext, matBallast: THREE.Material, matRail: 
 
 /** 複線の路線の追加の線路（route.extraTracks: 複々線の線・頭端駅の番線・支線・渡り線）: バラスト・レール・枕木・車止め。
  *  他の線と重なる分岐部は枕木を省き、近い所は両線にまたがる長枕木にする。頭端駅の route.tracks の終端の車止めもここで作る */
-function buildExtraTracks(ctx: GameContext, matBallast: THREE.Material, matRail: THREE.Material, matSleeper: THREE.Material): void {
+function buildExtraTracks(ctx: GameContext, matBallast: THREE.Material, matRail: THREE.Material, matSleeper: THREE.Material,chairs: ReturnType<typeof terminalChairs>): void {
   const { scene, track, route } = ctx;
   const lines = trackLines(route), extras = lines.filter(l => l.kind === 'extra');
   const sleeperGeo = new THREE.BoxGeometry(2.0, 0.14, 0.22);
@@ -467,12 +473,14 @@ function buildExtraTracks(ctx: GameContext, matBallast: THREE.Material, matRail:
       inst.name = 'extra-sleepers:' + id;
       let i = 0;
       for (const s of ties) {
+        if(chairs?.fan.here(s))continue;
         const gap = support(s);
         if (gap == null) continue;
         const t = axis.trackAt(s);
         const phi = branch ? t.phi : t.phi + Math.atan(l.lat(s + .5) - l.lat(s - .5));
         q.setFromEuler(e.set(0, -phi, 0));
         const y = gap ? .265 : .27;
+        if(chairs?.inside(s))chairs.record(s,l.lat(s),phi,y+.07,gap);
         const pos = branch ? new THREE.Vector3(t.x + t.rx * gap / 2, t.y + y, t.z + t.rz * gap / 2)
           : track.at(s, l.lat(s) + gap / 2, y);
         inst.setMatrixAt(i, m4.compose(pos, q, sc.set(1 + Math.abs(gap) / 2, 1, 1)));

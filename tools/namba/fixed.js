@@ -2,8 +2,18 @@ async ({ratio,filter})=>{
  const c=__densha,r=c.renderer,cam=c.camera,gl=r.getContext();
  const {nambaFrame}=await import('/src/world/namba-frame.ts');
  const n=nambaFrame(c),tr=n.track;
+ const mod=performance.getEntriesByType('resource').map(e=>e.name).find(s=>s.includes('/deps/three.js'));
+ const THREE=mod?await import(mod):null;
+ let view=cam;
  const v=a=>a.toArray().map(x=>+x.toFixed(5));
  const defs=[
+ // Vertical map checks. Orthographic extents and rotation fitted to
+ // visible survey features, not a drone view or a passenger camera.
+ ...[
+   [3,9642.22,-9.81,424.9,-.124],[4,9345.03,-10.77,381.5,.212],
+   [5,9048.71,-14.39,384.7,.214],[6,8796.05,-9.48,377.6,.204],
+   [7,8522.1,-6.41,371.3,.246],
+ ].map(([j,s,l,h,angle])=>['map'+j,[s,l,215],[s,l,0],43,3,h,angle]),
  // Canonical north line metres, across, height above track. These are
  // supplementary inspection views. No rewriting the train position.
  ['capital',[9813,17.23,3.3],[9770,18,2.1],42],
@@ -11,21 +21,86 @@ async ({ratio,filter})=>{
  ['rails',[9743,18,3.1],[9680,14,.91],38],
  ['frog',[9652,5.8,3.3],[9607,1.6,1.55],39],
  ['fanplan',[9500,-28,97],[9700,10,0],54],
+ // Compare rail head separation and projected platform limit inside the
+ // centre windscreen. The exterior camera does not add the cab interior.
+ ['trace1',[9840,17.18,2.70],[9760,17.65,1.32],48],
+ ['trace2',[9647,6.41,2.71],[9587,-2,.97],41],
+ ['windshield',[9801,17.12,2.74],[9741,17.89,1.58],48],
+ ['switchview',[9650.5,8.02,2.62],[9590.5,6.37,1.56],48],
+ ['project2',[9652.7,8.1,2.702],[9593.92,7.94,.921],50.53],
+ ['forelock',[9771,9.6,5.6],[9786,15.3,3.1],53],
+ ['hallroof',[9648,-21,122],[9928,33,13],54],
+ ['southernend',[9789,-46,58],[9904,24,4],58],
+ ['hallroofplan',[9900,24,255],[9900,24,0],52,1],
+ ['end43',[9837,18.39,2.97],[9769,17.67,1.89],48],
+ ['sun43',[9828,18.32,2.71],[9751,17.56,.83],43],
+ ['cross43',[9647,7.08,2.66],[9587,-1.46,.55],35],
+ ['cab43',[9802,18.4,3.13],[9730,17.8,2.33],32],
+ ['rail43',[9752,18.37,3.17],[9702,14.2,2.35],32],
+ ['switch43',[9646,7.9,3.13],[9585,-1.2,2.21],32],
+ ['south43',[9629,5.96,3.08],[9570,-1.08,2.42],37],
+ ['gravel',[9735,20.6,1.78],[9725,17.5,.74],42],
+ ['northpark',[9955,-78,110],[9682,-95,20],56],
+ ['canyon',[9840,-81,48],[9660,-81,14],53],
+ ['southbowl',[9609,-96,70],[9574,-92,18],55],
+ ['entrance',[9928,-40,32],[9842,-48,0],49],
+ ['jerdeaerial',[10044,-92,122],[9686,-97,9],56],
  ['roofpark',[9867,-60,110],[9692,-103,19],59],
  ['plan',[9710,-100,289],[9709,-100,5],59],
  ['parkseast',[9662,55,32],[9720,-91,22],60],
  ['gardenrail',[9692,-17,3.4],[9634,-55,9],51],
  ['cinemawall',[9514,26,37],[9605,-74,22],58],
+ ['cinemaplan',[9635,-62,211],[9635,-62,-12],54,1],
+ ['jerde',[9723,-95,345],[9723,-95,-12],48,2],
+ ['hotel',[9510,75,109],[9447,-65,26],59],
  ['shikitsu',[9374,63,126],[9256,-49,4],64],
- ['street',[9217,-15,-12],[9278,-27,-5],59],
+ ['hall',[9313,-57,29],[9204,-54,14],49],
+ ['eastoffice',[9282,30,4.25],[9212,-32,12],51],
+ ['masters',[9092,-7,37],[9176,-45,48],71],
+ ['shikitsuplan',[9253,-43,214],[9253,-43,-15],65,1],
+ ['ekikan',[9287,27,-10.4],[9249,14.8,-8.6],65],
+ ['display',[9322,-21.66,-10.33],[9381,-19,-7.86],63],
+ ['gardenhouses',[9391,24,58],[9323,-46,-1],51],
+ ['street',[9286.4,-16.4,-11.5],[9227,-32,-6],64],
+ ['hotelcorner',[9153,-19,-11.8],[9136,-49,2.4],60],
+ ['avenuestreet',[8990,-59,-11.4],[9094,-76,8],64],
+ ['boulevard',[9032,-96,43],[9109,-24,4],58],
+ ['shikitsucross',[9092,-21,152],[9092,-21,-15],60,1],
  ['junction',[9228,87,85],[9091,1,7],56],
  ['flyover',[9164,3.5,4.6],[9087,8,5.3],54],
+ ['loop',[9143,-9,10],[9079,12,11],40],
+ ['loopback',[9053,12.2,2.78],[9085,7,5.17],48],
+ ['loopplan',[9086,-16,201],[9086,-16,-15],61,1],
+ ['underloop',[9128,-25,-10],[9083,17,4],61],
+ ['ebisuarch',[9012,13.64,3.12],[9068,13.7,3.3],61],
+ ['koyaside',[8964,-4.51,3.82],[9045,13.7,3.3],51],
+ ['ebisu',[9040,0,116],[9040,0,-15],68,1],
  ['kizu',[8874,5,100],[8753,-29,-8],56],
  ['ebisuground',[8906,-13,33],[8794,50,0],54],
+ ['pool',[8772,-15,17],[8861,-35,-11],45],
+ ['court',[8768,12,21],[8836,58,-6],56],
+ ['gym',[8857,66,34],[8804,-65,-6],51],
+ ['schooltrace',[8823,-5,195],[8823,-5,-15],57,1],
+ ['schoolplan',[8808,6,149],[8808,6,-15],65,1],
+ ['shinplan',[8530,2,232],[8530,2,-15],62,1],
  ['jrwest',[8564,-82,21],[8524,4,-6],50],
+ ['jrfront',[8632,65,53],[8507,35,-5],48],
+ ['jrgarden',[8548,4,48],[8586,136,16],61],
+ ['jrair',[8634,248,115],[8524,-16,4],57],
  ['jreast',[8589,165,70],[8529,29,-6],56],
  ['roof',[8663,53,95],[8532,6,0],54],
  ['stationedge',[8637,-6,3.2],[8580,-2,2.6],51],
+ ['gallery',[8605,-36,9],[8515,-3,6],56],
+ ['p4',[8449,-2.84,3.13],[8542,.6,3.64],50],
+ ['p3',[8519,6.98,3.27],[8460,3.8,3.06],51],
+ ['overhead',[8428,-17,27],[8532,11,2],50],
+ ['underside',[8574,-2,2.9],[8480,0,4.3],48],
+ ['loopwest',[8550,-90,16],[8528,24,-5],49],
+ ['transfer',[8486,-31,-12.3],[8505,4,-6.7],53],
+ ['jrcanopy',[8533,174,3.2],[8528,60,-4.7],52],
+ ['jrtracks',[8513,-146,19],[8527,-4,-7],50],
+ ['westentrance',[8478,-42,-12],[8507,-7,-8],56],
+ ['eastwalk',[8495,58,2],[8521,20,-2],53],
  ['stationstreet',[8465,-37,-12.5],[8524,-9,-8],57],
  ];
  c.actions.cycleCamera(); c.actions.cycleCamera();
@@ -36,22 +111,37 @@ async ({ratio,filter})=>{
  const draws=new Set();
  const draw=r.renderBufferDirect;
  r.renderBufferDirect=function(camera,scene,g,m,o,...args){
-   if(camera===cam)for(let p=o;p;p=p.parent){
+   if(camera===view)for(let p=o;p;p=p.parent){
     if(p.name&&/^(NM_|Namba|nmb-|station-hall|running-rails|North_)/.test(p.name))draws.add(p.name)
    }
    return draw.call(this,camera,scene,g,m,o,...args)
  };
  window.fixedNamba=i=>{
-   const [name,eye,aim,fov]=defs[i];
+   const [name,eye,aim,fov,plan,meters,angle]=defs[i];
+   cam.up.set(0,1,0);
+   if(plan){
+     const axis=tr.trackAt(9420);
+     const d=plan===3?angle:plan===2?2.692:0;
+     cam.up.set(axis.rx*Math.sin(d)+axis.rz*Math.cos(d),0,axis.rz*Math.sin(d)-axis.rx*Math.cos(d));
+   }
    cam.position.copy(tr.at(...eye));cam.lookAt(tr.at(...aim));cam.fov=fov;
    cam.near=.095;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
    c.events.emit('frame',{time:0,dt:0,state:c.state.state});
    for(const o of c.scene.children)if(o.name==='cab')o.visible=false;
    draws.clear();
-   call.call(r,c.scene,cam);
+   view=cam;
+   if(meters){
+     const h=meters/2,w=h*cam.aspect;
+     view=new THREE.OrthographicCamera(-w,w,h,-h,cam.near,cam.far);
+     view.position.copy(cam.position);view.quaternion.copy(cam.quaternion);
+     view.updateMatrixWorld(true);
+   }
+   call.call(r,c.scene,view);
    gl.readPixels(1,1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
-   return {name,eye:v(cam.position),direction:v(cam.getWorldDirection(cam.position.clone())),aim:v(tr.at(...aim)),fov,
+   const st=c.state;
+   return {name,up:v(cam.up),...shotLocation(view),mode:meters?'map':'fixed',meters,s:st.train.s,v:st.train.v,t:st.t,clock:c.route.startClock+st.t,
+     env:c.envState,px:[r.domElement.width,r.domElement.height],lost:gl.isContextLost(),rotation:v(cam.quaternion),doors:st.doors,eye:v(cam.position),direction:v(cam.getWorldDirection(cam.position.clone())),aim:v(tr.at(...aim)),fov:meters?null:fov,
      api:{calls:r.info.render.calls,triangles:r.info.render.triangles},draws:[...draws],image:r.domElement.toDataURL().split(',')[1]};
  };
- return defs.map(([name],i)=>[i,name,9]).filter(a=>!filter||filter.split(',').includes(a[1]));
+ return defs.map(([name],i)=>[i,name,9]).filter(a=>filter?filter.split(',').includes(a[1]):!a[1].startsWith('map'));
 }

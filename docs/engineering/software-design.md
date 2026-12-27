@@ -36,6 +36,8 @@
 
 F09 の堺〜なんばは[駅間別の調査・実装と比較検査](../north/README.md)を参照。
 
+F09　[なんば〜新今宮](../namba/README.md)は浜寺と同じアトラスで焼き込んだ二段階のGLBを `north/field.ts` で扱う。`sectionFrame` と `nambaFrame` で堺→なんば基準から通し運転・逆方向へ変換し、景観の敷地と線路を分離する。新しい部分が使えない場合は既存の屋根・地図・駅を残す。
+
 ### 大阪市内の近景
 tools/north/finish.py は浜寺の生成処理で部品ごとに UV・遮蔽を作る。大和川橋梁を含む路線のみ fieldGLB / fieldMaterials を通し、低品質は lite、他は通常版を起動時に読む。northPart がローカル変換を複製し finishNorth が区画ごとにインスタンス化する。歩行判定では家具の矩形を別に渡す。GLB 読込失敗時は従来の駅設備とトラスを残す。
 

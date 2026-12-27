@@ -1,3 +1,4 @@
+import { ebisuLoop, expresswaySteel } from './north/loop';
 import { minatoFrame } from './field/minato-spans';
 import { shadeRoad, shadeFoot } from './field/rinku-ground';
 import { rinkuRamp } from './rinku-ramps';
@@ -33,7 +34,8 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
   const { track, route } = ctx, T = getTerrain(ctx), bridge = route.airportBridge;
   const { ground, gap, nearLine, inReserved, underNear, streets } = limits;
   const occupancy = viaductClearance(track, T), { rest, forks } = bridgeForks(rows);
-  const highways = joinDeckWays(rest);
+  const loop=ebisuLoop(ctx,rest,ground);
+  const highways = joinDeckWays(loop?.rest??rest);
   const S0 = route.extent.from - 60, S1 = route.extent.to + 60;
   // Hanshin 15 crosses both single-track Warren spans obliquely.
   // Work in the actual bridge frame, including reverse and through courses.
@@ -52,6 +54,7 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
     const batch = chunks.at(a.s);
     batch.parent = null;
     (pilot ? sweepTadaoka : sweepDeck)(batch, a, b, d, length);
+    if(a.loop===3)expresswaySteel(ctx,a,b,length);
     const liner=sukematsu(a.s,a.l)&&sukematsu(b.s,b.l)&&Math.min(a.h,b.h)>8.8;
     if(liner || yamato && Math.abs(a.s-yamato.s)<106 && Math.abs(a.l)<90 && a.h>4){
       const rise=b.y-a.y;
@@ -64,13 +67,17 @@ export function buildViaducts(ctx: GameContext, rows: Highway[], chunks: Chunked
     const nx = dz / length, nz = -dx / length;
     const corner = Math.max(...[a, b].map(p => p.radius * Math.abs(p.nx * nz - p.nz * nx)));
     occupancy.add({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, nx, nz, rw: radius + .12,
-      rl: length / 2 + corner + .1, bottom: Math.min(a.y, b.y) - (liner?2.1:1.9), top: Math.max(a.y, b.y) + 1 });
+      rl: length / 2 + corner + .1, bottom: Math.min(a.y, b.y) - (a.loop===3?2.36:liner?2.1:1.9), top: Math.max(a.y, b.y) + (a.loop===3?2.4:1) });
     if(yamato&&Math.abs(a.s-yamato.s)<900)
       lanes?.add({x:(a.x+b.x)/2,z:(a.z+b.z)/2,nx,nz,rw:radius,rl:length/2+corner,
         bottom:Math.min(a.y,b.y),top:Math.max(a.y,b.y)+4.5});
     supports.push({ a, b, length, start, pilot });
     return d + length;
   };
+  for(const path of loop?.paths??[]){
+    let distance=0;
+    for(let i=1;i<path.length;i++)distance=span(path[i-1],path[i],distance,i===1);
+  }
   for (const fork of forks) {
     let distance = 0;
     const paths = forkSections(fork, track, ground, s => T.trackY(s) - ground(s) + 10);

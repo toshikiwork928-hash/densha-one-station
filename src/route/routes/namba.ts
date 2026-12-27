@@ -15,6 +15,7 @@
 //   岸里玉出〜なんば: 本線（0・4）の右に高野線（上り 9・下り 13）が並ぶ。天下茶屋・新今宮は 片面（上り本線）・島式（下り本線と高野線上り）・片面（高野線下り）。
 //     萩ノ茶屋・今宮戎は高野線だけの島式ホーム（本線は通過、ホームなし）。新今宮は JR の上を越えるため高い
 //   なんば: 頭端式 9面8線。左から 9番線（8番線併用。特急ラピートβ）・7番線（普通）・6番線（急行・空港急行）・5番線（特急サザン）・4〜1番線（高野線）
+import { NAMBA_SITES } from '../namba-sites';
 import type { ExtraTrack, LatProfile, Route, ServiceSpec, Sign, Station } from '../types';
 import { airportService, customPlatformSide, profileLat, setDestinations } from '../service';
 import { mirrorProfile, reverseRoute, totalLength } from '../reverse';
@@ -276,9 +277,7 @@ export const namba: Route = {
     { from: 1714, to: 1733, lat0: -40, lat1: 50, keepRoads: true, noPiers: true }, // 高架下を横断する駅前交差道路。車道の上には橋脚を置かない
     { from: 9740, to: 10400, lat0: -60, lat1: 95 },   // 難波の駅ビル・大屋根（手前の線路の広がりは osm-town.ts が線路から離す）
     { from: 4170, to: 4247, lat0: 232, lat1: 356 },   // 住吉大社の本宮・玉垣・角鳥居（world/sumiyoshi-taisha.ts）
-    { from: 9555, to: 9865, lat0: -200, lat1: -42 },  // なんばパークス（西側。world/namba-terminal.ts）
-    { from: 8440, to: 8640, lat0: -400, lat1: 400 },  // 新今宮の JR 高架
-    { from: 8508, to: 8552, lat0: -30, lat1: 40, noPiers: true }, // JR の真上は橋脚なし
+    ...NAMBA_SITES,  // パークスと新今宮のJR交差部（景観の敷地のみ）
   ],
   oncoming: [
     // 天下茶屋に停まる特急サザン（10000系 + 7100系）

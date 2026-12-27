@@ -1,3 +1,4 @@
+import { terminalSpans } from './north/spans';
 import { koyaAtlas, koyaPiece } from './field/koya';
 import {visualSpans} from './sakura-valley';
 import { southFixtures } from './field/south';
@@ -317,7 +318,9 @@ export function buildStructures(ctx: GameContext): void {
             northPart(scene,'Girder',M(v.x,v.y,v.z,-t.phi,(r-l-.4)/26,1,43/44));
           }
         }
+        const approaches=!st.split && terminalSpans(ctx,st,bounds,s=>pier(batch,ctx,s,1.1,false,bounds(s)));
         for (let s = st.from + 12; s < st.to - 4; s += 20) {
+          if(approaches&&approaches(s))continue;
           if(nagai!==undefined&&Math.abs(s-nagai)<28)continue;
           if (route.reserved?.some(z => z.noPiers && s > z.from && s < z.to)) continue;
           const fit = st.split ? undefined : minatoSupport(minato, s);

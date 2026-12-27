@@ -34,6 +34,41 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
     });
     bindTerminal(terminal,meshes);
     fieldMaterials(ctx,low,materials);
+    // A small diffuse return, as the real cream lintels are visible
+    // against the roof in midday shadow. Keep this off windows and all
+    // buildings outside the station. The lite renderer has no sun shadow.
+    const sheltered=new Set(['Nose','West','East','Capital','Apron','Soffit','Vault',
+      'Cover','Fascia','Post','Arm','Knee','Gable','Arch']);
+    const hallMaterials=new Map<THREE.Material,THREE.MeshStandardMaterial>();
+    for(const [name,part] of meshes){
+      const type=name.split('_NM_')[1];
+      if(!sheltered.has(type))continue;
+      const source=part.material as THREE.MeshStandardMaterial;
+      let m=hallMaterials.get(source);
+      if(!m){
+        m=source.clone();
+        hallMaterials.set(source,m);
+        const previous=source.onBeforeCompile;
+        const returnLight={value:new THREE.Color()};
+        m.customProgramCacheKey=()=> 'north-station-warm';
+        m.onBeforeCompile=(shader,renderer)=>{
+          previous.call(source,shader,renderer);
+          shader.uniforms.returnLight=returnLight;
+          shader.fragmentShader='uniform vec3 returnLight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+            outgoingLight += diffuseColor.rgb*returnLight;
+            #include <opaque_fragment>
+          `);
+        };
+        const lit=m;
+        ctx.events.on('frame',()=>{
+          const night=ctx.light.night;
+          const k=(low?.102:.354)*(1-night)+.241*night;
+          returnLight.value.setRGB(k,k*.886,k*.711);
+          lit.roughness=source.roughness;
+        });
+      }
+      part.material=m;
+    }
     // Separate night light from the window shader. Only the milk-glass
     // strip on the cable tray uses cell 7 in these two meshes.
     for(const key of ['Shell_Tenga','Shell_Shin','Shell_Ash','Shell_Ivory','Shell_Enamel']){
@@ -128,7 +163,12 @@ export function finishNorth(ctx:GameContext){
       if(parent!==ctx.scene)o.userData.boardingReference=true;
       parent.add(o);o.updateWorldMatrix(true,false);
       const {center,radius}=o.boundingSphere!.clone().applyMatrix4(o.matrixWorld);
-      chunks.push({o,center,limit:radius+(detail?94:name.startsWith('NM_')?680:houses.includes(name as Home)?630:name==='Bridge'?800:name==='Balcony'?280:185)});
+      // Keep the skyline on the southern approach, even after the small
+      // station fittings and close-up architectural trim have gone.
+      const tower=name==='NM_ParkTower'||name==='NM_Residence'||name==='NM_Centara'||name==='NM_Shikitsu'||name==='NM_Lantern';
+      const range=tower?1800:name==='NM_Parks'?980:name.startsWith('NM_')?680:
+        houses.includes(name as Home)?630:name==='Bridge'?800:name==='Balcony'?280:185;
+      chunks.push({o,center,limit:radius+(detail?94:range)});
     }
   }
   ctx.events.on('frame',()=>{

@@ -1,3 +1,4 @@
+import { northPart } from './north/field';
 import { southFixtures } from './field/south';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -71,6 +72,7 @@ export function buildStationLandmarks(ctx: GameContext): void {
     const ground = terrain.groundY(site.s) + terrain.reliefY(site.s, site.lat);
     const batch = new GeoBatch();
     batch.parent = M(point.x, ground, point.z, -ctx.track.trackAt(site.s).phi - site.rotation).clone();
+    if(site.kind==='OMO7大阪'&&northPart(ctx.scene,'NM_Lantern',batch.parent))continue;
     // Recess at the gallery return is in the Blender shell. Do not fill
     // that opening with the fallback hall when loading succeeds.
     if(site.kind==='port-ticket-hall'&&gallery.place('Ticket',point.x,ground,point.z,-ctx.track.trackAt(site.s).phi-site.rotation))continue;

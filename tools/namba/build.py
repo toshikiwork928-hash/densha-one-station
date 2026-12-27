@@ -60,10 +60,24 @@ def wall(pts,z,h,c,i=15,rev=False):
 def lerp(a,b,t):return tuple(x+(y-x)*t for x,y in zip(a,b))
 def foliage(name,x,y,z,h,r,kind='Tree'):
     if not fine:roots.setdefault(name,[]).append([*(round(t,2) for t in (x,y,z,h,r)),kind])
-for script in ['terminal']:
+for script in ['places','terminal','parks','shin','interchange','civil','arrival','grounds','promenade','south','shikitsu','streets','lantern','hall','hotel']:
     exec(compile((root/(script+'.py')).read_text(),script+'.py','exec'))
 for fine in [False,True]:
     terminal()
+    parks()
+    shin()
+    interchange()
+    spans()
+    accessDeck();mound();greens()
+    yardEquipment();mallExterior()
+    southBlocks()
+    shikitsu()
+    ringSteel()
+    ebisuShelter()
+    display();arcade()
+    hotel();forecourt()
+    hall()
+    junction()
 
 data={k:v for k,v in data.items() if v[0]}
 tail=source[source.index('# Ray-baked'):source.index('if not seats',source.index('# Commit only'))]

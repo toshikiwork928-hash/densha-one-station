@@ -1,6 +1,7 @@
 // Only used by sites.mjs. Read coordinates from the actual instanced meshes.
 // Capture the boxes prior to batching so the support tests see their exact OBB.
 import assert from 'node:assert/strict';
+import gardens from '../../src/world/field/namba-garden.json';
 import {Matrix4,Vector3,InstancedMesh,type Scene} from 'three';
 
 const roofs:Matrix4[]=[],walls:Matrix4[]=[];
@@ -10,6 +11,7 @@ export function support(m:Matrix4,color:number){
 }
 export function districtAudit(scene:Scene){
  const bases:Record<string,Matrix4[]>={Tree:[],End:[],Terrace:[],Shelter:[],Plaza:[]};
+ for(const k of Object.keys(gardens))bases["NM_"+k]=[];
  scene.traverse(o=>{
   if(!(o instanceof InstancedMesh)||!o.name.startsWith('North_Shell_'))return;
   const list=bases[o.name.slice('North_Shell_'.length)];
@@ -39,10 +41,27 @@ export function districtAudit(scene:Scene){
   const p=local(m,b);
   return Math.abs(p.x)<.0002&&Math.abs(Math.abs(p.z)-.5)<.0002&&Math.abs(p.y)<.5;
  })).length;
- console.log('BASES',JSON.stringify({parkTrees,mallTrees,onRoof,onVerge,shelters,ends}));
- assert.equal(parkTrees+mallTrees,bases.Tree.length);
+ // sites.mjs installs only the north and seating kits. In that scene
+ // each locally baked garden root receives one North_Shell_Tree. Match
+ // their real parent matrices and origins one to one across the two LODs.
+ let planted=0;
+ if(bases.NM_Parks.length){
+   const unmatched=new Set(bases.Tree);
+   for(const [name,roots] of Object.entries(gardens)){
+     const group=bases['NM_'+name];assert.equal(group.length,1,name);
+     const inv=group[0].clone().invert();
+     for(const [x,y,z] of roots){
+       const root=new Vector3(Number(x),Number(z),-Number(y));
+       const tree=Array.from(unmatched).find(m=>local(m,inv).distanceTo(root)<.01);
+       assert(tree,name+' missing tree '+root.toArray());unmatched.delete(tree);planted++;
+     }
+   }
+   assert(gardens.Parks.length>200);assert(!ends&&!parkTrees&&!onRoof);
+ }else assert(ends>0&&parkTrees>0);
+ console.log('BASES',JSON.stringify({parkTrees,mallTrees,onRoof,onVerge,shelters,ends,planted}));
+ assert.equal(parkTrees+mallTrees+planted,bases.Tree.length);
  assert.equal(onRoof+onVerge,bases.Terrace.length);
  assert.equal(shelters,8);
  assert.equal(ends,bases.End.length);
- assert(ends>0&&mallTrees===12&&parkTrees>0);
+ assert.equal(mallTrees,12);
 }

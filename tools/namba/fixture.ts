@@ -1,0 +1,60 @@
+import {mkdirSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {ROUTES} from '../src/route';
+import {observeReservedRoad} from '../src/world/road-verge';
+import {loadNorth,finishNorth} from '../src/world/north/field';
+import {readFieldGlb} from '../src/world/field/hamadera';
+import {registerForest,finishForest} from '../src/world/field/vegetation';
+import {loadSeating,installSeating} from '../src/world/field/seating';
+import {nambaFrame} from '../src/world/namba-frame';
+import {sectionFrame} from '../src/world/section-frame';
+import {offline} from '@offline';
+import {volumes,clearance} from '@test';
+import {runningLines} from '../src/debug/clearance';
+const low=!!process.env.LITE;
+const out=process.env.OUT??'node_modules/.cache/namba';
+mkdirSync(out,{recursive:true});
+
+async function install(ctx:GameContext){
+  offline();
+  await loadNorth(ctx,low);
+  await loadSeating(ctx,low);
+  const flora = new Map();
+  const canopy=await readFieldGlb(new URL('koya'+(low?'-lite':'')+'.glb.gz',import.meta.url));
+  canopy.traverse(o=>{if(o.isMesh)flora.set(o.name,o)});
+  assert(flora.has('Shell_Tree')&&flora.has('Shell_Leaves'));
+  registerForest(ctx.scene,flora,low);
+}
+function layer(ctx:GameContext,name:string,fn:()=>void){
+  const n=ctx.scene.children.length;fn();
+  for(const root of ctx.scene.children.slice(n))root.traverse(o=>o.userData.qaLayer=name);
+}
+const id=process.argv[2]??'namba';
+const svc=process.argv[3]??'southern';
+const c=context(ROUTES[id]);
+c.service=applyService(c.route,svc);
+const paths=[];
+const stop=observeReservedRoad(c,(points,width)=>paths.push({points:points.map(p=>({...p})),width}));
+await build(c);
+stop();c.scene.updateMatrixWorld(true);
+const canonical=nambaFrame(c)!;
+const frame=sectionFrame(namba,c.route)!;
+assert(canonical&&frame&&paths.length);
+const report=volumes(c,canonical,paths);
+const stem=out+'/'+id+'-'+svc+(low?'-lite':'');
+writeFileSync(stem+'-shapes.json',JSON.stringify(report));
+console.log('shapes',id,svc,JSON.stringify({...report,issues:report.issues.length,locations:undefined,objects:undefined,streets:undefined,edges:undefined}));
+if(!process.env.NO_GAUGE){
+  const extra=clearance(c,canonical,frame,runningLines(c),paths);
+  writeFileSync(stem+'-gauge.json',JSON.stringify(extra));
+  console.log('gauge',id,svc,JSON.stringify({...extra,issues:extra.issues.length}));
+  if(process.env.STRICT)assert.equal(extra.issues.length,0);
+}
+if(!process.env.NO_RAIL){
+  const r=await checkClearance(c);
+  const s0=frame.mapS(8380),s1=frame.mapS(10034);
+  const selected=r.hits.filter(h=>h.s0<=Math.max(s0,s1)&&h.s1>=Math.min(s0,s1));
+  console.log('rail',id,svc,r.tris,'triangles',r.points,'samples',r.hits.length,'total',selected.length,'study area');
+  writeFileSync(stem+'-rail.json',JSON.stringify({...r,selected}));
+}
+if(process.env.STRICT)assert.equal(report.issues.length,0);

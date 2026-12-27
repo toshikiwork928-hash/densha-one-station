@@ -50,6 +50,11 @@ export function audit(ctx:GameContext){
     if(Math.abs(pos.y-t.terrainY(s,l))>.035)groundMiss++;
     for(let j=0;j<8;j++)if((edges[j]-s)*(edges[j+1]-s)<=0)ranges[j][groundPart]++;
    }
+   if(name==='NM_Post'||name==='NM_Cover'||name==='NM_Knee'){
+    const g0=g.boundingBox!.clone().applyMatrix4(m);
+    const h=name==='NM_Post'?PLATFORM_TOP:name==='NM_Cover'?4.594:5.57;
+    if(Math.abs(g0.min.y-h)>.01||g0.max.y>9.70)hallGap++;
+   }
    if(name==='Sky')sky.push(box);
    if(name==='Terrace')beds.push(box);
    if(name==='Bench'||name==='Vending'){
@@ -101,5 +106,12 @@ export function audit(ctx:GameContext){
  assert(counts.every(n=>n>0),'No northern buildings in at least one section');
  for(const [key,n] of Object.entries({fixtures,fixturePairs:stats.fixturePairs,groundMiss,buildingContacts,badFeet,hallGap,skyContacts:stats.skyContacts,bedContacts:stats.bedContacts}))
    assert.equal(n,0,key);
- assert(parts.Shin&&parts.Tenga&&parts.Terrace&&parts.Sky&&parts.Bench);
+ assert(parts.Tenga&&parts.Terrace&&parts.Bench);
+ if(parts.NM_Cover){
+   for(const [name,count] of Object.entries({Cover:36,Glazing:24,Fascia:6,Post:34,Arm:22,
+     Nose:7,West:1,East:1,Capital:117,Apron:9,RoofLot:1,Vault:50,Soffit:90,
+     Parks:1,Residence:1,ParkTower:1,Concourse:1,WestGate:1}))
+     assert.equal(parts['NM_'+name],count,name);
+   assert(parts.NM_Knee>=12&&!parts.Shin&&!parts.Sky&&!parts.End);
+ }else assert(parts.Shin&&parts.Sky);
 }

@@ -1,3 +1,5 @@
+import { terminalHall, HALL_EDGE } from './north/hall';
+import { buildNambaPlaces } from './north/places';
 import { northPart, hasNorthPart } from './north/field';
 import { terminalPaving } from "./north/surface";
 import { planBench } from './field/seating';
@@ -109,11 +111,12 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   // The 8-car door map keeps the original reference. Only the visible
   // seaward ends narrow, clear of the first furniture and waiting people.
   const tapered=hasNorthPart(active.scene,'NM_Nose');
+  const shed=hasNorthPart(active.scene,'NM_RoofLot');
   const join=tapered?9788:PS0, center=(PS1+join)/2;
   const surface=new THREE.Group();
   surface.position.z=mid-center;
   paving.add(surface);
-  registerPlatformPaving(active,surface,PS1-join,decks,m=>terminalPaving(m,center,PS0,SH0));
+  registerPlatformPaving(active,surface,PS1-join,decks,m=>terminalPaving(m,center,PS0,shed?HALL_EDGE:SH0));
   registerPlatformTrim(active,surface,PS1-join,PLATS.flatMap(p => p.edges.map(e => {
     const edge = p.cx + e * p.w / 2;
     return { tactile: edge - e * .7, white: edge + e * (lip - .125) };
@@ -160,7 +163,7 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
       }
     }
     // 自販機
-    for(const s of [PS0+14,PS1-22]){
+    for(const s of [tapered?PS0+35:PS0+14,PS1-22]){
       const x=p.edges.length===2?p.cx+1.4:p.cx-p.edges[0]*1.4;
       if(!northPart(active.scene,'Vending',M(x,PLATFORM_TOP,mid-s),paving))
         bx(det,'body',s,x,2.0+PLATFORM_RISE,.7,1.8,.95,s<9900?0xc8282a:0x2a5fb0);
@@ -198,44 +201,44 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   }
 
   // ================= 大屋根 =================
-  const RW = LAT1 - LAT0, RC = (LAT0 + LAT1) / 2;
-  for (const s of ROWS) {
-    for(const cx of COLS){
-      const v=track.at(s,cx,PLATFORM_TOP);
-      if(!northPart(active.scene,'NM_Capital',M(v.x,v.y,v.z,-phiAt(s))))
+  if(shed)terminalHall(ctx,big,COLS,ROWS);
+  else {
+    const RW = LAT1 - LAT0, RC = (LAT0 + LAT1) / 2;
+    for (const s of ROWS) {
+      for(const cx of COLS){
         bx(big,'body',s,cx,5.05+PLATFORM_RISE/2,.5,7.9-PLATFORM_RISE,.5,0x8a9096);
-      if(s===ROWS[0])northPart(active.scene,'NM_Apron',M(v.x,v.y-PLATFORM_TOP,v.z,-phiAt(s)));
-    }
-    bx(big, 'body', s, RC, 9.2, RW, .6, .5, 0x6b7680);                                    // 横梁
-  }
-  for (const cx of COLS) solid(big, 'body', SH0, SH1, cx - .25, cx + .25, 8.9, 9.2, 0x6b7680); // 縦の桁
-  solid(big, 'body', SH0, SH1, LAT0, LAT1, 9.5, 9.7, 0x9aa3ab);                           // 屋根板
-  solid(big, 'body', SH0 - .2, SH0 + .3, LAT0, LAT1, 9.0, 10.9, 0xbcc3c9);                // 前面の鼻隠し
-  for (let i = 0; i + 1 < COLS.length; i++) {
-    const mid = (COLS[i] + COLS[i + 1]) / 2, w = (COLS[i + 1] - COLS[i]) * .55;
-    for (let s = SH0 + 3; s + 14 < SH1 - 2; s += 20) {
-      // Two frames sit on the underside of the luminous panel, with a
-      // 0.60 m break for the existing 0.50 m transverse beam.
-      for(const offset of [3.35,10.65]){
-        const sky=track.at(s+offset,mid,9.45);
-        northPart(active.scene,'Sky',M(sky.x,sky.y,sky.z,-phiAt(s+offset),w/6.6,1,6.7/14));
       }
-      solid(big, 'skyT', s, s + 14, mid - w / 2, mid + w / 2, 9.7, 10.8, 0x9fc4d8);       // 天窓
-      solid(big, 'skyU', s, s + 14, mid - w / 2, mid + w / 2, 9.45, 9.49, 0xe4eef4);      // 天窓の下面（明かり）
+      bx(big, 'body', s, RC, 9.2, RW, .6, .5, 0x6b7680);                                    // 横梁
     }
-  }
-  for (let s = 9806; s < SH1 - 3; s += 12) for (const lat of [...COLS, ...TRACK_LATS]) bx(big, 'lamp', s, lat, 8.7, .3, .12, 2.2, 0xfff4de); // 照明
-  // Roof runners and pale stripe lights above each platform. Clear of hanging signs.
-  for (const cx of COLS) for (const side of [-1,1]) {
-    const x = cx + side * 1.4;
-    solid(big,'body',SH0,SH1,x-.095,x+.095,8.65,8.92,0x484e54);
-    for (const q of ROWS) {
-      bx(big,'body',q,x,8.55,.31,.21,8.4,0xbac1c3);
-      bx(big,'body',q,x,8.425,.23,.045,8.1,0xfff3d4);
+    for (const cx of COLS) solid(big, 'body', SH0, SH1, cx - .25, cx + .25, 8.9, 9.2, 0x6b7680); // 縦の桁
+    solid(big, 'body', SH0, SH1, LAT0, LAT1, 9.5, 9.7, 0x9aa3ab);                           // 屋根板
+    solid(big, 'body', SH0 - .2, SH0 + .3, LAT0, LAT1, 9.0, 10.9, 0xbcc3c9);                // 前面の鼻隠し
+    for (let i = 0; i + 1 < COLS.length; i++) {
+      const mid = (COLS[i] + COLS[i + 1]) / 2, w = (COLS[i + 1] - COLS[i]) * .55;
+      for (let s = SH0 + 3; s + 14 < SH1 - 2; s += 20) {
+        // Two frames sit on the underside of the luminous panel, with a
+        // 0.60 m break for the existing 0.50 m transverse beam.
+        for(const offset of [3.35,10.65]){
+          const sky=track.at(s+offset,mid,9.45);
+          northPart(active.scene,'Sky',M(sky.x,sky.y,sky.z,-phiAt(s+offset),w/6.6,1,6.7/14));
+        }
+        solid(big, 'skyT', s, s + 14, mid - w / 2, mid + w / 2, 9.7, 10.8, 0x9fc4d8);       // 天窓
+        solid(big, 'skyU', s, s + 14, mid - w / 2, mid + w / 2, 9.45, 9.49, 0xe4eef4);      // 天窓の下面（明かり）
+      }
+    }
+    for (let s = 9806; s < SH1 - 3; s += 12) for (const lat of [...COLS, ...TRACK_LATS]) bx(big, 'lamp', s, lat, 8.7, .3, .12, 2.2, 0xfff4de); // 照明
+    // Roof runners and pale stripe lights above each platform. Clear of hanging signs.
+    for (const cx of COLS) for (const side of [-1,1]) {
+      const x = cx + side * 1.4;
+      solid(big,'body',SH0,SH1,x-.095,x+.095,8.65,8.92,0x484e54);
+      for (const q of ROWS) {
+        bx(big,'body',q,x,8.55,.31,.21,8.4,0xbac1c3);
+        bx(big,'body',q,x,8.425,.23,.045,8.1,0xfff3d4);
+      }
     }
   }
   // 前面の看板
-  pl(big, 'fascia', SH0 - .25, 24, 9.95, 'F', 28, 1.75);
+  pl(big, 'fascia', (shed?HALL_EDGE:SH0) - .31, 24, 9.95, 'F', 28, 1.75);
   // 番線標（各線路の中心上、梁から吊る）
   const boardGrp = new THREE.Group(), boardMats: THREE.MeshLambertMaterial[] = [];
   for (const [lat, label] of BOARDS) for (const s of [9860, 10000]) {
@@ -270,54 +273,54 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   solid(big, 'body', CC1 + 25, ST1 - 25, -5, 55, sTop + 3.4, sTop + 7.6, 0x5d7d6a);       // 銅葺き風の屋根
   solid(big, 'body', CC1 + 35, CC1 + 45, 14, 36, sTop + 7.6, sTop + 12, 0x6d8d78);
 
-  // ================= なんばパークス風の段状の複合施設（左 = 西側、カーブの内側。OpenStreetMap の位置） =================
-  // 駅のホームの西に沿って s 9570〜9850（OSM のなんばパークスの外形）。線路側から外へ段々に高くなる。
-  // 西寄りにパークスタワー（約150m）、南西にタワーマンション（約150m）
-  const TIERS = 6, TW = 19, STEP = 20, PK0 = 9570, PK1 = 9850;
-  const TOWERS = [{ s: 9756, lat: -121, h: 148, w: 26 }, { s: 9584, lat: -150, h: 149, w: 28 }];
-  const onTower = (sc: number, lc: number) => TOWERS.some(t => Math.abs(sc - t.s) < t.w / 2 + STEP / 2 && Math.abs(lc - t.lat) < t.w / 2 + TW / 2);
-  for (let k = 0; k < TIERS; k++) {
-    const l1 = -(46 + k * TW), l0 = l1 - TW, lc = (l0 + l1) / 2, H = 14 + k * 5.5, Hp = k ? 14 + (k - 1) * 5.5 : 0;
-    for (let s = PK0; s < PK1; s += STEP) {
-      const sc = s + STEP / 2, dy = dyAt(sc), d = arc(sc, lc) + .5;
-      if (onTower(sc, lc)) continue;
-      bx(park, 'body', sc, lc, dy + H / 2 - .5, TW, H + 1, d, 0xd9d1c0);
-      bx(park, 'body', sc, lc, dy + H + .3, TW - 2, .6, d - 1, 0x4f8f45);                  // 屋上緑化
-      pl(park, 'terr', sc, l1 + .05, dy + (Hp + H) / 2, 'R', d, H - Hp, 4, 5.5);
-      if(s===PK0||s+STEP===PK1){
-        const v=track.at(sc,lc,dy),dir=s===PK0?1:-1;
-        const origin=M(v.x,v.y,v.z,-phiAt(sc)).clone();
-        const rows=Math.round(H/3.5);
-        for(let j=0;j<rows;j++)northPart(active.scene,'End',
-          origin.clone().multiply(M(0,j*H/rows,dir*d/2,dir===1?0:Math.PI,.997,H/rows/3.5,1)));
-      }
-      for(let q=0;q<2;q++){
-        const along=sc+(rnd()-.5)*(d-4), lat=lc+(rnd()-.5)*(TW-6);
-        const bed=track.at(sc,lc,dy+H+.6);
-        const placement=M(bed.x,bed.y,bed.z,-phiAt(sc)).clone().multiply(M(q?4:-4,0,q?4:-4,0));
-        if(!northPart(active.scene,'Terrace',placement))
-          bx(park,'body',along,lat,dy+H+1.1,3,1.4,3,0x2f6f3a);
-      }
-      if (((s - PK0) / STEP + k) % 2 === 0) {
-        const x = sc + (rnd() - .5) * 2, y = lc + (rnd() - .5) * 2;
-        const v=track.at(x,y,dy+H+.6);
-        if(!northPart(active.scene,'Tree',M(v.x,v.y,v.z,x,.72,.69,.72))){
-          bx(park,'body',x,y,dy+H+1.6,.4,2,.4,0x6a4a2a);
-          park.add('body',P.sphere,M(v.x,v.y+3.8,v.z,0,3.6,3.2,3.6),0x3f8a3f);
+  // 配置図の輪郭は北部の浜寺材質と一緒に読み込む。通信失敗時は従来の段状の低層棟と2塔を残す。
+  if (!buildNambaPlaces(ctx)) {
+    const TIERS = 6, TW = 19, STEP = 20, PK0 = 9570, PK1 = 9850;
+    const TOWERS = [{ s: 9756, lat: -121, h: 148, w: 26 }, { s: 9584, lat: -150, h: 149, w: 28 }];
+    const onTower = (sc: number, lc: number) => TOWERS.some(t => Math.abs(sc - t.s) < t.w / 2 + STEP / 2 && Math.abs(lc - t.lat) < t.w / 2 + TW / 2);
+    for (let k = 0; k < TIERS; k++) {
+      const l1 = -(46 + k * TW), l0 = l1 - TW, lc = (l0 + l1) / 2, H = 14 + k * 5.5, Hp = k ? 14 + (k - 1) * 5.5 : 0;
+      for (let s = PK0; s < PK1; s += STEP) {
+        const sc = s + STEP / 2, dy = dyAt(sc), d = arc(sc, lc) + .5;
+        if (onTower(sc, lc)) continue;
+        bx(park, 'body', sc, lc, dy + H / 2 - .5, TW, H + 1, d, 0xd9d1c0);
+        bx(park, 'body', sc, lc, dy + H + .3, TW - 2, .6, d - 1, 0x4f8f45);                  // 屋上緑化
+        pl(park, 'terr', sc, l1 + .05, dy + (Hp + H) / 2, 'R', d, H - Hp, 4, 5.5);
+        if(s===PK0||s+STEP===PK1){
+          const v=track.at(sc,lc,dy),dir=s===PK0?1:-1;
+          const origin=M(v.x,v.y,v.z,-phiAt(sc)).clone();
+          const rows=Math.round(H/3.5);
+          for(let j=0;j<rows;j++)northPart(active.scene,'End',
+            origin.clone().multiply(M(0,j*H/rows,dir*d/2,dir===1?0:Math.PI,.997,H/rows/3.5,1)));
+        }
+        for(let q=0;q<2;q++){
+          const along=sc+(rnd()-.5)*(d-4), lat=lc+(rnd()-.5)*(TW-6);
+          const bed=track.at(sc,lc,dy+H+.6);
+          const placement=M(bed.x,bed.y,bed.z,-phiAt(sc)).clone().multiply(M(q?4:-4,0,q?4:-4,0));
+          if(!northPart(active.scene,'Terrace',placement))
+            bx(park,'body',along,lat,dy+H+1.1,3,1.4,3,0x2f6f3a);
+        }
+        if (((s - PK0) / STEP + k) % 2 === 0) {
+          const x = sc + (rnd() - .5) * 2, y = lc + (rnd() - .5) * 2;
+          const v=track.at(x,y,dy+H+.6);
+          if(!northPart(active.scene,'Tree',M(v.x,v.y,v.z,x,.72,.69,.72))){
+            bx(park,'body',x,y,dy+H+1.6,.4,2,.4,0x6a4a2a);
+            park.add('body',P.sphere,M(v.x,v.y+3.8,v.z,0,3.6,3.2,3.6),0x3f8a3f);
+          }
         }
       }
     }
-  }
-  // 高層棟
-  for (const { s, lat, h, w } of TOWERS) {
-    const dy = dyAt(s);
-    bx(park, 'body', s, lat, dy + h / 2 - .5, w, h + 1, w, 0x9fb0be);
-    pl(park, 'tower', s - w / 2 - .05, lat, dy + h / 2, 'F', w, h, 3, 3.6);
-    pl(park, 'tower', s + w / 2 + .05, lat, dy + h / 2, 'B', w, h, 3, 3.6);
-    pl(park, 'tower', s, lat - w / 2 - .05, dy + h / 2, 'L', w, h, 3, 3.6);
-    pl(park, 'tower', s, lat + w / 2 + .05, dy + h / 2, 'R', w, h, 3, 3.6);
-    bx(park, 'body', s, lat, dy + h + 2, w - 6, 4, w - 6, 0x7a8896);
-    bx(park, 'body', s, lat, dy + h + 10, .8, 12, .8, 0xc8282a);
+    // 高層棟
+    for (const { s, lat, h, w } of TOWERS) {
+      const dy = dyAt(s);
+      bx(park, 'body', s, lat, dy + h / 2 - .5, w, h + 1, w, 0x9fb0be);
+      pl(park, 'tower', s - w / 2 - .05, lat, dy + h / 2, 'F', w, h, 3, 3.6);
+      pl(park, 'tower', s + w / 2 + .05, lat, dy + h / 2, 'B', w, h, 3, 3.6);
+      pl(park, 'tower', s, lat - w / 2 - .05, dy + h / 2, 'L', w, h, 3, 3.6);
+      pl(park, 'tower', s, lat + w / 2 + .05, dy + h / 2, 'R', w, h, 3, 3.6);
+      bx(park, 'body', s, lat, dy + h + 2, w - 6, 4, w - 6, 0x7a8896);
+      bx(park, 'body', s, lat, dy + h + 10, .8, 12, .8, 0xc8282a);
+    }
   }
 
   // ================= 仕上げ =================

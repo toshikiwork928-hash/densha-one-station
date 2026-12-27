@@ -1,0 +1,32 @@
+// Link the game's own reference fixture against the exact shipped Blender
+// geometries. Sampling and train bounds in src/debug/clearance are unchanged.
+// Run from the checkout being evaluated. Node 24 + the repo's dev dependencies.
+import {build} from 'esbuild';
+import {readFileSync} from 'node:fs';
+import {resolve,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+const here=dirname(fileURLToPath(import.meta.url));
+const outfile=resolve('node_modules/.cache/namba-audit-'+process.pid+'.mjs');
+const include=readFileSync(here+'/fixture.ts','utf8');
+await build({entryPoints:['scripts/check-clearance.ts'],outfile,bundle:true,external:['three'],format:'esm',platform:'node',loader:{'.css':'empty'},
+ plugins:[{name:'actual-namba-build',setup(b){
+  b.onLoad({filter:/check-clearance\.ts$/},({path})=>{
+    let f=readFileSync(path,'utf8').split('const all = process.argv')[0];
+    f=f.replace('env: null!', 'env: {fog:{color:0}}')
+       .replace('  buildTerrain(ctx);', '  await install(ctx); buildTerrain(ctx);')
+       .replace('  buildCatenary(ctx);', "  layer(ctx,'wiring',()=>buildCatenary(ctx));")
+       .replace('  buildStationLandmarks(ctx);', "  layer(ctx,'landmarks',()=>buildStationLandmarks(ctx));")
+       .replace('  buildStations(ctx);', "  layer(ctx,'stations',()=>buildStations(ctx));")
+       .replace('  buildStructures(ctx);', "  layer(ctx,'piers',()=>buildStructures(ctx));")
+       .replace("    (await import('../src/world/namba-terminal')).buildNambaTerminal(nctx);",
+          "    const terminal=await import('../src/world/namba-terminal');layer(ctx,'terminal',()=>terminal.buildNambaTerminal(nctx,ctx));")
+       .replace("    (await import('../src/world/koya-traffic')).buildKoyaPlatforms(nctx);",
+          "    const koya=await import('../src/world/koya-traffic');layer(ctx,'koya',()=>koya.buildKoyaPlatforms(nctx));")
+       .replace("    (await import('../src/world/namba-landmarks')).buildNambaLandmarks(nctx);",
+          "    const landmarks=await import('../src/world/namba-landmarks');layer(ctx,'crossing',()=>landmarks.buildNambaLandmarks(nctx));")
+       .replace('  placeScenery(ctx,', '  finishNorth(ctx);installSeating(ctx);finishForest(ctx);placeScenery(ctx,');
+    return {contents:f+include.replaceAll('@offline',here+'/../north/offline')
+      .replaceAll('@test',here+'/volumes'),loader:'ts'};
+  });
+ }}]});
+await import(outfile);

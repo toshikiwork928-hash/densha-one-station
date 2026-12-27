@@ -71,14 +71,14 @@ export function yamatoWater(p:{x:number;z:number;rx:number;rz:number},reverse:bo
 // Namba roof rows, columns and bench anchors in the terminal's own frame.
 export function terminalPaving(base:THREE.MeshLambertMaterial,mid:number,start:number,roof:number){
  const m=base.clone();
- m.customProgramCacheKey=()=> 'namba-paving-v1';
+ m.customProgramCacheKey=()=> 'namba-paving-v3';
  m.onBeforeCompile=shader=>{
    shader.uniforms.stationS={value:[mid,start,roof]};
    shader.vertexShader='varying vec2 hall;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n hall=position.xz;');
    shader.fragmentShader='uniform vec3 stationS;varying vec2 hall;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
      #include <color_fragment>
      float s=stationS.x-hall.y;
-     float z=abs(mod(s-stationS.z,20.)-10.);
+     float z=abs(mod(s-9790.,20.)-10.);
      float dist=abs(mod(hall.x+6.,12.)-6.);
      if(hall.x < -18.) dist=abs(hall.x+22.7);
      if(hall.x > 66.) dist=abs(hall.x-70.7);
@@ -88,7 +88,10 @@ export function terminalPaving(base:THREE.MeshLambertMaterial,mid:number,start:n
      float line=abs(mod(s-stationS.y-9.,30.)-15.);
      float seats=length(vec2(max(0.,dist-.62),max(0.,line-.64)));
      float benchAO=smoothstep(17.,22.,s-stationS.y)*(1.-smoothstep(207.,210.,s-stationS.y));
-     diffuseColor.rgb*=mix(vec3(.94),vec3(.39,.43,.48)+.35*roofLight,under)
+     float inlay=1.-smoothstep(.009,.013,abs(mod(dist+.16,.32)-.16));
+     float grooves=1.-smoothstep(.008,.048,fwidth(dist));
+     diffuseColor.rgb*=vec3(1.245,1.029,.836)*(1.-.21*grooves*inlay);
+     diffuseColor.rgb*=mix(vec3(.94),vec3(.505,.54,.561)+.34*roofLight,under)
        *(1.-.64*(1.-smoothstep(.21,1.35,post)))
        *(1.-.58*benchAO*(1.-smoothstep(.1,.77,seats)));
    `);

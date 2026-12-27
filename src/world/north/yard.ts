@@ -1,3 +1,4 @@
+import { bedFinish } from './stone';
 import * as THREE from 'three';
 import type { GameContext } from '../../core/context';
 import { namba } from '../../route/routes/namba';
@@ -12,13 +13,19 @@ import { terminalSection } from './namba';
 // infill. Scoping by material keeps this off unrelated courses and decks.
 type Tint=(s:number,l:number,out:Float32Array,k:number)=>void;
 export const yardTints=new WeakMap<THREE.Material,Tint>();
+const equipment=new WeakMap<THREE.Scene,THREE.Vector3[]>();
+export function openMastSeat(scene:THREE.Scene,p:THREE.Vector3){
+  return !equipment.get(scene)?.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<2.78);
+}
 const start=9300,end=9788;
 function gravel(s:number,l:number,out:Float32Array,k:number,amount:number) {
-  const ageing=.46+.27*Math.sin(l*.87+s*.091)+.17*Math.sin(l*.153-s*.24)+.10*Math.cos(s*.533+l*3.9);
+  // Pale shoulder aggregate, dark clinker and local rusty run-off.
+  const streak=.42*Math.sin(l*.94+s*.031)+.34*Math.sin(l*.23-s*.071)+.21*Math.cos(s*.432+l*2.6);
+  const ageing=Math.max(0,.21+streak);
   const grit=.045*Math.cos(l*8.02-s*2.3);
-  out[k]*=1+amount*(.09+.29*ageing+grit);
-  out[k+1]*=1+amount*(-.04-.15*ageing+grit);
-  out[k+2]*=1+amount*(-.07-.25*ageing+grit);
+  out[k]*=1+amount*(-.074+.284*ageing+grit);
+  out[k+1]*=1+amount*(-.065-.11*ageing+grit);
+  out[k+2]*=1+amount*(-.031-.213*ageing+grit);
 }
 
 export function nambaThroat(active:GameContext,mat:THREE.Material) {
@@ -27,6 +34,7 @@ export function nambaThroat(active:GameContext,mat:THREE.Material) {
   const {track}=nambaFrame(active)!;
   const {scene}=active;
   const s0=frame.mapS(start), scale=(end-start)/(frame.mapS(end)-s0);
+  bedFinish(mat,s0,scale);
   yardTints.set(mat,(q,x,out,k)=>{
     const s=start+(q-s0)*scale;
     if(s<=start-95||s>=end+65)return;
@@ -48,8 +56,9 @@ export function nambaThroat(active:GameContext,mat:THREE.Material) {
       const bed=.148+.009*Math.cos(s*.77+l*1.25)+.006*Math.sin(l*4.52-s*.68);
       pos.set([t.x+l*t.rx,t.y+.015+(bed-.015)*edge,t.z+l*t.rz],3*k);
       // Fixed in metres, not stretched across the varying rail spacing.
-      uv.set([l/3.2,(s-start)/3.2],2*k);
-      const t0=.83+.091*Math.sin(l*.29+s*.27)+.073*Math.sin(l*2.44-s*1.45);
+      uv.set([frame.mapL(l)/3.2,frame.mapS(s)/3.2],2*k);
+      const t0=.91+.141*Math.sin(l*1.73+s*.084)+.133*Math.sin(l*2.44-s*1.45)
+        +.098*Math.sin(s*.17+l*.32);
       rgb.fill(t0,3*k,3*k+3);
       gravel(s,l,rgb,3*k,1);
       if(i<rows&&j<cols)ix.push(k,k+1,k+cols+1,k+1,k+cols+2,k+cols+1);
@@ -84,20 +93,65 @@ export function nambaThroat(active:GameContext,mat:THREE.Material) {
       }
     }
   }
-  // White pegs and relay cabinets occupy only genuine spaces between
-  // tracks. Check a longitudinal envelope, including the tightening bends.
-  for(let k=0;k<35;k++){
-    const s=9363+11.8*k;
-    const centres=lines.filter(x=>x.from<=s&&x.to>=s).map(x=>x.lat(s)).sort((a,b)=>a-b);
+  // Pick the equipment bays from physical gaps between ALL approach
+  // tracks, including the two connecting tracks at each turnout. Save
+  // each footprint so a later support cannot be built inside a cabinet.
+  const sites:THREE.Vector3[]=[];
+  equipment.set(scene,sites);
+  const open=(s:number,l:number,clear:number,span:number)=>{
+    for(const line of lines)for(let i=-span;i<=span+.001;i+=.5){
+      const u=s+i;
+      if(u>=line.from&&u<=line.to&&Math.abs(line.lat(u)-l)<clear)return false;
+    }
+    return true;
+  };
+  const fixture=(id:'NM_Peg'|'NM_Witness'|'NM_Relay'|'NM_Drive'|'NM_Duct',
+                 s:number,l:number,rot=0,y=.113)=>{
+    const p=track.at(s,l,y);
+    if(sites.some(q=>p.distanceToSquared(q)<1.11))return;
+    if(northPart(scene,id,M(p.x,p.y,p.z,-track.trackAt(s).phi+rot)))sites.push(p);
+  };
+  const aligned=(s:number)=>lines.filter(x=>x.from<=s&&x.to>=s).map(x=>x.lat(s)).sort((a,b)=>a-b);
+  for(let k=0;k<50;k++){
+    const s=9361+8.29*k+1.28*Math.sin(2.31*k);
+    const centres=aligned(s);
     for(let i=1;i<centres.length;i++){
-      const d=centres[i]-centres[i-1], relay=d>6.8&&(k+i*3)%7===1;
-      if(d<4.8||(!relay&&(i+2*k)%3===2))continue;
-      const l=(centres[i]+centres[i-1])*.5;
-      const safe=lines.every(x=>[-1,0,1].every(u=>
-        x.from>s+u||x.to<s+u||Math.abs(l-x.lat(s+u))>(relay?2.54:2.14)));
-      if(!safe)continue;
-      const p=track.at(s,l,.126);
-      northPart(scene,relay?'NM_Relay':'NM_Peg',M(p.x,p.y,p.z,-track.trackAt(s).phi));
+      const d=centres[i]-centres[i-1], relay=d>6.8&&(k+i*3)%9===1;
+      if(d<4.23||(!relay&&(i+2*k)%5===2))continue;
+      const l=centres[i-1]+d*(.5+.118*Math.sin(3*i+.47*k));
+      const c=Math.max(centres[i-1]+2.11,Math.min(centres[i]-2.11,l));
+      if(!open(s,c,relay?2.68:2.04,1))continue;
+      if(relay){
+        fixture('NM_Relay',s,c,Math.PI);
+        if(open(s+1.44,c,2.59,1))fixture('NM_Relay',s+1.44,c);
+        for(const u of [-2.47,-6.47]){
+          if(!open(s+u,c,2.3,2))break;
+          fixture('NM_Duct',s+u,c);
+        }
+      }else{
+        fixture((k+3*i)%4===1?'NM_Peg':'NM_Witness',s,c);
+        if((k+5*i)%4===3&&open(s+1.87,c,2.09,.5))fixture('NM_Witness',s+1.87,c);
+      }
+    }
+  }
+  // The actuator is inside neither running gauge. Place its cover on
+  // the open shoulder where a neighbouring branch diverges.
+  for(const [i,line] of lines.entries())for(const other of lines.slice(0,i)){
+    const a=Math.max(line.from,other.from,start),b=Math.min(line.to,other.to,end-4);
+    const gap=(s:number)=>Math.abs(line.lat(s)-other.lat(s));
+    for(let s=a+2;s<=b;s+=2){
+      if((gap(s-2)<.72)===(gap(s)<.72))continue;
+      for(const [u,v] of [[line,other],[other,line]]){
+        const l=u.lat(s)+Math.sign(u.lat(s)-v.lat(s))*2.46;
+        if(!open(s,l,2.27,1))continue;
+        const yaw=-Math.atan2(u.lat(s+.5)-u.lat(s-.5),1);
+        fixture('NM_Drive',s,l,yaw);
+        const side=Math.sign(l-u.lat(s));
+        for(const delta of [-.37,.36]){
+          const p=track.at(s+delta,l-side*.73,.272);
+          metal.add('body',P.box,M(p.x,p.y,p.z,-track.trackAt(s).phi+yaw,1.24,.034,.066),0x7d7164);
+        }
+      }
     }
   }
   const group=new THREE.Group();group.name='nmb-check-rails';

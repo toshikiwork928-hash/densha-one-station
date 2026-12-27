@@ -1,3 +1,5 @@
+import { terminalLots } from './north/parcels';
+import { alignNambaStreets } from './north/streets';
 import { buildAirportApproach } from './airport-terminal';
 import { rinkuLawn } from './rinku-landmarks';
 import { southAtlas, southFixtures, tannowaPond } from './field/south';
@@ -245,7 +247,7 @@ export function osmFor(route: Route): OsmData | null {
     if (!frame) continue;
     const raw = loaded.get(ds.id);
     if (!raw) throw new Error(`沿線データ ${ds.id} が未読込（loadOsmFor を待つ）`);
-    const data = ds.base === kishiwada ? alignStationStreets(raw) : ds.base === misakiWakayamako ? alignWakayamaStreets(raw) : raw;
+    const data = ds.base === namba ? alignNambaStreets(raw) : ds.base === kishiwada ? alignStationStreets(raw) : ds.base === misakiWakayamako ? alignWakayamaStreets(raw) : raw;
     const { rev, lo, hi, mapS, mapL, inR } = frame;
     for (const b of data.buildings) if (inR(b[0])) {
       const row=[mapS(b[0]),mapL(b[1]),...b.slice(2)];
@@ -481,10 +483,12 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const materialFacades = routeArchitecture(ctx);
   const district = tadaokaEnabled(route) ? makeTadaokaPlan(route) : undefined;
   if (district) data = district.exterior(data);
+  const terminal = terminalLots(ctx,data);
+  data = terminal.data;
   const toReal = (s: number, lat: number): [number, number] => [s, lat];
   const rnd = createRng(4242);
   const S0 = route.extent.from - 60, S1 = route.extent.to + 60;
-  const reserved = [...(route.reserved ?? []), ...landmarkReservations(route), ...airportArchitectureReservations(route), ...airportRailCorridors(ctx)];
+  const reserved = [...terminal.reserves, ...(route.reserved ?? []), ...landmarkReservations(route), ...airportArchitectureReservations(route), ...airportRailCorridors(ctx)];
   const inReserved = (s0: number, s1: number, l0: number, l1: number, road = false) => reserved.some(z => !(road && z.keepRoads) && s0 < z.to && s1 > z.from && l0 < z.lat1 && l1 > z.lat0);
   // 線路の端（本線と、並んで走る追加の線路）。この外へ 4m 以上離れた所だけ使う
   const spanCache = new Map<number, [number, number]>();
@@ -540,6 +544,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     l0: Math.min(shichido.mapL(-40),shichido.mapL(50)),
     l1: Math.max(shichido.mapL(-40),shichido.mapL(50)),
   } : null;
+  const nambaRoads=shichido?.inR(8520)&&shichido.inR(9590) ?
+    [shichido.mapS(8350),shichido.mapS(9726)].sort((a,b)=>a-b) : undefined;
   const blocked = (s0: number, s1: number, l0: number, l1: number, g: number, road = false, stationPad = 12) => {
     const s = (s0 + s1) / 2, [a, b] = span(s), sd = (l0 + l1) / 2 < (a + b) / 2 ? -1 : 1;
     if (towers.some(t => t.side === sd && s0 < t.to && s1 > t.from)) return true;
@@ -673,7 +679,10 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       // extra tracks which the generic tram mask treats as ground level.
       const sideRoad=flank&&shichido&&groundRange(shichido,ps)&&
         (pl-shichido.mapL(20))*(pl-shichido.mapL(42))<=0;
-      if((sideRoad||nagai!==undefined&&Math.abs(ps-nagai)<32&&Math.abs(pl)<37)&&
+      // Both JR and Nankai are elevated here. The road mask used for
+      // street-level extra tracks would otherwise cut every underpass.
+      const underNamba=nambaRoads&&ps>=nambaRoads[0]&&ps<=nambaRoads[1];
+      if((underNamba||sideRoad||nagai!==undefined&&Math.abs(ps-nagai)<32&&Math.abs(pl)<37)&&
          T.trackY(ps)-T.terrainY(ps,pl)>7.5&&!inReserved(ps-1,ps+1,pl-1,pl+1,true)){
         cur.push(ps,pl);return;
       }

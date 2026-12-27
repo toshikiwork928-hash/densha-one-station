@@ -3,6 +3,19 @@ async ({up,ratio,device,case:kind,env,ham})=>{
  const off=c.track.trackAt(st.train.s);
  const mod=performance.getEntriesByType('resource').map(e=>e.name).find(s=>s.includes('/deps/three.js'));
  const THREE=mod?await import(mod):null;
+ const {realTrainFor}=await import('/src/route/real-diagram.ts');
+ const service=realTrainFor(route,st.sel.service,st.fromIndex,st.endIndex);
+ const canonical=ham?null:(await import('/src/world/namba-frame.ts')).nambaFrame(c);
+ const start=st.train.s;
+ const anchors=ham?[['浜寺公園',start],['阪堺跨線橋',route.coastalLandmarks?.find(o=>o.kind==='tram-overpass').s],['諏訪ノ森',stations[st.endIndex].stopS]]:
+   [['なんば',9910],['端',9780,17],['分岐',9650],['パークス',9660,-93,21],['敷津東',9350,-40,-5],['高速',9140,2,15],['今宮戎',9020],['木津中',8810,-60,-10],['JR',8530,2,-8],['新今宮',8510,2,9]];
+ let actual=0;
+ c.events.on('cameraMode',e=>{actual=e.mode==='cab'?0:e.outsideVariant+1});
+ const vecProj=o=>o.toArray().map(x=>+x.toFixed(5));
+ window.shotLocation=(view=cam)=>({
+   realMode:actual,cameraMode:c.cameraMode,canonical:canonical?.state.train.s,exposure:r.toneMappingExposure,
+   targets:Object.fromEntries(anchors.map(([k,s,l=2,h=0])=>[k,vecProj((canonical?.track??t).at(s,l,h).project(view))]))
+ });
  const clock=performance.now.bind(performance),render=r.render;
  let time=Math.ceil(clock()),step=0,mode=0;
  window.nambaRender=render;
@@ -10,7 +23,6 @@ async ({up,ratio,device,case:kind,env,ham})=>{
  const journey=window.journey={events:[],ticks:[]};
  for(const k of ['depart','ats','arrive','doorOpen','doorClose','doorsClosed'])c.events.on(k,e=>journey.events.push([k,e.station?.name??e.kind,st.train.s,st.t,st.doors,e.judgement]));
  const record=()=>journey.ticks.push([st.train.s,st.train.v,st.t,st.train.notch,st.state,st.doors,st.target,st.ats.state]);
- const start=st.train.s;
  const mobile=device!=='pc'&&device!=='test';
  const mini=kind.includes('lite');
  const shots=ham?[[0,'origin',0],[53,'exit',0],[135,'ham',3],[315,'incoming',0]]:
@@ -30,7 +42,7 @@ async ({up,ratio,device,case:kind,env,ham})=>{
    if(mark!=null)throw Error('missed '+mark+' at '+st.train.s+' '+st.state+' '+step);
  }
  const vec=a=>a.toArray().map(v=>+v.toFixed(5));
- const subjects=['station-hall-新今宮','Namba','nmb-','NM_','North_','running-rails','Canopy','Shin-','namba-'];
+ const subjects=['Hamadera_','Shell_','Detail_','station-hall-新今宮','Namba','nmb-','NM_','North_','running-rails','Canopy','Shin-','namba-'];
  const draws=new Map();
  const draw=r.renderBufferDirect;
  r.renderBufferDirect=function(camera,scene,g,m,o,...args){
@@ -49,7 +61,7 @@ async ({up,ratio,device,case:kind,env,ham})=>{
   const dt=clock()-base,api={calls:r.info.render.calls,triangles:r.info.render.triangles,submit:submitted-base,ms:dt};
   const image=r.domElement.toDataURL('image/png').split(',')[1];
   const head=t.pathAt(st.train.s,0,0),offset=cam.position.distanceTo(head);
-  if(offset>(mode===0?7:410)||!Number.isFinite(offset))throw Error('camera lag '+offset);
+  if(mode!==actual||offset>(mode===0?7:410)||!Number.isFinite(offset))throw Error('camera lag '+offset);
   const rays=[];
   if(THREE&&mode===3&&['arrival','station','station2'].includes(name)){
     const ray=new THREE.Raycaster();
@@ -63,7 +75,7 @@ async ({up,ratio,device,case:kind,env,ham})=>{
   }
   const direction=cam.getWorldDirection(cam.position.clone());
   record();
-  return {name,s:st.train.s,v:st.train.v,t:st.t,clock:route.startClock+st.t,env:c.envState,eye:vec(cam.position),direction:vec(direction),head:vec(head),offset,rotation:vec(cam.quaternion),fov:cam.fov,px:[r.domElement.width,r.domElement.height],mode,doors:st.doors,lost:gl.isContextLost(),api,draws:Object.fromEntries(draws),rays,image}
+  return {name,...shotLocation(),s:st.train.s,v:st.train.v,t:st.t,clock:route.startClock+st.t,env:c.envState,eye:vec(cam.position),direction:vec(direction),head:vec(head),offset,rotation:vec(cam.quaternion),fov:cam.fov,px:[r.domElement.width,r.domElement.height],mode,doors:st.doors,lost:gl.isContextLost(),api,draws:Object.fromEntries(draws),rays,image}
  }
  window.sampleNamba=(mark,name,view)=>timed(()=>{
    until(mark);
@@ -73,6 +85,6 @@ async ({up,ratio,device,case:kind,env,ham})=>{
    driver();return sample(name);
  });
  window.finishNamba=()=>timed(()=>{until(null);record();r.render=render;return {state:st.state,s:st.train.s,t:st.t,stops:st.stops,penalties:st.penalties,overspeed:st.overspeed,steps:step}});
- return {route:route.id,stops:[stations[st.fromIndex].name,stations[st.endIndex].name],car:c.service?.kind,cars:c.service?.cars,service:st.sel.service,start,lead:vec(headAt()),camera:cam.aspect,shadows:r.shadowMap.enabled,mod,shots:subset,stations:stations.slice(Math.max(0,st.fromIndex-1),st.endIndex+1).map(s=>[s.name,s.stopS,s.platform,s.scheduledArrival])};
+ return {route:route.id,train:service?.no,from:service?.origin,destination:service?.to,startClock:route.startClock,timeOfDay:route.timeOfDay,env:c.envState,headStyle:c.service?.freeKind,stops:[stations[st.fromIndex].name,stations[st.endIndex].name],car:c.service?.kind,cars:c.service?.cars,service:st.sel.service,start,lead:vec(headAt()),camera:cam.aspect,shadows:r.shadowMap.enabled,mod,shots:subset,stations:stations.slice(Math.max(0,st.fromIndex-1),st.endIndex+1).map(s=>[s.name,s.stopS,s.platform,s.scheduledArrival])};
  function headAt(){return off?c.track.at(start,0,0):c.camera.position}
 }

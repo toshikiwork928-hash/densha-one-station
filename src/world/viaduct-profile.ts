@@ -5,6 +5,7 @@ import type { BridgeFork, Grade } from './viaduct-graph';
 export interface Section extends Grade {
   x: number; z: number; y: number; nx: number; nz: number;
   radius: number;
+  loop?: 1|2|3; // same-direction lanes at Imamiya-Ebisu
   joined?: boolean;
   omit?: boolean;
   open?: number; // ramp opening, zero opens both edges
@@ -95,6 +96,8 @@ const quad = (out: number[], a: Vertex, b: Vertex, c: Vertex, d: Vertex) => out.
 /** 断面の外周に沿って面を張る。箱を区間ごとに重ねないので、湾曲部にも横縞や穴が出ない。 */
 export function sweepDeck(batch: GeoBatch, a: Section, b: Section, distance: number, length: number) {
   const deck: number[] = [], curb: number[] = [], surface: number[] = [], paint: number[] = [];
+  const screen:number[]=[], trim:number[]=[];
+  const green=a.loop===3&&b.loop===3;
   const band = (out: number[], u: number, v: number, y: number, u2: number, v2: number, y2: number) =>
     quad(out, edge(a, u, y), edge(b, v, y), edge(a, u2, y2), edge(b, v2, y2));
   const r = a.radius, t = b.radius, ma = a.groundJoin ? 0 : .36, mb = b.groundJoin ? 0 : .36;
@@ -104,6 +107,27 @@ export function sweepDeck(batch: GeoBatch, a: Section, b: Section, distance: num
     // 取付部は舗装にすりつける。地上に達した末端だけ高欄を低くし、壁の切断面を残さない。
     const ha = a.groundJoin || a.open===0 || a.open===side ? .06 : .06 + .86 * ease((a.h - .055) / 1.15);
     const hb = b.groundJoin || b.open===0 || b.open===side ? .06 : .06 + .86 * ease((b.h - .055) / 1.15);
+    if(green){
+      // Section through the mint acoustic wall. Keep its inside face on
+      // the coping and share the same joint at both ends of every curve.
+      const v0=(r-.11)*side,v1=(t-.11)*side;
+      const v2=(r-.25)*side,v3=(t-.25)*side;
+      const panel=(array:number[],h:number,H:number)=>{
+        band(array,v0,v1,side<0?h:H,v0,v1,side<0?H:h);
+        band(array,v2,v3,side<0?H:h,v2,v3,side<0?h:H);
+      };
+      panel(screen,.919,1.32);panel(trim,1.32,1.38);
+      panel(screen,1.38,1.82);panel(trim,1.82,1.88);
+      panel(screen,1.88,2.33);panel(trim,2.33,2.39);
+      band(trim,side<0?v0:v2,side<0?v1:v3,2.39,side<0?v2:v0,side<0?v3:v1,2.39);
+      // Folded flanges project outside the web, below the parapet.
+      for(const h of [-1.78,-.25]){
+        const w=x+.11*side,d=z+.11*side;
+        band(trim,w,d,side<0?h:h+.095,w,d,side<0?h+.095:h);
+        band(trim,side<0?w:x,side<0?d:z,h+.095,side<0?x:w,side<0?z:d,h+.095);
+        band(trim,side<0?x:w,side<0?z:d,h,side<0?w:x,side<0?d:z,h);
+      }
+    }
     if (side < 0) {
       band(deck, x, z, -1.8, x, z, -.12);
       quad(curb, edge(a, x, -.12), edge(b, z, -.12), edge(a, x, ha), edge(b, z, hb));
@@ -136,7 +160,9 @@ export function sweepDeck(batch: GeoBatch, a: Section, b: Section, distance: num
       }
     };
     const mainA = a.shoulder ?? r, mainB = b.shoulder ?? t;
-    if (Math.min(mainA, mainB) >= 7.5) {
+    if (green) {
+      for (const side of [-1,1]) dashed(side*(r-.81)/3,side*(t-.81)/3);
+    } else if (Math.min(mainA, mainB) >= 7.5) {
       for (const side of [-1, 1]) {
         dashed(side * mainA * .49, side * mainB * .49);
         if (r - mainA > 1 && t - mainB > 1) dashed(side * (mainA - .6), side * (mainB - .6));
@@ -144,7 +170,11 @@ export function sweepDeck(batch: GeoBatch, a: Section, b: Section, distance: num
       band(paint, -.13, -.13, .092, .13, .13, .092);
     } else if (a.twoLanes && b.twoLanes) dashed(0, 0);
   } else band(surface, -r + ma, -t + mb, .06, r - ma, t - mb, .06);
-  batch.addTris('body', deck, 0x9fa09a);
+  batch.addTris('body', deck, green?0x7c9e8a:0x9fa09a);
+  if(green){
+    batch.addTris('body',screen,0xc7d6cd);
+    batch.addTris('body',trim,0x83948b);
+  }
   batch.addTris('body', surface, 0x505357);
   batch.addTris('body', curb, 0xb4b5ae);
   if (paint.length) batch.addTris('body', paint, 0xd4d1c5);

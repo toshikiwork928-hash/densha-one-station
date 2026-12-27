@@ -11,7 +11,16 @@ export function terminalSection(route:Route) {
   return sectionFrame(namba,route);
 }
 
-export type TerminalPart = 'NM_Nose'|'NM_West'|'NM_East'|'NM_Capital'|'NM_Apron'|'NM_Portal'|'NM_Relay'|'NM_Peg'|'NM_Ridge';
+export type TerminalPart = 'NM_Nose'|'NM_West'|'NM_East'|'NM_Capital'|'NM_Apron'|'NM_Portal'|'NM_Relay'|'NM_Peg'
+  |'NM_Soffit'|'NM_Vault'|'NM_RoofLot'|'NM_Motor'|'NM_MotorB'
+  |'NM_Mast'|'NM_Drive'|'NM_Duct'|'NM_Witness'
+  |'NM_Cover'|'NM_Glazing'|'NM_Post'|'NM_Knee'|'NM_Fascia'|'NM_Arm'
+  |'NM_Gable'|'NM_Arch'|'NM_Web'|'NM_Rivet'|'NM_Bent'|'NM_Headstock'|'NM_Stringer'
+  |'NM_WestGate'|'NM_Russet'|'NM_Pearl'|'NM_Concourse'
+  |'NM_Lantern'|'NM_Lawn'
+  |'NM_Display'|'NM_Cafe'|'NM_Outlet'|'NM_Lintel'|'NM_Arcade'|'NM_Brick'
+  |'NM_Shikitsu'|'NM_Junction'
+  |'NM_Centara'|'NM_Square'|'NM_Grounds'|'NM_Promenade'|'NM_Arrival'|'NM_Mound'|'NM_Parks'|'NM_ParkTower'|'NM_Residence';
 
 export function loadTerminal(low:boolean) {
   const source=low?new URL('../field/namba-city-lite.glb.gz',import.meta.url)

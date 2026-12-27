@@ -8,7 +8,7 @@ out=Path(os.environ.get('QA_OUT','out/namba'))/tag/(device+'-'+case)
 out.mkdir(parents=True,exist_ok=True)
 cache=Path(os.environ.get('QA_CACHE','out/cc0'))
 origin='http://127.0.0.1:'+port
-width,height,ratio={'pc':(1100,650,1),'393':(393,798,1),'320':(320,690,.75),'land':(844,390,.75),'test':(840,500,1)}[device]
+width,height,ratio={'pc':(1100,650,1),'393':(393,798,1),'320':(320,690,.75),'land':(844,390,.75),'test':(840,500,1),'map':(922,2048,1),'aerial':(810,1020,1),'record':(2048,922,1)}[device]
 mobile=device in ('393','320','land')
 up=case.startswith('up')
 short='short' in case
@@ -37,7 +37,7 @@ with sync_playwright() as p:
  t.on('response',lambda r:errors.append([r.status,r.url]) if r.status>=400 else None)
  t.on('pageerror',lambda e:errors.append(str(e)[:300]))
  t.on('console',lambda m: (errors if m.type=='error' else warnings).append(m.text[:480]) if m.type in ('error','warning') else None)
- t.on('response',lambda r:assets.append([r.url.split('/')[-1],r.status]) if '.glb' in r.url or '.webp' in r.url else None)
+ t.on('response',lambda r:assets.append([r.url.split('/')[-1],r.status]) if any(ext in r.url for ext in ['.glb','.webp','.mp3','.wav','.ogg','.m4a','.aac']) else None)
  t.add_init_script("""localStorage.setItem('densha.selection.v1',JSON.stringify(%s));localStorage.setItem('densha.env.v1',JSON.stringify(%s));
  performance.setResourceTimingBufferSize(4096);
  const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>{if(f.name==='loop'){window.tick=f;return 0}return raf(f)};
@@ -86,6 +86,9 @@ with sync_playwright() as p:
   record()
  meta['end']=None if fixed else t.evaluate('()=>finishNamba()')
  record()
+ if not fixed:
+  t.screenshot(path=str(out/'result.png'))
+  assert meta['end']['state']=='result'
  log('done',str(meta['end'])[:430],errors[:3])
  b.close()
  if errors:raise RuntimeError(str(errors[:4]))

@@ -26,15 +26,17 @@ def nose(side):
     def across(k):
         # t in [0,1], t=0 at the unmodified full-width pavement.
         a=(-w,0);b=(w,0)
-        p=(-1.65,-19.95);q=(2.1,-18.6)
+        # At the west end of an island the cut goes much further
+        # inwards than at the long, almost straight boarding edge.
+        p=(.05,-19.83);q=(3.83,-19.24)
         if side:
-            p=(-1.45,-19.25);q=(1.45,-19.25)
+            p=(-1.57+.96*side,-19.54);q=(1.57+.96*side,-19.54)
         return lerp(a,p,k),lerp(b,q,k)
     z=1.51
     if not fine:
         (a,b),(p,q)=across(0),across(1)
         edge=[a,p,q,b]
-        solid([(x*.926,y*.997) for x,y in edge],-.035,1.275,0x89806e,0,False,True)
+        solid([(x*.959+.086*abs(y)/20*(side or 1),y*.997) for x,y in edge],-.035,1.275,0x89806e,0,False,True)
         solid(edge,1.275,z-.069,0xd8cbb9,10,False)
         for j in range(10):
             l,r=across(j/10);u,v=across((j+1)/10)
@@ -52,11 +54,24 @@ def nose(side):
         for sidewall in (-1,1):
             for k in range(8):
                 a,b=across((k+.25)/8)[int(sidewall>0)],across((k+.79)/8)[int(sidewall>0)]
-                beam((a[0]*.926,a[1],.75),(b[0]*.926,b[1],.75),.069,.064,0x5a584f)
+                beam((a[0]*.96+.085*abs(a[1])/20*(side or 1),a[1],.75),(b[0]*.96+.085*abs(b[1])/20*(side or 1),b[1],.75),.069,.064,0x5a584f)
     if side:
-        railpath([(-side*2.86,0),(-side*1.22,-18.74),(side*1.11,-18.74),(side*1.15,-17.76)],z)
+        railpath([(-side*2.86,0),(-side*.41,-18.74),(side*2.1,-18.74),(side*2.15,-17.76)],z)
     else:
-        railpath([(-.65,-5.5),(-.65,-18.94),(1.02,-18.34),(1.02,-16.98)],z)
+        railpath([(1.84,1.72),(1.84,-3.91),(1.73,-8.45),(1.05,-13.7),(.35,-19.25),
+                  (3.44,-18.82),(3.48,-17.69)],z)
+        if not fine:
+            # Sloping stay visible at the return of the waist-high railing.
+            beam((1.688,1.13,z+.076),(-.18,.98,8.943),.208,.229,0xd9d1ba,10)
+            box(1.651,1.13,z+.146,.39,.437,.292,0x79776d,3,True)
+            box(-.184,.974,8.998,.564,.603,.25,0xb5ac94,10)
+            # Withdrawn concrete face and cable conduits along the cut.
+            for k in range(4):
+                a,b=across((k+.13)/4)[0],across((k+.83)/4)[0]
+                beam((*a,1.217),(*b,1.217),.11,.087,0xc1b196)
+        else:
+            for z0,t in [(1.98,.062),(7.98,.876)]:
+                box(1.69-t*1.87,1.13-t*.15,z0,.31,.37,.12,0xa39f8d,10)
     if fine:
         for sign in (-1,1):
             if side and side!=sign:continue
@@ -85,23 +100,20 @@ def column():
             box(0,a*.302,2.51,.16,.016,.315,0xaaa386,10)
             box(0,a*.314,2.53,.124,.014,.23,0x545d59)
 def canopy():
+    # Set on the offset last row of columns. A haunched tie reaches
+    # the head of the independently supported terminal edge.
+    for side in [-1,1]:
+        if not fine:
+            beam((side*.182,0,5.72),(side*.182,-8.41,8.94),.093,.236,0xd9cfb4)
+            beam((side*.182,0,5.73),(side*.182,7.75,8.94),.093,.236,0xd9cfb4)
+            box(side*.19,-.33,8.976,.128,16.24,.159,0xafa594,10)
+            for y in [-8.42,7.76]:box(side*.189,y,9.014,.212,.486,.246,0xb9ac92,10)
+        else:
+            for j in range(5):box(side*.213,-1.03-j*1.64,6.113+.627*j,.098,.119,.071,0x72654d)
     if not fine:
-        for side in [-1,1]:
-            # First longitudinal brace fits between the fascia and capital.
-            beam((side*.14,0,4.13),(side*.14,-8.48,8.96),.058,.297,0xd6ccb1)
-            beam((side*.94,-4.5,9.32),(side*4.58,-4.5,9.32),.16,.212,0x827e70)
-        beam((0,-.005,4.13),(0,-8.48,8.96),.26,.098,0xaca488)
-        box(0,-8.50,9.17,.84,.77,.58,0xb4ac97,10)
-        for j in range(4):
-            x=1.87+.42*j
-            for side in [-1,1]:
-                box(x*side,-4.96,9.412,.286,9.39,.147,0x756b5e if j%2 else 0x8e8170,1)
-        for j in range(4):box(0,-2.2-2.08*j,9.224,2.75,.111,.17,0x625e55,10)
-    else:
-        for side in [-1,1]:
-            for j in range(5):box(side*.167,-1.03-j*1.64,4.72+.935*j,.051,.084,.08,0x72654d)
-            for x in [1.1,1.24]:
-                beam((side*x,-.21,8.985),(-side*x,-9.61,8.985),.047,.037,0x968f7e)
+        for y in [-8.41,7.75]:box(0,y,9.274,.62,.535,.436,0xcdbea5,10)
+        box(0,0,5.76,.77,.52,.162,0xb5aa91,10)
+
 def portal():
     steel=0xb7b4a7
     if not fine:
@@ -140,30 +152,67 @@ def marker():
         box(0,0,.247,.106,.123,.32,0xede9e2)
         box(0,0,.409,.112,.134,.067,0xd7d2c5)
         box(0,0,.32,.107,.128,.071,0x865444)
-def throughRoof():
-    # Nominal 34 m x 12 m bay. X/Y scaled to hall bounds, exact pitch at
-    # the two eaves and ridge retained. Underlying 18 cm roof remains.
-    for sign in [-1,1]:
-        def z(u):return .101+1.6*(1-u/17)
-        if not fine:
-            for i in range(4):
-                x=4.25*i;v=x+4.25
-                for j in [-6,0]:
-                    roof=[(sign*x,j,z(x)),(sign*v,j,z(v)),(sign*v,j+6,z(v)),(sign*x,j+6,z(x))]
-                    face(roof if sign>0 else roof[::-1],randomizer.choice([0x9d9990,0xa19e96,0xa29d93]),5)
-                beam((sign*x,0,z(x)+.011),(sign*v,0,z(v)+.011),.065,.079,0x807b73)
-                if i:box(sign*x,0,z(x)+.029,.103,12,.073,0xbbb6aa)
-            box(sign*17.04,0,.011,.18,12,.215,0x767773,10)
-            box(sign*17.148,0,.038,.055,12,.24,0xa79e91)
-            beam((sign*.1,-5.96,z(0)+.036),(sign*17,-5.96,z(17)+.036),.092,.064,0x776d5f)
-        else:
-            for k in range(1,35):
-                u=.5*k
-                if k%17:box(sign*u,0,z(u)+.022,.053,11.98,.041,0xb6b4a8)
-    if not fine:
-        box(0,0,1.752,.47,12,.125,0x898579,10)
-        for x in [-.27,.27]:box(x,0,1.715,.115,12,.09,0xa8a192)
 def terminal():
     for name,f in [('Nose',lambda:nose(0)),('West',lambda:nose(1)),('East',lambda:nose(-1)),('Capital',column),
-                   ('Apron',canopy),('Portal',portal),('Relay',cabinet),('Peg',marker),('Ridge',throughRoof)]:
+                   ('Apron',canopy),('Portal',portal),('Relay',cabinet),('Peg',marker)]:
         part(name);f()
+
+def yardEquipment():
+    part('Mast')
+    steel=0xc6c4bc
+    if not fine:
+        box(0,0,.39,.982,1.086,.79,0xbebcb1,3,True)
+        box(0,0,.804,.81,.834,.114,0x787c7a,10)
+        for d in [-1,1]:
+            for b in [-1,1]:
+                box(.296*d,.28*b,4.176,.098,.09,6.683,steel,10)
+            for j in range(7):
+                z=.906+.91*j
+                beam((d*.295,-.274,z),(d*.295,.274,z+.907),.053,.053,steel)
+                beam((d*.295,.274,z),(d*.295,-.274,z+.907),.053,.053,0xb5baaf)
+                beam((-.284,d*.277,z),(.284,d*.277,z+.907),.057,.057,steel)
+            beam((0,0,6.21),(d*1.17,0,7.47),.138,.175,steel)
+            box(d*.296,0,7.42,.16,1,.16,0x8a8b89,10)
+        box(0,0,7.468,1.27,.862,.121,0x999d98,10)
+        box(0,.293,2.23,.463,.087,.654,0x807c67,8)
+        for h in [1.35,1.85,3.25,5.2]:
+            box(0,0,h,.713,.701,.068,0xbab8b6)
+    else:
+        for i in range(18):
+            box(.362,0,1.05+.339*i,.08,.58,.055,0x969b95,10)
+        for d in [-1,1]:
+            for h in [1.2,2,3.1,6.21]:
+                box(d*.34,0,h,.104,.24,.096,0x818580)
+            for a in [-1,1]:
+                box(d*.337,.313*a,.883,.073,.072,.116,0x666764)
+        box(.157,-.39,3.731,.103,.106,5.93,0x847e75)
+        for y in [-.349,.349]:
+            box(0,y,3.62,.334,.042,.467,0xe1d9c6,15)
+            box(0,y*1.068,3.63,.282,.04,.225,0x645f54,8)
+    part('Drive')
+    if not fine:
+        # Low point machine with two separate cast covers and conduit.
+        box(0,0,.091,.722,1.144,.187,0x565552,10,True)
+        box(0,.093,.203,.57,.734,.143,0x706f68,10)
+        box(.01,-.334,.247,.489,.271,.197,0x938d7e,1)
+        box(.028,.161,.307,.601,.609,.104,0x90928d,10)
+        box(.051,.214,.364,.36,.168,.023,0xe4aa32,10)
+        for q in [-.468,.458]:
+            beam((-.294,q,.211),(.29,q,.211),.075,.071,0xaea389)
+    else:
+        for d in [-1,1]:
+            box(d*.264,.168,.373,.036,.485,.047,0x616359)
+            box(d*.115,-.338,.351,.061,.064,.057,0x635f59)
+    part('Duct')
+    if not fine:
+        box(0,0,.078,.343,4,.146,0x80776b,0,True)
+        for j in range(5):
+            box(0,-1.6+.8*j,.165,.373,.791,.072,0xc2b5a3 if j%2 else 0xaca697,1,True)
+    else:
+        for j in range(5):
+            box(.008,-1.6+.8*j,.202,.157,.039,.021,0x464944)
+    part('Witness')
+    if not fine:
+        box(0,0,.088,.391,.311,.178,0x8b7c6b,1,True)
+        box(0,0,.216,.236,.146,.131,0xf1ede4,15)
+        box(0,-.074,.217,.112,.024,.061,0x706557,15)

@@ -1,7 +1,10 @@
+import { JR_CROSSING as JR } from '../route/namba-sites';
+import { crushedStone } from './north/stone';
+import type { TerminalPart } from './north/namba';
 import {northPart} from './north/field';
 // 南海本線 堺〜難波（route.id = 'namba'）専用の景観（描画専用・静的）。実在の名称・ロゴは持たない概形。
 //   1. 七道駅の北西にある大型商業施設と、駅前広場から道路を跨いで2階へ至る歩行者デッキ
-//   2. 新今宮の下をくぐる JR 高架（4線・s≈8530 で約78°に交差）と JR の島式でない相対ホーム2面
+//   2. 新今宮の下をくぐる JR 高架（4線・s≈8530 で約93°に交差）と JR の島式ホーム2面
 // ctx.rng は使わない（局所の PRNG）。列車は作らない。
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -17,7 +20,7 @@ function seeded(seed: number): () => number {
 }
 
 const C = { wall: 0xd9d4c8, white: 0xf1eee6, slab: 0xc4c1b8, dark: 0x4e565c, steel: 0x8b9399, green: 0x6b9456, asphalt: 0x4b4e52, concrete: 0xb5b3aa };
-const WARM = 0xffd9a0, COOL = 0xcfe6f4, RED = 0xff3a30;
+const WARM = 0xffd9a0, RED = 0xff3a30;
 const UVK = new Set(['mall', 'park', 'sign', 'lot']);
 
 /** 夜に光る面（昼は暗いガラス色） */
@@ -329,120 +332,151 @@ function buildMall(ctx: GameContext): void {
   cullByDistance(ctx, nearGroup, 800);
 }
 
-// ================= 2. 新今宮の JR 高架 =================
-const JR = {
-  s0: 8530, angle: 78 * Math.PI / 180, half: 400,
-  deckTop: 6.6, railTop: 7.07, tracks: [-7.5, -2.5, 2.5, 7.5], hw: 10.5, hwSta: 14.2, sta: { t0: 60, t1: 220 },
-  gapFrom: -25, gapTo: 40,   // 南海の高架（lat -9〜25）の上下をまたぐ長い桁の範囲（JR 軸上の t）
-};
-
+// ================= 2. 新今宮の JR 高架（背景専用） =================
 function buildJr(ctx: GameContext): void {
-  const { track } = ctx, T = getTerrain(ctx);
-  const gy = T.groundY(JR.s0), tp = track.trackAt(JR.s0), o = track.at(JR.s0, 0, 0);
-  const fx = Math.sin(tp.phi), fz = -Math.cos(tp.phi);
-  const ax = tp.rx * Math.sin(JR.angle) + fx * Math.cos(JR.angle), az = tp.rz * Math.sin(JR.angle) + fz * Math.cos(JR.angle);
-  const nx = -az, nz = ax, theta = Math.atan2(-az, ax);
-  /** JR 軸基準（t = 軸方向、w = 直角方向）→ ワールド（y は地面から） */
-  const J = (t: number, w: number, y: number) => new THREE.Vector3(o.x + ax * t + nx * w, gy + y, o.z + az * t + nz * w);
-  const farC = new ChunkedBatch(100), nearC = new ChunkedBatch(100, new Set(['sign'])), litC = new ChunkedBatch(100);
-  const chunkOf = (t: number) => t + JR.half;
-  /** t0..t1 を100m区画で割って箱を積む */
-  const jb = (c: ChunkedBatch, key: string, t0: number, t1: number, w0: number, w1: number, y0: number, y1: number, color: number) => {
-    for (let a = t0; a < t1 - 1e-6;) {
-      const b = Math.min(t1, (Math.floor((a + JR.half) / 100) + 1) * 100 - JR.half), p = J((a + b) / 2, (w0 + w1) / 2, (y0 + y1) / 2);
-      c.at(chunkOf((a + b) / 2)).add(key, P.box, M(p.x, p.y, p.z, theta, b - a + (b < t1 ? .02 : 0), y1 - y0, Math.abs(w1 - w0)), color);
-      a = b;
+  const { track,scene }=ctx, T=getTerrain(ctx);
+  const gy=T.groundY(JR.s0), t0=track.trackAt(JR.s0), o=track.at(JR.s0,0,0);
+  // t increases east, w south. The two island platforms are approached
+  // from the west by a short staircase from the third-floor concourse.
+  const theta=Math.PI/2-JR.angle-t0.phi;
+  const ax=Math.cos(theta), az=-Math.sin(theta);
+  const J=(t:number,w:number,y:number)=>new THREE.Vector3(o.x+ax*t-az*w,gy+y,o.z+az*t+ax*w);
+  const far=new ChunkedBatch(100,new Set(['stone'])), near=new ChunkedBatch(100,new Set(['sign']));
+  const lamps=new ChunkedBatch(100);
+  const H=JR.half, DT=JR.deckTop, RT=JR.railTop, PT=RT+.9;
+  const {t0:west,t1:east}=JR.sta;
+  const phase=(t:number)=>THREE.MathUtils.smoothstep(t,-40,47)*(1-THREE.MathUtils.smoothstep(t,224,310));
+  const hw=(t:number)=>JR.hw+(JR.hwSta-JR.hw)*phase(t);
+  const tracks=(t:number)=>{const edge=7.5+3.7*phase(t);return [-edge,-2.5,2.5,edge]};
+  function bar(c:ChunkedBatch,a:number,b:number,u:number,v:number,w:number,y:number,h:number,color:number,key='body'){
+    const p=J((a+b)/2,(u+v)/2,y+h/2);
+    c.at(H+(a+b)/2).add(key,P.box,M(p.x,p.y,p.z,theta-Math.atan2(v-u,b-a),Math.hypot(b-a,v-u),h,w),color);
+  }
+  function block(c:ChunkedBatch,t:number,w:number,y:number,len:number,width:number,height:number,color:number,key='body'){
+    const p=J(t,w,y+height/2);
+    c.at(H+t).add(key,P.box,M(p.x,p.y,p.z,theta,len,height,width),color);
+  }
+  // Cap a tapered deck with a continuous metre-based crushed stone map.
+  function top(a:number,b:number,left:number,right:number){
+    const A=J(a,-left,DT+.3), B=J(b,-right,DT+.3), C=J(b,right,DT+.3), D=J(a,left,DT+.3);
+    const pos=new Float32Array([...A.toArray(),...C.toArray(),...B.toArray(),...C.toArray(),...A.toArray(),...D.toArray()]);
+    const uv=new Float32Array([a,-left,b,right,b,-right,b,right,a,-left,a,left].map(x=>x/3.2));
+    const nrm=new Float32Array([0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0]);
+    far.at(H+(a+b)/2).add('stone',{pos,uv,nrm,count:6},new THREE.Matrix4(),0xbba69a);
+  }
+
+  const wireY=12.2;
+  for(let a=-H;a<H;){
+    const b=a+((a>=-40&&a<50||a>=220&&a<310)?5:10);
+    const u=hw(a),v=hw(b);
+    block(far,(a+b)/2,0,DT-.9,b-a,2*Math.min(u,v)-.09,1.18,0xb3afa3);
+    top(a,b,u-.31,v-.31);
+    for(const side of [-1,1]){
+      const l=side*(u-.22),r=side*(v-.22);
+      bar(far,a,b,l,r,.53,DT-1.5,1.85,0x969994);
+      bar(far,a,b,l,r,.21,DT+.35,1.02,0xc6c9c2);
+      bar(near,a,b,l,r,.29,DT+1.37,.075,0x747c7c);
+      // Flanged longitudinal beams and stiffeners visible from the street.
+      bar(far,a,b,l,r,.37,DT-1.9,.4,0x4c665b);
+      for(const y of [DT-1.9,DT-1.57])bar(near,a,b,l,r,.7,y,.07,0x718577);
+      for(let i=a;i<b;i+=2.5)block(near,i,l+(r-l)*(i-a)/(b-a),DT-1.83,.09,.62,.26,0x61796d);
     }
-  };
-  const jpost = (c: ChunkedBatch, t: number, w: number, y0: number, y1: number, sz: number, color: number) => {
-    const p = J(t, w, (y0 + y1) / 2); c.at(chunkOf(t)).add('body', P.box, M(p.x, p.y, p.z, theta, sz, y1 - y0, sz), color);
-  };
-  const { t0: st0, t1: st1 } = JR.sta, inSta = (t: number) => t > st0 - 8 && t < st1 + 8;
-  const H = JR.half, DT = JR.deckTop, RT = JR.railTop;
-
-  // ---- 桁・床版・防音壁・道床・レール
-  const segs: [number, number, number][] = [[-H, st0 - 8, JR.hw], [st0 - 8, st1 + 8, JR.hwSta], [st1 + 8, H, JR.hw]];
-  for (const [a, b, hw] of segs) {
-    jb(farC, 'body', a, b, -hw, hw, DT - .9, DT, C.concrete);
-    for (const sd of [-1, 1]) {
-      jb(farC, 'body', a, b, sd < 0 ? -hw : hw - .5, sd < 0 ? -hw + .5 : hw, DT - 1.5, DT + .15, C.slab);          // 桁の縁
-      if (a >= st0 - 8 && b <= st1 + 8) continue;                                                                    // 駅部は壁なし
-      jb(farC, 'body', a, b, sd * (hw - .45) - .12, sd * (hw - .45) + .12, DT, DT + 1.25, 0xaab4b9);                  // 防音壁
+    const left=tracks(a),right=tracks(b);
+    for(let i=0;i<4;i++){
+      const p=left[i],q=right[i];
+      for(const g of [-.5335,.5335]){
+        bar(near,a,b,p+g,q+g,.117,DT+.36,.06,0x614d43);
+        bar(near,a,b,p+g,q+g,.077,DT+.42,RT-DT-.42,0xaca699);
+      }
+      bar(near,a,b,p,q,.034,wireY,.035,0x342e2c);
+    }
+    a=b;
+  }
+  const sleepers=new THREE.BoxGeometry(.228,.064,2.18);
+  const concrete=bodyMat(); concrete.vertexColors=false;
+  const n=150;
+  for(let a=-H;a<H;a+=100) {
+    const mesh=new THREE.InstancedMesh(sleepers,concrete,4*n);
+    mesh.name='nmb-JR-ties';
+    const color=new THREE.Color();
+    for(let i=0;i<n;i++){
+      const t=a+(i+.5)*100/n;
+      tracks(t).forEach((w,j)=>{
+        const p=J(t,w,DT+.328);
+        const tilt=Math.atan(tracks(t+.5)[j]-tracks(t-.5)[j]);
+        mesh.setMatrixAt(i*4+j,M(p.x,p.y,p.z,theta-tilt));
+        mesh.setColorAt(i*4+j,color.setHex([0x88857b,0x777571,0x696665,0x686056,0x7b736a][(i*13+j*2)%5]));
+      });
+    }
+    mesh.computeBoundingSphere();mesh.receiveShadow=true;scene.add(mesh);cullByDistance(ctx,mesh,234);
+  }
+  // Road underpasses have two abutments. No column on either side road.
+  for(let nominal=-H+15;nominal<H;nominal+=25){
+    // The two north–south avenues are close to the former 25 m grid.
+    const t=nominal===-235?-221.5:nominal===240?250:nominal;
+    if(t>JR.gapFrom && t<JR.gapTo)continue;
+    const w=hw(t);
+    block(far,t,0,DT-2.08,1.56,2*w-.9,1.18,C.concrete);
+    for(const s of [-1,1]){
+      block(far,t,w*.63*s,-.35,1.64,1.6,DT-1.73,0xa7a697);
+      block(near,t,w*.63*s,DT-2.78,2.04,3.17,.7,0xb6b6ad);
     }
   }
-  // 長い桁（南海の高架をまたぐ区間）は縁を深く
-  for (const sd of [-1, 1]) jb(farC, 'body', JR.gapFrom, JR.gapTo, sd < 0 ? -JR.hw : JR.hw - .5, sd < 0 ? -JR.hw + .5 : JR.hw, DT - 2.9, DT - 1.5, C.slab);
-  jb(farC, 'body', -H, st0 - 8, -JR.hw + .6, JR.hw - .6, DT, DT + .3, 0x7d7a74);
-  jb(farC, 'body', st1 + 8, H, -JR.hw + .6, JR.hw - .6, DT, DT + .3, 0x7d7a74);
-  jb(farC, 'body', st0 - 8, st1 + 8, -JR.hwSta + .5, JR.hwSta - .5, DT, DT + .3, 0x7d7a74);
-  for (const w of JR.tracks) {
-    jb(nearC, 'body', -H, H, w - 1.3, w + 1.3, DT + .3, DT + .36, 0x4d4a45);
-    for (const g of [-.53, .53]) jb(nearC, 'body', -H, H, w + g - .06, w + g + .06, DT + .36, RT, 0xa3a39c);
-  }
-  // 橋脚（ラーメン式）: 南海の高架の下は 長い桁でまたぐので、JR 軸上 t = -25 / +40 から外側へ 25m 間隔
-  const piers: number[] = [];
-  for (let t = JR.gapFrom; t >= -H + 10; t -= 25) piers.push(t);
-  for (let t = JR.gapTo; t <= H - 10; t += 25) piers.push(t);
-  for (const t of piers) {
-    const hw = inSta(t) ? JR.hwSta : JR.hw;
-    jb(farC, 'body', t - .9, t + .9, -hw + .5, hw - .5, DT - 2.2, DT - .9, C.concrete);                                // 梁
-    for (const w of [-hw * .62, hw * .62]) jpost(farC, t, w, -.4, DT - 2.2, 1.6, C.concrete);
+  for(const t of [-375,-325,-275,-225,-175,-125,-75,-26,63,103,143,183,223,273,323,373]){
+    const w=hw(t);
+    for(const d of [-1,1])block(near,t,d*(w-.85),DT+.26,.23,.26,6.67,C.steel);
+    for(const y of [12.88,13.35])block(near,t,0,y,.22,2*w-1.3,.12,0x737572);
+    for(let i=0;i<=13;i++)block(near,t,(w-1)*(2*i/13-1),13,.12,.079,.35,C.steel);
+    for(const x of tracks(t))block(near,t,x,wireY+.03,.09,.065,12.85-wireY,0x565150);
   }
 
-  // ---- 電車線（南海の高架の下は低い単線だけ）と支持門型
-  const wireY = 12.2;
-  for (const w of JR.tracks) jb(nearC, 'body', -H, H, w - .03, w + .03, wireY, wireY + .05, 0x30343a);
-  for (let t = -H + 25; t < H; t += 50) {
-    if (t > JR.gapFrom - 22 && t < JR.gapTo + 15) continue;
-    if (inSta(t)) continue;
-    for (const sd of [-1, 1]) jpost(nearC, t, sd * (JR.hw - .9), DT, DT + 6.2, .35, C.steel);
-    jb(nearC, 'body', t - .1, t + .1, -JR.hw + .7, JR.hw - .7, DT + 5.7, DT + 6.0, C.steel);
-    for (const w of JR.tracks) jb(nearC, 'body', t - .05, t + .05, w - .03, w + .03, wireY - .02, DT + 5.7, 0x6b7076);
-  }
-
-  // ---- 駅（新今宮）: 外側のレールの外にホーム2面（t 60〜220）、鉄骨の屋根・照明・駅名標
-  const pw0 = JR.tracks[3] + 1.7, pw1 = pw0 + 4.2, PT = RT + .9;
-  const boardTex = canvasTex(512, 128, (g, w, h) => {
-    g.fillStyle = '#f3f3ee'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#1b5d8e'; g.fillRect(0, 0, w, 22); g.fillRect(0, h - 14, w, 14);
-    g.fillStyle = '#12202c'; g.font = `800 56px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('新今宮', w / 2, h / 2 - 2);
-    g.font = `600 22px ${FONT}`; g.fillText('Shin-Imamiya', w / 2, h / 2 + 34);
+  const boardTex=canvasTex(512,128,(g,w,h)=>{
+    g.fillStyle='#f3f3ee';g.fillRect(0,0,w,h);
+    g.fillStyle='#9d4630';g.fillRect(0,0,w,19);g.fillRect(0,h-14,w,14);
+    g.fillStyle='#12202c';g.font=`800 56px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText('新今宮',w/2,h/2-2);
+    g.font=`600 22px ${FONT}`;g.fillText('Shin-Imamiya',w/2,h/2+34);
   });
-  for (const sd of [-1, 1]) {
-    const a = sd * pw0, b = sd * pw1;
-    jb(nearC, 'body', st0, st1, Math.min(a, b), Math.max(a, b), DT, PT, 0xbdbab1);
-    jb(nearC, 'body', st0, st1, Math.min(sd * pw0, sd * (pw0 + .5)), Math.max(sd * pw0, sd * (pw0 + .5)), PT, PT + .03, 0xc9b038);   // 点字ブロックの帯
-    // 屋根（屋根は線路側の端を少しホームの内側まで）
-    const rin = sd * (pw0 + .4), rout = sd * (pw1 + .5), roofY = PT + 3.4;
-    jb(nearC, 'body', st0 + 4, st1 - 4, Math.min(rin, rout), Math.max(rin, rout), roofY, roofY + .3, 0x7f8f9c);
-    for (let t = st0 + 6; t <= st1 - 6; t += 12) {
-      jpost(nearC, t, sd * (pw1 - .2), PT, roofY, .3, C.steel);
-      jb(litC, 'lit', t - 1.5, t + 1.5, sd * (pw0 + 2.1) - .3, sd * (pw0 + 2.1) + .3, roofY - .08, roofY, WARM);
+  function moduleAt(name:TerminalPart,t:number,w:number){
+    const p=J(t,w,0);
+    return northPart(scene,name,M(p.x,p.y,p.z,theta));
+  }
+  const access=moduleAt('NM_WestGate',0,0);
+  const front=track.at(8501,0,0);
+  northPart(scene,'NM_Concourse',M(front.x,T.groundY(8501),front.z,-track.trackAt(8501).phi));
+  for(const sd of [-1,1]){
+    const w=6.85*sd;
+    block(far,(west+east)/2,w,DT+.3,east-west,5.28,PT-DT-.3,0xb8b5ad);
+    for(const side of [-1,1]){
+      const edge=w+side*2.49;
+      block(near,(west+east)/2,edge,PT,east-west,.28,.025,0xe3e0d2);
+      block(near,(west+east)/2,edge-side*.41,PT,east-west,.36,.028,0xdab043);
     }
-    // 駅名標（両面）
-    for (const t of [st0 + 40, st0 + 110]) {
-      const w = sd * (pw0 + 2.4);
-      jpost(nearC, t, w, PT, PT + 2.6, .15, C.steel);
-      for (const f of [-1, 1]) {
-        const p = J(t + f * .1, w, PT + 2.2), th = Math.atan2(f * ax, f * az);
-        nearC.at(chunkOf(t)).add('sign', P.plane, M(p.x, p.y, p.z, th, 3.2, .8, 1), 0xffffff);
+    for(let t=west+(access?15:5);t<east;t+=10){
+      if(!moduleAt(t<100?'NM_Russet':'NM_Pearl',t,w)){
+        block(far,t,w,PT+3.35,10,5.15,.26,t<100?0xb56e5d:0xe3e2dd);
+        block(near,t,w,PT,.23,.23,3.35,C.steel);
+      }
+      for(const d of [-1,1])block(lamps,t,w+d*1.63,PT+2.93,3.7,.143,.09,WARM,'lit');
+    }
+    if(!access)block(far,52,w,PT,16,3.9,5.03,0xb5afa6);
+    for(const t of [100,170]){
+      block(near,t,w,PT,.13,.15,2.56,C.steel);
+      for(const d of [-1,1]){
+        const p=J(t,w+d*.088,PT+2.2);
+        near.at(H+t).add('sign',P.plane,M(p.x,p.y,p.z,theta+(d<0?Math.PI:0),3.16,.78,1),0xffffff);
       }
     }
-    // 階段室（地上からホームへ）
-    jb(farC, 'body', st0 - 4, st0 + 8, sd * (JR.hwSta + .2) - 1.8, sd * (JR.hwSta + .2) + 1.8, 0, PT - .2, C.wall);
-    jb(litC, 'lit', st0 - 3.5, st0 + 7.5, sd * (JR.hwSta + .2 + 1.84) - .02, sd * (JR.hwSta + .2 + 1.84) + .02, 2, 4.2, COOL);
   }
-  // 駅部の桁の縁より外側のホームの張り出し（台）を支える桁
-  jb(farC, 'body', st0, st1, -pw1 - .6, pw1 + .6, DT - 1.2, DT - .8, C.concrete);
-
-  const farMat = bodyMat();
-  const boardMat = new THREE.MeshLambertMaterial({ map: boardTex, vertexColors: true, emissiveMap: boardTex, emissive: 0xffffff, emissiveIntensity: 0 });
-  onLight(ctx, f => { boardMat.emissiveIntensity = f * .35; });
-  const farRoot = new THREE.Group(), nearRoot = new THREE.Group();
-  for (const g of farC.build({ body: farMat }, farRoot)) cullByDistance(ctx, g, 2000);
-  for (const g of nearC.build({ body: farMat, sign: boardMat }, nearRoot)) cullByDistance(ctx, g, 800);
-  for (const g of litC.build({ lit: litMaterial(ctx) }, nearRoot)) cullByDistance(ctx, g, 800);
-  ctx.scene.add(farRoot, nearRoot);
+  const body=bodyMat();
+  const stone=new THREE.MeshLambertMaterial({map:crushedStone(),vertexColors:true});
+  const sign=new THREE.MeshLambertMaterial({map:boardTex,vertexColors:true,emissiveMap:boardTex,emissive:0xffffff,emissiveIntensity:0});
+  onLight(ctx,f=>{sign.emissiveIntensity=f*.35});
+  const root=new THREE.Group();
+  root.name='nmb-JR';
+  for(const g of far.build({body,stone},root))cullByDistance(ctx,g,1510);
+  for(const g of near.build({body,sign},root))cullByDistance(ctx,g,630);
+  for(const g of lamps.build({lit:litMaterial(ctx)},root))cullByDistance(ctx,g,565);
+  scene.add(root);
 }
 
 export function buildNambaLandmarks(ctx: GameContext): void {

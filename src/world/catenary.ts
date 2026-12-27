@@ -1,8 +1,10 @@
+import { HALL_EDGE } from './north/hall';
 // 架線設備（シンプルカテナリ）: 吊架線・トロリー線・ハンガー、ジグザグ偏位、可動ブラケット・碍子、門形ビーム、
 // トンネル内の天井吊り金具、引留め（重錘）、き電線・架空地線。区間で架線柱の種類を変える
 //   駅構内（2面4線）: H鋼柱＋トラスビーム / 駅（1面）: H鋼柱＋H形ビーム / 市街地: 鋼管柱＋Vトラスビーム（駅近くは H鋼柱＋可動ブラケット）
 //   高架: 地覆上の鋼管柱＋ビーム / 橋梁: H鋼柱＋トラスビーム / 郊外: コンクリート柱＋可動ブラケット / 古い区間: 組合柱＋ラチスビーム / 終端の外れ: 木柱
 // 300m チャンクごとに「構造物 1 メッシュ＋電線 1 LineSegments」へ結合し、距離カリングする
+import { openMastSeat } from './north/yard';
 import { terminalSection } from './north/namba';
 import { hasNorthPart, northPart } from './north/field';
 import * as THREE from 'three';
@@ -240,7 +242,9 @@ export function buildCatenary(ctx: GameContext): void {
   const bays = route.stations.flatMap(st => { const b = bayZone(st); return b ? [{ from: b.from, to: b.to, platFrom: st.platform.from, platTo: st.platform.to, width: st.island!.bay!.platformWidth }] : []; });
 
   // ---------- 支持点の位置（踏切・信号・標識・駅舎・構造物の端を避ける） ----------
+  const station=terminalSection(route);
   const avoid = (s: number): boolean => {
+    if (station&&[HALL_EDGE,9789.8,9859.6,9999.6].some(t=>Math.abs(s-station.mapS(t))<.72))return true;
     for (const c of route.crossings ?? []) if (Math.abs(s - c.s) < (c.roadWidth ?? 6) / 2 + 4.5) return true;
     for (const g of route.signals ?? []) if (Math.abs(s - g.s) < 4) return true;
     for (const g of route.signs) if (Math.abs(s - g.s) < 2.5) return true;
@@ -258,6 +262,26 @@ export function buildCatenary(ctx: GameContext): void {
     sList.push(s);
     const k = Math.max(Math.abs(T.curvature(s + 10)), Math.abs(T.curvature(s + 35)));
     s = adjust(s + (k > 1 / 1500 ? 38 : 50));
+  }
+
+  // Work from one survey grid on either approach. The first four
+  // portals in the converging view of the turnouts are about 20 m
+  // apart. Changing the pitches of the whole line moved unrelated
+  // supports and changed the alternating stagger. Keep those intact.
+  const originalPhase=new Map<number,number>();
+  if(station&&hasNorthPart(scene,'NM_Portal')){
+    const a=station.mapS(9390),b=station.mapS(HALL_EDGE);
+    const kept=sList.filter((s,i)=>{
+      if((s-a)*(s-b)<=0)return false;
+      originalPhase.set(s,i);
+      return true;
+    });
+    for(let t=9426;t<=9746;t+=20){
+      const s=station.mapS(t);
+      if(s>S0+4&&s<S1-4)kept.push(adjust(s));
+    }
+    kept.sort((u,v)=>u-v);
+    sList.splice(0,sList.length,...kept);
   }
 
   // ---------- 区間ごとの種類 ----------
@@ -283,7 +307,7 @@ export function buildCatenary(ctx: GameContext): void {
   const sups: Support[] = sList.map((s, i) => {
     const kind = kindAt(s), k = T.curvature(s);
     // 偏位: 直線は交互 ±0.22m、曲線は外側へ 0.2m（径間中央は弦の分だけ内側へ寄る）
-    const stg = Math.abs(k) > 1 / 2500 ? -Math.sign(k) * .2 : (i % 2 ? .22 : -.22);
+    const stg = Math.abs(k) > 1 / 2500 ? -Math.sign(k) * .2 : ((originalPhase.get(s)??i) % 2 ? .22 : -.22);
     let pl = L0 - 3.3, pr = L1 + 3.3;
     if (kind === 'viaduct' || kind === 'bridge') {
       // 高架駅はホームの外縁に立てる
@@ -469,7 +493,9 @@ export function buildCatenary(ctx: GameContext): void {
   const styleOf = (k: Kind): PoleStyle =>
     k === 'concrete' ? 'concrete' : k === 'lattice' ? 'lattice' : k === 'wood' ? 'wood' : k === 'pipe' || k === 'viaduct' ? 'pipe' : 'h';
 
-  const terminal=hasNorthPart(scene,'NM_Portal')?terminalSection(route):null;
+  const terminal=hasNorthPart(scene,'NM_Portal')?station:null;
+  const within=(s:number,start:number,end:number)=>station&&
+    (s-station.mapS(start))*(s-station.mapS(end))<=0;
   const feeders: Record<'L' | 'R' | 'G', (THREE.Vector3 | null)[]> = { L: [], R: [], G: [] };
 
   for (const sp of sups) {
@@ -503,6 +529,19 @@ export function buildCatenary(ctx: GameContext): void {
       box(b, wl - .14, 3.7, 0, .12, .05, .05, COL.fit);
       continue;
     }
+    // The terminal hall itself carries the suspension. The outside
+    // feeder and earth wire finish at the last outdoor portal. Running
+    // them to the next exterior post would cut through two capitals.
+    if(within(sp.s,terminal?HALL_EDGE:9789,10033)){
+      for(const g of groups){
+        const side=g[0].c<MID?-1:1;
+        drop(b,9.455,g,side,COL.fit,COL.insT);
+        const dx=g[0].c+side*.85;
+        box(b,dx,9.44,0,.42,.125,.32,COL.fit);
+      }
+      feeders.L.push(null);feeders.R.push(null);feeders.G.push(null);
+      continue;
+    }
     poles.push({ s: sp.s, lat: sp.pl }, { s: sp.s, lat: sp.pr });
     const style = styleOf(sp.kind);
     const yl = baseY(sp.s, sp.pl, deck), yr = baseY(sp.s, sp.pr, deck);
@@ -511,7 +550,7 @@ export function buildCatenary(ctx: GameContext): void {
     let topL: number, topR: number;
     if (portal) {
       const bs: BeamStyle = sp.kind === 'loop' || sp.kind === 'bridge' ? 'truss' : sp.kind === 'station' ? 'h' : sp.kind === 'lattice' ? 'lattice' : 'pipe';
-      // Same supports, droppers and wire heights. Replace only the
+      // Use the same droppers and wire heights. Replace only the
       // light portal across the open fan by bolted X-braced spans.
       const fan=terminal && (sp.s-terminal.mapS(9390))*(sp.s-terminal.mapS(9780))<=0;
       const dep = fan ? 1.1 : bs === 'truss' ? .8 : bs === 'h' ? .36 : bs === 'lattice' ? .6 : .55;
@@ -523,6 +562,27 @@ export function buildCatenary(ctx: GameContext): void {
         for(let i=0;i<n;i++){
           const place=F.clone().multiply(new THREE.Matrix4().makeTranslation(sp.pl+(i+.5)*pitch,y0,0));
           northPart(scene,'NM_Portal',place.scale(new THREE.Vector3(pitch/10,1,1)));
+        }
+        // The long portal has intermediate lattice legs at open
+        // inter-track gaps. Leave switch roads, droppers and equipment free.
+        const direction=terminal.rev?-1:1;
+        let previous=terminal.rev?sp.pr:sp.pl;
+        const far=terminal.rev?sp.pl:sp.pr;
+        const centres=allLines.filter(l=>sp.s>=l.from&&sp.s<=l.to).map(l=>l.lat(sp.s))
+          .sort((a,b)=>direction*(a-b));
+        for(let j=1;j<centres.length;j++){
+          if(direction*(centres[j]-centres[j-1])<6.65)continue;
+          const lat=(centres[j-1]+centres[j])/2;
+          if(direction*(lat-previous)<13.3||direction*(far-lat)<9.8)continue;
+          if(present.some(w=>Math.min(Math.abs(w.lat-lat),Math.abs(w.c-lat))<2.02))continue;
+          const clear=allLines.every(l=>[-3,-1.5,0,1.5,3].every(d=>
+            sp.s+d<l.from || sp.s+d>l.to || Math.abs(l.lat(sp.s+d)-lat)>3.07));
+          if(!clear||!openMastSeat(scene,world(F,lat,0)))continue;
+          const place=F.clone().multiply(new THREE.Matrix4().makeTranslation(lat,0,0));
+          if(northPart(scene,'NM_Mast',place.scale(new THREE.Vector3(1,y0/7.5,1)))){
+            poles.push({s:sp.s,lat});
+            previous=lat;
+          }
         }
       }else beam(b, bs, sp.pl, sp.pr, y0, dep);
       // 柱とビームの接合部
@@ -597,6 +657,21 @@ export function buildCatenary(ctx: GameContext): void {
     const sp = sups.find(p => Math.abs(p.s - (an.at === 's0' ? r.s0 : r.s1)) < .01);
     if (!sp || sp.kind === 'tunnel') continue;
     const away = an.at === 's0' ? -1 : 1;
+    if(station&&within(sp.s,9970,10032)&&away===(station.rev?-1:1)){
+      // Turn each termination upward to an insulated bracket just
+      // short of the stop block. No diagonal guy through the concourse.
+      const end=station.mapS(10030.68),off=r.off(sp.s);
+      const x=r.lat(sp.s)+sp.stg+off.dl,b=chunks.at(end);
+      b.parent=frame(end);
+      const arr=L(sp.s);
+      for(const y of [CW,sp.mw]){
+        seg(arr,track.at(sp.s,x,y+off.dy),track.at(end,x,y+.22));
+        insulator(b,x,y+.28,0,0,1,0,3,COL.insT);
+      }
+      rod(b,P.box,x,CW+.22,0,x,9.46,0,.078,COL.fit);
+      box(b,x,9.44,0,.4,.16,.34,COL.fit);
+      continue;
+    }
     let s = sp.s + away * 14;
     for (let k = 0; k < 4 && avoid(s); k++) s += away * 4;
     if (T.structureAt(s, 2)?.kind === 'tunnel') continue;
@@ -628,8 +703,9 @@ export function buildCatenary(ctx: GameContext): void {
     seg(arr, endC, pC); seg(arr, endM, pM);
     seg(arr, world(F, xw, sp.mw + .46), world(F, xw, 1.3 + y0 + n * .15));
     // 支線（柱頂 → 地面）
-    seg(arr, world(F, x, top - .1), world(F, x - d * .4, y0 + .1, -away * 7));
-    box(b, x - d * .4, y0 + .1, -away * 7, .5, .3, .5, COL.found);
+    const foot=within(s,8380,9789)&&deck?x+d*.42:x-d*.4;
+    seg(arr, world(F, x, top - .1), world(F, foot, y0 + .1, -away * 7));
+    box(b, foot, y0 + .1, -away * 7, .5, .3, .5, COL.found);
   }
 
   // 離れていく追加の線路（高野線の合流・汐見橋線・入出庫線）: 線路の外側に鋼管柱と腕金、電線

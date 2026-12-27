@@ -4,7 +4,9 @@ import { litConcourse } from './field/south-scope';
 import { concourseLight } from './field/concourse-light';
 import { southFixtures,releaseStation } from './field/south';
 import { northSlab, northStation } from './north/surface';
-import { northPart } from './north/field';
+import { hasNorthPart, northPart } from './north/field';
+import { ebisuShelter } from './north/ebisu';
+import { terminalSection } from './north/namba';
 import { fitPlatform, recessEdge } from './field/railside';
 import { mountEntry } from './field/station-entries';
 import { planBench } from './field/seating';
@@ -285,18 +287,25 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   }
 
   // 駅舎・駅前広場（ホーム裏、中央付近）。高架駅は地上（gy）に置き、ホームへ上がる階段を付ける
+  // 新今宮はJR高架を跨ぐ専用の駅舎と橋脚を持つ。既存ホーム、旅客、
+  // 駅前の歩行者と車の位置および乱数の進み方はそのままにする。
+  const shin = sta.name==='新今宮' && hasNorthPart(ctx.scene,'NM_Concourse') && terminalSection(ctx.route);
   const bd = 10, bx = -(7.2 + bd / 2), gy = opt.elevatedDy ?? 0;
   if (gy) {
     b.parent = new THREE.Matrix4().makeTranslation(0, gy, 0);
     // 高架下からホームへの階段室
-    box(-5.2, -gy / 2 + .6 + PLATFORM_RISE / 2, len * .2, 2.6, -gy + 1.2 + PLATFORM_RISE, 7, 0xd8d4ca);
+    // The two divided carriageways below Shin-Imamiya have a through
+    // span. Keep the same stair head and end its enclosure in the deck.
+    const bottom = shin ? -gy-1.1 : 0;
+    const top = -gy + 1.2 + PLATFORM_RISE;
+    box(-5.2, (top+bottom)/2, len * .2, 2.6, top-bottom, 7, 0xd8d4ca);
     box(-5.2, PLATFORM_TOP + 2.6, len * .2, 2.8, .2, 7.4, 0x6b7680);
   }
   // 駅舎の位置: 局所 +z = s の減る向き（なんば寄り）。構成（structure）が無ければ中央。ends = 両端に小さな駅舎を1棟ずつ
   const stc = sta.structure, endPos = opt.end ?? stc?.end ?? 'center', wood = (opt.style ?? stc?.style) === 'wood-western';
   const link = opt.link ?? stc?.link;
   const { bwU,bzs,pz,plazaX0,plazaX1,plazaL } = stationPlaza(len,endPos,wood);
-  const entry = !opt.minimal && !stc && !wood && bwU===26 && bzs.length===1
+  const entry = !shin && !opt.minimal && !stc && !wood && bwU===26 && bzs.length===1
     ? mountEntry(ctx,sta.name,grp,sx,gy,bzs[0]) : undefined;
   // 階段口（跨線橋・地下道への降り口）の位置: 駅舎の反対側の少し内側。構成が無い駅は従来どおり対向側ホームだけ（len の 18%）
   const linkZ = endPos === 'namba' ? bzs[0] - bwU / 2 - 14 : endPos === 'wakayama' ? bzs[0] + bwU / 2 + 14 : endPos === 'ends' ? 0 : len * .18;
@@ -328,7 +337,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
     for (let z = -plazaL * .35; z < plazaL * .35; z += 3) box(-28, .103, pz + z, 4.5, .02, .1, 0xeeeeee); // 駐車枠
   }
   for (const bz of bzs) {
-    if (entry) continue;
+    if (entry || shin) continue;
     if (wood) {
       // 洋風木造駅舎（淡輪: 1925年竣工。屋根は黒）
       b.add('body', P.boxB, M(X(bx), 0, bz, 0, bd - 1, 4.6, bwU), 0xe6dcc2);
@@ -352,8 +361,11 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   }
   box(-20, 1.3, pz + 14, .1, 2.6, .1, 0x777777); box(-20, 2.5, pz + 14, .05, .5, .5, 0x2a7ab8);
   // 駐輪場
-  box(-12, 2.1, pz - len * .3, 3, .06, 14, 0x9aa4ae);
-  for (let z = pz - len * .3 - 6; z < pz - len * .3 + 6; z += .6) box(-12, .5, z, 1.6, .9, .05, [0x333333, 0x9a2a2a, 0x2a4a8a, 0xcccccc][Math.floor(rnd() * 4)]);
+  const shelterZ = shin ? sc-shin.mapS(8576) : pz-len*.3;
+  const shelterX = shin ? -8.64 : -12;
+  box(shelterX, 2.1, shelterZ, 3, .06, 14, 0x9aa4ae);
+  const racks = pz - len*.3;
+  for (let z = racks-6; z < racks+6; z += .6) box(shelterX, .5, shin?shelterZ+(z-racks):z, 1.6, .9, .05, [0x333333, 0x9a2a2a, 0x2a4a8a, 0xcccccc][Math.floor(rnd() * 4)]);
   }
   if (!gy && drawStairs) {
     // 跨線橋・地下道の階段口（簡易）。跨線橋の階段室と橋は buildFootbridge
@@ -364,7 +376,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   if (gy) {
     // 高架駅のホーム: 高架の外側に張り出した床（支柱付き）
     box(-4.1, -.2, 0, 5, .5, len, 0xb9b5ac);
-    for (let z = -len / 2 + 5; z < len / 2; z += 15) box(-5.4, gy / 2 - .2, z, .7, -gy, .7, 0xb9b5ac);
+    if (!shin) for (let z = -len / 2 + 5; z < len / 2; z += 15) box(-5.4, gy / 2 - .2, z, .7, -gy, .7, 0xb9b5ac);
   }
   b.build({ body: wash?concourseLight(ctx,false,false):bodyMat }, grp);
   const contact = stationFootMesh(feet, [{x:X(-4.1),z:0,w:5,d:len}]);
@@ -385,12 +397,18 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const bsMat = new THREE.MeshLambertMaterial({ map: bTex, emissive: 0xffffff, emissiveMap: bTex, emissiveIntensity: .05 });
   // 駅舎の正面看板（広場側）と線路側
   if (!opt.minimal) {
+  if (shin) {
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(6.12,1.15), bsMat);
+    front.position.set(X(-13.69), gy+4.77, sc-shin.mapS(8505.98));
+    front.rotation.y = -sx * Math.PI / 2; grp.add(front);
+  } else {
   const front = new THREE.Mesh(entry?new THREE.PlaneGeometry(5.48,entry.fascia ? .89 : 1.02):new THREE.PlaneGeometry(9, 1.7), bsMat);
   front.position.set(X(bx - bd / 2 - .05), (wood ? 5.0 : 6.4) + gy, bzs[0]); front.rotation.y = -sx * Math.PI / 2; grp.add(front);
   if(entry) front.position.set(X(entry.fascia?-19.14:-17.46+entry.setback),gy+(entry.fascia?4.014:3.81),entry.center);
   const back = new THREE.Mesh(entry?new THREE.PlaneGeometry(5.6,1.05):new THREE.PlaneGeometry(9, 1.7), bsMat);
   back.position.set(X(bx + bd / 2 + .05), (wood ? 5.0 : 6.4) + gy, bzs[0]); back.rotation.y = sx * Math.PI / 2; grp.add(back);
   if(entry) back.position.y=gy+(entry.high?5.2:3.61);
+  }
   }
 
   onLight(ctx, f => { signMat.emissiveIntensity = bsMat.emissiveIntensity = .05 + f * .75; });
@@ -480,7 +498,9 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   const rl = len * (sakai ? .85 : sta.layout === 'hamadera' ? .7 : (arch && arch.kind !== 'hall' ? arch.roofRatio : (opt.roof ?? .7)));
   if(sta.name==='湊'||terraceStation(sta.name))for(const floor of floors)northSlab(ctx,floor,rl);
   if(northStation(sta.name)||midStation(sta.name)) for(const f of floors) northSlab(ctx,f,rl,arch?.kind==='hall');
-  if (!sakai && !opt.indoor && arch?.kind !== 'hall') {
+  const ebisu=sta.name==='今宮戎'&&hasNorthPart(ctx.scene,'NM_Gable')&&hasNorthPart(ctx.scene,'NM_Arch');
+  const occupied:number[]=[];
+  if (!sakai && !opt.indoor && !ebisu && arch?.kind !== 'hall') {
     const roofY = arch ? arch.Yroof : 4.35;
     midRoof(ctx,grp,sta.name,0,roofY,PW-.8,rl,arch?.supportSpacing??10,above?accessZ:undefined);
     if(northStation(sta.name)&&arch?.roofShape==='butterfly') {
@@ -583,12 +603,14 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     b.parent = new THREE.Matrix4().makeTranslation(0, PLATFORM_TOP, 0);
     // 人の腕・かばんまで黄色線の内側。狭いホームも幅に追従する。
     const x = sx * Math.min(1.0 + rnd(), Math.max(0, PW / 2 - 1));
+    if(ebisu&&Math.abs(Math.abs(x)-1.315)<.65)occupied.push(z);
     const ry = rnd() < .7 ? (sx > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6;
     if (k % 2 === 0) waitingPerson(b, rnd, x, z, ry, ctx, sta.name, floors, sx,
       grp.localToWorld(new THREE.Vector3(x, PLATFORM_TOP, z)), -t.phi + ry);
     else person(b, rnd, x, z, ry);
     b.parent = null;
   }
+  if(ebisu)ebisuShelter(ctx,grp,rl,occupied);
   const furnishing=terminal?concourseLight(ctx,!!above,false):bodyMat;
   b.build({ body: furnishing }, grp);
   const contact = stationFootMesh(feet, floors.map(f => {
