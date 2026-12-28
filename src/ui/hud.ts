@@ -13,6 +13,7 @@ import { drawMeter } from './meter';
 import { terminalDistance as distanceToTerminal, terminalSpeedLimit } from '../game/terminal-ats';
 import { timetablePace } from '../game/timetable-pace';
 import { limitChanges } from '../route/speed-limits';
+import { attachWaitMenu } from './wait-skip';
 
 const fmtHM = (sec: number) => fmtClock(sec);
 
@@ -164,7 +165,8 @@ export function attachHud(ctx: GameContext): void {
     sx.door.classList.toggle('on', st.doors === 'closed');
     sx.door.textContent = open ? 'ドア開' : closing ? '戸閉め中' : '戸閉';
     const ot = st.overtake, waiting = st.state === 'dwell' && !!ot && !ot.cleared && ot.station === st.target;
-    sx.doorTxt.textContent = st.state === 'dwell' ? (open ? ` 戸閉めまで ${Math.ceil(st.dwellT)}秒` : closing ? ' 発車できません' : waiting ? ' 通過待ち' : ' 力行で発車') : '';
+    // 50ms ごとの積算誤差で、残り16秒が最初の1フレームだけ17秒と出るのを防ぐ。
+    sx.doorTxt.textContent = st.state === 'dwell' ? (open ? ` 戸閉めまで ${Math.max(1, Math.ceil(st.dwellT - 1e-7))}秒` : closing ? ' 発車できません' : waiting ? ' 通過待ち' : ' 力行で発車') : '';
     // 単線の交換駅: 対向列車が着くまで行き違い待ち
     const mt = st.meet;
     if (st.state === 'dwell' && !open && !closing && mt && mt.station === st.target && !mt.arrived) sx.doorTxt.textContent = ' 対向列車の行き違い待ち';
@@ -338,6 +340,15 @@ export function attachHud(ctx: GameContext): void {
     btn: $<HTMLButtonElement>('pauseBtn'), box: $('pauseOverlay'), info: $('pauseInfo'),
     resume: $<HTMLButtonElement>('resumeBtn'), quit: $<HTMLButtonElement>('quitBtn'),
   };
+  attachWaitMenu(ctx, pause.resume, pause.info);
+  let skippingWait = false;
+  events.on('waitSkip', () => {
+    skippingWait = true;
+    armQuit(false);
+    bannerTimer = 0;
+    el.banner.classList.remove('show');
+    el.banner.textContent = '';
+  });
   let quitArmed = false;
   const armQuit = (on: boolean) => {
     quitArmed = on;
@@ -349,6 +360,7 @@ export function attachHud(ctx: GameContext): void {
   pause.resume.addEventListener('click', () => ctx.actions.setPaused(false));
   pause.quit.addEventListener('click', () => { if (!quitArmed) { armQuit(true); return; } armQuit(false); ctx.actions.quitToTitle(); });
   events.on('pause', ({ paused, reason }) => {
+    skippingWait = false;
     pause.box.hidden = !paused;
     document.body.classList.toggle('paused', paused);
     armQuit(false);
@@ -358,7 +370,7 @@ export function attachHud(ctx: GameContext): void {
     }
   });
   // タブ・アプリが背面へ回ったら自動で一時停止（戻っても自動再開はしない）
-  document.addEventListener('visibilitychange', () => { if (document.hidden && !st.paused && ctx.actions.canPause()) ctx.actions.setPaused(true, 'hidden'); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && ctx.actions.canPause()) ctx.actions.setPaused(true, 'hidden'); });
   const syncPauseBtn = () => {
     const show = !st.paused && ctx.actions.canPause();
     if (pause.btn.hidden === show) pause.btn.hidden = !show;
@@ -378,7 +390,8 @@ export function attachHud(ctx: GameContext): void {
   events.on('depart', renderTarget);
   events.on('arrive', renderTimetable);
   events.on('stateChange', renderTarget);
-  events.on('banner', e => showBanner(e.text, e.sec));
+  // 通常のポーズ中の消音操作などは従来どおり。省いた区間の運行案内だけを持ち越さない。
+  events.on('banner', e => { if (!skippingWait) showBanner(e.text, e.sec); });
   events.on('frame', ({ dt }) => {
     if (bannerTimer > 0 && (bannerTimer -= dt) <= 0) el.banner.classList.remove('show');
     if (st.passes.length !== passCount) { passCount = st.passes.length; renderTarget(); } // 通過駅を過ぎたら更新

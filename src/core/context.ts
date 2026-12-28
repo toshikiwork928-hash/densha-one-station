@@ -5,6 +5,7 @@ import type { Rng } from './rng';
 import type { Route } from '../route/types';
 import type { Track } from '../route/track';
 import type { GameState } from '../game/state';
+import type { WaitTarget } from '../game/wait-skip';
 import type { TrainEnv } from '../sim/train';
 import type { EnvironmentHandles } from '../env/environment';
 
@@ -31,6 +32,9 @@ export interface GameActions {
   /** 一時停止の切替 / 指定（reason: user = 操作, hidden = タブ非表示で自動） */
   togglePause(): void;
   setPaused(paused: boolean, reason?: 'user' | 'hidden'): void;
+  /** 今回の一時停止で選べる待避中の場面。選択したらその場面から再開する。 */
+  waitTargets(): readonly WaitTarget[];
+  skipWait(target: WaitTarget): boolean;
   /** 一時停止中にプレイを中断してタイトルへ戻る */
   quitToTitle(): void;
   /** [A] 結果画面でリプレイ開始/停止 */

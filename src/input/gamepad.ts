@@ -14,6 +14,9 @@ export function attachGamepad(ctx: GameContext): void {
   let prev: boolean[] = [];
   let lever = false;
   let stickT = 0, stickDir = 0;
+  let syncAfterSkip = false, waitForNeutral = false;
+  events.on('waitSkip', () => { syncAfterSkip = true; });
+  events.on('reset', () => { syncAfterSkip = waitForNeutral = false; });
   const banner = (text: string, sec = 2) => events.emit('banner', { text, sec });
 
   addEventListener('gamepadconnected', e => banner(`ゲームパッド接続: ${(e as GamepadEvent).gamepad.id.slice(0, 24)}`, 2.5));
@@ -29,8 +32,19 @@ export function attachGamepad(ctx: GameContext): void {
   events.on('frame', ({ dt }) => {
     const pads = navigator.getGamepads?.() ?? [];
     const gp = Array.from(pads).find((p): p is Gamepad => !!p && p.connected);
-    if (!gp) return;
+    if (!gp) { syncAfterSkip = waitForNeutral = false; return; }
     const now = gp.buttons.map(b => b.pressed);
+    const ay = -(gp.axes[1] ?? 0); // 上 = 正
+    const offCenter = lever ? leverNotch(ay) !== 0 : Math.abs(ay) >= DEAD;
+    // スキップ計算中はポーリングを休んでいる。押したままのボタン・倒したままの
+    // スティックを復帰直後の新しい操作にしない。
+    if (syncAfterSkip) {
+      syncAfterSkip = false;
+      waitForNeutral = offCenter;
+      stickDir = 0;
+      prev = now;
+      return;
+    }
     const hit = (i: number) => !!now[i] && !prev[i];
     prev = now;
     const landing = document.querySelector('#overlay.landing');
@@ -70,7 +84,10 @@ export function attachGamepad(ctx: GameContext): void {
     if (hit(B.B)) a.emergency();
     if (hit(B.A)) a.atsAck();
 
-    const ay = -(gp.axes[1] ?? 0); // 上 = 正
+    if (waitForNeutral) {
+      if (offCenter) return;
+      waitForNeutral = false;
+    }
     if (lever) {
       const n = leverNotch(ay);
       if (n !== ctx.state.train.notch) a.setNotch(n);

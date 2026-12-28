@@ -159,9 +159,14 @@ export function attachPilotMotion(ctx: GameContext): SceneryPilotLayer {
     actors!.place(p, heading + turn, pitch, car, true, car ? Math.atan(slope) * Math.cos(turn) : 0);
   }
 
-  ctx.events.on('reset', () => { for (const s of moving) s.carTime = 0; moving.clear(); });
-  ctx.events.on('frame', ({ time, dt }) => {
+  let skippedTime = 0;
+  ctx.events.on('reset', () => { skippedTime = 0; for (const s of moving) s.carTime = 0; moving.clear(); });
+  ctx.events.onTrafficFrame(({ time, dt }, skipping) => {
     if (!enabled || !actors) return;
+    // 停車中はカメラが固定。街路の車には着地時に経過秒を渡し、乗客は毎刻みで進める。
+    if (skipping) { skippedTime += dt; boarding(null, time); return; }
+    dt += skippedTime;
+    skippedTime = 0;
     air.update();
     const camera = ctx.camera.position;
     let nc = 0;

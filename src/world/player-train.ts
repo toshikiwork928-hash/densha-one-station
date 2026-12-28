@@ -62,7 +62,9 @@ export function createPlayerTrain(ctx: GameContext): PlayerTrain {
   let openedAt = -Infinity;
   ctx.events.on('doorOpen', () => { openedAt = ctx.state.t; });
   ctx.events.on('reset', () => { openedAt = -Infinity; });
-  ctx.events.on('frame', ({ titleHead, titleModel }) => {
+  ctx.events.onTrafficFrame(({ titleHead, titleModel, dt }, skipping) => {
+    // 自車は停止したまま。開き切った扉は乗客が参照できる状態を維持する。
+    if (skipping && openingDoors(ctx.state.t - openedAt - dt) === 1) return;
     const shown = titleModel ? demoCars(titleModel) : cars;
     if (shown !== visible) {
       group.clear();

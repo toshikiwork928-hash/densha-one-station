@@ -1,0 +1,198 @@
+# 実行記録（数値抜粋）
+
+基準 24b3bbe96736f3f4a42e4f64bdc335e20487fcc9
+Node v24.22.3 / Chromium 156 / Linux / SwiftShader
+
+$ npm run verify:wait-event-skip -- --all-starts
+通常開始 7:04:40 発車まで 19.5 秒
+kishiwada-namba morning semiExpress 2-8 1293 比較 11 対向最大 83 点 6170 内部更新 41 発話 泉大津/1702 7:10:58, 泉大津/departure 7:12:40, 高石/0202 7:19:44, 高石/3808 7:23:20, 高石/departure 7:24:00
+kishiwada-namba morning semiExpress 4-5 283 比較 8 対向最大 84 点 3140 内部更新 6 発話 泉大津/departure 7:12:40
+kishiwada-namba morning semiExpress 7-8 449 比較 11 対向最大 88 点 5079 内部更新 9 発話 高石/3808 7:23:20, 高石/departure 7:24:00
+kishiwada-namba morning semiExpress 7-8 449 比較 11 対向最大 88 点 5740 内部更新 7 発話 高石/departure 7:24:00
+namba-izumisano noon local 14-15 392 比較 10 対向最大 83 点 5539 内部更新 8 発話 高石/departure 10:36:40
+namba-izumisano morning local 8-9 607 比較 17 対向最大 88 点 8098 内部更新 11 発話 堺/2117 7:47:31, 堺/0503 7:49:00, 堺/departure 7:54:40
+namba-izumisano noon local 13-15 525 比較 10 対向最大 76 点 5269 内部更新 14 発話 高石/departure 10:36:40
+namba-izumisano noon local 7-9 396 比較 9 対向最大 81 点 0 内部更新 16 発話
+airport-namba morning airport 17-21 464 比較 18 対向最大 81 点 1259 内部更新 13 発話 泉大津/0707 7:49:35, 泉大津/departure 7:50:40
+izumisano-namba night express 6-10 468 比較 14 対向最大 77 点 3141 内部更新 8 発話 岸和田/departure 21:21:40
+kishiwada-namba morning semiExpress 2-3 143 比較 9 対向最大 86 点 0 内部更新 6 発話
+ポーズ・連打・ノッチ・中断・非表示・案内後の到着/進入・戸閉め/赤信号を確認
+通常モードの列車ごとの行き先 {
+  announcement: 1179,
+  arrival: 117,
+  entry: 44,
+  connection: 918,
+  pass: 422,
+  withoutNumber: 52
+}
+全区間・全モード 38553 開始 3045 待避
+{
+  choices: 405,
+  pairs: 12851,
+  fromDynamic: 916,
+  fromTimed: 99,
+  dynamic: 2748,
+  timed: 297
+}
+
+基準版の等速との照合　路線・時間帯・種別・区間・比較時点数・イベント数・等速発話数・点数
+基準一致 kishiwada-namba morning semiExpress 2-8 1293 105 41 83
+基準一致 kishiwada-namba morning semiExpress 4-5 283 23 9 84
+基準一致 kishiwada-namba morning semiExpress 7-8 449 27 11 88
+基準一致 kishiwada-namba morning semiExpress 7-8 449 27 11 88
+基準一致 namba-izumisano noon local 14-15 392 21 9 83
+基準一致 namba-izumisano morning local 8-9 607 26 12 88
+基準一致 namba-izumisano noon local 13-15 525 40 16 76
+基準一致 namba-izumisano noon local 7-9 396 41 16 81
+基準一致 airport-namba morning airport 17-21 464 49 13 81
+基準一致 izumisano-namba night express 6-10 468 39 10 77
+基準一致 kishiwada-namba morning semiExpress 2-3 143 19 6 86
+
+$ npm run verify:wait-event-world
+1702 泉大津 3631 刻み 3203 内部更新 6 描画比較 32 踏切変化 2 放送 23 待機 93 歩行中 93 うち内部 9 乗車済 2/自車,9/自車,0/1702,1/1702,5/1702,6/1702,7/1702,8/1702,10/1702
+1908 岸和田 3631 刻み 3203 内部更新 6 描画比較 54 踏切変化 1 放送 25 待機 46 歩行中 46 うち内部 3 乗車済 0/自車,6/自車,8/自車
+2115 泉大津 2431 刻み 2003 内部更新 6 描画比較 44 踏切変化 1 放送 22 待機 37 歩行中 37 うち内部 3 乗車済 1/自車,7/自車,8/自車
+6821 堺 9631 刻み 9203 内部更新 6 描画比較 169 踏切変化 4 放送 21 待機 107 歩行中 107 うち内部 4 乗車済 13/2117,18/2117,20/2117,12/0503
+6841 高石 6030 刻み 5602 内部更新 6 描画比較 59 踏切変化 1 放送 25 待機 94 歩行中 94 うち内部 4 乗車済 4/自車,6/自車,10/自車,11/自車
+0202 高石 6232 刻み 4224 内部更新 23 描画比較 22 踏切変化 2 放送 23 待機 66 歩行中 66 うち内部 2 乗車済 2/自車,7/自車
+
+$ npm run verify:stages
+{"directions":30,"choices":405,"pairs":12851,"presets":1136,"single":2232,"partial":8792,"fromWait":916,"toWait":858,"passed":22692,"byLine":{"shiokaze":11563,"airport":1208,"mountain":80}}
+
+$ npm run verify:routes （抜粋）
+実ダイヤの開始・発着・通過順序を全2589ステージで確認
+泉佐野〜和歌山市・和歌山港の上下4時間帯で全25運行が完走
+TOP種別・保存復元・入力選択・泉大津待機普通の配置を確認
+全区間・4時間帯の383運行チェック成功
+
+$ npm run verify:real-diagram
+Weekday 1717 / 4302: station calls, clocks, Haruki bay, formations and scheduled overtakes OK
+real diagram connection times: OK
+
+$ npm run verify:crossing-approach
+踏切接近判定: 8時点を確認、停車中の鳴動を維持
+
+$ npm run build （抜粋）
+{
+  stages: 12851,
+  intros: 3262,
+  limitedDepartures: Map(2) { 'southern' => 367, 'limited' => 633 },
+  localCalls: 65732,
+  platformDepartures: 825,
+  matched: 12084,
+  overrides: 1528,
+  seenOrigins: Set(5) { 'なんば', '和歌山市', '和歌山港', '春木', '関西空港' },
+  stations: 51
+}
+{ visits: 90, connections: 80, passing: 40, startsInside: 24 }
+
+通常の再ビルドと提出版検査用に別途ビルドした全出力で差分なし（diff -qr）。
+配信元の照合用に主要2ファイルのSHA-256を記録。計測用の変更を加える前の値。
+4cd00a05e1ee237a8ce37ac4837f9a60b68133c6274404cdb36193f0a419f007  dist/assets/index-CflpZ-WW.css
+fcb0146594191c88c263339aabe58ac6b62adc852b46f869e39dac43968bf9ca  dist/assets/index-Dn4-VBvV.js
+
+$ npm run verify:critical （抜粋）
+> densha-one-station@0.2.0 verify:vehicles
+> densha-one-station@0.2.0 verify:roof-seams
+> densha-one-station@0.2.0 verify:classic-cooler
+> densha-one-station@0.2.0 verify:cab-weather
+> densha-one-station@0.2.0 verify:intercar-gangways
+> densha-one-station@0.2.0 verify:door-motion
+> densha-one-station@0.2.0 verify:boarding
+painted door sill checks 146
+> densha-one-station@0.2.0 verify:platform-door-sides
+  routeDirections: 31,
+  variants: 460,
+  playerStops: 2884,
+  parkStops: 44,
+  playerDoorSidesDifferent: 0
+  counterLocal: 608,
+  counterSemi: 6,
+> densha-one-station@0.2.0 verify:side-display-corners
+> densha-one-station@0.2.0 verify:stop-hud
+
+$ npm run verify:haruki-layout
+{
+  layouts: 12,
+  posts: 180,
+  pairs: 6,
+  minPoleClearance: 2.8999999999999986
+}
+
+$ npm run verify:airport-jr （抜粋）
+  "routes": 6,
+  "passes": 31,
+  "missed": 33,
+  "samples": 52018,
+
+$ npm run verify:oncoming
+朝の一般車（列車番号単位）8300系・1000系・7100系・9000系: 54・43・6・2本
+対向列車検証: 185282373 件成功（実行 112 コース・時間帯、候補 28方向×4時間帯、0.1秒刻み、昼の湊停車普通直後の急行 2303 フレーム）
+
+堺での停止・進行照合　堺→湊、0.05秒、昼の普通
+ordinary start 10:18:00.000 G open -4 0
+ordinary departure target 10:19:40.499 R open -4 0
+ordinary doorWarning 10:19:53.349 R open -4 0
+ordinary doorClose 10:19:56.549 R closing -4 0
+ordinary doorsClosed 10:20:00.099 R closed -4 0
+ordinary green 10:20:02.249 G closed -4 0
+ordinary still stopped 10:20:07.249 G closed -4 0
+ordinary depart 10:20:07.299 G closed 2 0
+skip start 10:18:00.000 G open -4 0
+skip departure target 10:19:40.499 R open -4 0
+skip doorWarning 10:19:53.349 R open -4 0
+skip doorClose 10:19:56.549 R closing -4 0
+skip doorsClosed 10:20:00.099 R closed -4 0
+skip green 10:20:02.249 G closed -4 0
+skip still stopped 10:20:07.249 G closed -4 0
+skip depart 10:20:07.299 G closed 2 0
+
+対向列車のCPU計測　base は基準版、final は候補
+base kishiwada-namba 7-8 290 s 52 total 8924 ms wall 4184 ms cpu
+base namba-izumisano 8-9 460 s 37 total 55794 ms wall 19255 ms cpu
+base namba-izumisano 14-15 280 s 24 total 6092 ms wall 2412 ms cpu
+base airport-namba 17-21 100 s 37 total 8651 ms wall 3847 ms cpu
+base izumisano-namba 6-10 160 s 28 total 8754 ms wall 3040 ms cpu
+final kishiwada-namba 7-8 290 s 52 total 2561 ms wall 1597 ms cpu
+final namba-izumisano 8-9 460 s 37 total 8712 ms wall 3544 ms cpu
+final namba-izumisano 14-15 280 s 24 total 1765 ms wall 752 ms cpu
+final airport-namba 17-21 100 s 37 total 1912 ms wall 870 ms cpu
+final izumisano-namba 6-10 160 s 28 total 1973 ms wall 967 ms cpu
+
+基準版の等速場面と候補の内部更新の照合　条件、刻み、描画時点、踏切変化、放送、歩行中、乗車済み
+基準版と全刻み一致 0202 6232 23 22 2 66 2
+基準版と全刻み一致 1702 3631 6 32 2 93 9
+基準版と全刻み一致 6841 6030 6 59 1 94 4
+基準版と全刻み一致 6821 9631 6 169 4 107 4
+基準版と全刻み一致 2115 2431 6 44 1 37 3
+基準版と全刻み一致 1908 3631 6 54 1 46 3
+
+等速側の更新間隔を変えた場合　路線、時間帯、種別、区間、Hz（0は変動）、選択件数、案内と扉のイベント時刻の最大差
+kishiwada-namba morning semiExpress 4-5 30 2 最大差 0.03333 秒
+kishiwada-namba morning semiExpress 4-5 60 2 最大差 0.03333 秒
+kishiwada-namba morning semiExpress 4-5 120 2 最大差 0.04167 秒
+kishiwada-namba morning semiExpress 4-5 0 2 最大差 0.03652 秒
+kishiwada-namba morning semiExpress 7-8 30 3 最大差 0.01667 秒
+kishiwada-namba morning semiExpress 7-8 60 3 最大差 0.03333 秒
+kishiwada-namba morning semiExpress 7-8 120 3 最大差 0.04167 秒
+kishiwada-namba morning semiExpress 7-8 0 3 最大差 0.03600 秒
+namba-izumisano noon local 14-15 30 2 最大差 0.05000 秒
+namba-izumisano noon local 14-15 60 2 最大差 0.03333 秒
+namba-izumisano noon local 14-15 120 2 最大差 0.05000 秒
+namba-izumisano noon local 14-15 0 2 最大差 0.04900 秒
+namba-izumisano morning local 8-9 30 3 最大差 0.05000 秒
+namba-izumisano morning local 8-9 60 3 最大差 0.06667 秒
+namba-izumisano morning local 8-9 120 3 最大差 0.10000 秒
+namba-izumisano morning local 8-9 0 3 最大差 0.07500 秒
+airport-namba morning airport 17-21 30 2 最大差 0.03333 秒
+airport-namba morning airport 17-21 60 2 最大差 0.03333 秒
+airport-namba morning airport 17-21 120 2 最大差 0.04167 秒
+airport-namba morning airport 17-21 0 2 最大差 0.03200 秒
+izumisano-namba night express 6-10 30 2 最大差 0.03333 秒
+izumisano-namba night express 6-10 60 2 最大差 0.03333 秒
+izumisano-namba night express 6-10 120 2 最大差 0.04167 秒
+izumisano-namba night express 6-10 0 2 最大差 0.03684 秒
+namba-izumisano noon local 8-9 30 2 最大差 0.03333 秒
+namba-izumisano noon local 8-9 60 2 最大差 0.01667 秒
+namba-izumisano noon local 8-9 120 2 最大差 0.04167 秒
+namba-izumisano noon local 8-9 0 2 最大差 0.01300 秒

@@ -10,7 +10,8 @@ import { kindsKey, selectableServices, serviceOf } from '../route/service';
 import { playerVehicleOptions, selectedFormation, selectedVehicleKind } from '../route/player-vehicles';
 import { lineOf } from '../route';
 import { dispatchMenu } from '../route/dispatch';
-import { createOvertake, waitsAt } from './overtake';
+import { createOvertake, remainingOpenTime, waitsAt } from './overtake';
+import { createWaitSkip } from './wait-skip';
 import { timedWaitText } from './timed-waits';
 import { updateTimedPlatformCalls } from '../audio/waiting-platform';
 import { createMeet } from './meet';
@@ -26,6 +27,8 @@ const MODES: GameMode[] = ['normal', 'recovery', 'timeOnly'];
 
 export interface Game {
   actions: GameActions;
+  /** true の間はスキップ計算中。描画・ゲームパッド・実時間の音声は更新しない。 */
+  advanceWaitSkip(traffic: (dt: number) => void, budgetMs?: number): boolean;
   /** 1フレーム進める（main のループから呼ぶ） */
   update(dt: number): void;
 }
@@ -55,6 +58,7 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
   const signals = createSignalSystem(ctx, () => setNotch(NOTCH_EB, true), meet);
   const replay = createReplay(ctx, setCamera);
   const overtake = createOvertake(ctx);
+  const skip = createWaitSkip(ctx, updateDwell);
 
   /** 種別の反映（route は resetState が書き換え済み）。変わったら描画側へ通知 */
   let appliedService = '';
@@ -72,6 +76,7 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
   }
 
   function reset() {
+    skip.cancel();
     setPaused(false);
     replay.stop();
     resetState(st, route);
@@ -83,6 +88,10 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
   /** 一時停止: 運転・停車中のみ（リプレイ・タイトル・結果では不可）。停止中は update() が何も進めない */
   const canPause = () => (st.state === 'run' || st.state === 'dwell') && ctx.cameraMode !== 'replay' && !replay.active;
   function setPaused(paused: boolean, reason: 'user' | 'hidden' = 'user') {
+    if (skip.active) {
+      if (paused && reason === 'hidden') skip.hold();
+      return;
+    }
     if (paused && !canPause()) return;
     if (st.paused === paused) return;
     st.paused = paused;
@@ -98,6 +107,7 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
   }
 
   function setNotch(n: number, force = false) {
+    if (skip.active && !force) return;
     n = Math.max(NOTCH_MIN, Math.min(NOTCH_MAX, n));
     // ATS 非常制動中は EB 固定
     if (!force && st.ats.state === 'brake') n = NOTCH_EB;
@@ -175,13 +185,7 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
     const sta = route.stations[st.target];
     if (st.doors === 'open') {
       updateTimedPlatformCalls(ctx);
-      // 遅着しても、最後の待避相手がホームを抜ける前に戸閉め予告を始めない。
-      const o = st.overtake;
-      if (o?.station === st.target && o.localStopped && !o.cleared &&
-          (o.head - o.len < sta.platform.to || waitsAt(route, ctx.service, st.target)[o.seq + 1])) {
-        st.dwellT = Math.max(st.dwellT, 15);
-      }
-      st.dwellT -= dt;
+      st.dwellT = remainingOpenTime(ctx, dt);
       const warned = 'doorWarning:' + st.target;
       if (st.dwellT <= DOOR_WARNING_LEAD && !st.flags[warned]) {
         st.flags[warned] = true;
@@ -355,6 +359,8 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
     canPause: () => canPause() || st.paused,
     togglePause: () => setPaused(!st.paused),
     setPaused,
+    waitTargets: skip.targets,
+    skipWait: skip.start,
     quitToTitle,
     cycleCamera: () => {
       if (replay.active || st.paused) return;
@@ -397,6 +403,7 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
 
   const game: Game = {
     actions,
+    advanceWaitSkip: skip.advance,
     update(dt) {
       if (st.paused) return; // 一時停止中: 時刻・信号・待避/行き違い・ATS タイマーを進めない
       if (st.state === 'run') step(dt);

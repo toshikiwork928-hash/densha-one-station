@@ -39,10 +39,10 @@ export function createRunPasses(ctx: GameContext, trafficLivery: TrafficLivery):
   const clear = () => { for (const a of actors) drop(a); actors = []; done.clear(); };
   events.on('reset', clear);
 
-  events.on('frame', ({ dt }) => {
+  events.onTrafficFrame(({ dt }, skipping) => {
     const playing = st.state === 'run' || st.state === 'dwell';
     if (!playing) return;
-    if (st.paused) return;
+    if (st.paused && !skipping) return;
     const me = serviceOf(route, st.sel.service);
     if (!me) return;
     const ps = st.train.s;

@@ -18,7 +18,7 @@ import { createPlatformVoice } from './platform-voice';
 import { createCabVoice } from './cab-voice';
 import { createAnnouncer, type SpeechLine } from './announce';
 import { approachMessages, departureMessages, doorWarning, isTerminus, previewSpeech, terminusText } from './announce-text';
-import { waitingCallEligible, type WaitingCall } from './waiting-platform';
+import { DEPARTURE_CALL_LEAD, waitingCallEligible, type WaitingCall } from './waiting-platform';
 import { createWaitingTrafficSound, waitingTrafficSample } from './waiting-traffic';
 import { createSettings, renderSettingsUi, type SettingsStore } from './settings';
 
@@ -152,6 +152,9 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     else { if (ac && ac.state !== 'closed') void ac.resume(); announcer.resume(); }
   });
   events.on('reset', () => { silenceAll(); doorsOpen = false; });
+  // ポーズ自体では予約を保つ。場面を選んだときだけ、録音・合成・読込中の案内を取り消す。
+  // 計算中も paused のため、通り過ぎた案内は waitingCallEligible がキューに入れない。
+  events.on('waitSkip', stopAnnouncements);
   events.on('notch', e => { if (!p) return; p.alarms.click(e.notch); p.brakes.notch(e.notch, e.prev); });
   events.on('stop', () => p?.brakes.stopped());
   events.on('jointPass', e => p?.running.joint(e.v, e.s, Math.floor(e.s / JOINT_INTERVAL) * JOINT_INTERVAL));
@@ -215,7 +218,9 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     else if (e.kind === 'brake') { p.alarms.atsBell(false); p.alarms.atsBuzzer(true); }
     else { p.alarms.atsBell(false); p.alarms.atsBuzzer(false); }
   });
-  events.on('overtakingHorn', e => p?.alarms.horn(1.3, { far: Math.max(0, Math.min(1, e.distance / 700)), pitch: 1.03 }));
+  events.on('overtakingHorn', e => {
+    if (!ctx.state.paused) p?.alarms.horn(1.3, { far: Math.max(0, Math.min(1, e.distance / 700)), pitch: 1.03 });
+  });
   events.on('oncomingPass', e => p?.ambience.pass(e.proximity));
   events.on('envChange', e => p?.ambience.setEnv(e));
   events.on('crossing', e => p?.alarms.crossing(e.id, e.active, e.distance, ctx.state.train.v));
@@ -255,7 +260,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     const callOwn = shouldCallDeparture(sta, ctx.service, dynamic || timed.length > 0, target === st.fromIndex);
     const buzzer = shouldCallDeparture(sta, ctx.service, dynamic && isDepartureWaitStation(ctx.route, target));
     const key = 'departCall:' + target;
-    if (callOwn && !flags[key] && dwellT <= 14 && dwellT > 5.6 && !announcer.busy && !platform?.busy) {
+    if (callOwn && !flags[key] && dwellT <= DEPARTURE_CALL_LEAD && dwellT > 5.6 && !announcer.busy && !platform?.busy) {
       flags[key] = true;
       playPlatform(departureAt(sta));
     }

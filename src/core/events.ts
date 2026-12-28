@@ -7,6 +7,10 @@ import type { TrainState } from '../sim/train';
 export interface EventMap {
   /** 毎フレーム（状態に関係なく）。描画系の更新用 */
   frame: { dt: number; time: number; state: GameStateName; titleHead?: number; titleModel?: 'rapit' | 'southern' };
+  /** 停車中に場面を選んだときだけ。通常のポーズ解除とは別に、古い放送などを取り消す。 */
+  waitSkip: { from: number; to: number };
+  /** スキップの途中は交通・乗降だけを進め、描画・入力・音のフレームは配信しない。 */
+  waitStep: EventMap['frame'];
   /** 走行シミュレーション1ステップ後（state==='run' のときのみ） */
   tick: { dt: number; train: Readonly<TrainState> };
   /** ゲーム状態遷移 */
@@ -91,6 +95,13 @@ export class EventBus {
     const list = (this.handlers[name] ??= []) as Handler<K>[];
     list.push(fn);
     return () => this.off(name, fn);
+  }
+
+  /** 列車・踏切・乗客は描画を省く間も通常と同じ順序で更新する。 */
+  onTrafficFrame(fn: (frame: EventMap['frame'], skipping: boolean) => void): () => void {
+    const offFrame = this.on('frame', e => fn(e, false));
+    const offStep = this.on('waitStep', e => fn(e, true));
+    return () => { offFrame(); offStep(); };
   }
 
   off<K extends EventName>(name: K, fn: Handler<K>): void {

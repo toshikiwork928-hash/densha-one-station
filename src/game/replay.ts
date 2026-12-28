@@ -20,12 +20,20 @@ const INTERVAL = 0.1;
 export function createReplay(ctx: GameContext, setCamera: (m: CameraMode) => void): Replay {
   const { events, route } = ctx, st = ctx.state;
   let rec: ReplaySample[] = [];
+  // tick の無い停車区間のうち、実際に選んで省いた部分だけリプレイでも飛ばす。
+  const skips: { from: number; to: number }[] = [];
+  let skipStart: number | undefined;
   let lastT = -1;
   let active = false, head = 0, idx = 0, speed = 1;
   let saved: typeof st.train | null = null, savedT = 0;
 
   const push = () => { rec.push({ t: st.t, s: st.train.s, v: st.train.v, notch: st.train.notch }); lastT = st.t; };
-  events.on('start', () => { rec = []; lastT = -1; });
+  events.on('start', () => { rec = []; lastT = -1; skips.length = 0; skipStart = undefined; });
+  events.on('waitSkip', e => { skipStart = e.from; });
+  events.on('pause', () => {
+    if (skipStart != null && st.t > skipStart) skips.push({ from: skipStart, to: st.t });
+    skipStart = undefined;
+  });
   events.on('tick', () => { if (lastT < 0 || st.t - lastT >= INTERVAL) push(); });
   events.on('arrive', push);
   events.on('result', push);
@@ -57,6 +65,7 @@ export function createReplay(ctx: GameContext, setCamera: (m: CameraMode) => voi
       const cur = rec[idx];
       speed = focusAt(cur.s, cur.v) ? 1 : 3;
       head += dt * speed;
+      for (const { from, to } of skips) if (head >= from && head < to) head += to - from;
       while (idx < rec.length - 2 && rec[idx + 1].t <= head) idx++;
       const a = rec[idx], b = rec[idx + 1];
       if (head >= rec[rec.length - 1].t) { stop(); return null; }

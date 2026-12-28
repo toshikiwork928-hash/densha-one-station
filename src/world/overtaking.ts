@@ -74,7 +74,7 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
   reset();
   events.on('reset', reset);
 
-  function showEncounter(plan: ReturnType<typeof scheduledOvertakes>[number], head: number, doors: boolean, left: number, openness: number) {
+  function showEncounter(plan: ReturnType<typeof scheduledOvertakes>[number], head: number, doors: boolean, left: number, openness: number, skipping: boolean) {
     const { encounter, index, consist, lane } = plan;
     if (occupied.some(t => t.no === encounter.no || !separatedBodies(head, plan.length, lane, t.head, t.length, t.lane))) return;
     occupied.push({ no: encounter.no, head, length: plan.length, lane });
@@ -85,6 +85,8 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
     const v = view(consist.kind, consist.units!, consist.label!, consist.unitKinds, encounter.dest, '', `encounter:${encounter.no}`);
     v.group.userData.trainNo = encounter.no;
     v.group.visible = true;
+    // 線路の占有・編成の割当を保ち、乗客が参照する開扉中の列車はスキップ中も配置する。
+    if (skipping && (!doors || openness < 1 || index !== st.target)) return;
     for (const c of v.cars) c.setDoors(doors && !!side, side ?? undefined, side ? openness : 0);
     place(v, head, lane);
     if (side && doors && openness === 1 && left > 0) boarding.push({train:v.group,station:index,left});
@@ -115,7 +117,7 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
     for (const c of v.cars) c.setDoors(!!side, side ?? undefined);
     place(v, head, latAt);
   }
-  events.on('frame', () => {
+  events.onTrafficFrame((_, skipping) => {
     boarding.length = 0;
     for (const v of cache.values()) v.group.visible = false;
     const playing = st.state === 'run' || st.state === 'dwell' || st.state === 'result';
@@ -132,7 +134,7 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
       if (lastStation !== o.station) { lastStation = o.station; hornDone = false; }
       const connecting = o.stage === 'stopped' && o.localStopped;
       const openness = connecting ? dwellingDoors(PASSER_DWELL-o.dwellLeft,o.dwellLeft) : 0;
-      if (actual) showEncounter(actual, o.head, connecting, o.dwellLeft, openness);
+      if (actual) showEncounter(actual, o.head, connecting, o.dwellLeft, openness, skipping);
       else {
         const svc = serviceOf(route, o.passedBy)!;
         const v = view(svc.kind, svc.units, svc.name, svc.unitKinds, destOf(route, svc), '', `passing:${o.station}:${o.seq}`);
@@ -157,7 +159,7 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
         if (motion.head < route.extent.from || motion.head - plan.length > route.extent.to) continue;
         const left = plan.encounter.departure - 3 - clock;
         const openness = left > 0 ? dwellingDoors(clock - plan.encounter.arrival, left) : 0;
-        showEncounter(plan, motion.head, motion.doors, left, openness);
+        showEncounter(plan, motion.head, motion.doors, left, openness, skipping);
       }
       return;
     }

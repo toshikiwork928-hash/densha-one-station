@@ -212,7 +212,7 @@ export function buildCrossings(ctx: GameContext, oncoming: OncomingSystem, appro
   onLight(ctx, n => { night = n; });
   events.on('reset', () => { for (const r of rts) { if (r.active) events.emit('crossing', { id: r.id, s: r.s, active: false, distance: r.s - ctx.state.train.s }); r.active = false; r.car.visible = false; r.arm = 0; } });
 
-  events.on('frame', ({ dt, time }) => {
+  events.onTrafficFrame(({ dt, time }, skipping) => {
     const { s } = ctx.state.train;
     const spans = oncoming.activeSpans();
     for (const r of rts) {
@@ -233,6 +233,7 @@ export function buildCrossings(ctx: GameContext, oncoming: OncomingSystem, appro
         if (r.emitT <= 0) { r.emitT = .2; events.emit('crossing', { id: r.id, s: r.s, active: true, distance: d }); }
         if (r.t > ARM_DELAY) r.arm = Math.min(1, r.arm + dt / ARM_TIME);
       } else r.arm = Math.max(0, r.arm - dt / ARM_TIME);
+      if (skipping) continue; // 位置・点滅は再描画時に最新の遮断状態を使う。
       for (const a of r.arms) a.rotation.x = -Math.PI / 2 * (r.arm * r.arm * (3 - 2 * r.arm)) * .985;
       // 交互点滅（約 50 回/分）
       const ph = r.active ? Math.floor(time / .6) % 2 : -1;

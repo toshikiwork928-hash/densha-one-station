@@ -486,9 +486,11 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
     });
   }
 
-  events.on('frame', ({ dt }) => {
-    if ((st.state !== 'run' && st.state !== 'dwell') || st.paused) return;
-    if (timed.update()) return;
+  let pendingView = false;
+  events.onTrafficFrame(({ dt }, skipping) => {
+    if ((st.state !== 'run' && st.state !== 'dwell') || (st.paused && !skipping && !pendingView)) return;
+    pendingView = skipping; // 画面を隠して一時停止を維持する場合も、移動後の車体位置に合わせる。
+    if (timed.update(skipping)) return;
     if (!planned) applyPlan();
     const ps = st.train.s, pv = st.train.v;
     let p = updateMeet(ps, pv);
@@ -507,6 +509,7 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
     if (p >= 0) events.emit('oncomingPass', { proximity: p });
   });
   events.on('reset', () => {
+    pendingView = false;
     timed.reset();
     planned = false;
     for (const o of trains) { Object.assign(o, { active: false, done: false, started: false }); release(o); }
