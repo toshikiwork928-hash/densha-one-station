@@ -7,6 +7,8 @@ import { arrivedCall, connectingCall } from '../audio/platform-text';
 import { localConnectionEncounter, namedConnection } from '../audio/connection-info';
 import { sakaiLayout } from '../route/sakai-layout';
 import type { Route, ServiceSpec } from '../route/types';
+import { departureTime } from '../route/real-diagram';
+import { customRecovery } from './recovery';
 
 /** 通過列車の速度 [km/h] */
 const PASS_KMH = 80;
@@ -105,6 +107,19 @@ export function createOvertake(ctx: GameContext): Overtake {
   };
   const banner = (text: string, sec = 3) => events.emit('banner', { text, sec });
 
+  // 自車が遅れ、後続列車が既に進入していれば接近からやり直さない。
+  // 動的列車が現れるはずの時点で、相手の進入が先なら描画も実時計に引き継ぐ。
+  // 途中で減速しても別の相手を重ねない。停車確定時に終了済みの待避を除く。
+  function useClock(index: number, seq: number, eta = 0): boolean {
+    const plan = st.recoveryTraffic;
+    if (!plan || !customRecovery(st)) return false;
+    if (index >= st.endIndex || st.timedWaits.some(w => w.index === index)) return true;
+    const first = plan.waits.find(w => w.index === index && w.seq === seq);
+    if (st.t + eta < (first?.entry ?? departureTime(route, index))) return false;
+    st.timedWaits.push(...plan.waits.filter(w => w.index === index && w.seq >= seq && st.t < w.clear));
+    return true;
+  }
+
   /** 優等列車を出現させる（普通がこの駅へ向かっている間 / 駅から始めるとき / 前の列車が抜けた後）。arriveIn = 到着までの秒数、seq = この駅で何本目か */
   function spawn(index: number, arriveIn: number, seq = 0): void {
     const svc = serviceOf(route, st.sel.service), passer = waitsAt(route, svc, index)[seq];
@@ -146,7 +161,7 @@ export function createOvertake(ctx: GameContext): Overtake {
     if (rem > 2500) return;
     // 停止までの見込み時間（巡航 + 減速）
     const dB = v * v / (2 * .65), eta = 3 + (rem > dB ? (rem - dB) / v + 2 * dB / v : 2 * Math.max(rem, 0) / v);
-    if (eta + ARRIVE_GAP - p.tArrive <= SPAWN_EARLY) spawn(st.target, p.tArrive);
+    if (eta + ARRIVE_GAP - p.tArrive <= SPAWN_EARLY && !useClock(st.target, 0, eta)) spawn(st.target, p.tArrive);
   }
 
   return {
@@ -154,9 +169,12 @@ export function createOvertake(ctx: GameContext): Overtake {
       const svc = serviceOf(route, st.sel.service), list = waitsAt(route, svc, index);
       if (!svc || !list.length || !route.services) return null;
       const sta = route.stations[index];
-      if (!st.overtake || st.overtake.station !== index) spawn(index, ARRIVE_GAP);
+      if (!st.overtake || st.overtake.station !== index) {
+        if (useClock(index, 0)) return null;
+        spawn(index, ARRIVE_GAP);
+      }
       const o = st.overtake;
-      if (!o) return null;
+      if (!o || o.station !== index) return null;
       o.localStopped = true;
       const parts = list.map(ps => ps.stops.includes(index) ? `${ps.name}を待ち合わせ` : `${ps.name}の通過を待ち`);
       const text = `${sta.name}で後続の${parts.join('、')}ます。出発信号が進行になるまで待て`;
@@ -215,7 +233,7 @@ export function createOvertake(ctx: GameContext): Overtake {
       }
       if (!o.cleared && o.head - o.len > z.outTo + CLEAR_DIST) {
         const next = waitsAt(route, serviceOf(route, st.sel.service), o.station)[o.seq + 1];
-        if (next) {
+        if (next && !useClock(o.station, o.seq + 1)) {
           // 続けて次の列車を待つ（出発信号は停止のまま）
           banner(`${serviceOf(route, o.passedBy)!.name} ${o.stopAt != null ? '発車' : '通過'}。続いて${next.name}を待つ`, 3);
           spawn(o.station, NEXT_ARRIVE, o.seq + 1);

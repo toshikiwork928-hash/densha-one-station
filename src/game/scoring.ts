@@ -1,6 +1,7 @@
 // 停止判定と採点
 import type { Route, ServiceId } from '../route/types';
 import type { GameMode, GameState, Penalties } from './state';
+import { customRecovery, recoveryTarget, regainedSeconds } from './recovery';
 
 export interface StopJudgement {
   index: number;
@@ -44,6 +45,9 @@ export interface GameResult {
   passes: PassJudgement[];
   penalties: Penalties;
   mode: GameMode;
+  /** 分指定の遅延回復でのみ、到着時の回復量と採点基準を結果に示す。 */
+  recoveryStart?: number;
+  originSignalWait?: number;
   stageId: string;
   /** 運行種別 */
   service: ServiceId;
@@ -66,6 +70,17 @@ const RULES: Record<GameMode, { stop: number; time: number; safe: number; tol: n
 
 export const rulesFor = (mode: GameMode) => RULES[mode];
 
+/** 分指定時は維持で半分、各駅までの累計短縮に比例して残り半分を加える。 */
+function recoveryPoints(st: GameState, delay: number, jolt: boolean): number {
+  const r = RULES.recovery, base = r.time / 2;
+  const gain = regainedSeconds(st.lateStart, delay, st.originSignalWait);
+  const target = recoveryTarget(st.lateStart, st.stops.length + 1);
+  const bonus = jolt || safetyDeductions(st).length ? 0 : base * Math.min(1, Math.max(0, gain) / target);
+  const late = Math.max(0, -gain - r.tol) * r.lateSlope;
+  const early = Math.max(0, -delay - 5) * r.earlySlope;
+  return Math.max(0, base + bonus - late - early);
+}
+
 export function judgeStop(route: Route, st: GameState, index: number, kind: 'stop' | 'overrun'): StopJudgement {
   const sta = route.stations[index], R = RULES[st.sel.mode];
   const err = st.train.s - sta.stopS, delay = st.t - sta.scheduledArrival;
@@ -73,9 +88,12 @@ export function judgeStop(route: Route, st: GameState, index: number, kind: 'sto
   let stopPts = 0, timePts = 0;
   if (kind === 'stop') {
     stopPts = R.stop * Math.max(0, 1 - Math.max(0, Math.abs(err) - STOP_FULL_CREDIT_M) * 8 / 50);
-    const off = delay > 0 ? Math.max(0, delay - R.tol) * R.lateSlope
-      : Math.max(0, -delay - (st.sel.mode === 'recovery' ? 5 : R.tol)) * R.earlySlope;
-    timePts = Math.max(0, R.time - off);
+    if (customRecovery(st)) timePts = recoveryPoints(st, delay, jolt);
+    else {
+      const off = delay > 0 ? Math.max(0, delay - R.tol) * R.lateSlope
+        : Math.max(0, -delay - (st.sel.mode === 'recovery' ? 5 : R.tol)) * R.earlySlope;
+      timePts = Math.max(0, R.time - off);
+    }
   }
   return { index, kind, err, delay, t: st.t, notchAtStop: st.notchAtStop, jolt, stopPts, timePts };
 }
@@ -109,6 +127,8 @@ export function scoreGame(st: GameState): GameResult {
     kind, rank, stopPts, timePts, safePts, total: Math.round(stopPts + timePts + safePts),
     overspeed: st.overspeed, eb: st.eb, last, stops,
     passes: st.passes, penalties: { ...st.penalties }, mode: st.sel.mode, stageId: st.sel.stageId, service: st.sel.service,
+    recoveryStart: customRecovery(st) ? st.lateStart : undefined,
+    originSignalWait: st.originSignalWait || undefined,
     max: { stop: R.stop, time: R.time, safe: R.safe },
   };
 }

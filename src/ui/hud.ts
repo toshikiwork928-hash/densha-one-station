@@ -8,6 +8,7 @@ import type { GameContext } from '../core/context';
 import { $, fmtClock } from '../core/dom';
 import { ASPECT_LABEL, ASPECT_LIMIT } from '../game/preceding';
 import { departureTime } from '../game/state';
+import { customRecovery, delayText } from '../game/recovery';
 import { destOf, serviceOf, unitsLabel } from '../route/service';
 import { drawMeter } from './meter';
 import { terminalDistance as distanceToTerminal, terminalSpeedLimit } from '../game/terminal-ats';
@@ -142,8 +143,15 @@ export function attachHud(ctx: GameContext): void {
   const renderNotches = () => { for (const [n, d] of notchEls) d.classList.toggle('on', n === st.train.notch); };
 
   let bannerTimer = 0;
-  const showBanner = (text: string, sec: number) => { el.banner.textContent = text; el.banner.classList.add('show'); bannerTimer = sec; };
+  const showBanner = (text: string, sec: number) => {
+    el.banner.textContent = text;
+    el.banner.classList.toggle('recovery', st.sel.mode === 'recovery');
+    el.banner.classList.add('show');
+    bannerTimer = sec;
+  };
 
+  // 発車した瞬間に「次駅の到着定刻」との差へ切り替わる。直前の実際の発車遅れも残す。
+  let departed = '';
   function updateSide() {
     const sigs = route.signals ?? [], n = st.nextSignal;
     if (n >= 0 && sigs[n]) {
@@ -164,7 +172,10 @@ export function attachHud(ctx: GameContext): void {
     sx.door.classList.toggle('on', st.doors === 'closed');
     sx.door.textContent = open ? 'ドア開' : closing ? '戸閉め中' : '戸閉';
     const ot = st.overtake, waiting = st.state === 'dwell' && !!ot && !ot.cleared && ot.station === st.target;
-    sx.doorTxt.textContent = st.state === 'dwell' ? (open ? ` 戸閉めまで ${Math.ceil(st.dwellT)}秒` : closing ? ' 発車できません' : waiting ? ' 通過待ち' : ' 力行で発車') : '';
+    sx.doorTxt.textContent = st.state === 'dwell'
+      ? (open ? ` 戸閉めまで ${Math.ceil(st.dwellT)}秒` : closing ? ' 発車できません' : waiting ? ' 通過待ち' : ' 力行で発車')
+      : st.state === 'run' ? departed : '';
+    if (st.state === 'dwell' && st.doors === 'closed' && st.signals[n] === 'R') sx.doorTxt.textContent = ' 出発信号待ち';
     // 単線の交換駅: 対向列車が着くまで行き違い待ち
     const mt = st.meet;
     if (st.state === 'dwell' && !open && !closing && mt && mt.station === st.target && !mt.arrived) sx.doorTxt.textContent = ' 対向列車の行き違い待ち';
@@ -179,7 +190,11 @@ export function attachHud(ctx: GameContext): void {
     el.clock.textContent = fmtClock(now);
     const running = st.state === 'run' || st.state === 'dwell';
     const remain = (dwelling() ? departureTime(route, targetIndex()) : sta.scheduledArrival) - st.t;
-    if (running && remain < 0) { el.delay.textContent = `(遅れ ${Math.floor(-remain)}秒)`; el.delay.className = 'late'; }
+    if (running && remain <= -1) {
+      const diff = delayText(-remain);
+      el.delay.textContent = st.state === 'run' && customRecovery(st) ? `(${diff}経過)` : `(遅れ ${diff})`;
+      el.delay.className = 'late';
+    } else if (running && remain <= 0) { el.delay.textContent = '(定刻)'; el.delay.className = 'early'; }
     else { el.delay.textContent = running ? `(あと ${Math.ceil(remain)}秒)` : ''; el.delay.className = 'early'; }
     el.limit.textContent = lim < Infinity ? String(Math.floor(lim + 1e-6)) : '-';
     // 信号による制限が線路の制限より低いときは標識を黄色で強調（判定は loop.ts と同じ min(線路, 信号)）
@@ -374,8 +389,12 @@ export function attachHud(ctx: GameContext): void {
   renderTarget();
   renderNotches();
   events.on('notch', renderNotches);
-  events.on('reset', () => { renderNotches(); renderTarget(); });
-  events.on('depart', renderTarget);
+  events.on('reset', () => { departed = ''; renderNotches(); renderTarget(); });
+  events.on('depart', ({ index }) => {
+    const late = st.t - departureTime(route, index);
+    departed = customRecovery(st) ? ' 発車時 ' + (late >= 1 ? delayText(late) + '遅れ' : '定刻') : '';
+    renderTarget();
+  });
   events.on('arrive', renderTimetable);
   events.on('stateChange', renderTarget);
   events.on('banner', e => showBanner(e.text, e.sec));

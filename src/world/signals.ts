@@ -153,7 +153,12 @@ export function buildSignals(ctx: GameContext): void {
     if (hd.role === 'single') return passing && sS < st.train.s ? 'G' : a; // 自列車の後方を通過列車が進む
     // 待避線を使う駅と春木の始発専用線は、副線側の灯器が自列車の信号。
     const onLoop = hd.station === bayStation ? track.pathLat(sS) < -1 : !!ctx.route.stations[hd.station].enterLoop;
-    if (hd.role === 'loop') return onLoop ? a : 'R';
+    if (hd.role === 'loop') {
+      // 本線の急行が先に発車した場合に、副線の灯器まで同時に進行にしない。
+      const merging = a === 'R' && st.state === 'dwell' && st.target === hd.station &&
+        st.recoveryTraffic?.merges.some(m => m.signal === hd.i && m.index === hd.station && st.t >= m.approach && st.t < m.passing);
+      return onLoop ? a : merging ? 'G' : 'R';
+    }
     const through = st.timedWaits.some(w => w.signal === hd.i && w.index === hd.station && st.t >= w.approach && st.t < w.passing);
     return onLoop ? (passing || through ? 'G' : 'R') : a;
   };

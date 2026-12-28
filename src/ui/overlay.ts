@@ -9,7 +9,8 @@ import { realTrainFor } from '../route/real-diagram';
 import { lineFromHash, lineOfRoute } from './lines';
 import type { GameResult } from '../game/scoring';
 import { safetyDeductions } from '../game/scoring';
-import { MODE_LABEL, departureTime, findStage, stagesOf, type GameMode } from '../game/state';
+import { MODE_LABEL, departureTime, findStage, lateStartFor, stagesOf, type GameMode } from '../game/state';
+import { RECOVERY_DELAYS, customRecovery, delayText, departureConflict, recoveryTarget, regainedSeconds } from '../game/recovery';
 import { carsOf, destOf, serviceOf, unitsLabel } from '../route/service';
 import { playerVehicleOptions, selectedFormation, selectedVehicleKind } from '../route/player-vehicles';
 import { formationVariants } from '../route/formation-kinds';
@@ -55,7 +56,7 @@ function unitLabel(kind: TrainKind, cars: number) {
 
 const MODE_DESC: Record<GameMode, string> = {
   normal: '目安速度を参考に手動で運転。停止位置・定時・安全で採点',
-  recovery: '遅れて発車。遅着に厳しい',
+  recovery: '最大10分の遅れ',
   timeOnly: '定時と安全のみ採点',
 };
 
@@ -182,7 +183,25 @@ export function attachOverlay(ctx: GameContext) {
     const svcs = menu.services.map(v => `<button data-service="${v.id}" aria-pressed="${v.id === service}" class="svc-${v.id} ${v.id === service ? 'on' : ''}">${v.name}</button>`).join('');
     const dynamicWait = svc?.waits?.filter(w => w.station >= stage.from && w.station < stage.to)
       .map(w => { const p = serviceOf(route, w.passedBy); return `<b>${route.stations[w.station].name}で${p?.name ?? ''}の${p?.stops.includes(w.station) ? '待ち合わせ' : '通過待ち'}</b>（出発信号が進行になってから発車）`; }).join('、') ?? '';
-    const wait = [dynamicWait, ...st.timedWaits.map(w => w.text)].filter(Boolean).join('、');
+    const custom = customRecovery(st);
+    const wait = custom ? '' : [dynamicWait, ...st.timedWaits.map(w => w.text)].filter(Boolean).join('、');
+    const departure = route.startClock + departureTime(route, stage.from);
+    const conflict = departureConflict(st, stage.from, st.t);
+    const estimate = conflict ? route.startClock + conflict.clear : departure + st.lateStart;
+    const delayPicker = st.sel.mode === 'recovery' ? `
+      <div class="stationPick recoveryPick">
+        <label>発車の遅れ<select data-recovery-delay>
+          <option value="">標準（${delayText(lateStartFor(stage, 'recovery'))}）</option>
+          ${RECOVERY_DELAYS.map(sec => `<option value="${sec}" ${sec === st.lateStart ? 'selected' : ''}>${delayText(sec)}</option>`).join('')}
+        </select></label>
+        <div>発車の目安${conflict ? '（信号待ち）' : ''}<b>${fmtClock(estimate)}</b></div>
+      </div>` : '';
+    const start = conflict ? `${first.name}で先行列車の合流を待ちます。${custom ? '回復の基準に信号待ち' + st.originSignalWait.toFixed(1) + '秒を含めます。' : ''}`
+      : custom ? '' : `${first.name}を${st.lateStart ? delayText(st.lateStart) + '遅れで' : '定刻に'}発車。`;
+    const target = delayText(recoveryTarget(st.lateStart, stops.length + 1));
+    const goal = custom
+      ? `信号と速度制限を守り、できる範囲で遅れを縮めよう。発車の目安と同じ遅れなら回復点は20点。${stops.length ? '停車駅ごとに20秒ずつ、計' + target + 'まで' : target}の短縮で最大40点。安全減点があった駅以降は加算なし。`
+      : `${last.name}${st.sel.mode === 'timeOnly' ? 'に' : 'の<b>停止位置ピッタリ</b>に'}<b>定刻どおり</b>止めよう。`;
     const origins = [...new Set(stages.map(s => s.from))].sort((a, b) => a - b);
     const goals = stages.filter(s => s.from === stage.from);
     const whole = stages[stages.length - 1], next = goals[0], through = goals[goals.length - 1];
@@ -212,12 +231,12 @@ export function attachOverlay(ctx: GameContext) {
         ${svc ? `<span class="svcBadge svc-${svc.id}">${svc.name}</span>` : ''}
       </div>
       <div class="dispatchPath">
-        <div><b>${first.name}</b><small>${fmtClock(route.startClock + departureTime(route, stage.from))} 発</small></div>
+        <div><b>${first.name}</b><small>${st.lateStart ? '定刻 ' : ''}${fmtClock(departure)} 発</small></div>
         <div class="dispatchDistance">${km} km
           <div class="dispatchRail" aria-hidden="true">${via.map(x => `<i class="${x.pass ? 'pass' : ''}"></i>`).join('')}</div>
           <small>途中停車 ${stops.length}駅</small>
         </div>
-        <div><b>${last.name}</b><small>${fmtClock(route.startClock + last.scheduledArrival)} 着</small></div>
+        <div><b>${last.name}</b><small>${st.lateStart ? '定刻 ' : ''}${fmtClock(route.startClock + last.scheduledArrival)} 着</small></div>
       </div>
       <div class="dispatchSpec">
         ${svc ? `<button data-jump="car">車両<b>${unitLabel(selectedVehicleKind(svc), svc.cars)}</b></button>` : ''}
@@ -251,11 +270,12 @@ export function attachOverlay(ctx: GameContext) {
           </div>
           ${svc ? `<p class="dispatchHint">${svc.name}　${svcDesc(route, svc)}</p>` : ''}
           <div class="selLbl">モード <kbd>↑ ↓</kbd></div><div class="sel" id="selMode">${modes}</div>
+          ${delayPicker}
           <details class="dispatchItinerary" ${itineraryOpen ? 'open' : ''}>
             <summary>停車駅と通過駅を確認</summary>
             <ol aria-label="選択中の運転区間">${itinerary}</ol>
           </details>
-          <p class="brief">${st.lateStart ? `${first.name}を${st.lateStart}秒遅れで発車。` : `${first.name}を定刻に発車。`}${last.name}${st.sel.mode === 'timeOnly' ? 'に' : 'の<b>停止位置ピッタリ</b>に'}<b>定刻どおり</b>止めよう。${notes ? notes + '。' : ''}${wait ? wait + '。' : ''}信号（YG 65 / Y 45 / R 停止）に従うこと。</p>
+          <p class="brief">${start}${goal}${notes ? notes + '。' : ''}${wait ? wait + '。' : ''}信号（YG 65 / Y 45 / R 停止）に従うこと。</p>
         </div>
       </div>
     </div>
@@ -279,7 +299,7 @@ export function attachOverlay(ctx: GameContext) {
     </div>
     <div id="titleExtra" hidden></div>
     <footer class="dispatchStart">
-      <div><b>${MODE_LABEL[st.sel.mode]}</b><span class="dispatchDestination">列車の行先　${destOf(route, svc)}</span></div>
+      <div><b>${MODE_LABEL[st.sel.mode]}${st.lateStart ? ' ' + delayText(st.lateStart) : ''}</b><span class="dispatchDestination">列車の行先　${destOf(route, svc)}</span></div>
       <button class="btn" id="go" ${ready ? '' : 'disabled'}>${ready ? '出発（Enter）' : '3D素材を読み込み中…'}</button>
     </footer>
     <p class="sub credit">3D素材: Kenney / Quaternius（CC0）。店名・塗装は架空。実在の路線・駅を参考にした概形</p>`;
@@ -345,6 +365,8 @@ export function attachOverlay(ctx: GameContext) {
       const list = Object.keys(MODE_LABEL), cur = list.indexOf(st.sel.mode), to = list.indexOf(b.dataset.mode!);
       ctx.actions.selectMode(to - cur);
     });
+    const delay = card.querySelector<HTMLSelectElement>('[data-recovery-delay]');
+    if (delay) delay.onchange = () => ctx.actions.selectRecoveryDelay(delay.value ? Number(delay.value) : undefined);
     // 他モジュールの設定 UI を受け取り、各タブへ振り分ける
     const extra = $('titleExtra');
     events.emit('titleRender', { container: extra });
@@ -396,6 +418,24 @@ export function attachOverlay(ctx: GameContext) {
     const stage = findStage(route, r.stageId);
     const sta = route.stations[j.index];
     const sgn = (x: number, d = 1) => `${x >= 0 ? '+' : ''}${x.toFixed(d)}`;
+    let recoveryRow = '';
+    if (r.recoveryStart && r.kind === 'stop') {
+      const hold = r.originSignalWait ?? 0;
+      const gain = Number(regainedSeconds(r.recoveryStart, delay, hold).toFixed(1));
+      const setting = '初期遅延 ' + delayText(r.recoveryStart);
+      if (hold) recoveryRow = `<tr><td>${setting}</td><td>信号待ち +${hold.toFixed(1)} 秒</td></tr>`;
+      const reference = hold ? '発車の基準 ' + (r.recoveryStart + hold).toFixed(1) + '秒' : setting;
+      recoveryRow += `<tr><td>${reference}</td><td>${gain < 0 ? '遅れ拡大' : '回復'} ${Math.abs(gain).toFixed(1)} 秒</td></tr>`;
+    }
+    // 定刻差と同じ0.1秒単位で丸め、秒の繰り上がりで表示が食い違わないようにする。
+    const arrival = route.startClock + j.t;
+    const arrivalText = r.recoveryStart ? fmtClock(Math.round(arrival * 10) / 10) + '.' + Math.round(arrival * 10) % 10 : fmtClock(arrival);
+    // 内訳を先に整数へ丸めると、合計と1点違って見えることがある。
+    const points = r.recoveryStart
+      ? `<td colspan="2"><div class="recoveryPoints"><span>停止 <b>${r.stopPts.toFixed(1)}/${r.max.stop}</b></span>
+          <span>回復 <b>${r.timePts.toFixed(1)}/${r.max.time}</b></span>
+          <span>安全 <b>${r.safePts.toFixed(1)}/${r.max.safe}</b></span></div></td>`
+      : `<td>停止 / 定時 / 安全</td><td>${Math.round(r.stopPts)}/${r.max.stop} · ${Math.round(r.timePts)}/${r.max.time} · ${Math.round(r.safePts)}/${r.max.safe}</td>`;
     const errTxt = `${sgn(err, 2)} m（${err >= 0 ? '行き過ぎ' : '手前'}）`;
     // 駅ごとの表（停車・通過を駅順に）
     const rows = [
@@ -408,16 +448,17 @@ export function attachOverlay(ctx: GameContext) {
     card.innerHTML = `
     <h1>${r.kind === 'overrun' ? '失格' : `${sta.name} 到着`}<small>${svcName}${route.stations[stage.from].name} → ${route.stations[stage.to].name}・${MODE_LABEL[r.mode]}モード</small></h1>
     <div class="rank ${r.rank}">${r.rank}</div>${note}
-    <table class="res">
+    <table class="res${r.recoveryStart ? ' recoveryResult' : ''}">
       <tr><td>停止位置誤差</td><td>${errTxt}</td></tr>
-      <tr><td>到着時刻（定刻比）</td><td>${fmtClock(route.startClock + j.t)}（${sgn(delay)} 秒）</td></tr>
+      <tr><td>${r.recoveryStart ? '到着' : '到着時刻'}（定刻比）</td><td>${arrivalText}（${sgn(delay)} 秒）</td></tr>
+      ${recoveryRow}
       <tr><td>速度超過時間</td><td>${r.overspeed.toFixed(1)} 秒</td></tr>
       <tr><td>非常ブレーキ使用</td><td>${r.eb ? 'あり' : 'なし'}</td></tr>
       <tr><td>停車時の衝動</td><td>${j.jolt ? `あり（${notchName(j.notchAtStop)}で停車）` : 'なし'}</td></tr>
-      <tr><td>停止 / 定時 / 安全</td><td>${Math.round(r.stopPts)}/${r.max.stop} · ${Math.round(r.timePts)}/${r.max.time} · ${Math.round(r.safePts)}/${r.max.safe}</td></tr>
+      <tr>${points}</tr>
     </table>
     ${r.stops.length + r.passes.length > 1 ? `<table class="res st"><tr><td>駅</td><td>停止位置</td><td>定刻比</td><td>点</td></tr>${rows}</table>` : ''}
-    <p class="sub">安全減点: ${ded}</p>
+    <p class="sub">安全減点: ${ded}${recoveryRow && ded !== 'なし' ? '（減点以降の短縮に加点なし）' : ''}</p>
     <div class="total">${r.total} 点</div>
     <button class="btn" id="go">もう一度（Enter）</button>
     <div class="btnRow"><button class="btn sub2" id="replayBtn">リプレイ（R）</button><button class="btn sub2" id="titleBtn">タイトルへ（Esc）</button></div>`;

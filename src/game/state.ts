@@ -9,6 +9,8 @@ import type { TrainState } from '../sim/train';
 import type { PassJudgement, StopJudgement } from './scoring';
 import type { MeetState } from './meet';
 import { timedWaits, type TimedWait } from './timed-waits';
+import { customRecovery, departureConflict, recoveryDelay } from './recovery';
+import { recoveryTraffic } from './scheduled-overtakes';
 
 export type GameStateName = 'title' | 'run' | 'dwell' | 'result';
 
@@ -25,6 +27,8 @@ export type VehicleSel = Partial<Record<ServiceId, { kind: TrainKind; freeKind?:
 export interface Selection {
   stageId: string; mode: GameMode; /** 運行種別（route.services が無い路線では無視） */ service: ServiceId;
   vehicles: VehicleSel;
+  /** 遅延回復で選んだ発車遅れ [s]。省略時は区間別の20秒または45秒。 */
+  recoveryDelay?: number;
   /** 路線（方向）。切替はページの再読込で反映（main.ts が起動時に読む） */
   routeId?: string;
 }
@@ -104,6 +108,8 @@ export interface GameState {
   endIndex: number;
   /** 開始時の遅れ [s]（遅延回復モード） */
   lateStart: number;
+  /** 分指定の開始駅で、最短発車でも避けられない合流待ち [s]。 */
+  originSignalWait: number;
   /** ドア状態（closing = 戸閉め中。閉まり切るまで発車できない） */
   doors: 'open' | 'closing' | 'closed';
   /** 戸閉め中の残り時間 [s] */
@@ -123,6 +129,8 @@ export interface GameState {
   overtake: OvertakeState | null;
   /** 実時刻で動く後続列車と待ち合わせる駅。 */
   timedWaits: TimedWait[];
+  /** 遅延回復で出口の合流、分指定時は過ぎた接続も判定する時計。 */
+  recoveryTraffic?: ReturnType<typeof recoveryTraffic>;
   /** 単線の交換駅で行き違う対向列車（game/meet.ts）。無ければ null */
   meet: MeetState | null;
   /** 一時停止中（run / dwell のときのみ true になり得る。シミュレーション時刻・信号・ATS・対向列車・音を止める） */
@@ -193,8 +201,8 @@ export function findStage(route: Route, id: string, stages = stagesOf(route)): S
 export { departureTime };
 
 /** 遅延回復モードの開始遅れ [s] */
-export const lateStartFor = (stage: Stage, mode: GameMode): number =>
-  mode !== 'recovery' ? 0 : stage.id === 'all' || stage.long ? 45 : 20;
+export const lateStartFor = (stage: Stage, mode: GameMode, seconds?: number): number =>
+  mode !== 'recovery' ? 0 : recoveryDelay(seconds) ?? (stage.id === 'all' || stage.long ? 45 : 20);
 
 export function createState(route: Route, sel?: Selection): GameState {
   const st = {} as GameState;
@@ -231,19 +239,25 @@ export function resetState(st: GameState, route: Route): void {
   const train = applyRealDiagram(route, sel.service, from, end);
   if (service) applyDestination(service, route.stations[end].name, train?.to);
   const s0 = from === 0 ? route.startS : route.stations[from].stopS;
-  const late = lateStartFor(stage, sel.mode);
+  if (recoveryDelay(sel.recoveryDelay) == null) delete sel.recoveryDelay;
+  const late = lateStartFor(stage, sel.mode, sel.recoveryDelay);
   Object.assign(st, {
     state: 'title',
     train: { s: s0, v: 0, acc: 0, notch: NOTCH_INITIAL },
     t: departureTime(route, from) + late, target: nextStopIndex(route, from), overspeed: 0, eb: false,
     stopTimer: 0, notchAtStop: 0, lastJoint: Math.floor(s0 / 25),
     overspeedActive: false, beepT: 0, dwellT: 0, flags: {}, stops: [], passes: [],
-    sel, fromIndex: from, endIndex: end, lateStart: late, doors: 'closed', doorCloseT: 0,
+    sel, fromIndex: from, endIndex: end, lateStart: late, originSignalWait: 0, doors: 'closed', doorCloseT: 0,
     signals: (route.signals ?? []).map(() => 'G'), nextSignal: -1, sigLimit: Infinity, precedingS: 0,
     ats: { state: 'normal', timer: 0, reason: '' },
     penalties: { atsWarn: 0, atsBrake: 0, redPass: 0, wrongStop: 0 },
+    recoveryTraffic: sel.mode === 'recovery'
+      ? recoveryTraffic(route, train, service, from, end) : undefined,
     overtake: null, timedWaits: timedWaits(route, train, service, from, end), meet: null, paused: false,
   } satisfies GameState);
+  // 発車目安と同じ条件で固定する。進行現示の後で意図的に待っても回復点は増えない。
+  const conflict = customRecovery(st) && departureConflict(st, from, st.t);
+  if (conflict) st.originSignalWait = conflict.clear - st.t;
 }
 
 /** index より後の最初の停車駅（通過駅を除く）。無ければ -1 */

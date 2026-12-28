@@ -4,7 +4,7 @@ const time = (hour: number, minute: number, second: number) => (hour * 60 + minu
 
 /**
  * 1717に先行する3本。南海電鉄の平日ダイヤ検索で行先・着発分を照合（docs/weekday-rush.md）。
- * 公開されない秒は描画用に補う。自車の時刻・信号判定、粉浜の並走車には使わない。
+ * 公開されない秒はゲーム用に補う。遅延回復では出口の合流判定にも使う。
  */
 export const EXPRESS_1717_LOCALS: readonly StationEncounter[] = [
   { station: '浜寺公園', no: '7005', dest: '関西空港',  arrival: time(18, 12, 25), departure: time(18, 18,  4), role: 'passing', svc: 'local', code: 'L' },

@@ -96,6 +96,17 @@ body:not(.cam-outside) #hud.cab8300 #dash > .panel:last-child { grid-area: notch
     width: min(360px,calc(100% - max(16px,env(safe-area-inset-left)) - max(16px,env(safe-area-inset-right))));
     background: rgba(10,14,20,.76); border-radius: 8px; pointer-events: none; padding: 5px 8px; font-size: 16px; line-height: 1.35; }
   #banner:not(.show) { display: none; }
+  /* 低い縦画面では発車時の遅れ・信号案内と右側の力行／ブレーキ操作を分ける。 */
+  @media (max-height: 832px) {
+    #banner.recovery {
+      left: max(16px,env(safe-area-inset-left)); right: calc(max(16px,env(safe-area-inset-right)) + 84px);
+      transform: none; width: auto; max-width: 360px; margin-inline: auto;
+      font-size: clamp(13px,3.8vw,16px); text-wrap: balance;
+    }
+  }
+  @media (max-height: 620px) {
+    #banner.recovery { top: calc(50% + 10px); }
+  }
   #hud:has(#routePanel:not([hidden])) #banner { top: calc(50% + 26px); }
   #brakeGuide { bottom: auto; top: calc(max(12px,env(safe-area-inset-top)) + 165px);
     left: auto; right: max(16px,env(safe-area-inset-right)); width: min(116px,calc(43vw - 38px)); min-width: 0;

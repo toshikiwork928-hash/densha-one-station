@@ -20,6 +20,7 @@ import { createSignalSystem } from './signals';
 import { saveSelection } from './selection';
 import { departureTime, isFinalStop, nextStopIndex, resetState, stagesOf, type GameMode, type GameStateName, type Selection } from './state';
 import { limitChanges } from '../route/speed-limits';
+import { customRecovery, delayText, departureConflict, recoveryDelay } from './recovery';
 
 const MIN_DWELL = 10; // 遅着時でも最低これだけ停車 [s]
 const MODES: GameMode[] = ['normal', 'recovery', 'timeOnly'];
@@ -107,6 +108,11 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
     events.emit('notch', { notch: n, prev });
   }
 
+  function dropExpiredWaits() {
+    // 既に分岐器を通り抜けた相手を、自車の発車放送でも待避扱いにしない。
+    if (customRecovery(st)) st.timedWaits = st.timedWaits.filter(w => w.index !== st.target || st.t < w.clear);
+  }
+
   function startOrRetry() {
     if (!ctx.assetsReady || st.paused) return;
     if (st.state === 'run' || st.state === 'dwell') return;
@@ -117,21 +123,26 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
     // 始発駅はドアを開けて停車中から。戸閉め → 閉まり切ったら力行で発車
     const from = st.fromIndex, sta = route.stations[from];
     st.target = from;
-    // 待避駅から始めるステージは定刻に着いた状態から（後続列車の通過を待つ）
-    const timed = st.timedWaits.some(w => w.index === from);
-    const waits = timed || waitsAt(route, ctx.service, from).length > 0 || !!route.meets?.some(m => m.station === from);
-    const dwell = waits ? Math.max(ORIGIN_DWELL, departureTime(route, from) - DOOR_CLOSE_TIME - sta.scheduledArrival) : ORIGIN_DWELL;
+    // 分指定時は、過ぎた待避時間をもう一度足さず、指定した遅発時刻から戸扱いだけ戻す。
+    // 実時計のない単線の交換は従来どおり、相手の到着を待つ。
+    const exchange = route.meets?.some(m => m.station === from);
+    const waits = exchange || st.timedWaits.some(w => w.index === from) || waitsAt(route, ctx.service, from).length > 0;
+    const dwell = waits && (!customRecovery(st) || exchange)
+      ? Math.max(ORIGIN_DWELL, departureTime(route, from) - DOOR_CLOSE_TIME - sta.scheduledArrival) : ORIGIN_DWELL;
     st.t -= dwell + DOOR_CLOSE_TIME;
     st.dwellT = dwell;
     st.doors = 'open';
     setState('dwell');
-    // 発車時刻から到着時刻へ戻した初フレームにも、待避線で停止を現示する。
-    if (timed) signals.update(0, false);
-    events.emit('doorOpen', { index: from, station: sta });
+    dropExpiredWaits();
     // 待ち合わせ・行き違いの案内は「発車待ち」案内に上書きされないよう1つにまとめる
     const waitMsg = waits ? [overtake.onArrive(from, true), timedWaitText(st.timedWaits, from, st.t), meet.onArrive(from, true)].filter(Boolean).join(' ') : '';
-    const late = st.lateStart > 0 ? `（${st.lateStart}秒遅れ。回復運転せよ）` : '';
-    banner(waitMsg ? `発車待ち。${waitMsg}${late}` : `${sta.name} 発車待ち。戸閉め後、出発信号を確認して力行${late}`, waitMsg ? 5 : 4);
+    if (waits || st.recoveryTraffic) signals.update(0, false);
+    events.emit('doorOpen', { index: from, station: sta });
+    const conflict = departureConflict(st, from, st.t + dwell + DOOR_CLOSE_TIME);
+    const late = st.lateStart > 0 ? `${delayText(st.lateStart)}遅れで発車予定。` : '';
+    if (conflict) banner(`${sta.name}　先行列車が分岐器を抜けるまで出発信号は停止`, 5);
+    else if (waitMsg) banner(late + waitMsg, 5);
+    else banner(`${sta.name}　${late || '発車待ち。'}戸閉め後、出発信号を確認して力行`, 4);
   }
 
   function finish() {
@@ -152,18 +163,20 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
     st.stopTimer = 0;
     st.doors = 'open';
     setState('dwell');
+    dropExpiredWaits();
     events.emit('doorOpen', { index, station });
     overtake.onArrive(index);
     const wait = timedWaitText(st.timedWaits, index, st.t);
-    if (wait) { signals.update(0, false); banner(wait, 5); }
+    if (wait) banner(wait, 5);
     meet.onArrive(index);
+    if (wait || st.overtake?.station === index || st.recoveryTraffic) signals.update(0, false);
   }
 
   function depart() {
     const from = st.target;
     st.target = nextStopIndex(route, from);
     setState('run');
-    banner(from === st.fromIndex && st.stops.length === 0 && st.lateStart > 0 ? '出発進行！ 回復運転せよ' : '出発進行！', 2);
+    banner(from === st.fromIndex && st.stops.length === 0 && st.lateStart > 0 ? '出発。安全を優先して回復運転' : '出発進行！', 2);
     events.emit('depart', { index: from, station: route.stations[from] });
   }
 
@@ -199,7 +212,7 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
       if ((st.doorCloseT -= dt) > 0) return;
       st.doors = 'closed';
       events.emit('doorsClosed', { index: st.target, station: sta });
-      banner('戸閉め よし。出発信号を確認して力行で発車', 3);
+      banner(st.signals[st.nextSignal] === 'R' ? '戸閉め よし。出発信号の進行を待て' : '戸閉め よし。出発信号を確認して力行で発車', 3);
       return;
     }
     if (st.train.notch <= 0) return;
@@ -323,7 +336,7 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
       // 途中から始まるコースへの種別変更では最初に推奨の全区間を表示する。
       if (route.fullCourseOnly) stageId = 'all';
     }
-    st.sel = { stageId, mode: MODES[(mi + modeDelta + MODES.length) % MODES.length], service, vehicles: st.sel.vehicles, routeId: st.sel.routeId };
+    st.sel = { ...st.sel, stageId, mode: MODES[(mi + modeDelta + MODES.length) % MODES.length], service };
     reset();
     saveSelection(st.sel);
   }
@@ -375,6 +388,12 @@ export function createGame(ctx: GameContext, changeRoute?: (selection: Selection
     },
     selectStage: d => select(d, 0),
     selectMode: d => select(0, d),
+    selectRecoveryDelay(seconds) {
+      if (st.state !== 'title' || st.sel.mode !== 'recovery') return;
+      st.sel.recoveryDelay = recoveryDelay(seconds);
+      reset();
+      saveSelection(st.sel);
+    },
     selectService: d => select(0, 0, d),
     selectVehicle: v => {
       if (st.state !== 'title') return;

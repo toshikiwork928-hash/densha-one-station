@@ -1,8 +1,10 @@
 // 閉そく信号と ATS。先行列車（仮想）の在線から現示を決め、通過時に速度照査する
 import type { GameContext } from '../core/context';
+import { DOOR_CLOSE_TIME } from '../core/config';
 import type { SignalAspect } from '../core/events';
 import { islandZone, sameClass, type LoopZone } from '../route/service';
 import { overtakeZone } from './overtake';
+import { departureConflict } from './recovery';
 import type { Meet } from './meet';
 import { terminalDistance as distanceToTerminal, terminalSpeedLimit } from './terminal-ats';
 import { ASPECT_LABEL, ASPECT_LIMIT, aspectOf, buildPrecedingKeys, precedingHead, type PrecedingPlan } from './preceding';
@@ -66,6 +68,11 @@ export function createSignalSystem(ctx: GameContext, forceEB: () => void, meet?:
 
   function refreshAspects() {
     heldDeparture = st.state === 'dwell' ? st.timedWaits.find(w => w.index === st.target && st.t < w.clear)?.signal ?? -1 : -1;
+    if (st.state === 'dwell' && heldDeparture < 0 && st.recoveryTraffic) {
+      // 戸閉完了までに先行列車が出発する場合、発車できない進路を一瞬だけ開けない。
+      const earliest = st.t + (st.doors === 'open' ? st.dwellT + DOOR_CLOSE_TIME : st.doors === 'closing' ? st.doorCloseT : 0);
+      heldDeparture = departureConflict(st, st.target, earliest)?.signal ?? -1;
+    }
     // 自列車が通過する待避線駅では、自列車が抜けるまで先行を待避線に止めておく
     const tail = st.train.s - route.trainLength;
     let following = false;

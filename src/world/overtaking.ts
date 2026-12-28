@@ -151,7 +151,9 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
     if (plans) {
       const clock = route.startClock + st.t;
       for (const plan of plans) {
-        if (plan.signalSequence >= 0 || Math.abs(plan.stop - ps) > 2200) continue;
+        if (Math.abs(plan.stop - ps) > 2200) continue;
+        // 分指定の遅着で通過中の相手を実時計に引き継いだ場合だけ、動的列車の代わりに描画。
+        if (plan.signalSequence >= 0 && !st.timedWaits.some(w => w.index === plan.index && w.no === plan.encounter.no)) continue;
         const motion = encounterMotion(plan, clock);
         if (!motion || Math.abs(motion.head - plan.stop) > 1100 || Math.abs(motion.head - ps) > 1600) continue;
         if (motion.head < route.extent.from || motion.head - plan.length > route.extent.to) continue;

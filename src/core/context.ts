@@ -38,6 +38,7 @@ export interface GameActions {
   /** [A] タイトルでステージ/モード選択（delta で前後へ） */
   selectStage(delta: number): void;
   selectMode(delta: number): void;
+  selectRecoveryDelay(seconds?: number): void;
   /** タイトルで運行種別選択（普通・急行・特急） */
   selectService(delta: number): void;
   /** タイトルで選択中の種別の車種・両数を変更 */

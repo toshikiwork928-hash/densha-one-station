@@ -4,11 +4,12 @@ import type { RealTrain } from '../route/real-diagram';
 import { carLenOf, playerPathLat, stationPassingPaths, stationStopS } from '../route/service';
 import type { Route, ServiceSpec } from '../route/types';
 import { EXPRESS_1717_LOCALS } from './weekday-1717-locals';
+import { timedWaitFor, type TimedWait } from './timed-waits';
 
 /** 実際に待避・追い越しで出会う相手と、その列車が駅で使う走行線。 */
 export function scheduledOvertakes(route: Route, train: RealTrain, service: ServiceSpec, from: number, to: number) {
   const timed = train.encounters ?? [];
-  // ほかの夕方列車・方向や、自車のダイヤ・進路に影響させない描画用の補足。
+  // 1717だけに補う先行列車。自車のダイヤ・進路は変えない。
   const supplemental = route.timeOfDay === 'evening' && train.no === '1717' && service.id === 'express'
     ? EXPRESS_1717_LOCALS.filter(local => !timed.some(e => e.station === local.station && e.no === local.no)) : [];
   const plans = [...timed, ...supplemental].flatMap(encounter => {
@@ -54,4 +55,27 @@ export function separatedBodies(head: number, length: number, lane: (s: number) 
   if (start > end) return true;
   for (let s = start; s < end; s += 2) if (Math.abs(lane(s) - otherLane(s)) < 3.4) return false;
   return Math.abs(lane(end) - otherLane(end)) >= 3.4;
+}
+
+/** 遅延回復専用。列番・番線・編成は描画に使う計画から取得する。
+ *  先行列車の合流は待避・接続の案内や音を発生させない。 */
+export function recoveryTraffic(route: Route, train: RealTrain | null, service: ServiceSpec | undefined,
+                                from: number, to: number) {
+  const waits: (TimedWait & { seq: number })[] = [];
+  const merges: Pick<TimedWait, 'index' | 'signal' | 'approach' | 'passing' | 'clear'>[] = [];
+  if (train && service) for (const plan of scheduledOvertakes(route, train, service, from, to)) {
+    const { index, signalSequence, encounter, stop, length, lane } = plan;
+    const station = route.stations[index], zone = overtakeZone(route, index);
+    if (index >= to || station.pass || !zone) continue;
+    const signal = route.signals?.findIndex(g => g.s > station.stopS) ?? -1;
+    if (signal < 0) continue;
+    const wait = timedWaitFor(route, index, signal, zone.outTo, encounter, stop, length, plan.consist.label);
+    if (signalSequence >= 0) waits.push({ ...wait, seq: signalSequence });
+    else if (encounter.role === 'passing' && encounter.dest !== station.name &&
+             Math.abs(lane(zone.outTo) - playerPathLat(route, zone.outTo)) < 3.4) {
+      // 先行普通が戸を閉めてから最後尾が共用の分岐器を出るまで。
+      merges.push({ index, signal, approach: encounter.departure - 3 - route.startClock, passing: wait.passing, clear: wait.clear });
+    }
+  }
+  return { waits, merges };
 }
