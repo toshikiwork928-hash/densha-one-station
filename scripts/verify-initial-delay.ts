@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { EventBus } from '../src/core/events';
 import type { GameContext } from '../src/core/context';
 import { DOOR_CLOSE_TIME, ORIGIN_DWELL } from '../src/core/config';
-import { fmtClock, fmtClockTenths } from '../src/core/dom';
+import { displayedClockDifference, fmtClock, fmtClockTenths } from '../src/core/dom';
 import { LINES, ROUTES } from '../src/route';
 import { dispatchMenu } from '../src/route/dispatch';
 import { realDayOf, realTrainFor } from '../src/route/real-diagram';
@@ -64,6 +64,12 @@ const passers = (code: string, ordinal: number, up: boolean) => {
 assert.deepEqual(RECOVERY_DELAYS, [60,120,180,240,300,360,420,480,540,600]);
 assert.equal(fmtClockTenths(67019.94), '18:36:59.9');
 assert.equal(fmtClockTenths(67019.97), '18:37:00.0');
+// 岸和田18:27:12着。0.05秒、分の繰り上がり、早着時も表示した時刻と同じ差を出す。
+assert.equal(fmtClockTenths(64920 + 1573.05), '18:28:13.1');
+assert.equal(displayedClockDifference(64920 + 1573.05, 66432), 61.1);
+assert.equal(displayedClockDifference(67019.97, 66432), 588);
+assert.equal(displayedClockDifference(66431.94, 66432), -.1);
+assert.equal(displayedClockDifference(66431.97, 66432), 0);
 assert.deepEqual([0,20,45,60,580.9,600,661].map(delayText), ['0秒','20秒','45秒','1分','9分40秒','10分','11分1秒']);
 {
   const {state: st, ctx, route} = express('recovery');

@@ -1,7 +1,7 @@
 // タイトル（ステージ・モード選択）・結果画面
 import { notchName } from '../core/config';
 import type { GameContext } from '../core/context';
-import { $, fmtClock, fmtClockTenths } from '../core/dom';
+import { $, displayedClockDifference, fmtClock, fmtClockTenths } from '../core/dom';
 import { saveSelection, selectionForLine } from '../game/selection';
 import { LINES, ROUTES } from '../route';
 import { dispatchMenu } from '../route/dispatch';
@@ -418,6 +418,9 @@ export function attachOverlay(ctx: GameContext) {
     const stage = findStage(route, r.stageId);
     const sta = route.stations[j.index];
     const sgn = (x: number, d = 1) => `${x >= 0 ? '+' : ''}${x.toFixed(d)}`;
+    const signedDelay = (stop: Pick<typeof j, 'index' | 't' | 'delay'>) => sgn(r.recoveryStart
+      ? displayedClockDifference(route.startClock + stop.t, route.startClock + route.stations[stop.index].scheduledArrival)
+      : stop.delay);
     let recoveryRow = '';
     if (r.recoveryStart && r.kind === 'stop') {
       const hold = r.originSignalWait ?? 0;
@@ -438,8 +441,8 @@ export function attachOverlay(ctx: GameContext) {
     const errTxt = `${sgn(err, 2)} m（${err >= 0 ? '行き過ぎ' : '手前'}）`;
     // 駅ごとの表（停車・通過を駅順に）
     const rows = [
-      ...r.stops.map(s => ({ i: s.index, html: `<tr><td>${route.stations[s.index].name}</td><td>${s.kind === 'overrun' ? 'オーバーラン' : `${sgn(s.err, 2)}m`}</td><td>${sgn(s.delay)}秒</td><td>${Math.round(s.stopPts + s.timePts)}</td></tr>` })),
-      ...r.passes.map(p => ({ i: p.index, html: `<tr><td>${route.stations[p.index].name}</td><td>${p.wrongStop ? '<span style="color:#ff7a6a">誤停車</span>' : '通過'}</td><td>${sgn(p.delay)}秒</td><td>-</td></tr>` })),
+      ...r.stops.map(s => ({ i: s.index, html: `<tr><td>${route.stations[s.index].name}</td><td>${s.kind === 'overrun' ? 'オーバーラン' : `${sgn(s.err, 2)}m`}</td><td>${signedDelay(s)}秒</td><td>${Math.round(s.stopPts + s.timePts)}</td></tr>` })),
+      ...r.passes.map(p => ({ i: p.index, html: `<tr><td>${route.stations[p.index].name}</td><td>${p.wrongStop ? '<span style="color:#ff7a6a">誤停車</span>' : '通過'}</td><td>${signedDelay(p)}秒</td><td>-</td></tr>` })),
     ].sort((a, b) => a.i - b.i).map(x => x.html).join('');
     const ded = safetyDeductions(st).map(d => `${d.label} -${Math.round(d.pts)}`).join(' / ') || 'なし';
     const svcName = route.services ? `${serviceOf(route, r.service)?.name ?? ''}・` : '';
@@ -449,7 +452,7 @@ export function attachOverlay(ctx: GameContext) {
     <div class="rank ${r.rank}">${r.rank}</div>${note}
     <table class="res${r.recoveryStart ? ' recoveryResult' : ''}">
       <tr><td>停止位置誤差</td><td>${errTxt}</td></tr>
-      <tr><td>${r.recoveryStart ? '到着' : '到着時刻'}（定刻比）</td><td>${arrivalText}（${sgn(delay)} 秒）</td></tr>
+      <tr><td>${r.recoveryStart ? '到着' : '到着時刻'}（定刻比）</td><td>${arrivalText}（${signedDelay(j)} 秒）</td></tr>
       ${recoveryRow}
       <tr><td>速度超過時間</td><td>${r.overspeed.toFixed(1)} 秒</td></tr>
       <tr><td>非常ブレーキ使用</td><td>${r.eb ? 'あり' : 'なし'}</td></tr>
@@ -457,7 +460,7 @@ export function attachOverlay(ctx: GameContext) {
       <tr>${points}</tr>
     </table>
     ${r.stops.length + r.passes.length > 1 ? `<table class="res st"><tr><td>駅</td><td>停止位置</td><td>定刻比</td><td>点</td></tr>${rows}</table>` : ''}
-    <p class="sub">安全減点: ${ded}${recoveryRow && ded !== 'なし' ? '（減点以降の短縮に加点なし）' : ''}</p>
+    <p class="sub">安全減点: ${ded}${recoveryRow && ded !== 'なし' ? '（減点以降の短縮に加点なし）' : ''}${recoveryRow ? '　秒数・得点は計算後に丸めます' : ''}</p>
     <div class="total">${r.total} 点</div>
     <button class="btn" id="go">もう一度（Enter）</button>
     <div class="btnRow"><button class="btn sub2" id="replayBtn">リプレイ（R）</button><button class="btn sub2" id="titleBtn">タイトルへ（Esc）</button></div>`;
