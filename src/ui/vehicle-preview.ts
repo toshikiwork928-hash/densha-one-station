@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { GameContext } from '../core/context';
 import type { ServiceSpec, TrainKind } from '../route/types';
 import { createTrainSet, front7169ForRoute } from '../world/train-models';
+import { disposeIntercarGangway, placeIntercarGangway } from '../world/trains/intercar-gangways';
 import { destOf, kindsKey } from '../route/service';
 
 export function createVehiclePreview(ctx: GameContext) {
@@ -38,15 +39,27 @@ export function createVehiclePreview(ctx: GameContext) {
   const setZoom = (z: number) => { zoom = THREE.MathUtils.clamp(z, zoomMin(), 1.8); };
   const pan = (d: number) => { panZ = THREE.MathUtils.clamp(panZ + d, -size.z / 2, size.z / 2); };
   let formationKey = '', modelKey = '', dirty = true, width = 0, height = 0;
+  let releaseConnections: (() => void) | undefined;
 
   // ジオメトリ・テクスチャは共有、材質は複製。ゲーム側の夜間照明には触らない。
   function model(kind: TrainKind, count: number, units: number[], label?: string, unitKinds?: TrainKind[], dest?: string) {
     const group = new THREE.Group(), owned = new Map<THREE.Material, THREE.Material>();
-    const cars = createTrainSet(kind, count, ctx.renderer, { units, label, unitKinds, dest: dest ?? ctx.route.stations.at(-1)?.name, nambaFirst: front7169ForRoute(ctx.route.id) });
+    const cars = createTrainSet(kind, count, ctx.renderer, {
+      units, label, unitKinds, dest: dest ?? ctx.route.stations.at(-1)?.name,
+      nambaFirst: front7169ForRoute(ctx.route.id),
+      previewHeadOnly: count === 1 && kind === 'commuter-9000',
+    });
+    const links = count > 1 && (kind === 'commuter-9000' || unitKinds?.includes('commuter-9000'));
     const total = cars.reduce((a, c) => a + c.length, 0);
     let z0 = -total / 2;
     cars.forEach(car => {
       car.object.position.z = z0 + car.length / 2; z0 += car.length;
+      // 展示用の直線配置でも、走行時と同じ車間幌・連結器を直前の車両につなぐ。
+      if (links) {
+        placeIntercarGangway(car.object);
+        const connection = car.object.getObjectByName('intercar-connection-lod');
+        if (connection instanceof THREE.LOD) connection.autoUpdate = false;
+      }
       car.object.traverse(o => {
         if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return;
         const clone = (m: THREE.Material) => {
@@ -64,7 +77,8 @@ export function createVehiclePreview(ctx: GameContext) {
       });
       group.add(car.object);
     });
-    return { group, owned: [...owned.values()] };
+    const release = links ? () => cars.forEach(c => disposeIntercarGangway(c.object)) : undefined;
+    return { group, owned: [...owned.values()], release };
   }
 
   function faceIcon(kind: TrainKind): string {
@@ -84,9 +98,11 @@ export function createVehiclePreview(ctx: GameContext) {
     if (!svc) return;
     const key = `${kindsKey(svc)}:${svc.units.join('+')}:${svc.name}:${full}`;
     if (key === modelKey) return;
-    modelKey = key; root.clear(); for (const m of materials) m.dispose();
-    const m = model(svc.kind, full ? svc.cars : 1, full ? svc.units : [1], svc.name, full ? svc.unitKinds : undefined, destOf(ctx.route, svc));
-    root.add(m.group); materials = m.owned;
+    modelKey = key; releaseConnections?.(); root.clear(); for (const m of materials) m.dispose();
+    // 9000系の単車表示も、選択中の編成の先頭車番を保つ。
+    const useSet = full || svc.kind === 'commuter-9000';
+    const m = model(svc.kind, full ? svc.cars : 1, useSet ? svc.units : [1], svc.name, useSet ? svc.unitKinds : undefined, destOf(ctx.route, svc));
+    root.add(m.group); materials = m.owned; releaseConnections = m.release;
     const box = new THREE.Box3().setFromObject(root); box.getCenter(center); box.getSize(size);
     zoom = 1; panZ = 0; dirty = true;
   }

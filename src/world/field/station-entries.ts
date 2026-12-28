@@ -1,3 +1,4 @@
+import { loadStationPilot } from './station-pilot';
 import * as THREE from 'three';
 import type { GameContext } from '../../core/context';
 import { mountField, readFieldGlb } from './hamadera';
@@ -6,6 +7,10 @@ const kits=new WeakMap<GameContext,{catalog:THREE.Group;low:boolean}>();
 const keys=['IshizuWest','IshizuEast','SuwaWest','SuwaEast'];
 
 export async function loadEntries(ctx:GameContext,low:boolean){
+  await Promise.all([loadStationPilot(ctx,low), loadOriginalEntries(ctx,low)]);
+}
+
+async function loadOriginalEntries(ctx:GameContext,low:boolean){
   if(ctx.route.id!=='sakuragaoka'&&!ctx.route.coastalLandmarks?.some(o=>o.label==='石津川橋梁'&&o.length===90))return;
   try {
     const catalog=await readFieldGlb(low?new URL('./station-entries-lite.glb.gz',import.meta.url)
