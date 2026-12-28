@@ -55,23 +55,26 @@ export function crushedStone() {
 // The original track strips can be kilometres long, including through
 // services. Blend in by chainage in the existing metre-based UVs, keeping
 // the original river lighting, night headlamp and the rest of the line.
-export function bedFinish(ctx:GameContext, mat: THREE.Material, origin: number, scale: number) {
+export function bedFinish(ctx:GameContext, mat: THREE.Material, origin: number, scale: number, south: number, direction: number) {
   const before=mat.onBeforeCompile, key=mat.customProgramCacheKey();
   const rock=crushedStone();
   const light=yardLight(ctx);
-  mat.customProgramCacheKey=()=>key+'|namba-stone';
+  mat.customProgramCacheKey=()=>key+'|namba-stone|osaka-south';
   mat.onBeforeCompile=(s,renderer)=>{
     before.call(mat,s,renderer);
     s.uniforms.aggregate={value:rock};
     s.uniforms.yardLight=light;
+    s.uniforms.southFrame={value:new THREE.Vector2(south,direction)};
     s.uniforms.yardFrame={value:new THREE.Vector2(origin,scale)};
-    s.fragmentShader='uniform sampler2D aggregate; uniform vec2 yardFrame; uniform float yardLight;\n'+s.fragmentShader.replace(
+    s.fragmentShader='uniform sampler2D aggregate; uniform vec2 yardFrame, southFrame; uniform float yardLight;\n'+s.fragmentShader.replace(
       '#include <map_fragment>',`
         #ifdef USE_MAP
           float alongYard=9300.+(vMapUv.y*3.2-yardFrame.x)*yardFrame.y;
           float nearYard=smoothstep(8400.,8440.,alongYard)*(1.-smoothstep(10032.,10055.,alongYard));
+          float osakaS=3210.+(vMapUv.y*3.2-southFrame.x)*southFrame.y;
+          float osaka=smoothstep(3210.,3256.,osakaS)*(1.-smoothstep(8390.,8440.,osakaS));
           vec4 grainSample=texture2D(aggregate,vMapUv);
-          diffuseColor*=mix(texture2D(map,vMapUv),grainSample,nearYard);
+          diffuseColor*=mix(texture2D(map,vMapUv),grainSample,max(nearYard,osaka));
           // Contact shadows under timber and rust running off the rail.
           // Only apply to an actual track strip, not the space between.
           float alongTie=(alongYard-${turnoutGrid.from}.0)/${turnoutGrid.pitch.toFixed(7)};
@@ -80,12 +83,15 @@ export function bedFinish(ctx:GameContext, mat: THREE.Material, origin: number, 
           float tie=1.-smoothstep(.129,.312,abs(fract(alongTie)-.5)*.65);
           float edge=1.-smoothstep(.91,1.21,offRail);
           float oxide=1.-smoothstep(.025,.338,abs(offRail-.535));
+          float iron=1.-smoothstep(.018,.188,abs(offRail-.535));
+          diffuseColor.rgb*=1.-osaka*(vec3(.082,.183,.238)*oxide+vec3(.13,.18,.21)*iron+.087*edge);
           float sharp=1.-smoothstep(.33,1.24,fwidth(alongTie));
           diffuseColor.rgb*=1.-fan*(vec3(.353*tie*edge*sharp)+vec3(.117,.304,.367)*oxide);
 
         #endif
       `).replace('#include <opaque_fragment>',`
         #ifdef USE_MAP
+          outgoingLight += diffuseColor.rgb*vec3(1.,.93,.85)*yardLight*osaka;
           float indoorBed=smoothstep(9752.,9776.,alongYard)*(1.-smoothstep(10025.,10050.,alongYard));
           float openBed=smoothstep(9300.,9352.,alongYard)*(1.-smoothstep(9752.,9776.,alongYard));
           outgoingLight += diffuseColor.rgb*vec3(1.,.896,.812)*yardLight*openBed;

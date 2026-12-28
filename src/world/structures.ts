@@ -6,6 +6,7 @@ import { kinoBanks } from './south-rivers';
 import { riverDetails } from './south-rivers';
 import { namba as deckBase } from '../route/routes/namba';
 import { sectionFrame as deckSection } from './section-frame';
+import { southSpans } from './north/osaka-south-streets';
 import { fitWall } from './field/railside';
 import { minatoFrame, minatoSupport, terraceColumns, senshuParcel } from './field/minato-spans';
 // 構造物（route.structures）: トンネル（坑口・覆工・照明）、高架橋、橋梁＋川。トンネル出入りを tunnel イベントで通知
@@ -319,8 +320,11 @@ export function buildStructures(ctx: GameContext): void {
           }
         }
         const approaches=!st.split && terminalSpans(ctx,st,bounds,s=>pier(batch,ctx,s,1.1,false,bounds(s)));
+        const passages=!st.split&&southSpans(ctx,st.from,st.to,bounds,
+          s=>pier(batch,ctx,s,1.1,false,bounds(s),groundRange(strip,s),strip));
         for (let s = st.from + 12; s < st.to - 4; s += 20) {
           if(approaches&&approaches(s))continue;
+          if(passages&&passages(s))continue;
           if(nagai!==undefined&&Math.abs(s-nagai)<28)continue;
           if (route.reserved?.some(z => z.noPiers && s > z.from && s < z.to)) continue;
           const fit = st.split ? undefined : minatoSupport(minato, s);
@@ -378,10 +382,12 @@ function buildExtraDecks(ctx: GameContext, bounds: (s: number) => [number, numbe
       const lo = (s: number) => profileLat(x.lat, s), [d0, d1] = x.deckSpan ?? [-2.7, 2.7];
       scene.add(extrudeFn(track, s => { const l = lo(s); return [[l + d0, .02], [l + d0, -1.0], [l + d1, -1.0], [l + d1, .02]]; }, s0, s1, 2, concrete));
       for (const e of [d0 + .15, d1 - .15]) scene.add(extrudeFn(track, s => { const l = lo(s) + e; return [[l - .12, .02], [l - .12, .7], [l + .12, .7], [l + .12, .02]]; }, s0, s1, 2, concrete));
-      for (let s = s0 + 8; s < s1 - 2; s += 16) {
+      const column=(s:number)=>{
         const t = track.trackAt(s), p = track.at(s, lo(s) + (d0 + d1) / 2, 0), g = T.groundY(s) - .5, top = T.trackY(s) - 1.0;
         if (top - g > .3) batch.add('concrete', P.boxB, M(p.x, g, p.z, -t.phi, 1.4, top - g, 1.4), 0xffffff);
-      }
+      };
+      const gap=southSpans(ctx,s0,s1,s=>[lo(s)+d0,lo(s)+d1],column,1);
+      for(let s=s0+8;s<s1-2;s+=16)if(!gap?.(s))column(s);
     }
   }
   batch.build({ concrete }, scene);

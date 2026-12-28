@@ -101,6 +101,7 @@ export function buildParcels(
   ctx: GameContext, chunks: ChunkedBatch, rows: number[][], lanes: Lane[],
   clear: Clear, ground: (s: number) => number, railEdge: (s: number, l: number) => number,
   roadBlocksWall?: (x: number, z: number, len: number, wid: number, angle: number) => boolean,
+  replacement?: {removed: ReadonlySet<number[]>; parcelRows: ReadonlySet<number[]>},
 ) {
   const stats = { lots: 0, paths: 0, walls: 0, triangles: 0 };
   const frame=minatoFrame(ctx.route),senshu=midRange(ctx);
@@ -120,10 +121,18 @@ export function buildParcels(
       }
     return result;
   };
-  for (const [s, l, w, d, deg, , code] of rows) {
+  const compact=new Set<Box>();
+  // Preserve the original hedge height seed on streets beyond the new
+  // lots. Number the old rows, even those replaced, then append new ones.
+  let lotId=0;
+  for (const row of replacement?[...rows,...replacement.parcelRows]:rows) {
+    const [s, l, w, d, deg, , code]=row;
     const a = deg * Math.PI / 180;
-    const h = box(houses.length, s, l, Math.max(3, w) / 2, Math.max(3, d) / 2, Math.cos(a), Math.sin(a), String.fromCharCode(code));
+    const h = box(lotId, s, l, Math.max(3, w) / 2, Math.max(3, d) / 2, Math.cos(a), Math.sin(a), String.fromCharCode(code));
     if (Math.abs(l - 2) - h.hl > 140) continue;
+    lotId++;
+    if(replacement?.removed.has(row))continue;
+    if(replacement?.parcelRows.has(row))compact.add(h);
     houses.push(h); index(h, true);
   }
   let id = -1;
@@ -145,12 +154,15 @@ export function buildParcels(
     if (distance > 110 || !['h', 'a', 'c', 'i'].includes(h.kind) || Math.max(h.u, h.v) > 18 || Math.min(h.u, h.v) < 2) continue;
     const seed = Math.abs(Math.imul(Math.round(h.u * 83 + h.v * 139 + distance * 89), 0x9e3779b1)) >>> 0;
     const district = Math.floor(h.s / 105) * 37 + Math.floor(h.l / 55) * 13;
-    const garden = h.kind === 'h' && (seed + Math.abs(district)) % 10 < 8;
+    const city=compact.has(h);
+    // Dense small plots beside the four-track viaduct mostly open onto
+    // paved alleys. Keep the original mapped green and public areas clear.
+    const garden = h.kind === 'h' && (seed + Math.abs(district)) % 10 < (city?1:8);
     const large = h.kind === 'i' || h.kind === 'c' || h.kind === 'a' && h.u > 8;
     const distanceAlong=frame?.physical(h.s)??0;
     const localLot=senshu&&h.s>senshu.from&&h.s<senshu.to;
-    const viaduct=(localLot||distanceAlong>=7810 && distanceAlong<=10600) && distance<77;
-    const palette = garden ? lawn : large ? paving : gravel;
+    const viaduct=(city||localLot||distanceAlong>=7810 && distanceAlong<=10600) && distance<77;
+    const palette = garden ? lawn : large||city&&seed%3 ? paving : gravel;
     const neighbors = index(h, false);
     const corner = (u: number, v: number) => ({ s: h.s + h.x * u - h.y * v, l: h.l + h.y * u + h.x * v });
     const u = h.u + 7.4, v = h.v + 8.5;

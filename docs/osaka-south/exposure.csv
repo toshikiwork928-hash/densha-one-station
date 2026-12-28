@@ -1,0 +1,4 @@
+case,view,quality,s,width,height,instances,affected_px,clear_px,shell_px,detail_px,left_px,right_px,lots_any,lots_16px,under_12m,from_12_to_24m,from_24m
+photo-photo,kohama410,low,5180.24,1129,938,521,189375,189375,189375,0,45823,143552,122,97,77,18,2
+photo-photomid,kohama410,mid,5180.24,1129,938,822,189235,189235,179865,9370,46172,143063,135,104,83,18,3
+photo-photocab,kohama410,low,5180.24,1129,938,602,50246,523,523,0,0,523,3,1,0,0,1

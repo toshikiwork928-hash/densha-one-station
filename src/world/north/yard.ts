@@ -1,3 +1,4 @@
+import { betweenLines, southBedWear } from './osaka-south-bed';
 import { bedFinish } from './stone';
 import { railSky, yardFinish } from './yard-light';
 import { addBlades, crossingBlades } from './crossing';
@@ -37,12 +38,16 @@ export function nambaThroat(active:GameContext,mat:THREE.Material,rails:THREE.Ma
   const {track}=nambaFrame(active)!;
   const {scene}=active;
   const s0=frame.mapS(start), scale=(end-start)/(frame.mapS(end)-s0);
-  bedFinish(active,mat,s0,scale);
+  const southStart=frame.mapS(3210),southScale=(8440-3210)/(frame.mapS(8440)-southStart);
+  bedFinish(active,mat,s0,scale,southStart,southScale);
+  betweenLines(active,frame,track,mat);
   railSky(active,rails,frame.mapS(9670));
-  markTerminalRails(active.camera,track.at(9240,0,0),rails,mat);
+  markTerminalRails(active.camera,track.at(9240,0,0),rails,mat,
+    [3890,5110,6310,7500].map(s=>track.at(s,8,0)));
   yardTints.set(mat,(q,x,out,k)=>{
     const s=start+(q-s0)*scale;
-    if(s<=start-95||s>=10047)return 0;
+    if(s<=start-95)return southBedWear(3210+(q-southStart)*southScale,frame.mapL(x),out,k);
+    if(s>=10047)return 0;
     const l=frame.mapL(x);
     gravel(s,l,out,k,Math.max(0,Math.min(1,(s-start+95)/95,(end+65-s)/65)));
     // Fill to part-way up the wood. Add a few mm of unevenness so

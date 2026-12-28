@@ -1,3 +1,4 @@
+import { southTie } from './osaka-south-bed';
 import { ballastChips } from './shingle';
 import { compactNorth } from './field';
 import { turnoutTies } from './ties';
@@ -13,7 +14,9 @@ import { M } from '../batch';
 export function terminalChairs(ctx:GameContext,gauge:number){
   const f=terminalSection(ctx.route);
   if(!f)return;
-  const a=f.mapS(8390),b=f.mapS(10032);
+  const a=f.mapS(3210),b=f.mapS(10032),c=f.mapS(8390);
+  const local=(s:number)=>3210+(s-a)*(8390-3210)/(c-a);
+  const tint=(s:number,l:number,color:THREE.Color)=>southTie(local(s),f.mapL(l),color);
   const inside=(s:number)=>(s-a)*(s-b)<=0;
   const groups=new Map<number,number[]>();
   const key=(x:number,z:number)=>x*65536+z;
@@ -32,7 +35,7 @@ export function terminalChairs(ctx:GameContext,gauge:number){
     for(const offset of [-gauge,gauge]){
       // Where the switch blades converge there is one common fastening.
       if(gap*offset>0&&Math.abs(Math.abs(gap)-2*gauge)<.24)continue;
-      clip(s,lat+offset,phi,y);
+      clip(s,lat+offset,phi,y,local(s)>3258&&local(s)<8390);
     }
   }
 
@@ -97,5 +100,5 @@ export function terminalChairs(ctx:GameContext,gauge:number){
       mesh.instanceMatrix.needsUpdate=true;
     }
   });
-  return {inside,record,fan:turnoutTies(ctx,f,gauge,clip)};
+  return {inside,record,tint,fan:turnoutTies(ctx,f,gauge,clip)};
 }

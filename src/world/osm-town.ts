@@ -1,3 +1,5 @@
+import { installOsakaSouth } from './north/osaka-south';
+import { southPassages } from './north/osaka-south-streets';
 import { nambaCrosswalks } from './north/markings';
 import { townStreams } from './north/namba-streams';
 import { frontageCheck, cornerClearance, compactLots, urbanFrontage, placeFrontage, eastBlock } from './north/infill';
@@ -646,6 +648,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const gates = crossingSpans(ctx), middle = (L0 + L1) / 2;
   for (const { c } of gates) approaches.set(c.id, [false, false]);
   const lanes: Street[] = [];
+  const passages=southPassages(ctx);
   const kix = bridge && route.stations.find(st=>st.name==='関西空港');
   const kixCenter=kix?(kix.platform.from+kix.platform.to)/2:0;
   const shopping = landmarkReservations(route).filter(z => z.kind === 'sakai-platplat');
@@ -657,6 +660,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const tunnel = pts === data.tunnelRoad;
     // 高架の下を通る道路はそのまま。地上の線路を横切る所（踏切は crossings.ts）・駅前・タワーの敷地では切る
     const pieces: number[][] = []; let cur: number[] = [];
+    const survey=passages&&cls<=2&&w>=8?[] as number[]:undefined;
     const junctions = new Set<typeof gates[number]>();
     for (let i = 2; i < pts.length; i += 2) {
       const s0 = pts[i - 2], l0 = pts[i - 1], s1 = pts[i], l1 = pts[i + 1];
@@ -677,6 +681,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const flank=shichido&&cls===3&&[3743.9,5592.3,5445.6].some(start=>
       pts.some((x,i)=>i%2===0&&Math.abs(x-shichido.mapS(start))<.01));
     const sample = (ps: number, pl: number) => {
+      survey?.push(ps,pl);
       const g = gap(ps, pl);
       const atGate = g < 28 && nearbyGates.some(({ c, lo, hi }) => Math.abs(c.s - ps) < 58 && pl > lo - 10 && pl < hi + 10);
       if (tunnel && T.cutDepth(clampS(ps), pl) > 3.5) { cur.push(ps, pl); return; }
@@ -713,6 +718,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       sample(s1, l1);
     }
     if (cur.length >= 4) pieces.push(cur);
+    if(survey&&pieces.length>1)passages?.collect(survey,pieces,w,cls,(s,l)=>
+      T.trackY(s)-T.terrainY(s,l)>7.5&&!inReserved(s-1,s+1,l-1,l+1,true)&&
+      !underNear(s,l,w/2)&&!T.riverNear(s,l,w/2));
     for (const pc of pieces) {
       let first = w, last = w;
       for (const head of [true, false]) {
@@ -938,6 +946,16 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     }
   }
   const empty: typeof polys = [];
+  const osaka=installOsakaSouth(ctx,buildings,(s,l)=>inArea(s,l,NOFILL),(s,l)=>ground(s)+T.reliefY(s,l));
+  const drawnLots=osaka?.lots??buildings;
+  if(osaka)for(const {x,y,z,angle,s,l,w,d} of osaka.shadows){
+    if(gap(s,l)>=NEAR)continue;
+    const b=K.shadowChunks.at(s);
+    // M() returns a shared temporary. Compose the contact sheet once so
+    // another call cannot overwrite a retained parent transformation.
+    b.parent=null;
+    b.add('shadow',P.plane,M(x,y+.025,z,angle,w+3,d+3,1,-Math.PI/2));
+  }
   const parcels = buildParcels(ctx, K.chunks, buildings, parcelLanes, (s, l, hs, hl) => {
     const s0 = s - hs, s1 = s + hs, l0 = l - hl, l1 = l + hl;
     if (nearLine(s0, s1, l0, l1) || inReserved(s0, s1, l0, l1) || blocked(s0, s1, l0, l1, gap(s,l) - hl)) return false;
@@ -947,9 +965,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     if (inSea(s, l, Math.max(hs, hl)) || underNear(s, l, Math.max(hs, hl)) || nearRiver(s, l, hs, hl)) return false;
     return !waterFootprint(s, l, hs, hl, occupiedAreas.get(Math.floor(s / 64)) ?? empty);
   }, ground, (s, l) => l < 2 ? span(s)[0] - 5.2 : span(s)[1] + 5.2,
-    (x, z, len, wid, angle) => projectedStreets.intersectsBuilding(x, z, len, wid, angle));
+    (x, z, len, wid, angle) => projectedStreets.intersectsBuilding(x, z, len, wid, angle),osaka);
   if (import.meta.env?.DEV) (globalThis as any).__parcels = parcels;
-  let nB = 0;
+  let nB = drawnLots.length-buildings.length;
   if (district && pilotStreets) nB += makeTadaokaBlocks(ctx, district, pilotStreets, K, trees, viaducts);
   const reliefBudget=new Map<number,number>();
   const line=lineOf(route.id)?.id;
@@ -982,7 +1000,8 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     return frame ? [{plots,frame}] : [];
   });
   const eaveCheck=corners&&frontageCheck(ctx,buildings,restored);
-  const neighbours=northNeighbours(ctx,buildings,!!gardenFrame || !!mappedGardens.length);
+  const neighbours=northNeighbours(ctx,drawnLots,!!gardenFrame || !!mappedGardens.length);
+  const originalLots=osaka?northNeighbours(ctx,buildings):neighbours;
   const aprons:{s:number,l:number,u:number,v:number}[]=[];
   const occupiedYard=(s:number,l:number,u:number,v:number)=>
     aprons.some(t=>Math.abs(s-t.s)<u+t.u&&Math.abs(l-t.l)<v+t.v);
@@ -1155,7 +1174,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
 
     const b = (detailed ? K.detail : K.chunks).at(s);
     // 接地影（近景のみ）
-    if (near) { const sb = K.shadowChunks.at(s); sb.parent = parent; sb.add('shadow', P.plane, M(0, .025, 0, 0, w + 4, d + 4, 1, -Math.PI / 2)); }
+    if (near&&!osaka?.removed.has(row)) { const sb = K.shadowChunks.at(s); sb.parent = parent; sb.add('shadow', P.plane, M(0, .025, 0, 0, w + 4, d + 4, 1, -Math.PI / 2)); }
     b.parent = parent;
     const h = hash(Math.round(s * 7), Math.round(lat * 3));
     const existing=priorBuildingModel(near,type,w,d,lv);
@@ -1167,7 +1186,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     // Keep their place in the lot and appearance generators, as at Nansan.
     const inEmi=terminal.emi.length>0 && !midriseOrigin(row) && inPolyF(terminal.emi,s,lat);
     const traced=inEmi || corners&&(eastBlock(ctx,row)||eaveCheck?.onNansan(row));
-    if(traced||city||local||(byMinato||northFrame&&(s-n0)*(s-n1)<=0) && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
+    const retired=osaka?.removed.has(row)??false;
+    const eligible=city||local||(byMinato||northFrame&&(s-n0)*(s-n1)<=0) && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3);
+    if(retired||traced||eligible){
       const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
       const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry);
       // Narrow yards between Suminoe and Kishinosato. Inset only where
@@ -1177,14 +1198,15 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       const compact=!!city||(byMinato?g<(q<5580?62:74):local||!!northFrame&&g<58&&(s-northFrame.mapS(3210))*(s-northFrame.mapS(6010))<=0);
       const fits=(inset:number)=>{
         const u=w-inset*2,v=d-inset*2;
-        return u>3&&v>3&&!neighbours(row,inset)&&!viaducts.obstructs(s,lat,u,v,a,Math.max(12,lv*3.1+4))&&
+        return u>3&&v>3&&!originalLots(row,inset)&&!viaducts.obstructs(s,lat,u,v,a,Math.max(12,lv*3.1+4))&&
           !(city&&(corners?.(s,lat,u,v,a)||eaveCheck?.blocked(row,inset)))&&!(byMinato&&besideRoad(s,lat,u,v,a))&&!roadBlocksFootprint(s,lat,u,v,a)&&
-          (placeFrontage(ctx.scene,parent,city,u,v)||fitHome(ctx.scene,parent,s,g,u,v,lv,type,face,h,byMinato));
+          (placeFrontage(ctx.scene,parent,city,u,v)||fitHome(ctx.scene,parent,s,g,u,v,lv,type,face,h,byMinato,retired));
       };
       const inSuburb=byMinato&&q<5580;
       const level=!inSuburb||[-.48,.48].every(i=>[-.48,.48].every(j=>
         Math.abs(y-T.terrainY(s+i*w*Math.cos(a)-j*d*Math.sin(a),lat+i*w*Math.sin(a)+j*d*Math.cos(a)))<.08));
-      if(traced||level&&Math.abs(y-T.terrainY(s,lat))<.09&&(fits(0)||compact&&(fits(.55)||fits(1.05)||(lv>=4&&Math.min(w,d)>=18&&fits(2.5))))){
+      const fitted=traced||eligible&&level&&Math.abs(y-T.terrainY(s,lat))<.09&&(fits(0)||compact&&(fits(.55)||fits(1.05)||(lv>=4&&Math.min(w,d)>=18&&fits(2.5))));
+      if(retired||fitted){
         if(extra)continue;
         // Consume the original draws but never enqueue local-space panes
         // from the discarded house at the origin, outside Namba station.
@@ -1193,7 +1215,10 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
         else if(existing==='apartment')K.apartment(previous(),w,d);
         else if(existing==='mansion')K.mansion(previous(),w,d,lv);
         else if(existing==='shop')K.shop(previous(),w,d);
-        else if(g<160&&(type==='a'||type==='c')&&midrises.get(row)?.kind!=='neutral')for(let j=1;j<Math.min(lv,14);j++)rnd();
+        else if(g<160&&(type==='a'||type==='c')&&midrises.get(row)?.kind!=='neutral'){
+          if(!fitted&&g<82)cityBlock?.(s,parent,w,d,lv,.4+lv*3.1+.7,true);
+          for(let j=1;j<Math.min(lv,14);j++)rnd();
+        }
         continue;
       }
     }
@@ -1438,6 +1463,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
           shichido.mapS(9810.3),shichido.mapL(82)],cls:2,w:8.4,first:11.6,last:8.4,
     }:null;
   if(underStation)lanes.push(underStation);
+  if(passages)for(const road of passages.joins)lanes.push(road);
   const openings = streetOpenings(lanes, (s, l) => !underNear(s, l, 2) && !T.riverNear(s, l, 3));
   // 河岸の道路は近景の白線を描く範囲より先でも橋の高欄と干渉しうる。
   // 立体交差・河川上の別桁には丁字路を作らない。
@@ -1474,6 +1500,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     const crossGrade: number[] = [];
     // 井原里東側の大きく折れる取付道路を、大阪市内と同じ面取りで接続。
     const ihara=south&&w>=8&&pc.some((s,i)=>i%2===0&&Math.abs(s-south.mapS(6400.8))<.1&&Math.abs(pc[i+1]-south.mapL(174.7))<.1);
+    // West service road at the T-junction south of Haginochaya.
+    const hagi=shichido&&cls===2&&w===9&&pc.some((s,i)=>i%2===0&&
+      Math.abs(s-shichido.mapS(7766.4))<.05&&Math.abs(pc[i+1]-shichido.mapL(-9.7))<.05);
     const envelope = paveRoad(b, road, sl, w, cls, (i, nx, nz) => {
       const s = sl[i][0], t = track.trackAt(s);
       const tilt = (nx * t.rz - nz * t.rx) * (ground(s + 1) - ground(s - 1)) * .5;
@@ -1482,14 +1511,14 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       return tilt;
     }, first, last, openings.get(lane),!!ihara||w>=7&&(
       !!northFrame&&Math.abs(pc[0]-northFrame.mapS(5100))<5100 ||
-      !!minato&&senshuParcel(minato.physical(pc[0]))));
+      !!minato&&senshuParcel(minato.physical(pc[0]))),!!hagi);
     streetPaint?.(b,lane,road,sl,along,openings.get(lane));
     // The parking deck and its planters cross this passage on the
     // level above. Keep the whole occupied height up to the transfer slab.
     reserveRoad(ctx, road, envelope, lane===underStation?ground(pc[0])+9.34:undefined);
-    // Fixtures under the ceiling are built into the lintels. No free
-    // poles, vehicle spawns or secondary bridge decks inside the hall.
-    if(lane===underStation)continue;
+    // No poles, vehicle spawns or secondary decks in the station hall
+    // or on a short link between two already registered road sections.
+    if(lane===underStation||passages?.joins.has(lane))continue;
     registerPilotRoad(ctx, road, sl, w, clearSpan, false, crossGrade);
     roadBridge(b, sl, w, road, dy, along, rises, joins);
     utilityPoles?.(pc, w);
@@ -1541,7 +1570,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   // 地上駅のホームの範囲（前後 10m）。この範囲では面を線路の帯から PLATFORM_CLEAR 離す（片面ホームの外縁は線路の中心から約 6.7m。外縁から約 5m 空ける）
   const PLATFORM_CLEAR = 12;
   const groundPlatforms = route.stations.filter(st => !elevated((st.platform.from + st.platform.to) / 2)).map(st => ({ from: st.platform.from - 10, to: st.platform.to + 10 }));
-  const parking = parkingBays(ctx, buildings, (s, l) => {
+  const parking = parkingBays(ctx, drawnLots, (s, l) => {
     const g = gap(s, l);
     return g >= 10 && g <= 180 && !inReserved(s - 3, s + 3, l - 3, l + 3) &&
       !nearLine(s - 3, s + 3, l - 3, l + 3) && !blocked(s - 3, s + 3, l - 3, l + 3, g - 3) &&
@@ -1580,7 +1609,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       }
     }
   }
-  for (const { type, pts, s0, s1 } of polys) {
+  for (const { type, pts, s0, s1, l0, l1 } of polys) {
     const col = AREA_COL[type];
     if (!col || pts.length < 6) continue;
     // 津田川の西側に重複する5頂点の水域。広い三角形が河床の上を
@@ -1632,7 +1661,9 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     // or the airport apron; no new offset plane over a road or bridge.
     const surface=type==='grass'||shorePark(type,s0,s1)?'mapped-grass':(islandLot||midLot||senshuParcel(q)) && type==='lot'?'minato-lot':
       (midLot||senshuParcel(q)) && (type==='school'||type==='pitch')?'minato-soil':meadow?'grass-look':'road';
-    if (out.length) b.addTris(surface, out, meadow?new THREE.Color(col).multiplyScalar(.78):col);
+    if (out.length && type==='park' && osaka?.park(s0,s1,l0,l1))
+      b.addTris(minato||bridge||senshu?'minato-soil':'road', out, 0xc9b596);
+    else if (out.length) b.addTris(surface, out, meadow?new THREE.Color(col).multiplyScalar(.78):col);
     if (type === 'lot' && pts !== wakayama?.lot) parking.lot(b, pts, out);
     if (type === 'wood' || type === 'park' || type === 'shrine' || type === 'grave') treeAreas.push({ type, pts });
   }

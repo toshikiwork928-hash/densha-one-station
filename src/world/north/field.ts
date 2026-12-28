@@ -1,3 +1,4 @@
+import { loadOsakaSouth, registerOsakaSouth } from './osaka-south';
 import { terminalSection, loadTerminal, bindTerminal, type TerminalPart } from './namba';
 import { NAMBA_WEST_EAVE } from '../../route/namba-sites';
 import { landscapeGroup, plantBeds, broadleafMaterial } from '../field/vegetation';
@@ -26,14 +27,16 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
     if(north)urls.push(low ? new URL('../field/north-city-lite.glb.gz',import.meta.url)
                                   : new URL('../field/north-city.glb.gz',import.meta.url));
     const meshes=new Map<string,THREE.Mesh>(),materials=new Set<THREE.MeshStandardMaterial>();
-    const [roots,terminal]=await Promise.all([
+    const [roots,terminal,osaka]=await Promise.all([
       Promise.all(urls.map(url=>readFieldGlb(url))),
       north && terminalSection(ctx.route) ? loadTerminal(low) : null,
+      north && terminalSection(ctx.route) ? loadOsakaSouth(low) : null,
     ]);
     for(const root of roots)root.traverse(o=>{
       if(o instanceof THREE.Mesh){meshes.set(o.name,o);materials.add(o.material);}
     });
     bindTerminal(terminal,meshes);
+    if(osaka)bindTerminal(osaka.root,meshes);
     fieldMaterials(ctx,low,materials);
     // A small diffuse return, as the real cream lintels are visible
     // against the roof in midday shadow. Across the street the blue
@@ -52,7 +55,7 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
     const steelMaterials=new Map<THREE.Material,THREE.MeshStandardMaterial>();
     for(const [name,part] of meshes){
       const type=name.split('_NM_')[1];
-      const outside=sky.has(type), lattice=pale.has(type);
+      const outside=sky.has(type)||name.includes('_OS_'), lattice=pale.has(type);
       if(!sheltered.has(type)&&!outside&&!lattice)continue;
       const source=part.material as THREE.MeshStandardMaterial;
       const shared=lattice?steelMaterials:outside?townMaterials:hallMaterials;
@@ -123,6 +126,7 @@ export async function loadNorth(ctx:GameContext,low:boolean) {
       ctx.events.on('frame',()=>{m.emissiveIntensity=(steel?.48:.39)*ctx.light.night;});
     }
     kits.set(ctx.scene,{low,meshes,groups:new Map()});
+    if(osaka)registerOsakaSouth(ctx.scene,osaka.plan,low,meshes);
   } catch(e) {
     console.warn('大阪・泉州の近景を読み込めないため標準の景観を使用',e);
   }
@@ -246,7 +250,7 @@ const districts=new WeakMap<THREE.Scene,Map<number,number>>();
 // Preserve the accepted OSM rectangle, including eaves, step, shrub and yard.
 // Local +X is the front. Scale only within the supported range of each type.
 export function fitHome(scene:THREE.Scene,parent:THREE.Matrix4,s:number,g:number,w:number,d:number,
-                        floors:number,type:string,face:number,variant:number,byMinato=false){
+                        floors:number,type:string,face:number,variant:number,byMinato=false,discarded=false){
  const kit=kits.get(scene);
  if(!kit||g<9||g>123||floors>14||!['a','h','c'].includes(type))return false;
  const small=type==='h'&&floors<=2;
@@ -264,12 +268,14 @@ export function fitHome(scene:THREE.Scene,parent:THREE.Matrix4,s:number,g:number
  const along=small||name==='Flat'?(Math.max(w,d)/Math.min(w,d)>1.4?w<=d:face%2===1):w<=d;
  const x=((along?w:d)-.18)/size.x, z=((along?d:w)-.18)/size.z;
  if(x<(small?.43:.47)||x>1.69||z<(type==='c'?.43:.51)||z>2.04)return false;
+ // Reserve the original placement slot without emitting a second shell.
+ area.set(key,used+1);
+ if(discarded)return true;
  const sy=small?1:Math.max(.8,Math.min(1.23,(floors*3.05+1.24)/bounds.max.y));
  const angle=along?(face<2?Math.PI:0):(face<2?Math.PI/2:-Math.PI/2);
  const offset=bounds.getCenter(new THREE.Vector3());
  const m=parent.clone().multiply(new THREE.Matrix4().makeRotationY(angle))
   .scale(new THREE.Vector3(x,sy,z)).multiply(new THREE.Matrix4().makeTranslation(-offset.x,0,-offset.z));
- area.set(key,used+1);
  return northPart(scene,name,m,scene,byMinato);
 }
 
