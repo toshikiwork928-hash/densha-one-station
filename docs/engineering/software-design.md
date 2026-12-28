@@ -62,6 +62,10 @@ F09　[なんば〜新今宮](../namba/README.md)は浜寺と同じアトラス�
 ### 大阪市内の近景
 tools/north/finish.py は浜寺の生成処理で部品ごとに UV・遮蔽を作る。大和川橋梁を含む路線のみ fieldGLB / fieldMaterials を通し、低品質は lite、他は通常版を起動時に読む。northPart がローカル変換を複製し finishNorth が区画ごとにインスタンス化する。歩行判定では家具の矩形を別に渡す。GLB 読込失敗時は従来の駅設備とトラスを残す。
 
+F09　新今宮〜住ノ江では `terminalSection` で堺を基準とする座標と各経路の座標を変換する。`world/north/osaka-south.ts` は両画質で共通の配置表に2,942棟の外形を合わせ、通常画質では近くの棟に窓枠や外階段などの詳細を加える。`world/osm-town.ts` は読み込み成功時に敷地、接地影、東粉浜1公園を配置する。置き換えた棟も外観の抽選順に残し、区間外の窓や屋上設備を維持する。
+
+`world/north/osaka-south-bed.ts` は既存の軌道間隔に合わせて砕石の肩と点検帯を生成する。`world/north/osaka-south-streets.ts` は萩ノ茶屋南、松虫通、南港通の高架下で既存道路の端をつなぐ。[原本と再生成手順](../osaka-south/README.md#生成元と組み立て)と[線間・建物配置の判断記録](../osaka-south/decisions.md)を参照。
+
 ### 北部の敷地とホーム設備
 浜寺の dwelling、shrub、UV、AO、GLB出力を tools/north/finish.py から再利用する。大阪側の敷地は道路・高架・隣接敷地を避け、GLB全体の境界を既存区画内に合わせる。高架上面は既存の折れ線と浜寺の材質アトラスを使う。finishNorth がホームの固定物と床端を調べ、専用設備の占有範囲を確定した後で installSeating が共通席を取り付ける。駅・車両の運行座標は変更しない。
 
