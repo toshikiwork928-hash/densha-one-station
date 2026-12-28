@@ -5,11 +5,11 @@ import type { Material, Mesh, PerspectiveCamera } from 'three';
 // bounding sphere admits nearly all those triangles to the cab view.
 // Restrict only the ends of the original index buffer. Sharing the row at
 // a boundary preserves every corner, UV and normal on both sides.
-const routes=new WeakMap<Material,{eye:PerspectiveCamera,centre:Vector3}>();
+const routes=new WeakMap<Material,{eye:PerspectiveCamera,centre:Vector3;south:Vector3[]}>();
 const frustum=new Frustum(), clip=new Matrix4();
 
-export function markTerminalRails(eye:PerspectiveCamera,centre:Vector3,rails:Material,bed:Material){
-  const section={eye,centre};
+export function markTerminalRails(eye:PerspectiveCamera,centre:Vector3,rails:Material,bed:Material,south:Vector3[]=[]){
+  const section={eye,centre,south};
   routes.set(rails,section);
   routes.set(bed,section);
 }
@@ -31,7 +31,9 @@ export function railBounds(mesh:Mesh,mat:Material,rows:number,width:number){
   const max=g.index.count;
   let changed=false;
   mesh.onBeforeRender=(_renderer,_scene,camera,_g,material)=>{
-    if(camera!==section.eye||material!==mat||camera.position.distanceToSquared(section.centre)>1250**2)return;
+    if(camera!==section.eye||material!==mat)return;
+    if(camera.position.distanceToSquared(section.centre)>1250**2 &&
+       !section.south.some(p=>camera.position.distanceToSquared(p)<680**2))return;
     if(g.drawRange.count!==Infinity||g.drawRange.start!==0)return;
     clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(mesh.matrixWorld);
     frustum.setFromProjectionMatrix(clip);

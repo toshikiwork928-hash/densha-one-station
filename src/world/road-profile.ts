@@ -55,6 +55,7 @@ type Point = [number, number, number];
 export function paveRoad(
   batch: GeoBatch, path: Vector3[], sl: [number, number][], width: number, cls: number,
   edgeSlope: (i: number, nx: number, nz: number) => number, startWidth = width, endWidth = width, openings?: Opening[], bevel = false,
+  joinBands = false,
 ) {
   let envelope = Math.max(width, startWidth, endWidth);
   if (path.length < 2) return envelope;
@@ -81,11 +82,15 @@ export function paveRoad(
       ? [p[j][0], p[j][1] + .046, p[j][2]] : p[j];
     for (let k = 0; k < n; k++) {
       // 交差面は側溝の落ち込みも埋め、舗装と同じ高さ・同じ頂点色でつなぐ。
-      if (left && k < mid || right && k > mid) continue;
-      const lo = left && k === mid ? 0 : k, hi = right && k === mid ? n : k + 1;
+      // 開口部で白線・側溝の中間頂点も合わせると、大きいワールド座標を
+      // Float32 に丸めた時にも、隣の行との間に細い地割れが出ない。
+      const fill = left && k < mid || right && k > mid;
+      if (!joinBands && fill) continue;
+      const lo = !joinBands && left && k === mid ? 0 : k, hi = !joinBands && right && k === mid ? n : k + 1;
       const A = at(a, lo), B = at(b, lo), C = at(a, hi), D = at(b, hi);
-      triangle(bands[k], A, B, C);
-      triangle(bands[k], C, B, D);
+      const target = fill ? surface : bands[k];
+      triangle(target, A, B, C);
+      triangle(target, C, B, D);
     }
   };
   let incoming = turn(0);

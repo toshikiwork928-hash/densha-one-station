@@ -497,6 +497,12 @@ export function buildCatenary(ctx: GameContext): void {
   const terminal=hasNorthPart(scene,'NM_Portal')?station:null;
   const within=(s:number,start:number,end:number)=>station&&
     (s-station.mapS(start))*(s-station.mapS(end))<=0;
+  // A galvanized lattice in the open spans. Retain both feet and the
+  // complete suspension built below. No intermediate legs between trains.
+  const southSpans=terminal&&hasNorthPart(scene,'NM_Mast')
+    ? [[3350,3694],[3766,4054],[4370,4655],[4950,5255],[5327,5715],
+       [7130,7615],[7690,7853],[8200,8295]].map(([x,y])=>[terminal.mapS(x),terminal.mapS(y)])
+    : [];
   const feeders: Record<'L' | 'R' | 'G', (THREE.Vector3 | null)[]> = { L: [], R: [], G: [] };
 
   for (const sp of sups) {
@@ -572,7 +578,21 @@ export function buildCatenary(ctx: GameContext): void {
       const dep = fan ? 1.1 : bs === 'truss' ? .8 : bs === 'h' ? .36 : bs === 'lattice' ? .6 : .55;
       const y0 = maxMy + .75;
       topL = topR = y0 + dep + .1;
-      pole(b, style, sp.pl, yl, topL, deck, detail); pole(b, style, sp.pr, yr, topR, deck, detail);
+      const lattice=sp.kind==='viaduct'&&southSpans.some(([a,z])=>(sp.s-a)*(sp.s-z)<=0);
+      if(lattice){
+        for(const [x,y] of [[sp.pl,yl],[sp.pr,yr]]){
+          const foot=F.clone().multiply(new THREE.Matrix4().makeTranslation(x,y,0));
+          northPart(scene,'NM_Mast',foot.scale(new THREE.Vector3(.52,(y0-y)/7.5,.55)));
+          box(b,x,y+.03,0,.62,.06,.62,COL.found);
+        }
+        const n=Math.ceil((sp.pr-sp.pl)/9.4),pitch=(sp.pr-sp.pl)/n;
+        for(let i=0;i<n;i++){
+          const place=F.clone().multiply(new THREE.Matrix4().makeTranslation(sp.pl+(i+.5)*pitch,y0,0));
+          northPart(scene,'NM_Portal',place.scale(new THREE.Vector3(pitch/10,dep/1.1,.79)));
+        }
+      }else{
+        pole(b, style, sp.pl, yl, topL, deck, detail); pole(b, style, sp.pr, yr, topR, deck, detail);
+      }
       if(fan){
         const n=Math.ceil((sp.pr-sp.pl)/10.5), pitch=(sp.pr-sp.pl)/n;
         for(let i=0;i<n;i++){
@@ -607,7 +627,7 @@ export function buildCatenary(ctx: GameContext): void {
             previous=lat;
           }
         }
-      }else beam(b, bs, sp.pl, sp.pr, y0, dep);
+      }else if(!lattice)beam(b, bs, sp.pl, sp.pr, y0, dep);
       // 柱とビームの接合部
       for (const x of [sp.pl, sp.pr]) box(b, x, y0 + dep / 2, 0, .45, dep + .1, .45, style === 'lattice' ? COL.lattice : COL.h);
       for (const g of groups) drop(b, y0, g, g[0].c < MID ? -1 : 1, COL.fit, COL.ins);

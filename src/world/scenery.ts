@@ -1,5 +1,6 @@
 import { plant, finishForest } from './field/vegetation';
 import { treeStreams } from './north/namba-streams';
+import { osakaHorizon } from './north/osaka-south-horizon';
 import { fieldSkin } from './field/south-finish';
 import { passExtent, releaseRanges } from './field/south-scope';
 import { allSouth,southAtlas,southLandscape } from './field/south';
@@ -201,6 +202,7 @@ function buildUrbanBackdrop(ctx: GameContext, from: number, to: number, at: (s: 
   const T = getTerrain(ctx), route = ctx.route, osm = hasOsmScenery(ctx);
   // OSM の沿線データがあるコースは、データの範囲（約320m）の外から
   const dMin = osm ? 340 : 250;
+  const adjust=osm?osakaHorizon(ctx,city,enabled):undefined;
   for (let s = from; s < to; s += 22) for (const side of [-1, 1]) {
     for (let k = 0; k < 3; k++) {
       const d = dMin + rnd() * (1500 - dMin), sc = s + rnd() * 20, t = ctx.track.trackAt(sc);
@@ -211,8 +213,12 @@ function buildUrbanBackdrop(ctx: GameContext, from: number, to: number, at: (s: 
       const dx = p.x - t.x, dz = p.z - t.z;
       if (T.riverNear(sc + dx * t.rz - dz * t.rx, dx * t.rx + dz * t.rz, Math.hypot(w, dep) / 2)) continue;
       if (T.reliefY(s, side * d) > 1.5) continue; // 周囲の山（route.relief）の中に埋まる遠景ビルは置かない
-      const skin=enabled?distantTile(distantFacadeKind(hh,w,dep,sc)):undefined;
-      city.at(s).add('body', P.boxB, M(p.x, 0, p.z, -t.phi + (rnd() - .5) * .3, w, hh, dep), c.getHex(),skin);
+      // Consume the original variation even if this box is superseded.
+      const yaw=-t.phi+(rnd()-.5)*.3;
+      const height=adjust?.(sc,side*d,p,hh,w,dep)??hh;
+      if(!height)continue;
+      const skin=enabled?distantTile(distantFacadeKind(height,w,dep,sc)):undefined;
+      city.at(s).add('body', P.boxB, M(p.x, 0, p.z, yaw, w, height, dep), c.getHex(),skin);
     }
   }
   // 町並みの奥（線路から 68〜250m）: 中低層の街区を箱で埋める（手前2列の住宅・商店は town-jp.ts）

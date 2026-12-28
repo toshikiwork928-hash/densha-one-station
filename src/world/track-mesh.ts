@@ -355,7 +355,9 @@ export function buildTrackMesh(ctx: GameContext): void {
           pc.setMatrixAt(pcCount, m4.compose(at(s, co, .27), q, one));
           pc.setColorAt(pcCount++, sleeperColor.setRGB(mix,mix,mix * .99));
         } else {
-          const si = i++; inst.setMatrixAt(si, m4.compose(at(s, co, .27), q, one)); inst.setColorAt(si, sleeperTone(s, sleeperColor));
+          const si = i++; inst.setMatrixAt(si, m4.compose(at(s, co, .27), q, one));
+          const color=sleeperTone(s,sleeperColor);
+          inst.setColorAt(si,chairs?.tint(s,co,color)??color);
         }
         if (lp) { const li = i++; inst.setMatrixAt(li, m4.compose(at(s, c + d, .27), q, one)); inst.setColorAt(li, sleeperTone(s + .17, sleeperColor)); }
       }
@@ -492,7 +494,8 @@ function buildExtraTracks(ctx: GameContext, matBallast: THREE.Material, matRail:
         const pos = branch ? new THREE.Vector3(t.x + t.rx * gap / 2, t.y + y, t.z + t.rz * gap / 2)
           : track.at(s, l.lat(s) + gap / 2, y);
         inst.setMatrixAt(i, m4.compose(pos, q, sc.set(1 + Math.abs(gap) / 2, 1, 1)));
-        inst.setColorAt(i++, sleeperTone(s, sleeperColor));
+        const color=sleeperTone(s,sleeperColor);
+        inst.setColorAt(i++,chairs?.tint(s,l.lat(s),color)??color);
       }
       inst.count = i; inst.computeBoundingSphere(); grp.add(inst);
       scene.add(grp); cullByDistance(ctx, grp, 900);
