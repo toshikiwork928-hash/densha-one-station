@@ -330,7 +330,7 @@ body.paused #touch { opacity: .35; pointer-events: none; }
 #limitPanel.sigcut.over .limitSign { animation: blink .4s steps(2) infinite; }
 
 /* ---- PC 幅: 視線を左1か所に集める。左カラム = 種別 → 次の信号 → 制限速度（右上から移動）→ ドア → 時刻表 ----
-   制限速度パネルは hud.ts が同じ条件で #sidePanel へ移す。右上には一時停止ボタンだけが残る。
+   制限速度パネルは hud.ts が同じ条件で #sidePanel へ移す。右上は一時停止と待避中の早送りに使う。
    スマホ・タッチ端末（any-pointer: coarse）は従来の配置のまま。 */
 @media (min-width: 900px) and (min-height: 600px) and (any-pointer: fine) {
   #sidePanel { top: 116px; width: 264px; font-size: 14px; gap: 7px; max-height: calc(100vh - 116px - 18px); }

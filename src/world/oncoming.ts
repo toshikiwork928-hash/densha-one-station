@@ -486,7 +486,7 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
     });
   }
 
-  events.on('frame', ({ dt }) => {
+  events.onTrafficFrame(({ dt }) => {
     if ((st.state !== 'run' && st.state !== 'dwell') || st.paused) return;
     if (timed.update()) return;
     if (!planned) applyPlan();

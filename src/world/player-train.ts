@@ -62,7 +62,7 @@ export function createPlayerTrain(ctx: GameContext): PlayerTrain {
   let openedAt = -Infinity;
   ctx.events.on('doorOpen', () => { openedAt = ctx.state.t; });
   ctx.events.on('reset', () => { openedAt = -Infinity; });
-  ctx.events.on('frame', ({ titleHead, titleModel }) => {
+  ctx.events.onTrafficFrame(({ titleHead, titleModel }) => {
     const shown = titleModel ? demoCars(titleModel) : cars;
     if (shown !== visible) {
       group.clear();

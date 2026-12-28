@@ -115,7 +115,7 @@ export function createOvertaking(ctx: GameContext, trafficLivery = createTraffic
     for (const c of v.cars) c.setDoors(!!side, side ?? undefined);
     place(v, head, latAt);
   }
-  events.on('frame', () => {
+  events.onTrafficFrame(() => {
     boarding.length = 0;
     for (const v of cache.values()) v.group.visible = false;
     const playing = st.state === 'run' || st.state === 'dwell' || st.state === 'result';

@@ -269,6 +269,7 @@ export function attachOverlay(ctx: GameContext) {
         <tr><td>マウスのホイール / 中ボタン</td><td>奥へ回すと力行側、手前へ回すとブレーキ側へ1段 / ノッチオフ（運転中）</td></tr>
         <tr><td><kbd>N</kbd> / <kbd>Space</kbd></td><td>ノッチオフ / 非常ブレーキ（減点）</td></tr>
         <tr><td><kbd>A</kbd></td><td>ATS 確認（B4 以上で）</td></tr>
+        <tr><td><kbd>F</kbd></td><td>待避中に「早送り」が出たら、次の案内や発車前まで早送り。もう一度押すと等速に戻る</td></tr>
         <tr><td><kbd>H</kbd> / <kbd>V</kbd></td><td>警笛（長押し） / 視点切替</td></tr>
         <tr><td><kbd>X</kbd> / <kbd>M</kbd></td><td>ワイパー / 消音</td></tr>
         <tr><td><kbd>Shift</kbd>+<kbd>T</kbd> <kbd>Y</kbd> <kbd>Q</kbd></td><td>時間帯 / 天候 / 画質</td></tr>

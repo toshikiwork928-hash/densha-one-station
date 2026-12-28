@@ -18,7 +18,7 @@ import { createPlatformVoice } from './platform-voice';
 import { createCabVoice } from './cab-voice';
 import { createAnnouncer, type SpeechLine } from './announce';
 import { approachMessages, departureMessages, doorWarning, isTerminus, previewSpeech, terminusText } from './announce-text';
-import { waitingCallEligible, type WaitingCall } from './waiting-platform';
+import { DEPARTURE_CALL_LEAD, waitingCallEligible, type WaitingCall } from './waiting-platform';
 import { createWaitingTrafficSound, waitingTrafficSample } from './waiting-traffic';
 import { createSettings, renderSettingsUi, type SettingsStore } from './settings';
 
@@ -29,6 +29,8 @@ interface Parts {
 
 export interface Sfx {
   readonly settings: SettingsStore;
+  /** 予約・読込・言語間の間を含め、実時間で再生する放送が残っている。 */
+  readonly announcementsBusy: boolean;
   /** 他モジュールが追加音を鳴らすための AudioContext（初期化前は null） */
   readonly context: AudioContext | null;
   /** 効果音バス（初期化前は null） */
@@ -255,7 +257,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
     const callOwn = shouldCallDeparture(sta, ctx.service, dynamic || timed.length > 0, target === st.fromIndex);
     const buzzer = shouldCallDeparture(sta, ctx.service, dynamic && isDepartureWaitStation(ctx.route, target));
     const key = 'departCall:' + target;
-    if (callOwn && !flags[key] && dwellT <= 14 && dwellT > 5.6 && !announcer.busy && !platform?.busy) {
+    if (callOwn && !flags[key] && dwellT <= DEPARTURE_CALL_LEAD && dwellT > 5.6 && !announcer.busy && !platform?.busy) {
       flags[key] = true;
       playPlatform(departureAt(sta));
     }
@@ -306,6 +308,7 @@ export function attachSfx(events: EventBus, ctx: GameContext): Sfx {
 
   return {
     settings,
+    get announcementsBusy() { return announcer.busy || !!platform?.busy || waitingCalls.length > 0; },
     get context() { return ac; },
     get bus() { return p ? p.core.sfx : null; },
   };

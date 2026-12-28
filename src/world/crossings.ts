@@ -212,7 +212,7 @@ export function buildCrossings(ctx: GameContext, oncoming: OncomingSystem, appro
   onLight(ctx, n => { night = n; });
   events.on('reset', () => { for (const r of rts) { if (r.active) events.emit('crossing', { id: r.id, s: r.s, active: false, distance: r.s - ctx.state.train.s }); r.active = false; r.car.visible = false; r.arm = 0; } });
 
-  events.on('frame', ({ dt, time }) => {
+  events.onTrafficFrame(({ dt, time }) => {
     const { s } = ctx.state.train;
     const spans = oncoming.activeSpans();
     for (const r of rts) {

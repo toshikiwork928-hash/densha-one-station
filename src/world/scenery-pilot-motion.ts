@@ -159,7 +159,7 @@ export function attachPilotMotion(ctx: GameContext): SceneryPilotLayer {
   }
 
   ctx.events.on('reset', () => { for (const s of moving) s.carTime = 0; moving.clear(); });
-  ctx.events.on('frame', ({ time, dt }) => {
+  ctx.events.onTrafficFrame(({ time, dt }) => {
     if (!enabled || !actors) return;
     air.update();
     const camera = ctx.camera.position;
