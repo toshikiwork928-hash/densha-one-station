@@ -13,6 +13,8 @@ import { createTrainEnv } from './sim/train';
 import { createState } from './game/state';
 import { loadSelection, saveSelection, selectionForLine } from './game/selection';
 import { createGame } from './game/loop';
+import { createWaitSkip } from './game/wait-skip';
+import { attachWaitSkip } from './ui/wait-skip';
 import { createRenderCore } from './render/renderer';
 import { attachSuwaMaterials } from './render/suwa-materials';
 import { installRenderRecovery } from './render/recovery';
@@ -102,8 +104,10 @@ if (supportsSceneryPilot(route.id)) {
 attachSuwaMaterials(ctx);
 releaseOsmData(); // 生成済みの景観は残る。読込済みの元データだけ手放す
 attachLookSwitch(ctx); // 標準 / イラストの切替。イラスト専用の処理は選んだ時だけ有効にする
-attachSfx(ctx.events, ctx);
+const sound = attachSfx(ctx.events, ctx);
+const waitSkip = createWaitSkip(ctx, sound);
 attachHud(ctx);
+attachWaitSkip(ctx, waitSkip);
 const titleFrame = attachOverlay(ctx);
 attachKeyboard(ctx.actions);
 attachTouch(ctx.actions);
@@ -119,27 +123,29 @@ const clock = new THREE.Clock();
 let viewTime = 0;
 let inspectScene: (() => void) | undefined;
 const overlay = $('overlay');
-function step(dt: number, time: number) {
+function step(dt: number, waitStep = false) {
+  viewTime += dt;
   game.update(dt);
   const landing = !inspectScene && ctx.state.state === 'title' && overlay.classList.contains('landing');
   const demo = landing ? titleFrame(dt) : undefined;
-  ctx.events.emit('frame', { dt, time, state: ctx.state.state, ...demo });
-  env.update(dt, time);
+  ctx.events.emit(waitStep ? 'waitStep' : 'frame', { dt, time: viewTime, state: ctx.state.state, ...demo });
+  if (waitStep) return;
+  env.update(dt, viewTime);
   if (!landing) {
     if (camera.view?.enabled) camera.clearViewOffset();
-    cab.update(time);
+    cab.update(viewTime);
   }
   inspectScene?.();
-  setHeadSignViewTime(time);
+  setHeadSignViewTime(viewTime);
   renderer.render(scene, camera);
 }
 function loop() {
   if (recovery.failed) return;
   const real = Math.min(MAX_DT, clock.getDelta());
   const dt = ctx.state.paused ? 0 : real;
-  viewTime += dt;
   try {
-    step(dt, viewTime);
+    if (waitSkip.active) waitSkip.extraSteps(dt, () => step(dt, true));
+    step(dt);
     if (!renderer.getContext().isContextLost()) recovery.healthyFrame();
   } catch (error) { console.error(error); recovery.fail('描画処理でエラーが発生した。'); return; }
   requestAnimationFrame(loop);

@@ -7,6 +7,7 @@ import { arrivedCall, connectingCall } from '../audio/platform-text';
 import { localConnectionEncounter, namedConnection } from '../audio/connection-info';
 import { sakaiLayout } from '../route/sakai-layout';
 import type { Route, ServiceSpec } from '../route/types';
+import type { OvertakeState } from './state';
 
 /** 通過列車の速度 [km/h] */
 const PASS_KMH = 80;
@@ -35,6 +36,13 @@ export const NEXT_ARRIVE = 20;
 export function waitsAt(route: Route, svc: ServiceSpec | undefined, index: number): ServiceSpec[] {
   if (!svc?.waits || index <= 0 || index >= route.stations.length - 1) return [];
   return svc.waits.filter(w => w.station === index).map(w => serviceOf(route, w.passedBy)).filter((x): x is ServiceSpec => !!x);
+}
+
+/** 先行する1本が消えて次の列車を出すまでの最短秒数。出口では巡航速度を上限とする。 */
+export function nextPasserIn(route: Route, svc: ServiceSpec | undefined, o: OvertakeState): number {
+  if (!waitsAt(route, svc, o.station)[o.seq + 1]) return Infinity;
+  const zone = overtakeZone(route, o.station);
+  return zone ? (zone.outTo + CLEAR_DIST - (o.head - o.len)) / (PASS_KMH / 3.6) : 0;
 }
 
 export interface Passer {
