@@ -1,0 +1,9 @@
+route,checkedPaths_before,checkedPaths_after,pathProbes_before,pathProbes_after,strips_before,strips_after,probes_before,probes_after,holes_before,holes_after,pathBlocks_before,pathBlocks_after,blocks_before,blocks_after,remaining_nearest_m,nearest_station
+namba,777,783,234351,235251,21745,22171,206835,208644,0,0,0,0,0,0,,
+namba-up,777,783,234300,235200,21804,22230,207204,209025,0,0,0,0,0,0,,
+namba-izumisano,2145,2151,601737,602637,64457,64883,625473,627294,0,0,0,0,0,0,,
+izumisano-namba,2142,2148,599979,600879,64429,64855,625416,627225,0,0,0,0,0,0,,
+namba-kishiwada-up,2053,2059,502653,503553,51816,52242,510156,511977,0,0,0,0,0,0,,
+kishiwada-namba,2050,2056,500898,501798,51803,52229,510141,511950,1,0,0,0,0,0,,
+airport-namba,2860,2866,691683,692583,72201,72627,715692,717513,48,48,0,0,0,0,27201,りんくうタウン 34 / 泉佐野 14
+airport-namba-up,2858,2864,689910,690810,72176,72602,715512,717333,48,48,0,0,0,0,27207,りんくうタウン 48

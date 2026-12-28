@@ -1,0 +1,9 @@
+route,quality,s,l,r,stone_before,stone_after,lid_after,open_before,open_after,largest_before,largest_after
+namba-izumisano,pc,5180.2449,0,9.4,4.4097,8.6413,0.8051,4.9903,0,4.9903,0
+namba-izumisano,pc,5180.2449,13.4,22.8,4.4097,8.7125,0.725,4.9903,0.0,4.9903,0.0
+namba-izumisano,low,5180.2449,0,9.4,4.4097,8.6413,0.8051,4.9903,0,4.9903,0
+namba-izumisano,low,5180.2449,13.4,22.8,4.4097,8.7125,0.725,4.9903,0.0,4.9903,0.0
+izumisano-namba,pc,5180.2449,0,9.4,4.4093,8.6421,0.806,4.9907,0,4.9907,0
+izumisano-namba,pc,5180.2449,13.4,22.8,4.409,8.7125,0.7245,4.991,0,4.991,0
+izumisano-namba,low,5180.2449,0,9.4,4.4093,8.6421,0.806,4.9907,0,4.9907,0
+izumisano-namba,low,5180.2449,13.4,22.8,4.409,8.7125,0.7245,4.991,0,4.991,0

@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>新今宮から住ノ江へ ｜ 車窓の比較</title>
+<style>
+:root{color-scheme:light;--ink:#162d34;--soft:#53666b;--line:#ccd5d6;--paper:#f5f6f3;--blue:#075a67;--mint:#9edbd3;--focus:#ce5811;font-family:"Hiragino Kaku Gothic ProN","BIZ UDPGothic","Noto Sans CJK JP",sans-serif;font-size:16px}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper)}button,select,input{color:inherit;font:inherit}
+a{color:var(--blue);text-underline-offset:3px}button,select{background:white;border:1px solid var(--line);cursor:pointer;border-radius:7px;min-height:42px;padding:.4em .8em;font-weight:600;font-size:.88rem}
+button:hover,select:hover{border-color:var(--blue)}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:white}
+[hidden]{display:none!important}p,h1,h2,figure,dl,dd{margin:0}
+header{background:#102d35;color:white;border-top:5px solid #de8352}
+header>div,main,footer{max-width:1250px;margin:auto;padding:0 24px}
+header>div{display:flex;align-items:center;gap:19px;min-height:78px}
+header svg{width:94px;flex-shrink:0}
+header h1{font-size:clamp(1.05rem,2.1vw,1.5rem);letter-spacing:.06em;line-height:1.35}
+header small{margin-left:auto;color:#c8dedf;font-size:.8rem}
+main{padding-top:20px}
+#nav{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+#nav label{display:flex;flex-direction:column;gap:6px;font-size:.8rem;font-weight:600;color:var(--soft)}
+#nav select{color:var(--ink);max-width:100%;min-width:0}#nav .which{flex:1;min-width:235px}
+.step{display:flex;align-items:center;gap:7px}.step button{font-size:1.1rem;min-width:46px}
+#progress{font:600 .84rem ui-monospace,monospace;min-width:64px;text-align:center}
+h2{font-size:clamp(1.06rem,2vw,1.4rem);letter-spacing:.02em;margin:.8em 0 .2em}
+#conditions{font-size:.88rem;line-height:1.8;color:var(--soft);display:flex;flex-wrap:wrap;gap:0 .8em;margin-top:12px}
+#conditions span{display:block}
+.bar{display:flex;align-items:center;gap:.5em;flex-wrap:wrap;margin:12px 0}
+#stages{display:flex;gap:.35em;flex-wrap:wrap}
+#mode{margin-left:auto}#mode input,#trace input{accent-color:var(--blue);width:18px;height:18px;vertical-align:middle}
+#mode,#trace{font-size:.87rem;cursor:pointer}
+#frame{background:#10272e;display:flex;justify-content:center;border-radius:9px;overflow:hidden;min-height:100px;box-shadow:0 3px 12px #20353b14}
+#image{position:relative;aspect-ratio:var(--ratio);width:min(100%,var(--natural),calc(76vh * var(--factor)));user-select:none;isolation:isolate}
+#image img,#image svg,#slider{width:100%;height:100%;position:absolute;inset:0;display:block}
+#image img{pointer-events:none;object-fit:contain}
+#clip{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#divider{position:absolute;top:0;height:100%;width:2px;left:var(--cut);background:white;box-shadow:0 0 4px #0008;transform:translateX(-1px)}
+#divider:before{content:'‹  ›';font-size:1.3rem;font-weight:bold;display:grid;place-items:center;white-space:pre;width:42px;height:42px;position:absolute;left:1px;top:49%;transform:translate(-50%,-50%);background:#102d35e6;border:2px solid white;color:white;box-shadow:0 2px 8px #0005;border-radius:50%}
+#slider{margin:0;opacity:0;cursor:ew-resize;z-index:3;touch-action:pan-y}
+#image:has(input:focus-visible){outline:4px solid #f49260;outline-offset:-4px}
+#marks{pointer-events:none;z-index:2}
+#caption{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5em;font-size:.81rem;color:var(--soft);margin:8px 0}
+#caption a{white-space:nowrap}#note,#sources{font-size:.95rem;line-height:1.8;margin-top:12px}
+#sources{padding:14px 18px;border-left:4px solid var(--blue);background:#e5efed}
+#reference{line-height:1.7;font-size:.85rem;margin-top:8px;color:var(--soft)}
+#seen{background:#f3ebf7;color:#482055;padding:9px 12px;margin:10px 0}
+#excluded{background:#e2edf3;color:#24475a;padding:8px 12px;margin:10px 0}
+#seen label{display:flex;align-items:center;gap:.55em;font-weight:600;margin-bottom:4px}
+#seen input{accent-color:#6a215f;width:18px;height:18px}
+#legend{font-size:.88rem;color:#31484f}
+.dot{width:.8em;height:.8em;border-radius:50%;display:inline-block;border:1px solid #183438}
+.trace{background:#f5b44f}.sim{background:#54ead7}
+details{margin-top:1em;border-top:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-size:.88rem;font-weight:600}
+#legs{margin:10px 0 0;border:0;padding:0;color:var(--blue)}
+#legs summary{display:list-item;padding:5px 0}
+#legList{margin-top:6px;border-bottom:1px solid var(--line)}
+#legList div{display:grid;align-items:center;gap:4px;grid-template-columns:minmax(11em,1.4fr) repeat(6,1fr);padding:7px 0;border-top:1px solid var(--line)}
+#legList strong{font-size:.87rem;color:var(--ink)}
+#legList button{color:var(--blue);padding:.35em .12em;font-size:.8rem}
+@media(max-width:930px){
+#legList div{grid-template-columns:repeat(3,1fr)}
+#legList strong{grid-column:1/-1}
+}
+#plan,#bed{font-size:.82rem;color:var(--soft);line-height:1.65}
+#plan summary,#plan strong,#bed summary,#bed strong{color:var(--ink)}
+#bed label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+#bed figcaption{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;font-variant-numeric:tabular-nums}
+#bed canvas{border-bottom:3px solid #b7bfbe;margin-top:2px}
+.map-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+.map-pair canvas{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
+.map-pair figure{min-width:0}
+.map-pair figcaption,.map-controls,.map-key,.map-stations{display:flex;align-items:center;gap:6px}
+.map-pair figcaption,.map-stations{justify-content:space-between;font-variant-numeric:tabular-nums}
+.map-key{flex-wrap:wrap;gap:5px 16px;margin:8px 0}
+.map-key i{display:inline-block;vertical-align:middle;width:12px;height:12px;margin-right:5px;border:1px solid rgb(0 0 0/.16)}
+.map-controls{margin:11px 0 0;color:var(--ink)}
+.map-controls output{min-width:57px;font-variant-numeric:tabular-nums}
+.map-controls input{flex:1;min-width:50px;accent-color:var(--blue);height:30px}
+.map-controls button{font-size:.8rem}
+.map-stations{font-size:.73rem}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;line-height:1.65;margin:10px 0;font-size:.83rem}
+dd{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}dt{color:var(--soft)}
+footer{color:var(--soft);padding-top:14px;padding-bottom:24px;font-size:.76rem;line-height:1.8}
+@media(max-width:700px){
+.map-pair{grid-template-columns:1fr}
+header>div,main,footer{padding-left:14px;padding-right:14px}header>div{min-height:64px;gap:12px}header svg{width:62px}header small{display:none}
+main{padding-top:14px}#nav{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px}
+#nav .which{order:3;grid-column:1 / -1;min-width:0}#nav label{min-width:0}
+.step{gap:3px}.step button{padding:.25em;min-width:39px}#progress{min-width:53px}
+#stages{gap:5px}#stages button{font-size:.82rem;padding:.44em .58em}
+#mode{margin-left:0}#conditions{font-size:.79rem}
+#note,#sources{font-size:.87rem}#sources{padding:10px}#image{width:min(100%,var(--natural),calc(88svh * var(--factor)))}
+#divider:before{width:31px;height:31px;font-size:1rem}
+}
+</style>
+</head>
+<body>
+<header><div>
+<svg viewBox="0 0 100 28" fill="none" stroke="#9edbd3" stroke-width="3" aria-hidden="true">
+<path d="M6 15H94"/><g fill="#102d35"><circle cx="6" cy="15" r="5"/><circle cx="24" cy="15" r="4"/><circle cx="41" cy="15" r="4"/><circle cx="59" cy="15" r="4"/><circle cx="76" cy="15" r="4"/><circle cx="94" cy="15" r="5"/></g>
+<circle id="marker" cx="59" cy="15" r="5" fill="#ed935e" stroke="#ed935e"/>
+</svg>
+<h1>新今宮から住ノ江へ</h1>
+<small>南海本線　車窓の比較</small>
+</div></header>
+<main>
+<nav id="nav" aria-label="撮影地点">
+<label>比較する条件<select id="group"></select></label>
+<label class="which">撮影地点<select id="view"></select></label>
+<div class="step">
+<button id="prev" type="button" aria-label="前の場面" title="前の場面">←</button>
+<span id="progress" aria-live="polite"></span>
+<button id="next" type="button" aria-label="次の場面" title="次の場面">→</button>
+</div>
+</nav>
+<details id="legs" hidden><summary>5駅間から運転台・車外・実写との照合を選ぶ</summary>
+<div id="legList"></div></details>
+<h2 id="title"></h2>
+<p id="conditions"></p>
+<div class="bar">
+<div id="stages" role="group" aria-label="制作の段階"></div>
+<label id="mode"><input id="split" type="checkbox"> 変更前と重ねる</label>
+<label id="trace"><input id="contours" type="checkbox"> 実写の測定点</label>
+</div>
+<figure>
+<div id="frame"><div id="image">
+<img id="current" alt="" draggable="false">
+<div id="clip"><img id="earlier" alt="変更前" draggable="false"></div>
+<svg id="marks" viewBox="0 0 600 400" aria-hidden="true"></svg>
+<div id="divider"></div>
+<input id="slider" type="range" min="0" max="1000" value="470" aria-label="変更前を表示する割合">
+</div></div>
+<figcaption id="caption"><span id="guide"></span><a id="native" target="_blank" rel="noopener">画像を開く</a></figcaption>
+</figure>
+<p id="note"></p>
+<div id="sources" hidden>
+<p><a id="source" target="_blank" rel="noreferrer">現地写真を開く ↗</a>　メインターミナル「南海本線（難波～堺間）ガイド」</p>
+<p id="legend"><span class="dot trace"></span> 実写のレールと輪郭　<span class="dot sim"></span> ゲームのレール　<span id="errors"></span></p>
+</div>
+<p id="reference" hidden><a id="recent" target="_blank" rel="noreferrer"></a>　別の角度から見た参考写真です。</p>
+<p id="site" hidden><a id="landmark" target="_blank" rel="noreferrer"></a>　<span id="about"></span></p>
+<details id="bed" hidden><summary>粉浜手前410 mの線間を断面で見比べる</summary>
+<label>線路の組み合わせ<select id="bedSide">
+  <option value="0">下りの2本（和歌山市方面）</option><option value="1">上りの2本（なんば方面）</option>
+</select></label>
+<div class="map-pair">
+<figure><figcaption><strong>変更前</strong><span id="bedBefore"></span></figcaption>
+<canvas id="section0" width="1880" height="260" role="img" aria-label="変更前の道床の断面"></canvas></figure>
+<figure><figcaption><strong>修正後</strong><span id="bedAfter"></span></figcaption>
+<canvas id="section1" width="1880" height="260" role="img" aria-label="修正後の道床の断面"></canvas></figure>
+</div>
+<div class="map-key"><span><i style="background:#855647"></i>線路下の砕石</span>
+<span><i style="background:#c38453"></i>追加した砕石</span>
+<span><i style="background:#316e80"></i>点検帯</span></div>
+<p>列車の位置でゲーム内の道床を横から切った形です。左端が西側、右端が東側の線路中心です。中心間は9.4 mで、縦だけ4倍に拡大しました。高さ23 mm以上の砕石と、砕石も点検帯もない最大の隙間を測っています。レール・枕木・標柱は省きました。現地の寸法には推定が含まれます。</p>
+</details>
+<details id="plan" hidden><summary>線路の両側の建物を配置図で見比べる</summary>
+<div class="map-controls"><output id="where" for="along"></output>
+<input id="along" type="range" aria-label="新今宮から住ノ江へ移動" min="0" max="5300" step="1">
+<button id="here" type="button">撮影地点へ</button></div>
+<div class="map-stations"><span>← 新今宮</span><span id="pair"></span><span>住ノ江 →</span></div>
+<div id="excluded" hidden></div>
+<div id="seen" hidden>
+<label><input type="checkbox" id="highlight" checked>修正版の画面に映る棟を紫の枠で囲む</label>
+<span id="visibleCount"></span>
+<span>計器を重ねる前の映像で、外形や窓などが合わせて16画素以上見えた棟です。地図を動かしても撮影位置は変わりません。</span>
+</div>
+<div class="map-pair">
+<figure><figcaption><strong>変更前</strong><span id="count0"></span></figcaption>
+<canvas id="blocks0" width="1280" height="900" role="img" aria-label="変更前の置換対象建物の位置"></canvas></figure>
+<figure><figcaption><strong>修正後</strong><span id="count1"></span></figcaption>
+<canvas id="blocks1" width="1280" height="900" role="img" aria-label="修正後の置換対象建物の位置"></canvas></figure>
+</div>
+<div class="map-key">
+<span><i style="background:#5e808b"></i>建物</span>
+<span><i style="background:#c05120"></i>修正後に加わった位置</span>
+<span><i style="background:#94c99a"></i>公園</span>
+<span><i style="background:#cdd2ce"></i>道路</span>
+<span><i style="background:#35414e"></i>線路中心</span></div>
+<p><a id="aerial" target="_blank" rel="noreferrer">この位置を地理院地図の航空写真で見る ↗</a>　線路付近が中心です。2017年度撮影のため、その後の建て替えは写りません。</p>
+<p>線路に沿って曲線を伸ばした、幅320 mの模式図です。上が東側、縦の破線が堺を基準にした表示位置です。棟数には中心が図内にある置き換え対象だけを数え、駅、車庫、変更のない大型施設、遠景は省きました。橙色は変更前に同じ中心の建物がなかった位置で、実際の新築を示すものではありません。道路は線路脇の一部です。</p>
+</details>
+<details><summary>撮影と描画の記録</summary>
+<dl id="meta"></dl>
+<p style="font-size:.8rem;color:var(--soft)">描画回数と三角形数は撮影フレームでの値です。実機のフレームレートは測っていません。</p>
+</details>
+</main>
+<footer>
+ゲームの画面を同じ列車・時刻・カメラで撮影。比較用にWebPに変換しました。実写に合わせる場面は検査用カメラです。<br>
+画面内の配置データは <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>（ODbL）と
+<a href="https://www.mlit.go.jp/plateau/open-data/">国土交通省 PLATEAU 大阪市 2025年度</a> の建物情報を加工しました。
+</footer>
+<script src="scenes.js"></script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const stageNames={base:'変更前',first:'初稿',revision:'途中版',final:'修正版'};
+const groups=[...new Set(views.map(s=>s.group))];
+const number=n=>n.toLocaleString('ja-JP');
+let index=0,stage='final',src;
+function options(select,items){
+  select.replaceChildren(...items.map(([text,val])=>new Option(text,val)));
+}
+function rotate(step){show((index+step+views.length)%views.length)}
+function paintCover(){
+  const split=el('split').checked;
+  for(const id of ['slider','clip','divider'])el(id).hidden=!split;
+  const value=el('slider').valueAsNumber/10;
+  el('image').style.setProperty('--cut',value+'%');
+  el('slider').setAttribute('aria-valuetext',value+'%');
+  el('guide').textContent=split?'左は変更前、右は'+stageNames[stage]+'。境目を左右に動かせます。':
+    stageNames[stage]+'　'+views[index].size.join(' × ')+' px';
+}
+function plot(){
+  const v=views[index],svg=el('marks');
+  const visible=!!v.points&&el('contours').checked;
+  svg.hidden=!visible;
+  svg.replaceChildren();
+  if(!visible)return;
+  function shape(kind,attr){
+    const node=document.createElementNS('http://www.w3.org/2000/svg',kind);
+    for(const [k,value] of Object.entries(attr))node.setAttribute(k,value);
+    svg.append(node);
+  }
+  for(const pts of v.contours){
+    const line=pts.map(p=>p.join(',')).join(' ');
+    shape('polyline',{points:line,stroke:'#122a30','stroke-width':3,fill:'none'});
+    shape('polyline',{points:line,stroke:'#f5b44f','stroke-width':1.8,fill:'none'});
+  }
+  for(const [y,side,x,sx] of v.points){
+    shape('line',{x1:x,y1:y,x2:sx,y2:y,stroke:'white','stroke-width':1.2});
+    shape('circle',{cx:x,cy:y,r:3.8,stroke:'#122a30',fill:'#f5b44f'});
+    shape('circle',{cx:sx,cy:y,r:2.5,stroke:'#122a30',fill:'#54ead7'});
+  }
+}
+function choose(key){
+  const v=views[index];
+  const [,url]=v.stages.find(row=>row[0]===key);
+  stage=key;
+  if(key==='base')el('split').checked=false;
+  el('current').src=url;
+  el('current').alt=v.name+'・'+stageNames[stage];
+  el('earlier').src=v.stages[0][1];
+  for(const b of el('stages').children)b.setAttribute('aria-pressed',String(b.dataset.stage===stage));
+  if(src)URL.revokeObjectURL(src);
+  src=null;
+  if(url.startsWith('data:')){
+    const bytes=Uint8Array.from(atob(url.slice(url.indexOf(',')+1)),ch=>ch.charCodeAt(0));
+    src=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
+  }
+  el('native').href=src||url;
+  el('native').textContent=stageNames[key]+'の画像を開く ↗';
+  paintCover();
+}
+function drawBed(){
+  if(!views[index].bed||!el('bed').open)return;
+  const pair=Number(el('bedSide').value);
+  const colours=['#855647','#c38453','#316e80'];
+  views[index].bed.forEach((sides,i)=>{
+    const [stones,gap,lines]=sides[pair];
+    const canvas=el('section'+i),ctx=canvas.getContext('2d');
+    const text='砕石 '+stones.toFixed(2)+' m　隙間 '+gap.toFixed(2)+' m';
+    el(i?'bedAfter':'bedBefore').textContent=text;
+    canvas.setAttribute('aria-label',(i?'修正後':'変更前')+'の道床、'+text);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='#e5e9e7';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.save();
+    ctx.setTransform(200,0,0,-800,0,260);
+    for(const [layer,a,y,b,z] of lines){
+      ctx.fillStyle=colours[layer];
+      ctx.beginPath();ctx.moveTo(a,0);ctx.lineTo(a,y);
+      ctx.lineTo(b,z);ctx.lineTo(b,0);ctx.closePath();ctx.fill();
+    }
+    ctx.restore();
+  });
+}
+el('bed').ontoggle=drawBed;
+el('bedSide').onchange=drawBed;
+const mapStops=[['新今宮',8510],['天下茶屋',6910],['岸里玉出',6010],['粉浜',4810],['住吉大社',4210],['住ノ江',3210]];
+const centreKey=([s,l])=>Math.round(s*10)+'/'+Math.round(l*10);
+const originalLots=Object.fromEntries(['down','up'].map(k=>[k,new Set(diagram[k].before.map(centreKey))]));
+function placeMap(){
+  const v=views[index],position=v.s??v.inspectAt;
+  el('plan').hidden=!v.map||!(position>=3210&&position<=8510);
+  el('seen').hidden=!v.visible;
+  if(!el('plan').hidden){
+    el('along').value=8510-Math.round(position);
+    drawMap();
+  }
+}
+function drawMap(){
+  if(!el('plan').open||el('plan').hidden)return;
+  const side=views[index].map,data=diagram[side],centre=8510-Number(el('along').value);
+  const visible=new Set(views[index].visible);
+  const id=Math.max(1,mapStops.findIndex(p=>p[1]<=centre));
+  const pair=mapStops[id-1][0]+'〜'+mapStops[id][0];
+  el('where').textContent=centre.toLocaleString('ja-JP')+' m';
+  el('pair').textContent=pair;
+  const k=aerial.findIndex(row=>row[0]<=centre);
+  const a=aerial[k-1],b=aerial[k];
+  const axis=i=>(a[i]+(b[i]-a[i])*(centre-a[0])/(b[0]-a[0])).toFixed(6);
+  el('aerial').href='https://maps.gsi.go.jp/#17/'+axis(1)+'/'+axis(2)+'/&base=std&ls=std%7Cnendophoto2017&disp=11';
+  el('along').setAttribute('aria-valuetext',pair+'　堺から '+centre+' m');
+  // We count the replaced parcels only. Both sides of this map connect
+  // to stretches with existing houses that are not in the comparison.
+  const north=Math.min(320,Math.max(0,centre+160-8240));
+  const south=Math.max(0,3210+160-centre);
+  el('excluded').hidden=!(north||south);
+  el('excluded').textContent='青い斜線は建物の集計外です。'+(north?
+    '新今宮駅側は、既存のなんばの近景が続きます。':'住ノ江駅から七道側は、既存の街並みを残しています。');
+  for(const version of [0,1]){
+    const paint=el('blocks'+version).getContext('2d');
+    paint.setTransform(4,0,0,4,0,0);
+    paint.fillStyle='#eeeae1';
+    paint.fillRect(0,0,320,225);
+    if(north||south){
+      const left=north?0:320-south;
+      paint.save();
+      paint.beginPath();paint.rect(left,0,north+south,225);paint.clip();
+      paint.fillStyle='#e2edf3';paint.fillRect(0,0,320,225);
+      paint.strokeStyle='#b6cedd';paint.lineWidth=.55;
+      paint.beginPath();
+      for(let i=-225;i<=320;i+=9){paint.moveTo(i,225);paint.lineTo(i+225,0)}
+      paint.stroke();
+      paint.restore();
+    }
+    const x=s=>160+centre-s,y=l=>117-l;
+    function line(points,colour,width=0){
+      if(!points.length)return;
+      paint.beginPath();
+      for(const [s,l] of points)paint.lineTo(x(s),y(l));
+      if(width){paint.lineWidth=width;paint.strokeStyle=colour;paint.stroke()}
+      else{paint.closePath();paint.fillStyle=colour;paint.fill()}
+    }
+    for(const p of diagram.parks)line(p,'#94c99a');
+    for(const [w,a,b,p] of data.roads[version])if(a<centre+170&&b>centre-170)line(p,'#cdd2ce',w);
+    for(const p of diagram.rails){
+      if(p[0][0]>centre+170||p[p.length-1][0]<centre-170)continue;
+      line(p.filter(([s])=>Math.abs(s-centre)<170),'#35414e',.99);
+    }
+    let count=0,shown=0;
+    for(const [i,row] of (version?diagram.after:data.before).entries()){
+      const [s,l,w,d,deg]=row;
+      if(Math.abs(s-centre)>204)continue;
+      const onScreen=version&&visible.has(i);
+      if(x(s)>=0&&x(s)<320&&y(l)>=0&&y(l)<225){
+        count++;
+        if(onScreen)shown++;
+      }
+      paint.save();paint.translate(x(s),y(l));paint.rotate(deg*Math.PI/180);
+      paint.fillStyle=version&&!originalLots[side].has(centreKey(row))?'#c05120':'#5e808b';
+      paint.fillRect(-w*.5,-d*.5,w,d);
+      if(onScreen&&el('highlight').checked){
+        paint.lineWidth=1.65;paint.strokeStyle='#692061';
+        paint.strokeRect(-w*.5,-d*.5,w,d);
+      }
+      paint.restore();
+    }
+    paint.setLineDash([2.2,1.8]);paint.lineWidth=.75;paint.strokeStyle='#102d35';
+    paint.beginPath();paint.moveTo(160,0);paint.lineTo(160,225);paint.stroke();paint.setLineDash([]);
+    paint.fillStyle='rgba(255,255,255,.93)';paint.fillRect(5,206,87,15);
+    paint.fillStyle='#102d35';paint.fillRect(10,213,50,1);paint.fillRect(10,210,1,4);paint.fillRect(59,210,1,4);
+    paint.font='9px sans-serif';paint.fillText('50 m',65,217);
+    el('count'+version).textContent=north===320?'集計外':count+'棟';
+    if(version)el('visibleCount').textContent='画面全体で'+visible.size+'棟、図の範囲内で'+shown+'棟。';
+  }
+}
+el('plan').ontoggle=drawMap;
+el('along').oninput=drawMap;
+el('highlight').onchange=drawMap;
+el('here').onclick=placeMap;
+function show(n){
+  index=n;
+  const v=views[n];
+  el('group').value=v.group;
+  options(el('view'),views.flatMap((row,i)=>row.group===v.group?[[row.name,i]]:[]));
+  el('view').value=n;
+  el('nav').hidden=views.length===1;
+  el('title').hidden=views.length>1;
+  el('title').textContent=v.name;
+  const distances=[8510,6910,6010,4810,4210,3210];
+  const where=v.s??v.inspectAt;
+  const stop=distances.reduce((prev,s,i)=>Math.abs(where-s)<Math.abs(where-distances[prev])?i:prev,0);
+  el('marker').style.display=where>=3200&&where<=8600?'':'none';
+  el('marker').setAttribute('cx',[6,24,41,59,76,94][stop]);
+  el('bed').hidden=!v.bed;
+  drawBed();
+  placeMap();
+  el('conditions').replaceChildren(...v.tags.map(t=>Object.assign(document.createElement('span'),{textContent:t})));
+  el('progress').textContent=(n+1)+' / '+views.length;
+  el('note').textContent=v.note||'';
+  el('note').hidden=!v.note;
+  el('reference').hidden=!v.reference;
+  el('site').hidden=!v.landmark;
+  if(v.landmark){
+    const [name,url,caption]=v.landmark;
+    el('landmark').textContent=name+' ↗';
+    el('landmark').href=url;
+    el('about').textContent=caption;
+  }
+  if(v.reference){
+    const [place,date,url]=v.reference;
+    el('recent').textContent=place+'（'+date+'）↗';
+    el('recent').href=url;
+  }
+  const [w,h]=v.size;
+  const style=el('image').style;
+  style.setProperty('--ratio',w+' / '+h);
+  style.setProperty('--factor',w/h);
+  style.setProperty('--natural',w+'px');
+  el('stages').replaceChildren(...v.stages.map(([key])=>{
+    const btn=document.createElement('button');
+    btn.type='button';btn.textContent=stageNames[key];
+    btn.dataset.stage=key;btn.onclick=()=>choose(key);
+    return btn;
+  }));
+  el('sources').hidden=el('trace').hidden=!v.points;
+  if(v.points){
+    el('source').href=v.photo;
+    el('errors').textContent='幅600 pxで'+v.points.length+'点、平均 '+v.mean+' px、最大 '+v.worst+' px の横ずれ';
+  }
+  el('meta').replaceChildren();
+  function add(a,b){
+    for(const [tag,text] of [['dt',a],['dd',b]])el('meta').append(Object.assign(document.createElement(tag),{textContent:text}));
+  }
+  add('識別子',v.case+' / '+v.view);
+  if(v.s)add('堺からの基準位置',number(v.s)+' m');
+  add('カメラ位置',v.eye.join(', '));
+  add('視線',v.direction.join(', '));
+  add('縦画角',v.fov+'°');
+  for(const [key,,calls,triangles] of v.stages)add(stageNames[key],number(calls)+' 回　'+number(triangles)+' 三角形');
+  choose(v.stages.some(([k])=>k===stage)?stage:'final');
+  plot();
+  history.replaceState(null,'','#'+(n+1));
+}
+el('prev').onclick=()=>rotate(-1);
+el('next').onclick=()=>rotate(1);
+el('group').onchange=e=>show(views.findIndex(v=>v.group===e.target.value));
+el('view').onchange=e=>show(Number(e.target.value));
+el('contours').onchange=plot;
+el('split').onchange=()=>{if(el('split').checked&&stage==='base')choose('final');else paintCover()};
+el('slider').oninput=paintCover;
+document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||['INPUT','SELECT'].includes(e.target.tagName))return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();rotate(e.key==='ArrowLeft'?-1:1)}
+});
+options(el('group'),groups.map(g=>[g,g]));
+if(views.length>1){
+  const picks=[
+    [8120,'formation8020','shinApproach'],[6400,'matsuAbove','tengaApproach'],
+    [5190,'formation5250','kohamaStraight'],[4620,'formation4410','kohamaBend'],
+    [3670,'angle3870','suminoeCurve']
+  ];
+  picks.forEach(([s,outside,trace],i)=>{
+    const pair=mapStops[i][0]+'〜'+mapStops[i+1][0],row=document.createElement('div');
+    row.append(Object.assign(document.createElement('strong'),{textContent:pair}));
+    const link=(label,name,category)=>{
+      const k=views.findIndex(v=>v.view===name&&(!category||category===v.case));
+      if(k<0)return;
+      const b=document.createElement('button');
+      b.textContent=label;
+      b.setAttribute('aria-label',pair+' '+label);
+      b.onclick=()=>{
+        el('legs').open=false;
+        show(k);
+        el('legs').querySelector('summary').focus({preventScroll:true});
+        el('nav').scrollIntoView({block:'nearest'});
+      };
+      row.append(b);
+    };
+    const cab='cab'+s;
+    link('下り運転台',cab,'pc-downentry');
+    link('上り運転台',cab,'pc-up');
+    link(i===1?'高架の俯瞰':'車外',outside,i===1?'trace-downlensfixed':'pc-downseam');
+    link('下りスマホ',cab,'phone-downentry');
+    link('上りスマホ',cab,'phone-upentry');
+    link('実写と照合',trace);
+    el('legList').append(row);
+  });
+  el('legs').hidden=false;
+}
+const start=Number(location.hash.slice(1))-1;
+show(Number.isInteger(start)&&start>=0&&start<views.length?start:0);
+</script>
+</body>
+</html>

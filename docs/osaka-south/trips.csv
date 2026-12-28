@@ -1,0 +1,14 @@
+case,train,quality,route,service,from,to,input,taps,views,identical_png,parity,steps,stops,events,samples,same_journey_sha256,same_end_sha256,kit_file,warnings
+photo-photo,6821,low,namba-izumisano,local,天下茶屋,春木,,0,1,0,1,,,8,99,253dbe79d19d65e5e5a4cb867ac897cde13ff97035f08e2bc9f55353a69d41f1,,osaka-south-lite.glb.gz,0
+photo-photomid,6821,mid,namba-izumisano,local,天下茶屋,春木,,0,1,0,1,,,8,99,253dbe79d19d65e5e5a4cb867ac897cde13ff97035f08e2bc9f55353a69d41f1,,osaka-south.glb.gz,0
+photo-photocab,6821,low,namba-izumisano,local,天下茶屋,春木,,0,1,0,1,,,8,99,253dbe79d19d65e5e5a4cb867ac897cde13ff97035f08e2bc9f55353a69d41f1,,osaka-south-lite.glb.gz,0
+photo-photocabmid,6821,mid,namba-izumisano,local,天下茶屋,春木,,0,1,0,1,,,8,99,253dbe79d19d65e5e5a4cb867ac897cde13ff97035f08e2bc9f55353a69d41f1,,osaka-south.glb.gz,0
+pc-downentry,6841,mid,namba-izumisano,local,新今宮,住ノ江,keyboard,21,17,0,6,10720,5,24,286,181d22e6520562316642a004df7616574f7c10d0e0d1519816b7ccd7935a0c6b,902a39437b140d8990953cc86bb723c369d6448fdbdf6cb14629e36b08f3c26d,osaka-south.glb.gz,0
+pc-up,6832,mid,izumisano-namba,local,住ノ江,新今宮,,0,17,0,6,10434,5,24,278,922b7ab508e7a03c3e21ecec71d5293823f8e8adbf7b3f20283a1f7c5832b237,688db5e8f73b5b9e54cc4465698d87e7e270a15d635fead6acaae85092690305,osaka-south.glb.gz,0
+phone-downentry,6841,low,namba-izumisano,local,新今宮,住ノ江,pointer,21,17,0,6,10720,5,24,286,181d22e6520562316642a004df7616574f7c10d0e0d1519816b7ccd7935a0c6b,902a39437b140d8990953cc86bb723c369d6448fdbdf6cb14629e36b08f3c26d,osaka-south-lite.glb.gz,0
+phone-upentry,6832,low,izumisano-namba,local,住ノ江,新今宮,pointer,21,17,0,6,10434,5,24,278,dd880c242d366ac1510dc9d2bb249ac42c10d08baa3857408365727d1f2ad3dc,ee5989afb280659410620c700bf7a1dbc2e29cbeb8012dd16f84c3fa21f2d146,osaka-south-lite.glb.gz,0
+pc-downseam,6841,mid,namba-izumisano,local,なんば,七道,,0,23,3,4,17872,7,34,470,6fd0a9ee155031dc5ef95fd9072dd8bab769961c1c8eb051156c300585e0c3b0,2967e13d3202f79c78a71de6b82fdf35652c4ac60f6c1c02cde2ca793f26a201,osaka-south.glb.gz,0
+trace-downlensfixed,6841,mid,namba-izumisano,local,新今宮,住ノ江,,0,17,0,0,,,0,0,fdc65adf09c29dd0c111ed863794975972d6c155a0d898ee236ab56280ac2c8a,,osaka-south.glb.gz,0
+trace-downfixed,6841,mid,namba-izumisano,local,新今宮,住ノ江,,0,29,0,0,,,0,0,fdc65adf09c29dd0c111ed863794975972d6c155a0d898ee236ab56280ac2c8a,,osaka-south.glb.gz,0
+pc-hamaderaforward,6832,mid,izumisano-namba,local,浜寺公園,諏訪ノ森,,0,4,4,0,2275,1,4,61,594569ce7fa111f6b00d0a9f6b08022a8494fd1666f3f6a4842665607ff07558,210849a83cec43a5c8e947ffe8b1e674b0b17ddf2cc4ad89047cb81ff4921c30,osaka-south.glb.gz,0
+pc-hamaderareturn,6841,mid,namba-izumisano,local,諏訪ノ森,浜寺公園,,0,4,4,0,2355,1,4,63,07cfafff8437d1dc0eb8b0c8dbd6ecf35dad692f459d31858a36f44abeecd2c4,ca9cfbd332dbcdfc146ff453ed840b64fdd9d836d03a9f4c89a7cb41ee1b4045,osaka-south.glb.gz,0
