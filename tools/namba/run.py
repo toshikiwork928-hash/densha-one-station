@@ -125,7 +125,9 @@ with sync_playwright() as p:
   (out/(name+'.png')).write_bytes(base64.b64decode(row.pop('image')))
   stats.append(row)
   log(name,row.get('s'),row['eye'],row['api'],errors[:1])
-  point_view=('exit' if entry else 'origin') if up else 'arrival'
+  # The timing sequence skips arrival. Check the installed lights when
+  # the train is stopped there instead of keeping the pre-departure sample.
+  point_view=('exit' if entry else 'origin') if up else ('station2' if 'measure' in case else 'arrival')
   if not (ham or fixed) and name==point_view:
    meta['shinLighting']=t.evaluate(js('lighting'),True)
   if fixed and name.startswith('board'):

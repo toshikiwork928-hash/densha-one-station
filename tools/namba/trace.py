@@ -54,8 +54,8 @@ aside p{margin-top:18px;font-size:19px;color:#374e59;line-height:1.7}
 footer{border-top:2px solid #476276;padding-top:21px;font-size:19px;color:#345665}
 """
 NAMES=[
- ('15-platform-trace','なんば駅　実写に合わせた位置の照合',['windshield','project2']),
- ('16-parks-trace','なんばパークス　建物の角の照合',['museum','cinemaphoto']),
+ ('17-platform-trace','なんば駅　実写に合わせた位置の照合',['windshield','project2']),
+ ('18-parks-trace','なんばパークス　建物の角の照合',['museum','cinemaphoto']),
 ]
 NOTES={
  'windshield':'手前の縁は上から643 px、レールは700 pxの高さで左右の位置を測定。先端の角と柱は二次元の距離を示す。',
@@ -88,7 +88,8 @@ def mark(i,pt,leader):
 def panel(view,survey,files):
     n,title,(x,y,w,h),labels=PANELS[view]
     points=survey['points']
-    raw=files[view].read_bytes()
+    path,recorded=files[view]
+    raw=path.read_bytes()
     assert hashlib.sha256(raw).hexdigest()==survey['sha256']
     src='data:image/png;base64,'+base64.b64encode(raw).decode()
     u,v=survey['size']
@@ -102,7 +103,7 @@ def panel(view,survey,files):
         r,s=p['model']
         rows.append(f'<tr><td><i>{i}</i>{label}</td><td>{tx}, {ty}</td><td>{r:.1f}, {s:.1f}</td><td>{p["delta"]:.1f}</td></tr>')
     return f"""
-    <section><div class="line"><h2>{title}</h2><span>比較画面 {n:02}　{units}　／　照合寸法 {u} × {v} px</span></div>
+    <section><div class="line"><h2>{title}</h2><span>撮影 {recorded[:8]}　／　比較画面 {n:02}　{units}　／　照合寸法 {u} × {v} px</span></div>
     <article><figure style="width:{w*scale}px;height:{h*scale}px">
     <img src="{src}" style="width:{u*scale}px;height:{v*scale}px;top:{-y*scale}px;left:{-x*scale}px">
     <svg width="100%" height="100%" viewBox="{x} {y} {w} {h}">{''.join(marks)}</svg>
@@ -150,5 +151,5 @@ if __name__=='__main__':
     for name,(n,*_) in PANELS.items():
         row=data['frames'][n-1]
         assert row['no']==n and row['name']==name
-        files[name]=args.review/row['photos'][1]
+        files[name]=(args.review/row['photos'][1],row['recordedRevision'])
     draw(json.loads(args.points.read_text()),files,data['candidate'],args.output)

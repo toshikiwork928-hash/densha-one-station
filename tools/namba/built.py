@@ -4,10 +4,10 @@ Requires npm run build, Python Playwright, Chromium and the CC0 cache (cache.py)
 The game, including all .mp3 and .glb.gz files, comes from the actual build.
 The only interception serves the normal, unmodified third-party art from cache.
 """
-import json,math,os,re,statistics,sys,time,threading
+import json,math,os,statistics,sys,time,threading
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
 from controls import press,select
 from webgl import open_game
 
@@ -96,19 +96,35 @@ with ThreadingHTTPServer(('127.0.0.1',0),Assets) as server,sync_playwright() as 
         t.wait_for_function("document.querySelector('#doorLamp')?.textContent==='ドア開'",polling=500)
         start=snapshot('dwell')
         assert start['notches .on']=='B4'
-        t.wait_for_function("document.querySelector('#doorLamp.on')?.textContent==='戸閉'",polling=500)
-        t.wait_for_function("parseInt(document.querySelector('#routeDistance').textContent)>1000",polling=500)
+        # MAX_DT caps each simulated step. On a software renderer the
+        # station wait can take minutes even though the clock is advancing.
+        for minute in range(1,61):
+            try:
+                t.wait_for_function("document.querySelector('#doorLamp.on')?.textContent==='戸閉'",
+                                    polling=500,timeout=60000)
+                break
+            except PlaywrightTimeout:
+                log('dwell',minute,t.locator('#clock').text_content(),t.locator('#doorLamp').text_content())
+                if minute==60 or errors:raise
         shut=snapshot('closed')
-        assert '新今宮' in shut['nextSta'],shut
-        before=int(re.sub('[^0-9]','',shut['routeDistance']))
+        assert shut['nextSta']=='なんば' and shut['notches .on']=='B4' and shut['doorLamp']=='戸閉',shut
         for _ in range(7):
             if mobile:press(t,True,'#touch [data-k="up"]')
             else:t.keyboard.press('ArrowUp')
-        t.wait_for_function("document.querySelector('#notches .on')?.textContent==='P3'",polling=500)
-        t.wait_for_function("d=>parseInt(document.querySelector('#routeDistance').textContent)<d-3",arg=before,polling=500)
+        # depart() advances the target only after power is applied. The
+        # journey panel has no distance at the origin while the brake is on.
+        before=t.wait_for_function("""()=>{
+            const d=parseInt(document.querySelector('#routeDistance').textContent);
+            return document.querySelector('#notches .on')?.textContent==='P3'
+                && document.querySelector('#nextSta')?.textContent==='新今宮' && d>1000 && d;
+        }""",polling=500,timeout=180000).json_value()
+        result['departureDistance']=before
+        log('departed for Shin-Imamiya',before)
+        t.wait_for_function("d=>parseInt(document.querySelector('#routeDistance').textContent)<d-3",
+                            arg=before,polling=500,timeout=600000)
         if os.getenv('NM_RAF'):cadence(int(os.environ['NM_RAF']))
         moved=snapshot('moving')
-        assert moved['notches .on']=='P3' and moved['doorLamp']=='戸閉'
+        assert moved['notches .on']=='P3' and moved['doorLamp']=='戸閉' and moved['nextSta']=='新今宮'
         if mobile:press(t,True,'#touch [data-k="cam"]')
         else:t.keyboard.press('v')
         t.wait_for_function("document.body.classList.contains('cam-outside')",polling=500)

@@ -8,6 +8,15 @@ def check(root,origin,photos=None):
     root=Path(root).resolve()
     data=json.loads((root/'shots.json').read_text())
     frames=data['frames']
+    from review import check_review_modes
+    for key,session in data['sessions'].items():
+        modes=[f['match'] for f in frames if f['key']==key]
+        check_review_modes(dict(session,pairs=modes))
+        if session['manualCameraChanges']:
+            for k in (1,2):
+                try:check_review_modes(dict(session,pairs=modes+[dict(mode=k)]))
+                except AssertionError:continue
+                raise AssertionError('changed manual probe admitted as a matched photograph')
     originals={}
     if photos:
         originals={hashlib.sha256(p.read_bytes()).hexdigest()[:12]:p.resolve()

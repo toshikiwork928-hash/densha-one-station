@@ -138,6 +138,11 @@ CASES=[
     ('pc-downshortparkfixed','emihall','会館とその前の広場'),
     ('pc-downshortparkfixed','emipitch','グラウンドから見た外周の設備'),
     ('pc-downshortparkfixed','emifence','旧校地の東側'),
+  ]),
+  ('通常の入口から乗務　画面57の続き',[
+    ('pc-downentry','switch','0509列車でなんばの分岐を通過'),
+    ('pc-downentry','gardens','編成全景でホテルとパークスの境を通過'),
+    ('pc-downentry','station2','同じ乗務で新今宮に停車'),
   ])
 ]
 MODES={0:'運転台',1:'俯瞰追従',2:'前方斜め',3:'編成全景',4:'ホーム定点','fixed':'検査用固定視点','map':'検査用正投影'}
@@ -154,6 +159,15 @@ def copy_frame(source,dest,hashcode):
     assert hashlib.sha256(data).hexdigest()==hashcode
     dest.write_bytes(data)
 
+def check_review_modes(report):
+    # compare() has already verified every photograph including the full
+    # pose. Mode cycling is a separate input test and supplies no photographs.
+    changes=[r['mode'] for r in report['manualCameraChanges']]
+    if not changes:return
+    assert report['route']=='namba-izumisano' and report['id'].endswith('-downentry')
+    assert changes==[1,2]
+    assert all(r['mode'] in (0,3) for r in report['pairs']),report['id']
+
 def prepare(root,out,tag,reference,revision,only=None):
     records=[]
     sessions={}
@@ -168,12 +182,14 @@ def prepare(root,out,tag,reference,revision,only=None):
                 a=read(folders[0])[0]
                 m,_,frames=read(folders[1])
                 assert m['qualityProbe']==a['qualityProbe']
-                assert not report['manualCameraChanges'],key
+                check_review_modes(report)
                 sessions[key]=m,frames,report['pairs']
                 counts[key]={k:v for k,v in report.items() if k!='pairs'}
             m,frames,pairs=sessions[key]
             row=next(x for x in frames if x['name']==name)
             pair=next(x for x in pairs if x['name']==name)
+            assert row['mode']==pair['mode'] and row['s']==pair['train']
+            assert all(row[k]==pair[k] for k in ('eye','direction','clock','px'))
             no=len(records)+1
             photos=[]
             for i,folder in enumerate(folders):
@@ -190,6 +206,9 @@ def prepare(root,out,tag,reference,revision,only=None):
                 description=desc,info=info,photos=photos,match=pair,quality=m['qualityProbe'],
                 route=m['route'],service=m['service'],train=m['train'],car=m['car'],cars=m['cars'],
                 stops=m["stops"],destination=m["destination"],tier=m['assetTier'],browser=m['version'])
+            if key.endswith('entry'):
+                assert m['start']==m['controls']['initial']['s']
+                r['startS']=m['start']
             if m['end'] and name in ('origin','station','station2','exit','incoming','arrival','start','formation'):
                 # A second print of the same frozen frame, with the game's
                 # own buttons and indicators. No reference photographs.

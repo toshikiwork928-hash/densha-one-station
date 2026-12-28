@@ -68,6 +68,15 @@ BOARDS=[
    (91,'emiplan','二つの敷地を俯瞰する','西の公園とグラウンド、東の囲われた空き地。'),
    (92,'emiline','高架から東を望む','道路の向こうに広がる恵美公園。'),
    (93,'emiplay','遊具と四阿','大阪市の配置図と写真を基に、一時閉園前の様子を推定した。')]),
+ ('entry-wide',847,'サザン0509列車でなんばから新今宮へ',[
+   (57,'exit','なんばを発車','ホームの先端と分岐を正面に見る。'),
+   (97,'switch','分岐を通過','線路の間に砕石が続き、分岐の上を架線梁が横切る。'),
+   (98,'gardens','編成全景に切り替える','右に線路と街並み、左手前には庭園を隠すホテルの外壁が現れる。'),
+   (99,'station2','新今宮に停車','戸開中の上屋とJR交差。左右の停止誤差はともに−1.81 m。')]),
+ ('entry-phone',393,'スマホの乗務画面で見る上下線',[
+   (58,'station2','下り　新今宮','幅393で乗務を選んだ。編成全景で3列の上屋とJRの交差位置を確かめる。'),
+   (59,'arrival','上り　なんば','幅320で上りを選んだ。駅に入る列車と周囲の様子を運転情報付きで比較。'),
+   (60,'exit','下り　横向き','スマホを横向きにして、なんばから発車。画面57と同じ時刻の見え方を比べる。')]),
 ]
 INDEX=[(key,name) for _,entries in CASES for key,name,_ in entries]
 CSS="""
@@ -101,7 +110,14 @@ h1,header,footer,.columns>div,.meta,h2,.compare>div{white-space:nowrap}
 
 def make(page,folder,out,data,index,lookup):
     slug,col,title,views=BOARDS[index]
+    earlier=[lookup[INDEX[n-1]] for n,*_ in views
+             if lookup[INDEX[n-1]]['recordedRevision']!=data['candidate']]
+    if earlier:
+        assert all(r['recordedRevision']==earlier[0]['recordedRevision'] and r['poleClearance']>=.5
+                   for r in earlier)
+        prior=earlier[0]['recordedRevision'][:8]
     control=slug=='hamadera'
+    driving=slug.startswith('entry-')
     size=round(14+col*.014)
     gap=round(size*.86)
     pad=round(1.78*size)
@@ -146,6 +162,15 @@ def make(page,folder,out,data,index,lookup):
         px=' × '.join(map(str,p['px']))
         env=TIMES[p['env']['timeOfDay']]+'・'+WEATHER[p['env']['weather']]
         caption=f"{MODES[p['mode']]}　{env}　{quality}画質　{px} px"
+        use_hud=driving and bool(a.get('hud'))
+        if driving:
+            assert a['key'].endswith('entry') and (use_hud or no in (97,98))
+            if slug=='entry-wide':
+                assert a['key']=='pc-downentry' and a['train']=='0509' and a['cars']==8
+                metres=round(p['s']-a['startS'])
+                heading+=f'　発車位置から{metres:,} m'
+                caption+='　'+('運転情報あり' if use_hud else '景観のみ')
+            detail=html.escape(f"{a['train']}列車　{a['cars']}両　{clock(p['clock'])}")+'　'+detail
         if slug=='arrival':
             assert a['key']=='photo-downphoto8' and int(p['clock'])==35239 and p['doors']=='open'
             lines.extend(['<article><section><h2>乗務中の表示</h2>',
@@ -154,16 +179,23 @@ def make(page,folder,out,data,index,lookup):
             heading='同じ画面の景観'
         lines.extend(['<article><section>',f'<h2><span class="num">{no:02d}</span>{heading}</h2>',
                       f'<div class="meta">{caption}</div></section>',
-                      '<div class="pictures">',image(first,int(control)),image(last,1),'</div>'])
+                      '<div class="pictures">',image(first,int(control),use_hud),image(last,1,use_hud),'</div>'])
         if control:
             lines.append(f'<div class="compare"><div>{short(first)}</div><div>{short(last)}</div></div>')
         else:
+            if len(earlier)!=len(views) and a['recordedRevision']!=data['candidate']:
+                detail+='　※'
             lines.append(f'<p>{detail}</p>')
         lines.append('</article>')
-    if control:
+    if earlier:
+        mark='右列' if len(earlier)==len(views) else '※の右列'
+        note=f'{mark}は {prior} で撮影。変更した配電柱は表示範囲外。'
+    elif control:
         note='候補版同士の画質比較。場所・列車・時刻は異なる。'
     elif slug=='arrival':
         note='0509列車　8両　09:47:19　停止目標の2.40 m先'
+    elif driving:
+        note='TOPで乗務を選択。加減速には運転支援も使用。'
     elif slug=='rain':
         note='両列とも同じ描画倍率と天候'
     else:
@@ -185,11 +217,63 @@ def make(page,folder,out,data,index,lookup):
     assert tuple(struct.unpack('>II',target.read_bytes()[16:24]))==(width,result['height'])
     print(target.name,width,result['height'],flush=True)
 
+def production(page,folder,out,revision):
+    """One chronological record per viewport. No cross-build camera claim."""
+    labels={'top':'路線を選ぶ','menu':'なんばからサザンに乗る','closed':'戸閉を確認',
+            'moving':'力行して発車','outside':'車外へ切り替え','paused':'一時停止'}
+    width=1666
+    page.set_viewport_size({'width':width,'height':760})
+    lines=['<!doctype html><html lang="ja"><meta charset="utf-8"><style>'+CSS+
+           '.mobile{display:grid;grid-template-columns:370px 370px 393px 393px;gap:20px}'+
+           '.mobile h2{margin:.6em 0 .38em}</style>',
+           '<body style="--size:24px;--col:783px;--gap:20px;--pad:40px"><main>',
+           '<header><span>南海本線　なんば 〜 新今宮</span>',
+           f'<small>通常起動　19　候補版 {revision[:8]}</small></header>',
+           '<h1>配布用ビルドで、なんばから発車する</h1>']
+    for w,h,keys in [(1100,650,['top','menu','moving','outside']),
+                     (320,690,['closed','moving']),(393,798,['outside','paused'])]:
+        d=folder/str(w)
+        r=json.loads((d/'built.json').read_text())
+        assert r['success'] and not r['errors'] and not r['reference'] and r['size']==[w,h]
+        assert r['menu']==['namba-izumisano','southern','なんば','天下茶屋']
+        assert any(a.startswith('namba-city') and s==200 for a,s in r['assets'])
+        assert [s['state'] for s in r['states']]==['top','menu','dwell','closed','moving','outside','paused']
+        states={s['state']:s for s in r['states']}
+        assert states['closed']['doorLamp']=='戸閉' and states['closed']['notches .on']=='B4'
+        assert states['moving']['notches .on']=='P3' and states['moving']['nextSta']=='新今宮'
+        assert int(states['moving']['routeDistance'].split()[0])<r['departureDistance']-3
+        if w==1100:
+            lines.append('<section><h2>PC　1,100 × 650</h2><span>キーボード操作</span></section><article class="pictures">')
+        elif w==320:
+            lines.append('<section><h2>スマホ幅　320 × 690 と 393 × 798</h2><span>タッチ操作</span></section><article class="mobile">')
+        for key in keys:
+            raw=(d/(key+'.png')).read_bytes()
+            assert struct.unpack('>II',raw[16:24])==(w,h)
+            caption=(f'{w}　' if w!=1100 else '')+labels[key]
+            lines.extend([f'<div><section><h2>{caption}</h2></section>',
+                          '<img src="data:image/png;base64,'+base64.b64encode(raw).decode()+'"></div>'])
+        if w!=320:lines.append('</article>')
+    lines.extend(['<footer><span>画面幅ごとに別の乗務。時刻と列車位置は画面ごとに異なる。</span>',
+                  '<span>ローカル配信　運転支援・時刻操作なし</span></footer></main></body></html>'])
+    page.set_content(''.join(lines),wait_until='load')
+    measured=page.evaluate("""async ()=>{
+      await document.fonts.ready;
+      for(const img of document.images)await img.decode();
+      return [document.body.scrollWidth,document.images.length,
+              [...document.querySelectorAll('section,h2,header,footer,h1')].some(el=>el.scrollWidth>el.clientWidth+1)]
+    }""")
+    assert measured==[width,8,False],measured
+    target=out/'19-production.png'
+    page.screenshot(path=str(target),full_page=True)
+    print(target.name,*struct.unpack('>II',target.read_bytes()[16:24]),flush=True)
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('gallery',type=Path)
     parser.add_argument('output',type=Path)
-    parser.add_argument('--only',choices=[v[0]for v in BOARDS],nargs='+')
+    selection=parser.add_mutually_exclusive_group()
+    selection.add_argument('--production-only',type=Path,help='built.py result directory for the candidate ride sheet')
+    selection.add_argument('--only',choices=[v[0]for v in BOARDS],nargs='+')
     args=parser.parse_args()
     folder=args.gallery.resolve()
     data=json.loads((folder/'shots.json').read_text())
@@ -202,9 +286,12 @@ def main():
         faults=[]
         page.on('pageerror',lambda e:faults.append(str(e)))
         page.on('request',lambda r:faults.append(r.url))
-        for i,(slug,*_) in enumerate(BOARDS):
-            if args.only and slug not in args.only:continue
-            make(page,folder,args.output,data,i,lookup)
+        if args.production_only:
+            production(page,args.production_only,args.output,data['candidate'])
+        else:
+            for i,(slug,*_) in enumerate(BOARDS):
+                if args.only and slug not in args.only:continue
+                make(page,folder,args.output,data,i,lookup)
         b.close()
         assert not faults,faults
 
