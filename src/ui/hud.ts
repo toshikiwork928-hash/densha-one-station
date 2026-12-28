@@ -91,7 +91,7 @@ export function attachHud(ctx: GameContext): void {
     sx.pass.hidden = !visible;
     if (!visible) { sx.pass.textContent = ''; return; }
     const pass = route.stations[p];
-    sx.pass.innerHTML = `<span class="lbl">次の通過</span> <b>${pass.name}</b> <span class="sub">${fmtClock(route.startClock + pass.scheduledArrival)}</span>`;
+    sx.pass.innerHTML = `<span class="lbl">次の通過</span> <b>${pass.name}</b> <span class="sub">${customRecovery(st) ? '定刻 ' : ''}${fmtClock(route.startClock + pass.scheduledArrival)}</span>`;
   }
 
   let passIndex = -1;
