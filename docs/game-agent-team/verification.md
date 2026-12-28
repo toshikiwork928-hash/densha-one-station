@@ -26,13 +26,33 @@ python3 docs/game-agent-team/check.py --cli
 
 役割が一覧にないときは、開いた作業コピー、プロジェクトの信頼状態、サブエージェントの有効性、CLIの版を確認する。初期一覧は設定や文字数の上限でも変わる。対応を確認できないときは、[通常セッション用の例](README.md#通常のセッションに役割を渡す)で該当ファイルを明示する。
 
+### 既定の設定先が読み取り専用の場合
+
+今回のクラウド環境では、既定の `CODEX_HOME` に書き込めず、CLIの起動診断が失敗した。この環境の新規チャットでは、たとえば「`AGENTS.md` と `.agents/skills/densha-qa/SKILL.md` を読み、独立QAを担当してください」と依頼できる。チャット全体へのネイティブ登録は確認していない。
+
+次はこのリポジトリの設定内容を確認済みのときに限り、信頼済みプロジェクトでの読込を再現する検査例。ルートから実行する。一時設定は検査終了時に消え、普段の設定やログイン状態を変更しない。
+
+```sh
+python3 - <<'PY'
+import json, os, subprocess, sys, tempfile
+from pathlib import Path
+
+with tempfile.TemporaryDirectory() as home:
+    root = json.dumps(str(Path.cwd()), ensure_ascii=False)
+    config = f'[projects.{root}]\ntrust_level = "trusted"\n'
+    (Path(home) / "config.toml").write_text(config, encoding="utf-8")
+    subprocess.run([sys.executable, "docs/game-agent-team/check.py", "--cli"],
+                   env={**os.environ, "CODEX_HOME": home}, check=True)
+PY
+```
+
 ## 導入時の確認結果
 
 2026年12月28日、Codex CLI `0.172.0-alpha.2`、Python `3.12.14` で確認した。検査用の `CODEX_HOME` を分離し、ユーザー設定は変更していない。
 
 | 確認したこと | 結果 |
 |---|---|
-| 上記の2コマンドと `codex app-server --strict-config --print-startup-config` | 成功。信頼済みの作業コピーで8役の名前と説明が `spawn_agent` の `agent_type` に現れた |
+| `check.py` の両モードと `codex app-server --strict-config --print-startup-config` | 一時設定で成功。信頼済みの作業コピーで8役の名前と説明が `spawn_agent` の `agent_type` に現れた |
 | 信頼設定のない別の検査環境 | 役割一覧に8役は現れず、`--cli` は失敗を返した。スキル名とAGENTS.mdの案内は読めた |
 | App Server の `skills/list` を再読込 | リポジトリ内の8スキルと既存の train-sim-look の計9件が有効。読込エラー0件 |
 | 役割名での委任 | 8役を個別に指定し、子セッションの入力に該当TOMLの指示全文が入り、他の7役の指示が混ざらないことと、親の読取専用設定の継承を8件とも確認 |
