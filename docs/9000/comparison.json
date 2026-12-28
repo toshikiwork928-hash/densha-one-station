@@ -1,0 +1,161 @@
+{
+  "browser": "156.0.8078.79",
+  "driver": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)",
+  "cameraPairs": 202,
+  "identicalPNG": 48,
+  "independent8300": 24,
+  "partnerCarSides": 32,
+  "partnerInteriorDiff": 0,
+  "faces": {
+    "six-N-front": {
+      "pixels": 491040,
+      "total": 2521,
+      "left": 114,
+      "width": 432,
+      "regionPixels": 321408,
+      "inside": 621,
+      "bounds": {
+        "x0": 442,
+        "y0": 205,
+        "x1": 491,
+        "y1": 221
+      }
+    },
+    "six-W-front": {
+      "pixels": 491040,
+      "total": 2095,
+      "left": 114,
+      "width": 432,
+      "regionPixels": 321408,
+      "inside": 195,
+      "bounds": {
+        "x0": 466,
+        "y0": 205,
+        "x1": 478,
+        "y1": 221
+      }
+    },
+    "9501-front": {
+      "pixels": 491040,
+      "total": 1900,
+      "left": 114,
+      "width": 432,
+      "regionPixels": 321408,
+      "inside": 0,
+      "bounds": null
+    },
+    "9502-front": {
+      "pixels": 491040,
+      "total": 1900,
+      "left": 114,
+      "width": 432,
+      "regionPixels": 321408,
+      "inside": 0,
+      "bounds": null
+    }
+  },
+  "windows": {
+    "cab": {
+      "before": {
+        "litIntervals": 17,
+        "windowCenters": [
+          148.3,
+          347.35,
+          408.05,
+          604.35,
+          665.05,
+          865.25,
+          926.2,
+          1095.45
+        ],
+        "doorCenters": [
+          249.44,
+          505.92,
+          763.52,
+          1027.84
+        ],
+        "displayCenter": 609.19
+      },
+      "after": {
+        "litIntervals": 17,
+        "windowCenters": [
+          148,
+          352,
+          405.85,
+          609.85,
+          664,
+          867.95,
+          922.1,
+          1126.1
+        ],
+        "doorCenters": [
+          250,
+          508,
+          766,
+          1024
+        ],
+        "displayCenter": 610
+      }
+    },
+    "intermediate": {
+      "before": {
+        "litIntervals": 15,
+        "windowCenters": [
+          293.75,
+          354.75,
+          569.65,
+          630.35,
+          845.25,
+          906.25,
+          1095.45
+        ],
+        "doorCenters": [
+          186.46,
+          462.15,
+          737.85,
+          1013.54
+        ],
+        "displayCenter": 600
+      },
+      "after": {
+        "litIntervals": 17,
+        "windowCenters": [
+          83.75,
+          288.3,
+          342.45,
+          547.5,
+          602.2,
+          807,
+          861.4,
+          1066.5,
+          1120.65
+        ],
+        "doorCenters": [
+          186,
+          445,
+          704.5,
+          964
+        ],
+        "displayCenter": 602
+      }
+    }
+  },
+  "markings": {
+    "views": 88,
+    "blue": 224,
+    "pink": 112,
+    "bandSections": 216,
+    "folds": 120
+  },
+  "firstWindowSpacing": {
+    "views": 40,
+    "fromCrewGlass": [
+      28,
+      28
+    ],
+    "toPassengerDoor": [
+      41,
+      42
+    ]
+  }
+}

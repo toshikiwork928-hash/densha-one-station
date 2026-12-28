@@ -1,90 +1,21 @@
-import { frontGuard, skin, cabInterior, doorThresholds, sideWindow, truckFinish } from './modern-car-finish';
+import { frontGuard, skin, cabInterior, truckFinish } from './modern-car-finish';
 import { commuterMetalSetback, continuousCommuterShell } from './modern-continuous-shell';
 import { add9000Coolers } from './c9000-ac';
-import { finishLeafGlazing } from './modern-leaf-glazing';
+import { add9000SideTrim, BLUE_9000 as BLUE, ORANGE_9000 as ORANGE } from './c9000-side';
+export { paint9000Side } from './c9000-side';
 import { windowSill } from './cab-glazing';
 import { cabWindow9000, crown9000Inset } from './c9000-front-shape';
 // 9000系更新車。既存の通勤形ジオメトリを使い、更新標準塗装を描く。
 import * as THREE from 'three';
 import { basePart, GeoBatch, M, P } from '../batch';
-import { Y0, adder, addCrossArm, addEndWall, addUnderfloor, faceSheet, sideSheet, sweepBand, type CarKind, type CarParts, type SheetMaps, type V2 } from './common';
+import { Y0, adder, addCrossArm, addEndWall, addUnderfloor, faceSheet, type CarKind, type CarParts, type SheetMaps, type V2 } from './common';
 import { mergeLed } from './commuter';
-import { paintDoor } from './c1000';
 
-const BLUE = '#263d89', ORANGE = '#f0961c';
 const lampDisc = basePart(new THREE.CylinderGeometry(.5, .5, 1, 40));
 export const YTOP = 3.84;
 // 実車9510・9511の正面は側壁をほぼ垂直に立て、上端だけを浅いアーチで結ぶ。
 // 旧形状の大きな肩絞りを避け、食パン形の断面を再現する。
 const HW = 1.45;
-
-export function paint9000Side(Lb: number, head: boolean, open = false): SheetMaps {
-  const s = sideSheet(Lb, YTOP), hz = Lb / 2;
-  s.base('#cdd2d2', .43, .68); skin(s,'9000');
-  for (let y = Y0 + .08; y < 1.94; y += .055) {
-    s.rect(-hz, hz, y, y + .018, 'rgba(255,255,255,.22)');
-    s.rect(-hz, hz, y + .018, y + .03, 'rgba(0,0,0,.1)');
-  }
-  s.rect(-hz - 1, hz + 1, 3.48, YTOP + .1, '#aeb4ba', .55, .45);
-  const doors = head ? [.187, .416, .646, .882].map(f => Lb * (f - .5)) : [-7.2, -2.4, 2.4, 7.2];
-  if (head) {
-    // 9510の乗務員扉では、フラットな色板を足すのではなく斜め帯が扉へそのまま続く。
-    paintDoor(s, -hz + .85, .61, 3.08, [2.02, 2.96], '#c4c9ce', false, false);
-    // クハ9501/9502の海山側面：上側の青の折れは小窓の前縁付近、
-    // 橙は小窓の前寄り。帯の上下・太さはそのまま、斜め線を前へ移す。
-    const zs = -hz + .745;
-    sweepBand(s, Lb, [1.40, 1.52], [3.21, 3.30], -hz + .818, .548, ORANGE, .35, .15);
-    sweepBand(s, Lb, [1.52, 2.03], [3.32, 3.47], zs, .563, BLUE, .35, .2, -.12);
-  } else {
-    s.rect(-hz - 1, hz + 1, 3.32, 3.47, BLUE, .35, .2);
-    s.rect(-hz - 1, hz + 1, 3.21, 3.30, ORANGE, .35, .15);
-  }
-  const lowStart = head ? -.245 * Lb + .53 : -hz;
-  s.rect(lowStart, hz + 1, 1.60, 1.73, BLUE, .35, .2);
-  s.rect(lowStart, hz + 1, 1.49, 1.59, ORANGE, .35, .15);
-  const win: [number, number] = [2.02, 2.96];
-  for (const z of doors) {
-    s.rect(z - .68, z + .68, 1.12, 3.08, '#aeb4ba', .45, .55);
-    if (open) {
-      s.passengerDoor(z, 1.16,1.24,3.04);
-      s.glass(z - .62, z + .62, 1.16, 3.04, '', 0, ['#4a463e', '#23262b']);
-    }
-    else {
-      s.rect(z - .58, z + .58, 1.16, 3.04, '#c4c9ce', .4, .7);
-      s.rect(z - .015, z + .015, 1.16, 3.04, '#727980', .4, .5);
-      s.glass(z - .47, z - .10, win[0], win[1], '#565e68', .04);
-      s.glass(z + .10, z + .47, win[0], win[1], '#565e68', .04);
-      finishLeafGlazing(s,z-.47,z-.10,...win,'9000',-1);
-      finishLeafGlazing(s,z+.10,z+.47,...win,'9000',1);
-    }
-  }
-  for (let i = 0; i < doors.length - 1; i++) {
-    const z = (doors[i] + doors[i + 1]) / 2;
-    const half = (win[1] - win[0]) / 2;
-    for (const dz of [-.53,.53]) {
-      s.glass(z+dz-half,z+dz+half,...win,'#565c63',.07);
-      sideWindow(s,'9000',z+dz-half,z+dz+half,...win);
-    }
-  }
-  s.glass(hz - 1.6, hz - .65, win[0], win[1], '#25313c', .06);
-  if (head) {
-    s.cabGlass(-hz + .70, -hz + 1.00, ...win, '#5a6067', .03);
-    // 色帯を分断せず、板金の目地だけを帯の上にも残す。
-    for(const x of [-hz+.545,-hz+1.155]) s.rect(x-.004,x+.004,1.16,3.08,'rgba(41,48,48,.46)');
-    // クハ9501・9502の両側面：乗務員扉側を0%、第1客用扉側を100%として
-    // 窓枠は約16〜65%の位置。帯はサッシの裏（ガラス面に載せない）。
-    // https://railfile.jp/nankai/car/2019/04/9501.html
-    // https://railfile.jp/nankai/car/2019/04/9502.html
-    const l=-hz+1.491, r=-hz+2.283, bottom=2.010, top=2.86;
-    s.rect(l-.029,r+.029,bottom-.039,top+.039,'#a7adad',.38,.66,.047);
-    s.glass(l,r,bottom,top,'#696f70',.037,['#83969b','#4f6162']);
-    sideWindow(s,'9000',l,r,bottom,top);
-    s.rect(l+.033,r-.033,bottom+.034,bottom+.055,'#969fa0',.38,.50);
-  }
-  s.rect(1.2, 1.52, 3.43, 3.55, '#2b3138');
-  doorThresholds(s,doors,1.26,3.04);
-  return s.textures();
-}
 
 export function paint9000Face(carNumber = '9501'): SheetMaps {
   const s = faceSheet(1.45, YTOP);
@@ -157,7 +88,7 @@ export function paint9000Face(carNumber = '9501'): SheetMaps {
 export function build9000Car(kind: CarKind, Lb: number, panZ: readonly number[]): CarParts {
   // 9000系更新車は専用の貫通面・窓下前照灯を持つ20m級4扉車。
   const head = kind === 'head', hz = Lb / 2, zf = -hz;
-  const b = new GeoBatch(), add = adder(b), lit = new GeoBatch();
+  const b = new GeoBatch(new Set(['glass'])), add = adder(b), lit = new GeoBatch();
   const shape=continuousCommuterShell('9000',Lb,HW,head,b), shell=shape.shell;
   const glows: THREE.Vector3[] = [], marksL = new GeoBatch(), marksR = new GeoBatch();
   let face: THREE.BufferGeometry | undefined, led: THREE.BufferGeometry | undefined;
@@ -187,10 +118,13 @@ export function build9000Car(kind: CarKind, Lb: number, panZ: readonly number[])
   // 中間車は前後の妻面を持つ。片端だけを生成すると車端から背景が透ける。
   addEndWall(b, hz, shape.endSection, YTOP, HW, 0xb9bec4);
   if (!head) addEndWall(b, -hz, shape.endSection, YTOP, HW, 0xb9bec4);
+  add9000SideTrim(b, Lb, head);
   truckFinish(b,Lb,'9000');
   addUnderfloor(b, Lb, kind, {support:'direct', frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
   add9000Coolers(b, kind, Lb, YTOP);
   add(0, YTOP + .03, 0, .45, .06, Lb - 1.2, 0x868b91);
   for (const p of panZ) addCrossArm(b, p, YTOP - .02);
-  return { shell, face, paint: b.geometry('paint')!, glass: undefined, led, head: lit.geometry('l') ?? undefined, marks: { l: marksL.geometry('l')!, r: marksR.geometry('l')! }, glows };
+  const glass = b.geometry('glass')!;
+  glass.name = '9000-end-glass';
+  return { shell, face, paint: b.geometry('paint')!, glass, led, head: lit.geometry('l') ?? undefined, marks: { l: marksL.geometry('l')!, r: marksR.geometry('l')! }, glows };
 }
