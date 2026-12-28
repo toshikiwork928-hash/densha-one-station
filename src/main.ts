@@ -119,6 +119,10 @@ const clock = new THREE.Clock();
 let viewTime = 0;
 let inspectScene: (() => void) | undefined;
 const overlay = $('overlay');
+function waitStep(dt: number) {
+  viewTime += dt;
+  ctx.events.emit('waitStep', { dt, time: viewTime, state: ctx.state.state });
+}
 function step(dt: number, time: number) {
   game.update(dt);
   const landing = !inspectScene && ctx.state.state === 'title' && overlay.classList.contains('landing');
@@ -137,8 +141,12 @@ function loop() {
   if (recovery.failed) return;
   const real = Math.min(MAX_DT, clock.getDelta());
   const dt = ctx.state.paused ? 0 : real;
-  viewTime += dt;
   try {
+    if (game.advanceWaitSkip(waitStep)) {
+      requestAnimationFrame(loop);
+      return;
+    }
+    viewTime += dt;
     step(dt, viewTime);
     if (!renderer.getContext().isContextLost()) recovery.healthyFrame();
   } catch (error) { console.error(error); recovery.fail('描画処理でエラーが発生した。'); return; }

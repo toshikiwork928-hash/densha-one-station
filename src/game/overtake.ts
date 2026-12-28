@@ -37,6 +37,14 @@ export function waitsAt(route: Route, svc: ServiceSpec | undefined, index: numbe
   return svc.waits.filter(w => w.station === index).map(w => serviceOf(route, w.passedBy)).filter((x): x is ServiceSpec => !!x);
 }
 
+/** 遅着時も最後の待避相手がホームを抜けるまでは戸閉めを延ばす。停車更新と先読みで共用。 */
+export function remainingOpenTime({ state: st, route, service }: GameContext, dt: number): number {
+  const o = st.overtake;
+  const holding = o?.station === st.target && o.localStopped && !o.cleared &&
+    (o.head - o.len < route.stations[st.target].platform.to || waitsAt(route, service, st.target)[o.seq + 1]);
+  return (holding ? Math.max(st.dwellT, 15) : st.dwellT) - dt;
+}
+
 export interface Passer {
   v: number; len: number; stopAt: number | null; back: number;
   /** 出現 → 本線ホームに着く（停車は停止、通過は停止位置を通過）[s] */

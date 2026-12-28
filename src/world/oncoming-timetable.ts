@@ -243,18 +243,30 @@ export function createCounterTraffic(route: Route, tod: TimeOfDay, consist: (cod
       if (apart(start) && !apart(exit)) merges.push({ exit, hold: start + COUNTER_BLOCK_GAP });
     }
   }
+  // 待避中は同一の刻みで列車の組ごとに同じ先頭・最後尾の線路位置を調べる。
+  // 車体位置や閉そく判定は毎回計算し、共通する線路形状だけを1刻み内で再利用する。
+  const offsets = new Map<number, Map<number, number>>();
+  const offset = (base: number, s: number) => {
+    let lane = offsets.get(base);
+    if (!lane) offsets.set(base, lane = new Map());
+    const known = lane.get(s);
+    if (known != null) return known;
+    const value = islandOffset(route, base, s);
+    lane.set(s, value);
+    return value;
+  };
   const laneAt = (o: CounterTrain, s: number) => {
     for (const path of o.paths) {
       if (path.profile && path.station === route.stations.length - 1 && route.stations[path.station].name === '堺' && s > path.profile.at(-1)![0]) {
         // 始終端用の普通の進路は3番線を区間外へ延長している。入線列車は実際の入口分岐器から入る。
-        return main + islandOffset(route, main, s);
+        return main + offset(main, s);
       }
       if (path.profile && s >= path.profile[0][0] && s <= path.profile.at(-1)![0]) return profileLat(path.profile, s);
       // コースの始発駅の番線（泉佐野の T1 など）を区間外へ出ていく列車は、その線のまま（区間の端で本線の位置へ飛ばない）
       if (path.profile && path.station === 0 && s < path.profile[0][0]) return profileLat(path.profile, path.profile[0][0]);
-      if (path.zone && s >= path.zone.inFrom && s <= path.zone.outTo) return o.lat + islandOffset(route, o.lat, s) - path.zone.lat * loopShape(path.zone, s);
+      if (path.zone && s >= path.zone.inFrom && s <= path.zone.outTo) return o.lat + offset(o.lat, s) - path.zone.lat * loopShape(path.zone, s);
     }
-    return o.lat + islandOffset(route, o.lat, s);
+    return o.lat + offset(o.lat, s);
   };
   /** 本線を走る列車どうし（待避線・番線の経路が無く、横位置の基準が同じ）。route.counterSameTrack のコースだけ */
   const sameTrack = (a: CounterTrain, b: CounterTrain) => !!route.counterSameTrack && a.lat === b.lat && a.paths.length === 0 && b.paths.length === 0;
@@ -272,6 +284,26 @@ export function createCounterTraffic(route: Route, tod: TimeOfDay, consist: (cod
     // 手前で別の線へ分かれる後続を同じ線と見て、間隔を詰めてから気づいていた
     return sameLaneAhead(laneAt, a, b);
   };
+  // 停車駅ごとの分岐器・ホームの両端はその運行中には変わらない。
+  const stopBounds = new Map(trains.map(o => [o, o.plan.points.flatMap(p => {
+    if (!p.stop || p.station == null) return [];
+    const sta = route.stations[p.station], path = o.paths.find(x => x.station === p.station);
+    const lo = path?.zone?.inFrom ?? path?.profile?.[0][0] ?? sta.platform.from;
+    const hi = path?.zone?.outTo ?? path?.profile?.at(-1)?.[0] ?? sta.platform.to;
+    return [{ s: p.s, lo, hi }];
+  })]));
+  // ホーム中心・分岐端・停車位置の横位置は編成ごとに固定。先頭・最後尾など移動する
+  // 座標はここへ入れず、毎刻みの laneAt を使う。
+  const fixedLanes = new Map(trains.map(o => [o, new Map<number, number>()]));
+  function fixedLane(train: CounterTrain, s: number) {
+    const table = fixedLanes.get(train)!;
+    const known = table.get(s);
+    if (known != null) return known;
+    const value = laneAt(train, s);
+    table.set(s, value);
+    return value;
+  }
+  // 保持位置は全条件の最大値。既にそれ以上の保持位置が必要なときだけ、横位置の照合を省ける。
   const floorOf = (o: CounterTrain) => {
     let floor = -Infinity;
     for (const q of trains) if (q !== o && q.active) {
@@ -280,27 +312,28 @@ export function createCounterTraffic(route: Route, tod: TimeOfDay, consist: (cod
           floor = Math.max(floor, m.hold);
         }
       }
-      if (q.head <= o.head && (conflict(o, q) || (isShiokaze && o.code === 'L' && q.code === 'L'))) {
-        floor = Math.max(floor, q.head + q.length + COUNTER_BLOCK_GAP);
-      }
-      for (const sta of route.stations) if (q.head <= sta.platform.to && q.head + q.length >= sta.platform.from && o.head >= q.head) {
-        const center = (sta.platform.from + sta.platform.to) / 2;
-        if (Math.abs(laneAt(o, center) - laneAt(q, center)) < 3.4) floor = Math.max(floor, sta.platform.to + 180);
+      if (q.head <= o.head) {
+        const block = q.head + q.length + COUNTER_BLOCK_GAP;
+        if (floor < block && ((isShiokaze && o.code === 'L' && q.code === 'L') || conflict(o, q))) floor = block;
+        for (const { platform } of route.stations) {
+          if (floor >= platform.to + 180 || q.head > platform.to || q.head + q.length < platform.from) continue;
+          const center = (platform.from + platform.to) / 2;
+          if (Math.abs(fixedLane(o, center) - fixedLane(q, center)) < 3.4) floor = platform.to + 180;
+        }
       }
       // 合流を始めた待避線列車には先に分岐器を抜けさせ、本線の後続を入口に保持する。
-      for (const path of q.paths) {
+      if (o.head > q.head) for (const path of q.paths) {
         const merge = path.zone?.inFrom ?? path.profile?.[0][0];
         const hold = path.zone ? path.zone.inTo + 20 : path.profile ? path.profile[1][0] + 20 : undefined;
         // ホームに収まっている普通は本線を空けている。停止余裕の20mを分岐器の始点に含めない。
-        if (merge != null && hold != null && q.head < hold - 20 && q.head + q.length > merge && o.head > q.head && Math.abs(laneAt(o, merge) - laneAt(q, merge)) < 3.4 && Math.abs(laneAt(o, hold) - laneAt(q, hold)) >= 3.4) {
+        if (merge != null && hold != null && q.head < hold - 20 && q.head + q.length > merge && floor < hold + q.length + COUNTER_BLOCK_GAP &&
+            Math.abs(fixedLane(o, merge) - fixedLane(q, merge)) < 3.4 && Math.abs(fixedLane(o, hold) - fixedLane(q, hold)) >= 3.4) {
           floor = Math.max(floor, hold + q.length + COUNTER_BLOCK_GAP);
         }
       }
-      for (const p of o.plan.points) if (p.stop && p.station != null) {
-        const sta = route.stations[p.station], path = o.paths.find(x => x.station === p.station);
-        const lo = path?.zone?.inFrom ?? path?.profile?.[0][0] ?? sta.platform.from;
-        const hi = path?.zone?.outTo ?? path?.profile?.at(-1)?.[0] ?? sta.platform.to;
-        if (o.head > hi && q.head <= hi && q.head + q.length >= lo && Math.abs(laneAt(o, p.s + o.length / 2) - laneAt(q, p.s + q.length / 2)) < 3.4) {
+      for (const { s, lo, hi } of stopBounds.get(o)!) {
+        if (floor < hi + COUNTER_BLOCK_GAP && o.head > hi && q.head <= hi && q.head + q.length >= lo &&
+            Math.abs(fixedLane(o, s + o.length / 2) - fixedLane(q, s + q.length / 2)) < 3.4) {
           floor = Math.max(floor, hi + COUNTER_BLOCK_GAP);
         }
       }
@@ -308,8 +341,9 @@ export function createCounterTraffic(route: Route, tod: TimeOfDay, consist: (cod
       for (const path of o.paths) {
         const merge = path.zone?.inFrom ?? path.profile?.[0][0];
         const hold = path.zone ? path.zone.inTo + 20 : path.profile ? path.profile[1][0] + 20 : undefined;
-        if (merge == null || hold == null || o.head < merge || o.head > hold + 100) continue;
-        if (q.head < merge + o.length + COUNTER_BLOCK_GAP && q.head + q.length > merge - COUNTER_BLOCK_GAP && Math.abs(laneAt(q, merge) - laneAt(o, merge)) < 3.4 && Math.abs(laneAt(q, hold) - laneAt(o, hold)) >= 3.4) {
+        if (merge == null || hold == null || floor >= hold || o.head < merge || o.head > hold + 100) continue;
+        if (q.head < merge + o.length + COUNTER_BLOCK_GAP && q.head + q.length > merge - COUNTER_BLOCK_GAP &&
+            Math.abs(fixedLane(q, merge) - fixedLane(o, merge)) < 3.4 && Math.abs(fixedLane(q, hold) - fixedLane(o, hold)) >= 3.4) {
           floor = Math.max(floor, hold);
         }
       }
@@ -345,8 +379,9 @@ export function createCounterTraffic(route: Route, tod: TimeOfDay, consist: (cod
     const dt = initial ? 0 : Math.max(0, clock - lastClock!); lastClock = clock;
     // 先行から更新する。初期配置でも停車ホームに後続を重ねない。
     const position = (o: CounterTrain) => isShiokaze && o.active ? o.head : o.plan.at(clock - o.delay)?.head ?? Infinity;
-    const ordered = trains.filter(o => !o.finished).sort((a, b) => position(a) - position(b));
-    for (const o of ordered) {
+    for (const lane of offsets.values()) lane.clear();
+    const ordered = trains.filter(o => !o.finished).map(o => ({ o, s: position(o) })).sort((a, b) => a.s - b.s);
+    for (const { o } of ordered) {
       const junction = junctions.get(o), origin = o.plan.points[0];
       if (junction && playerHead != null && playerHead >= junction.first - 2400 && playerHead - route.trainLength <= junction.last + 8) {
         // 別番線の発車待ちは維持し、既に発車した列車はそのまま進める。
@@ -420,7 +455,7 @@ export function createTimetableOncoming(ctx: GameContext, trafficLivery: Traffic
   let traffic: ReturnType<typeof createCounterTraffic> | undefined;
   const reset = () => { traffic = undefined; jr?.reset(); for (const v of pool) { v.group.visible = false; v.train = undefined; for (const c of v.cars) c.setDoors(false); } };
   const pa = new THREE.Vector3(), pb = new THREE.Vector3();
-  const update = () => {
+  const update = (skipping: boolean) => {
     if (!counterTimetable(ctx.route.id, ctx.envState.timeOfDay) || ctx.route.singleTrack) return false;
     traffic ??= createCounterTraffic(ctx.route, ctx.envState.timeOfDay, consist, ctx.state.sel.service);
     traffic.update(ctx.route.startClock + ctx.state.t, ctx.state.train.s);
@@ -445,6 +480,8 @@ export function createTimetableOncoming(ctx: GameContext, trafficLivery: Traffic
         }
         view.train = o; view.group.visible = true;
       }
+      // 編成の割当や踏切が参照する車体位置は通常どおり。各車の描画は移動先で一度だけ行う。
+      if (skipping) continue;
       let s0 = o.head;
       const sta = o.station == null ? null : ctx.route.stations[o.station];
       const lat = traffic.laneAt(o, o.head + o.length / 2);
@@ -461,7 +498,7 @@ export function createTimetableOncoming(ctx: GameContext, trafficLivery: Traffic
       const tail = o.head + o.length, distance = o.head > ps ? o.head - ps : tail > ps ? 0 : ps - tail;
       proximity = Math.max(proximity, Math.max(0, 1 - distance / 60) * Math.min(1, (ctx.state.train.v + o.v) / 8));
     }
-    ctx.events.emit('oncomingPass', { proximity });
+    if (!skipping) ctx.events.emit('oncomingPass', { proximity });
     return true;
   };
   return {

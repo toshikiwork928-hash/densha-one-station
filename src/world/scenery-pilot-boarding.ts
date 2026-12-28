@@ -31,6 +31,11 @@ const passengers = new WeakMap<THREE.Scene, Passenger[]>();
 interface PlatformTrain { train: THREE.Object3D; station: number; left: number }
 const arrivals = new WeakMap<THREE.Scene, PlatformTrain[]>();
 
+/** 画面外での歩行も含む。登録順を保ったまま乗降計画の作成・照合に使う。 */
+export function platformPassengers(ctx: GameContext): readonly Passenger[] {
+  return passengers.get(ctx.scene) ?? [];
+}
+
 /** 表示された停車列車のみ。次のフレームで車両側が空にして、動き出した列車を取り除く。 */
 export function platformBoardingTrains(ctx: GameContext) {
   let list = arrivals.get(ctx.scene);
@@ -159,7 +164,7 @@ function journeyFor(p: Passenger, slot: Slot, people: Passenger[], clear: Return
   return candidates.find(nodes => nodes.slice(1).every((b, i) => usable(nodes[i], b)))?.concat(entry);
 }
 
-function nearCells(all: Passenger[]) {
+function nearCells(all: readonly Passenger[]) {
   const cells = new Map<string, Passenger[]>();
   for (const p of all) for (let x = Math.floor((p.world.x - CELL) / CELL); x <= Math.floor((p.world.x + CELL) / CELL); x++)
     for (let z = Math.floor((p.world.z - CELL) / CELL); z <= Math.floor((p.world.z + CELL) / CELL); z++) {
@@ -170,7 +175,7 @@ function nearCells(all: Passenger[]) {
 }
 
 export function pilotBoarding(ctx: GameContext, clear = platformClearance(ctx)) {
-  const train = ctx.scene.getObjectByName('playerTrain'), all = passengers.get(ctx.scene) ?? [];
+  const train = ctx.scene.getObjectByName('playerTrain'), all = platformPassengers(ctx);
   const cells = nearCells(all), byStation = new Map<string, Passenger[]>();
   for (const p of all) {
     const list = byStation.get(p.station);
@@ -209,7 +214,7 @@ export function pilotBoarding(ctx: GameContext, clear = platformClearance(ctx)) 
     }
   }
 
-  return (actors: Actors, time: number) => {
+  return (actors: Actors | null, time: number) => {
     const s = ctx.state, replay = ctx.cameraMode === 'replay';
     calls.length = 0;
     if (s.state === 'dwell' && s.train.v === 0 && !replay) {
@@ -235,6 +240,8 @@ export function pilotBoarding(ctx: GameContext, clear = platformClearance(ctx)) 
       plan(call, s.t); planned.add(call.train);
     }
 
+    // スキップ中も扉ごとの計画・歩行・乗車完了を進め、表示用の並べ替えだけ省く。
+    if (!actors) return 0;
     const camera = ctx.camera.position;
     const nearby = cells.get(Math.floor(camera.x / CELL) + ':' + Math.floor(camera.z / CELL));
     if (!nearby) return 0;

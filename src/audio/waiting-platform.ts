@@ -5,6 +5,10 @@ import { arrivedCall, connectingCall } from './platform-text';
 
 export type WaitingCall = EventMap['platformAnnouncement'];
 
+/** 案内開始の基準。スキップ先も同じ値から求める。 */
+export const TIMED_APPROACH_LEAD = 14; // 後続のホーム進入前 [s]
+export const DEPARTURE_CALL_LEAD = 14; // 自車の戸閉め開始前 [s]
+
 /** 時刻指定の待避は描画と同じ相手列車を使う。自車が降車・採点・走行中なら他列車を案内しない。 */
 export function updateTimedPlatformCalls(ctx: GameContext) {
   const { state: st, route, events } = ctx;
@@ -16,7 +20,7 @@ export function updateTimedPlatformCalls(ctx: GameContext) {
     const service = timedConnectionService(route, e);
     const key = 'timed-pa:' + index + ':' + no;
     const arriving = e.arrival < e.departure;
-    const withinLead = st.t >= wait.entry - 14 && (arriving ? now < e.arrival - 2 : st.t < wait.entry);
+    const withinLead = st.t >= wait.entry - TIMED_APPROACH_LEAD && (arriving ? now < e.arrival - 2 : st.t < wait.entry);
     const arrived = arriving && now >= e.arrival && now < e.departure - .25;
     if (!st.flags[key] && withinLead) {
       st.flags[key] = true;
