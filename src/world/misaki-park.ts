@@ -41,7 +41,7 @@ export function buildMisakiParkStation(ctx: GameContext, sta: Station): void {
   const t = track.trackAt(sc);
   const grp = new THREE.Group(); grp.name = 'misaki-park-station';
   grp.position.copy(track.at(sc, 0, 0)); grp.rotation.y = -t.phi; ctx.scene.add(grp);
-  const b = new GeoBatch(), rnd = createRng(9301);
+  const b = GeoBatch.station(), rnd = createRng(9301);
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => b.add('body', P.box, M(x, y, z, 0, w, h, d), col);
   const boxB = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => b.add('body', P.boxB, M(x, y, z, 0, w, h, d), col);
 
@@ -51,6 +51,11 @@ export function buildMisakiParkStation(ctx: GameContext, sta: Station): void {
     const x = isl.lat, top = PLATFORM_TOP;
     // 階段（幅 1.8m・長さ 6m）とエスカレーター（幅 1.4m・長さ 8m）の開口。黒い面と手すり
     for (const [dz, w, l, rail] of [[-34, 1.8, 6, 0x9aa0a6], [-24, 1.4, 8, 0x3a3f45], [26, 1.8, 6, 0x9aa0a6]] as const) {
+      const opening = new THREE.Mesh(new THREE.BoxGeometry(w, 1, l));
+      opening.position.set(x, top + .5, dz);
+      opening.visible = false;
+      opening.userData.platformObstacle = true;
+      grp.add(opening);
       box(x, top + .012, dz, w, .02, l, 0x15181c);
       for (const sx of [-1, 1]) box(x + sx * (w / 2 + .12), top + .5, dz, .06, 1.0, l + .4, rail);
       for (const sz of [-1, 1]) box(x, top + .5, dz + sz * (l / 2 + .2), w + .5, 1.0, .06, rail);

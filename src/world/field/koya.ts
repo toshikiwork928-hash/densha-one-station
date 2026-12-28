@@ -118,6 +118,7 @@ export function finishKoya(ctx:GameContext,poles:readonly {s:number;lat:number}[
     if(!part)continue;
     const mesh=new THREE.InstancedMesh(part.geometry,part.material,poses.length);
     mesh.name='Koya_'+part.name;
+    if (!fine && (id === 'Hut' || id === 'Kudo')) mesh.userData.platformObstacle = true;
     poses.forEach((m,i)=>{
       mesh.setMatrixAt(i,m);
       if(isTree(id)){

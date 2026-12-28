@@ -19,12 +19,11 @@ export function lineHits(a: THREE.Vector3, b: THREE.Vector3, o: Area, pad: numbe
   }
   return true;
 }
-const reach = .64; // 腕・かばん・向き直り・停止時の余裕
 
 export function platformClearance(ctx: GameContext) {
   const parts: THREE.Mesh[] = [], cache = new WeakMap<Slab, Area[]>();
   ctx.scene.traverse(o => {
-    if (o instanceof THREE.Mesh && o.geometry.userData.stationEnds) {
+    if (o instanceof THREE.Mesh && (o.geometry.userData.stationEnds || o.userData.platformObstacle)) {
       o.updateWorldMatrix(true,false);
       parts.push(o);
     }
@@ -49,7 +48,7 @@ export function platformClearance(ctx: GameContext) {
     function read(mesh: THREE.Mesh) {
       const g = mesh.geometry;
       transform.multiplyMatrices(inv,mesh.matrixWorld);
-      if (mesh instanceof THREE.InstancedMesh && mesh.userData.stationFixture) {
+      if (mesh instanceof THREE.InstancedMesh && (mesh.userData.stationFixture || mesh.userData.platformObstacle)) {
         if(mesh.userData.stationFixture==='detail')return;
         const local=new THREE.Matrix4();
         if(!g.boundingBox)g.computeBoundingBox();
@@ -102,36 +101,11 @@ export function platformClearance(ctx: GameContext) {
     return list;
   }
 
-  function walk(slab: Slab, side: number) {
-    const {width,depth} = slab.geometry.parameters, blocks = obstacles(slab);
-    const edge = width/2-1.5, span = depth*.1-5;
-    // 従来の待機位置から探す。障害物の手前で折り返し、歩けないほど短ければ
-    // 同じホームの別の列・反対端も試す。終点で振り向く間も区間の外には出ない。
-    for (const end of [1,-1]) for (const dx of [.85,edge,0,-.85,-edge]) {
-      const x = side*dx, from = -depth/2+2.5;
-      let to = from+span;
-      for (const b of blocks) {
-        if (b.x0 > x+reach || b.x1 < x-reach) continue;
-        const a = end === 1 ? b.z0 : -b.z1, z = end === 1 ? b.z1 : -b.z0;
-        if (z >= from-reach) to = Math.min(to,a-reach);
-      }
-      if (to-from < 8) continue;
-      const z0 = end === 1 ? from : -to, z1 = end === 1 ? to : -from;
-      // 乗降アニメーションで歩行者の通り道に待ち列を作らない。
-      blocks.push({x0:x-reach,x1:x+reach,z0:z0-reach,z1:z1+reach});
-      return {x,z0,z1};
-    }
-  }
-  function queue(slab: Slab, z: number, side: number) {
-    const edge = -side*slab.geometry.parameters.width/2;
-    const a = edge-side*.18, b = edge+side*2.14;
-    return !obstacles(slab).some(o => o.x1>=Math.min(a,b) && o.x0<=Math.max(a,b) && o.z0<=z+1.46 && o.z1>=z-1.46);
-  }
   function boardingSegment(slab: Slab, a: THREE.Vector3, b: THREE.Vector3, crossing: boolean) {
     const {width,depth} = slab.geometry.parameters;
     const inside = (p: THREE.Vector3) => Math.abs(p.x) <= width / 2 - .35 && Math.abs(p.z) <= depth / 2 - .35;
     if (!inside(a) || (!crossing && !inside(b))) return false;
-    return !obstacles(slab).some(o => lineHits(a, b, o, .34));
+    return !obstacles(slab).some(o => lineHits(a, b, o, .43));
   }
-  return {walk,queue,boardingSegment,obstacles};
+  return {boardingSegment,obstacles};
 }

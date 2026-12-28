@@ -48,6 +48,7 @@ export interface PartRange { first: number; count: number; tag: string }
 
 class Buf {
   ranges?: PartRange[];
+  platformRails?: number[];
   stationEnds?: number[];
   pos: number[] = []; nrm: number[] = []; uv: number[] = []; col: number[] = [];
 }
@@ -77,7 +78,10 @@ export class GeoBatch {
   add(key: string, part: BasePart, m: THREE.Matrix4, color: THREE.ColorRepresentation = 0xffffff, uvRect?: readonly number[], tag?: string): void {
     const b = this.buf(key), wantUv = this.uvKeys.has(key);
     if (this.stationParts) (b.stationEnds ??= []).push(b.pos.length / 3 + part.count);
-    if (tag) (b.ranges ??= []).push({ first: b.pos.length / 3, count: part.count, tag });
+    // partRanges is reserved for facade UVs. A rail shares the roof and
+    // platform body material, so never mark that mesh as a town facade.
+    if (tag === 'platform-end') (b.platformRails ??= []).push(b.pos.length / 3);
+    else if (tag) (b.ranges ??= []).push({ first: b.pos.length / 3, count: part.count, tag });
     const mm = this.parent ? this.tmp.multiplyMatrices(this.parent, m) : m;
     _nm.getNormalMatrix(mm); _c.set(color);
     const cr = Math.round(_c.r * 255), cg = Math.round(_c.g * 255), cb = Math.round(_c.b * 255);
@@ -147,6 +151,7 @@ export class GeoBatch {
     if (b.uv.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
     g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(b.col), 3, true));
     if (b.stationEnds) g.userData.stationEnds = Uint32Array.from(b.stationEnds);
+    if (b.platformRails) g.userData.platformRails = b.platformRails;
     if (b.ranges) g.userData.partRanges = b.ranges;
     g.computeBoundingSphere();
     return g;
