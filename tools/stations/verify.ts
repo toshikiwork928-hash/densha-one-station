@@ -2,6 +2,7 @@
 // and the production path finder. The browser run separately decodes textures.
 import assert from 'node:assert/strict';
 import { accessProbes } from './access';
+import { checkContacts } from './contacts';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import type { GameContext } from '../../src/core/context';
@@ -17,6 +18,8 @@ import { stationPilot } from '../../src/world/field/station-pilot';
 import { loadNorth, finishNorth } from '../../src/world/north/field';
 import { loadSeating, installSeating } from '../../src/world/field/seating';
 import { buildStructures } from '../../src/world/structures';
+import { buildTerrain } from '../../src/world/terrain';
+import { loadOsmFor } from '../../src/world/osm-town';
 import { buildStations } from '../../src/world/stations';
 import { PLATFORM_TOP } from '../../src/world/platform-level';
 import { platformClearance, lineHits } from '../../src/world/platform-clearance';
@@ -102,6 +105,7 @@ function flashingCheck(group:THREE.Object3D,poles:THREE.Vector3[]){
 function stationGeometry(ctx:GameContext,name:Name,slabs:Slab[],low:boolean) {
   const group=ctx.scene.getObjectByName('StationPilot_'+name);
   assert(group && group.visible);
+  checkContacts(ctx.scene,group,name);
   const frame=stationPilot(ctx.scene,name)!;
   const inv=group.matrixWorld.clone().invert(), island=name==='七道',axis=island?4.7:2;
   assert.equal(group.children.filter(m=>m.name.startsWith('Detail_')).length,low?0:plans[name].pieces.length);
@@ -305,7 +309,8 @@ async function check(id:string,low:boolean) {
     renderer:{shadowMap:{enabled:false},capabilities:{getMaxAnisotropy:()=>1}},
     state:{train:{s:route.startS}},light:{night:0,tunnel:0}} as GameContext;
   const names=selected.filter(n=>route.stations.some(s=>s.name===n));
-  await Promise.all([loadEntries(ctx,low),loadNorth(ctx,low),loadSeating(ctx,low)]);
+  await Promise.all([loadEntries(ctx,low),loadNorth(ctx,low),loadSeating(ctx,low),loadOsmFor(route)]);
+  buildTerrain(ctx);
   buildStructures(ctx);
   buildCatenary(ctx);
   buildStations(ctx);

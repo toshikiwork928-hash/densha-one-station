@@ -3,6 +3,9 @@ iron, shadow, stone, paint = 0x52585a, 0x303437, 0xaaa699, 0xe7e3d6
 alum, bright, glass, leaf = 0xb0b2ad, 0xeeeae2, 0x83a2a9, 0x6c8186
 yellow, blue, wine, red = 0xf6bf34, 0x2f5687, 0xa13e59, 0xb23e36
 tin, lamp, white = 0x797972, 0xfff5d5, 0xf5f4ee
+# terrain.ts draws these level sites 20 mm below design grade. Seat the
+# existing solids 5 mm into that surface without changing their upper faces.
+ground_seat = -.020 - .005
 
 def part(name):
     begin(name)
@@ -126,8 +129,20 @@ def ticket(x,q,h,side=1):
             b(x+.335*side,q+(j-2)*.125,h+1.245,.018,.089,.044,paint)
         b(x+.339*side,q,h+1.437,.024,.53,.041,blue)
 
-def lights(x,q,h,length=1.24,across=False):
+def lights(x,q,h,length=1.24,across=False,*,soffit=None):
     if fine:return
     a,d=(length,.19) if across else (.19,length)
-    b(x,q,h,a,d,.089,iron)
+    depth=.089
+    b(x,q,h,a,d,depth,iron)
     b(x,q,h-.065,a-.04,d-.04,.054,lamp,7)
+    if soffit is None:return
+    # Two steel hangers and a central conduit in the shared shell. Recess
+    # both ends 2 mm into the housing and the actual deck / roof underside.
+    top=h+depth/2
+    assert soffit>top
+    bottom,end=top-.002,soffit+.002
+    offset=length/2-min(length*.08,.128)
+    for delta in (-offset,offset):
+        if across:post(x+delta,q,bottom,end,.086,.056,alum)
+        else:post(x,q+delta,bottom,end,.056,.086,alum)
+    beam((x,q,bottom),(x,q,end),.036,.036,iron,sides=6)

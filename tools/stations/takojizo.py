@@ -87,8 +87,8 @@ def approach(side):
     c,d=joins[1]
     x=side*11.579
     if not fine:
-        span(min(side*8.6,side*12.411),max(side*8.6,side*12.411),a,u,0,level,0xb4aca0,10)
-        span(min(side*8.6,side*10.66),max(side*8.6,side*10.66),c,d,0,level,0xbab3a2,10)
+        span(min(side*8.6,side*12.411),max(side*8.6,side*12.411),a,u,ground_seat,level,0xb4aca0,10)
+        span(min(side*8.6,side*10.66),max(side*8.6,side*10.66),c,d,ground_seat,level,0xbab3a2,10)
         # A constant-grade brick-red accessible path with continuous rails.
         beam((x,u,level-.065),(x,92.87,court-.065),1.567,.128,0xae3d36,10)
         for dx in (-.815,.815):
@@ -102,24 +102,25 @@ def approach(side):
         railing((10.481*side,c,level),(8.69*side,c,level))
         for q in (c+.31,d-.303):
             b(9.617*side,q,level+.012,1.68,.335,.024,yellow)
-        span(min(side*8.63,side*12.51),max(side*8.63,side*12.51),91.52,99.64,.022,court,0xaca79e,11)
+        span(min(side*8.63,side*12.51),max(side*8.63,side*12.51),91.52,99.64,ground_seat,court,0xaca79e,11)
         b(side*9.635,96.016,court+.009,.327,7.14,.018,yellow)
         b(side*10.707,93.53,court+.01,1.89,.295,.021,yellow)
         b(side*11.545,93.06,court+.012,1.411,.315,.024,yellow)
         b(side*10.604,98.226,court+.012,2.44,.32,.024,yellow)
         # Rain cover on the two access paths. Keep the sightline over the railings.
-        b(side*10.59,84.736,4.464,3.662,21.27,.124,0x74716a,5)
+        roof,thickness=4.464,.124
+        b(side*10.59,84.736,roof,3.662,21.27,thickness,0x74716a,5)
         for q in (74.61,81.11,87.04,93.705):
-            post(side*12.492,q,.002,4.407,.141,.154,paint)
+            post(side*12.492,q,ground_seat,4.407,.141,.154,paint)
             b(side*10.557,q,4.309,3.99,.143,.183,0xd9d2bf)
             beam((side*12.492,q,3.712),(side*11.617,q,4.217),.116,.112,paint)
         b(side*12.395,84.736,4.367,.133,21.27,.329,0xc3beb4,1)
-        for q in (77.26,85.621,91.445):lights(side*10.164,q,4.198)
+        for q in (77.26,85.621,91.445):lights(side*10.164,q,4.198,soffit=roof-thickness/2)
         # Guard the outside edge of the lower path, leave the office threshold open.
         railing((side*12.45,92.96,court),(side*12.45,94.59,court))
         if side<0:
             # Only the west drawing shows toilets serving the paid area.
-            span(-15.67,-12.622,87.22,94.45,.015,3.32,0xd0cdbd,0)
+            span(-15.67,-12.622,87.22,94.45,ground_seat,3.32,0xd0cdbd,0)
             b(-14.123,90.82,3.419,3.551,7.66,.234,0x797871,5)
             b(-14.48,94.49,1.32,1.47,.083,2.45,iron)
             b(-14.48,94.553,2.832,1.471,.078,.523,white)
@@ -133,7 +134,7 @@ def tako_east():
     part('TakoEast')
     x=11.981
     if not fine:
-        span(8.655,14.671,99.64,104.68,.005,court,stone,11)
+        span(8.655,14.671,99.64,104.68,ground_seat,court,stone,11)
         span(8.811,14.743,104.68,106.156,.005,.123,0x97958f,11)
         span(11.969,14.603,95.427,102.626,court,3.091,0xe6dfc9,0)
         b(11.966,99.047,1.646,.099,3.46,1.155,leaf,6)
@@ -305,7 +306,7 @@ def tako_west():
         for inside in (True,False):glass_strip(s,inside)
     ceiling_lamps()
     if not fine:
-        span(-17.75,-12.25,94.5,front,.012,court,0xb4afa3,11)
+        span(-17.75,-12.25,94.5,front,ground_seat,court,0xb4afa3,11)
         span(-17.75,-12.25,94.5,100.104,court,4.389,plaster,0)
         # Solid cheeks leave three open paths: south portal, west street,
         # and east into the adjacent ticket barrier bay.
@@ -397,7 +398,7 @@ def tako_west():
 def west_gate_bay():
     part('TakoWestGate')
     if not fine:
-        span(-12.247,-8.609,99.64,104.5,.004,court,0xada496,11)
+        span(-12.247,-8.609,99.64,104.5,ground_seat,court,0xada496,11)
         span(-12.268,-8.611,95.136,104.518,3.73,3.933,0xccc8ba,1)
         b(-10.451,104.579,3.844,3.728,.172,.583,0xd8d3c4,1)
         b(-10.451,104.589,4.176,3.802,.208,.118,tin)
@@ -426,14 +427,14 @@ def threshold(side):
     a,u=(8.633,15.118) if side>0 else (-18.918,-8.633)
     x=11.17 if side>0 else -15
     if not fine:
-        span(a,u,104.68,109.05,.002,.069,0x83817c,10)
+        span(a,u,104.68,109.05,ground_seat,.069,0x83817c,10)
         span(a,u,106.183,106.355,.068,.079,0x5b5853,10)
         b(x,106.786,.077,.344,1.264,.017,yellow)
         for start,end in ((a+.004,x-.941),(x+.941,u-.004)):
             span(start,end,106.333,106.47,.079,.137,0xb7b4a9,10)
         if side<0:
-            span(-19.713,-17.756,94.525,104.68,.001,.067,0x827f78,10)
-            span(-19.713,-18.918,104.68,109.05,.001,.067,0x827f78,10)
+            span(-19.713,-17.756,94.525,104.68,ground_seat,.067,0x827f78,10)
+            span(-19.713,-18.918,104.68,109.05,ground_seat,.067,0x827f78,10)
             span(-19.392,-19.239,94.711,104.364,.067,.079,0xb6afa2,10)
             for dx in (-.41,.41):
                 post(-12.281+dx,105.926,.063,.768,.062,.066,0xd4b045)

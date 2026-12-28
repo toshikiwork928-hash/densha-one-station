@@ -147,6 +147,7 @@ def shichido_top():
 def mezzanine():
     part('ShichidoMezz')
     m=5.55
+    soffit=rise-1.10  # underside of the existing viaduct in structures.ts
     # Two parallel lower flights bracket a direct elevator. West flight heads
     # frame the north and south clear landings on the intermediate level.
     for side in (-1,1):
@@ -160,7 +161,7 @@ def mezzanine():
             post(-10.874,q,2.92,3.34,.05,.075,iron)
             # Frames clear the old transverse pier and the adjacent road.
             for x in (-6.3,6.3):
-                post(x,side*3.52,0,7.9,.84,.683,0xaca99e,10)
+                post(x,side*3.52,ground_seat,soffit,.84,.683,0xaca99e,10)
             for x in (-3.976,3.976):
                 b(x,side*3.52,7.673,6.25,.698,.45,0xb5aea2,10)
             span(-2.47,2.18,q-1.04,q+1.04,m-.249,m,0xc0bbb2,10)
@@ -168,7 +169,7 @@ def mezzanine():
             railing((.86,side*3.038,m),(2.14,side*3.038,m))
             railing((side*2.14 if side>0 else -2.43,-.953,m),
                     (side*2.14 if side>0 else -2.43,.953,m))
-            lights(1.565,side*1.91,7.797)
+            lights(1.565,side*1.91,7.797,soffit=soffit)
     if not fine:
         for x in (-1.66,1.52):
             b(x,0,m-.126,1.62 if x<0 else 1.32,1.924,.252,0xbcb6a7,10)
@@ -183,9 +184,9 @@ def mezzanine():
             for x in (-.94,.94):
                 b(x,s*6.296,6.598,.148,6.269,2.561,0xccc9b7,0)
             b(0,s*9.434,6.592,1.893,.092,2.568,stone)
-            lights(1.84,s*2.611,7.722,.735)
+            lights(1.84,s*2.611,7.722,.735,soffit=soffit)
         b(2.3,0,3.97,.23,6.45,7.886,paint,1)
-        for q in (-1.75,1.75): lights(-5.72,q,7.67,3.6,True)
+        for q in (-1.75,1.75): lights(-5.72,q,7.67,3.6,True,soffit=soffit)
 
 def shichido_concourse():
     part('ShichidoWest')
@@ -193,12 +194,12 @@ def shichido_concourse():
     if not fine:
         # The south end stops at the footprint of the old forecourt building.
         # Keep the north-east corner south of the existing underpass.
-        span(-19.70,-.81,-3.05,10.05,.022,.14,0xbfb8a8,11)
+        span(-19.70,-.81,-3.05,10.05,ground_seat,.14,0xbfb8a8,11)
         for j in range(22):
             b(-19.723+(j+.5)*.426,3.413,.143,.012,11.627,.005,0x8b857e)
         for j in range(23):
             b(-15.228,-.211+j*.42,.143,8.921,.013,.005,0x8b857e)
-        span(-19.70,-7.83,10.05,15,0,.14,0xafa99b,11)
+        span(-19.70,-7.83,10.05,15,ground_seat,.14,0xafa99b,11)
         span(-19.70,-7.83,9.52,15,.14,3.46,wall,0)
         span(-19.70,-18.96,-3.06,-.342,.14,3.46,wall,0)
         span(-18.96,-10.72,-3.044,-2.865,.14,3.46,wall,0)
@@ -220,7 +221,7 @@ def shichido_concourse():
         for q in (10.44,13.14):
             b(-19.727,q,2.59,.065,1.726,.661,iron,8)
         # Existing mall walkway lands at X=-19.70. Match its 120 mm threshold.
-        span(-21.07,-19.70,-.15,6.988,.012,.12,0xbfb6a7,11)
+        span(-21.07,-19.70,-.15,6.988,ground_seat,.12,0xbfb6a7,11)
         span(-19.7,-15.825,4.69,5.04,.14,.156,yellow)
         span(-17.992,-17.653,1.824,4.69,.14,.156,yellow)
         span(-17.992,-11.177,1.512,1.824,.14,.156,yellow)
