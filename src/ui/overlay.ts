@@ -1,7 +1,7 @@
 // タイトル（ステージ・モード選択）・結果画面
 import { notchName } from '../core/config';
 import type { GameContext } from '../core/context';
-import { $, fmtClock } from '../core/dom';
+import { $, fmtClock, fmtClockTenths } from '../core/dom';
 import { saveSelection, selectionForLine } from '../game/selection';
 import { LINES, ROUTES } from '../route';
 import { dispatchMenu } from '../route/dispatch';
@@ -427,9 +427,8 @@ export function attachOverlay(ctx: GameContext) {
       const reference = hold ? '発車の基準 ' + (r.recoveryStart + hold).toFixed(1) + '秒' : setting;
       recoveryRow += `<tr><td>${reference}</td><td>${gain < 0 ? '遅れ拡大' : '回復'} ${Math.abs(gain).toFixed(1)} 秒</td></tr>`;
     }
-    // 定刻差と同じ0.1秒単位で丸め、秒の繰り上がりで表示が食い違わないようにする。
     const arrival = route.startClock + j.t;
-    const arrivalText = r.recoveryStart ? fmtClock(Math.round(arrival * 10) / 10) + '.' + Math.round(arrival * 10) % 10 : fmtClock(arrival);
+    const arrivalText = r.recoveryStart ? fmtClockTenths(arrival) : fmtClock(arrival);
     // 内訳を先に整数へ丸めると、合計と1点違って見えることがある。
     const points = r.recoveryStart
       ? `<td colspan="2"><div class="recoveryPoints"><span>停止 <b>${r.stopPts.toFixed(1)}/${r.max.stop}</b></span>

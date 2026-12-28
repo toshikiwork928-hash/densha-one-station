@@ -5,7 +5,7 @@ import { stopGuideNear, stopGuideView, stopHudVisibility, type BrakeGuideKind } 
 // HUD（時計・制限速度・距離・ノッチ表示・バナー・信号/ATS・戸閉・時刻表）
 import { NOTCH_EB, NOTCH_MAX, NOTCH_MIN, OVERSPEED_MARGIN, notchName } from '../core/config';
 import type { GameContext } from '../core/context';
-import { $, fmtClock } from '../core/dom';
+import { $, fmtClock, fmtClockTenths } from '../core/dom';
 import { ASPECT_LABEL, ASPECT_LIMIT } from '../game/preceding';
 import { departureTime } from '../game/state';
 import { customRecovery, delayText } from '../game/recovery';
@@ -187,7 +187,7 @@ export function attachHud(ctx: GameContext): void {
     const { s, v } = st.train, vk = v * 3.6, now = route.startClock + st.t;
     const lim = Math.min(track.limitAt(s), st.state === 'run' ? st.sigLimit : Infinity);
     const sta = route.stations[targetIndex()];
-    el.clock.textContent = fmtClock(now);
+    el.clock.textContent = st.state === 'result' && customRecovery(st) ? fmtClockTenths(now) : fmtClock(now);
     const running = st.state === 'run' || st.state === 'dwell';
     const remain = (dwelling() ? departureTime(route, targetIndex()) : sta.scheduledArrival) - st.t;
     if (running && remain <= -1) {

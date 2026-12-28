@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { EventBus } from '../src/core/events';
 import type { GameContext } from '../src/core/context';
 import { DOOR_CLOSE_TIME, ORIGIN_DWELL } from '../src/core/config';
-import { fmtClock } from '../src/core/dom';
+import { fmtClock, fmtClockTenths } from '../src/core/dom';
 import { LINES, ROUTES } from '../src/route';
 import { dispatchMenu } from '../src/route/dispatch';
 import { realDayOf, realTrainFor } from '../src/route/real-diagram';
@@ -62,6 +62,8 @@ const passers = (code: string, ordinal: number, up: boolean) => {
 };
 
 assert.deepEqual(RECOVERY_DELAYS, [60,120,180,240,300,360,420,480,540,600]);
+assert.equal(fmtClockTenths(67019.94), '18:36:59.9');
+assert.equal(fmtClockTenths(67019.97), '18:37:00.0');
 assert.deepEqual([0,20,45,60,580.9,600,661].map(delayText), ['0秒','20秒','45秒','1分','9分40秒','10分','11分1秒']);
 {
   const {state: st, ctx, route} = express('recovery');
@@ -359,7 +361,7 @@ function drive(sim: ReturnType<typeof simulator>, maxSeconds: number) {
   assert.equal(r.last.delay, st.t - route.stations[st.endIndex].scheduledArrival);
   assert.equal(r.recoveryStart, st.sel.mode === 'recovery' ? st.sel.recoveryDelay : undefined);
   assert.equal(r.total, Math.round(r.stopPts + r.timePts + r.safePts));
-  console.log('通し', route.id, st.sel.service, st.sel.stageId, st.lateStart, fmtClock(clock()),
+  console.log('通し', route.id, st.sel.service, st.sel.stageId, st.lateStart, fmtClockTenths(clock()),
     '遅れ', +r.last.delay.toFixed(1), '短縮', st.lateStart ? +regainedSeconds(st.lateStart,r.last.delay,r.originSignalWait).toFixed(1) : '対象外',
     '停車', r.stops.length, '通過', r.passes.length, '得点', [r.stopPts,r.timePts,r.safePts].map(n => +n.toFixed(1)));
   ctx.actions.toggleReplay();

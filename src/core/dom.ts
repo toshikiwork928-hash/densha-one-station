@@ -10,3 +10,9 @@ export const fmtClock = (sec: number): string => {
   const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
   return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 };
+
+/** 停止確定時は定刻差と同じ0.1秒単位に丸める。分の繰り上がりも時計欄と結果で共通。 */
+export function fmtClockTenths(sec: number): string {
+  const tenths = Math.round(sec * 10);
+  return fmtClock(tenths / 10) + '.' + tenths % 10;
+}
