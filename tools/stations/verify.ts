@@ -23,8 +23,9 @@ import { loadOsmFor } from '../../src/world/osm-town';
 import { buildStations } from '../../src/world/stations';
 import { PLATFORM_TOP } from '../../src/world/platform-level';
 import { platformClearance, lineHits } from '../../src/world/platform-clearance';
+import { insidePlatform } from '../../src/world/platform-end';
 import { pilotBoarding, paintedDoorSill } from '../../src/world/scenery-pilot-boarding';
-import type { pilotActors } from '../../src/world/scenery-pilot-actors';
+import { pilotActors } from '../../src/world/scenery-pilot-actors';
 import { buildCommuterCar, paintCommuterSide } from '../../src/world/trains/commuter';
 import { placeCar } from '../../src/world/emu';
 import plans from '../../src/world/field/station-pilot.json';
@@ -102,6 +103,20 @@ function flashingCheck(group:THREE.Object3D,poles:THREE.Vector3[]){
   return sheets.length;
 }
 
+// Retain the 8 m access probe and the original 64 cm swept half-width.
+// It must not add an obstacle or a walker to the platform being tested.
+function accessLane(slab:Slab,clear:ReturnType<typeof platformClearance>){
+  const {width,depth,height}=slab.geometry.parameters;
+  const edge=width/2-1.5, side=slab.position.x>0?-1:1;
+  for(const end of [-1,1])for(const dx of [.85,edge,0,-.85,-edge]){
+    const x=side*dx, z=end*(depth/2-6);
+    const a=new THREE.Vector3(x,height/2,z), b=a.clone().setZ(z-end*8);
+    if(!insidePlatform(slab,a.z)||!insidePlatform(slab,b.z)||!clear.boardingSegment(slab,a,b,false))continue;
+    if(!clear.obstacles(slab).some(o=>lineHits(a,b,o,.64)))
+      return {x,z0:Math.min(a.z,b.z),z1:Math.max(a.z,b.z)};
+  }
+}
+
 function stationGeometry(ctx:GameContext,name:Name,slabs:Slab[],low:boolean) {
   const group=ctx.scene.getObjectByName('StationPilot_'+name);
   assert(group && group.visible);
@@ -137,13 +152,13 @@ function stationGeometry(ctx:GameContext,name:Name,slabs:Slab[],low:boolean) {
   const hits=new Set<string>();
   const access=/^(namba-izumisano|izumisano-namba)$/.test(ctx.route.id)?accessProbes(name):undefined;
   // Remove only the fresh proxy when enumerating fixtures already on the slab.
-  // Restoring it before we ask for the real walk lane is important.
+  // Restore it before measuring the access lane and testing passenger paths.
   const proxy=group.getObjectByName('StationFootprint_'+name)!;
   group.remove(proxy);
   const existing=platformClearance(ctx);
   group.add(proxy);
   const clearance=platformClearance(ctx);
-  // Confirm that the production walk/boarding code actually receives the
+  // Confirm that the production boarding code actually receives the
   // envelopes in slab coordinates. Counting the source JSON alone is not enough.
   const delivered=slabs.flatMap(f=>{
     const current=clearance.obstacles(f);
@@ -158,7 +173,7 @@ function stationGeometry(ctx:GameContext,name:Name,slabs:Slab[],low:boolean) {
       Math.abs(o.min.z-z+d/2)<EPS && Math.abs(o.max.z-z-d/2)<EPS);
     assert(ok,name+' unregistered obstacle '+JSON.stringify(row));
   }
-  const walks=slabs.map(f=>clearance.walk(f,f.position.x>0?-1:1));
+  const walks=slabs.map(f=>accessLane(f,clearance));
   for(const [i,slab] of slabs.entries()){
     const m=inv.clone().multiply(slab.matrixWorld);
     for(const o of existing.obstacles(slab)){
@@ -216,7 +231,7 @@ function stationGeometry(ctx:GameContext,name:Name,slabs:Slab[],low:boolean) {
       assert(deck>0);
     }
   }
-  // Derive real walk lanes. Check their complete swept width in world space
+  // Derive test lanes. Check their complete swept width in world space
   // and verify a vertical foot ray is supported by the rendered triangles.
   let lanes=0;
   for(const floor of slabs){
@@ -252,7 +267,20 @@ function checkBoarding(ctx:GameContext, names:Name[]) {
     body.name='train-shell';if(i===count-1)body.rotation.y=Math.PI;
     car.add(body);train.add(car);return {body,car,open};
   });
-  const draw=pilotBoarding(ctx);
+  const paths:{off:boolean; start:number; end:number; name:string}[]=[];
+  const clear=platformClearance(ctx);
+  const draw=pilotBoarding(ctx,clear,(p,j)=>{
+    const pts=p.alighted?[...j.points].reverse():j.points;
+    for(let k=1;k<pts.length;k++){
+      assert(insidePlatform(p.slab,pts[k-1].z));
+      assert(clear.boardingSegment(p.slab,pts[k-1],pts[k],k===pts.length-1));
+    }
+    paths.push({off:!!p.alighted,start:j.start,end:j.start+j.length/j.pace,name:p.station});
+  });
+  const actors=pilotActors();
+  const legs=actors.group.getObjectByName('pilot-round') as THREE.InstancedMesh;
+  const pose=new THREE.Matrix4(), heel=new THREE.Vector3(), v=new THREE.Vector3();
+  const ray=new THREE.Raycaster(), down=new THREE.Vector3(0,-1,0);
   const result=[];
   for(const name of names){
     const index=ctx.route.stations.findIndex(s=>s.name===name);
@@ -263,7 +291,12 @@ function checkBoarding(ctx:GameContext, names:Name[]) {
       const [x,z,w,d]=row.slice(1).map(Number);
       return horizontal(box(x,0,z,w,2,d));
     });
-    let doors=0,samples=0,moving=0;
+    const floors:Slab[]=[];
+    ctx.scene.traverse(o=>{
+      if(o instanceof THREE.Mesh&&o.userData.platformStation===name)floors.push(o as Slab);
+    });
+    const sills:THREE.Vector3[]=[];
+    let doors=0,samples=0,moving=0,shoes=0,crossings=0;
     cars.forEach(({body,car,open},i)=>{
       const at=st.stopS-length*(i+.5);
       const side=(st.platform.side==='R')!==(i===count-1);
@@ -275,6 +308,7 @@ function checkBoarding(ctx:GameContext, names:Name[]) {
         assert(sill);sill.applyMatrix4(body.matrixWorld).applyMatrix4(inv);
         assert(Math.abs(sill.z)<110);
         assert(!obs.some(o=>lineHits(sill,sill,o,.72)),'door threshold obstructed');
+        sills.push(sill);
         doors++;
       }
     });
@@ -284,18 +318,51 @@ function checkBoarding(ctx:GameContext, names:Name[]) {
     state.train.s=st.stopS;state.train.v=0;
     ctx.events.emit('reset',undefined as never);
     ctx.events.emit('doorOpen',{index,station:st});
+    paths.length=0;
     let p:THREE.Vector3;
-    const actors={
-      place(v:THREE.Vector3){p=v.clone().applyMatrix4(inv);},
-      walk(_coat:number,_stride:number,swing:number){
-        samples++;
-        if(swing>0)moving++;
-        for(const o of obs)assert(!lineHits(p,p,o,.34),name+' body '+JSON.stringify([p.toArray(),o]));
+    const observed={
+      ...actors,
+      place(...args:Parameters<typeof actors.place>){
+        p=args[0].clone().applyMatrix4(inv);
+        actors.place(...args);
       },
-    } as ReturnType<typeof pilotActors>;
-    for(let i=0;i<121;i++){state.t=i/10;draw(actors,state.t);}
-    assert(samples>0&&doors===16);
-    result.push({name,doors,samples,moving});
+      walk(...args:Parameters<typeof actors.walk>){
+        const first=legs.count;
+        actors.walk(...args);
+        samples++;
+        if(args[2]>0)moving++;
+        for(const o of obs)assert(!lineHits(p,p,o,.43-EPS),name+' body '+JSON.stringify([p.toArray(),o]));
+        // Use the actual two shoe instances. Raycast their low points against
+        // the visible floor (including the stair holes), not its enclosing box.
+        assert.equal(legs.count-first,12);
+        const pos=legs.geometry.attributes.position;
+        for(const k of [first+2,first+8]){
+          legs.getMatrixAt(k,pose);
+          heel.y=Infinity;
+          for(let j=0;j<pos.count;j++){
+            v.fromBufferAttribute(pos,j).applyMatrix4(pose);
+            if(v.y<heel.y)heel.copy(v);
+            v.applyMatrix4(inv);
+            assert(Math.abs(v.z)<110 && !obs.some(o=>lineHits(v,v,o,0)), name+' shoe intersects equipment');
+          }
+          shoes++;
+          ray.set(heel.clone().addScaledVector(down,-.25),down);
+          if(ray.intersectObjects(floors,false).length)continue;
+          heel.applyMatrix4(inv);
+          assert(sills.some(s=>Math.abs(s.z-heel.z)<.55 && Math.abs(s.x-heel.x)<.92),
+            name+' unsupported shoe '+JSON.stringify(heel.toArray()));
+          crossings++;
+        }
+      },
+    };
+    for(let i=0;i<=240;i++){
+      state.t=i/20;actors.begin(0);draw(observed,state.t);actors.end();
+    }
+    const off=paths.filter(p=>p.off),on=paths.filter(p=>!p.off);
+    assert(paths.every(p=>p.name===name)&&off.length&&on.length);
+    assert(Math.max(...off.map(p=>p.end))<Math.min(...on.map(p=>p.start)));
+    assert(samples>0&&moving>0&&doors===16&&shoes===samples*2&&crossings>0);
+    result.push({name,doors,samples,moving,shoes,crossings,alight:off.length,board:on.length});
   }
   return result;
 }

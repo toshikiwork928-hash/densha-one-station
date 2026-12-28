@@ -48,7 +48,7 @@ export function buildWakayamadaigakumae(ctx: GameContext): void {
   onLight(f, night => { matWin.emissiveIntensity = night * .8; for (const m of signMats) m.emissiveIntensity = .1 + night * .65; });
 
   /** 構造は3つのグループに分けて距離カリングする（駅・東・西） */
-  const mk = (name: string) => { const g = new THREE.Group(); g.name = `wakayamadaigakumae-${name}`; return { b: new GeoBatch(), g }; };
+  const mk = (name: string) => { const g = new THREE.Group(); g.name = `wakayamadaigakumae-${name}`; return { b: name === 'station' ? GeoBatch.station() : new GeoBatch(), g }; };
   const stationG = mk('station'), eastG = mk('east'), westG = mk('west');
   let cur = stationG;
 

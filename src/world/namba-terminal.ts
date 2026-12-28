@@ -1,6 +1,8 @@
 import { terminalHall, HALL_EDGE, PAVING_JOIN } from './north/hall';
 import { buildNambaPlaces } from './north/places';
 import { northPart, hasNorthPart } from './north/field';
+import { platformDemand } from './platform-demand';
+import { platformEnd } from './platform-end';
 import { terminalPaving } from "./north/surface";
 import { planBench } from './field/seating';
 import { PLATFORM_TOP, PLATFORM_RISE, PLATFORM_EDGE } from './platform-level';
@@ -94,7 +96,11 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   };
   const arc = (sc: number, lat: number, h = 10) => { const a = track.at(sc - h, lat, 0), c = track.at(sc + h, lat, 0); return Math.hypot(a.x - c.x, a.z - c.z); };
 
-  const det = GeoBatch.station(new Set(['signA', 'signB'])), big = new GeoBatch(new Set(FACE_KEYS)), park = new GeoBatch(new Set(FACE_KEYS));
+  const shed = hasNorthPart(active.scene, 'NM_RoofLot');
+  const det = GeoBatch.station(new Set(['signA', 'signB'])), park = new GeoBatch(new Set(FACE_KEYS));
+  // The fallback includes the posts in the roof batch. Keep its part ranges
+  // so a pedestrian sees each individual column, never the entire canopy.
+  const big = shed ? new GeoBatch(new Set(FACE_KEYS)) : GeoBatch.station(new Set(FACE_KEYS));
   const dy0 = dyAt(9900), top0 = -.12; // 高架下の底（地面）と、既存の高架床の下に隠れる上面
 
   // ================= ホーム（9面） =================
@@ -108,10 +114,9 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
   const lip = 1.7 - PLATFORM_EDGE;
   const decks = PLATS.map(p => ({ ...p, w: p.w + lip * p.edges.length,
     cx: p.cx + (p.edges.length === 1 ? p.edges[0] * lip / 2 : 0) }));
-  // The 8-car door map keeps the original reference. Only the visible
-  // seaward ends narrow, clear of the first furniture and waiting people.
+  // The tapered GLB carries its own guard. Board only on the full-width
+  // paving, including when the fallback uses the entire rectangular slab.
   const tapered=hasNorthPart(active.scene,'NM_Nose');
-  const shed=hasNorthPart(active.scene,'NM_RoofLot');
   const join=tapered?PAVING_JOIN:PS0, center=(PS1+join)/2;
   const surface=new THREE.Group();
   surface.position.z=mid-center;
@@ -121,6 +126,7 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
     const edge = p.cx + e * p.w / 2;
     return { tactile: edge - e * .7, white: edge + e * (lip - .125) };
   })));
+  const extra = prng(0x4e414d43);
   for (const [index, p] of PLATS.entries()) {
     const deck = decks[index];
     solid(det, 'body', join, PS1, deck.cx - deck.w / 2, deck.cx + deck.w / 2, top0, PLATFORM_TOP, 0xc9c5bc);
@@ -130,8 +136,10 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
       northPart(active.scene,index===0?'NM_West':index===8?'NM_East':'NM_Nose',
         M(v.x,v.y,v.z,-phiAt(join),1,1,length/20));
     }
-    const floor = boardingReference(paving, deck.w, PLATFORM_TOP - top0, PS1 - PS0, deck.cx, (PLATFORM_TOP + top0) / 2, 0);
+    const floor = boardingReference(paving, deck.w, PLATFORM_TOP - top0, PS1 - join, deck.cx, (PLATFORM_TOP + top0) / 2, mid - center);
     floor.userData.platformStation = sta.name;
+    if (!tapered) platformEnd(det, floor, 1, false, true); // PS1 は改札・コンコースへ続く。
+    platformEnd(det, floor, -1, true);
     for (const e of p.edges) {
       const ex = p.cx + e * p.w / 2;
       // As on the other platforms, keep the wearing surfaces without subpixel side walls.
@@ -171,17 +179,17 @@ export function buildNambaTerminal(ctx: GameContext, active: GameContext = ctx):
     // 改札（ホーム端）
     const gl = p.edges.length === 2 ? [-3.4, -1.2, 1.2, 3.4] : [-1.6, 0, 1.6];
     for (const g of gl) { bx(det, 'body', PS1 - 3.5, p.cx + g, 1.6 + PLATFORM_RISE, .5, 1.0, 1.6, 0x8a9096); bx(det, 'body', PS1 - 3.5, p.cx + g, 2.12 + PLATFORM_RISE, .52, .05, 1.62, 0x2a6aa8); }
-    // 人（まばら）
-    const n = p.edges.length === 2 ? 7 : 4;
+    // Split a busy island between two tracks. Extra candidates use a
+    // separate sequence so signs and other scenery keep their old positions.
+    const original = p.edges.length === 2 ? 7 : 4;
+    const n = platformDemand(sta.name).waiting * p.edges.length;
     for (let k = 0; k < n; k++) {
-      const s = PS1 - 8 - rnd() * 180, sampled = Math.floor(rnd() * p.edges.length);
-      // 各面に先着客を残す。乱数列は同じにして什器や景観の配置には触れない。
-      const e = p.edges[k < p.edges.length ? k : sampled];
-      const lat = p.cx + e * (1.1 + rnd() * 1.1), v = track.at(s, lat, PLATFORM_TOP);
-      det.parent = new THREE.Matrix4().makeRotationY(-phiAt(s)).setPosition(v);
-      const ry = rnd() < .7 ? (e > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6;
-      waitingPerson(det, rnd, 0, 0, ry, active, sta.name, [floor], e, v, ry - phiAt(s));
-      det.parent = null;
+      const random = k < original ? rnd : extra;
+      const s = PS1 - 8 - random() * 180, sampled = Math.floor(random() * p.edges.length);
+      const e = p.edges[k === 6 ? sampled : k % p.edges.length];
+      const lat = p.cx + e * (1.1 + random() * 1.1), v = track.at(s, lat, PLATFORM_TOP);
+      const ry = random() < .7 ? (e > 0 ? -Math.PI / 2 : Math.PI / 2) : random() * 6;
+      waitingPerson(random, active, sta.name, [floor], e, v, ry - phiAt(s));
     }
   }
   // 駅名標（島式は吊り下げ、両面。片面は線路側の面だけ）。左を向く面は 次→前、右を向く面は 前→次

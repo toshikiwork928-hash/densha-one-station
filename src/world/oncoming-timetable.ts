@@ -1,5 +1,6 @@
+import { platformBoardingTrains } from './scenery-pilot-boarding';
 import { hamaderaPlatformSide } from '../route/hamadera-layout';
-import { dwellingDoors } from '../core/door-motion';
+import { DOOR_TRAVEL, dwellingDoors } from '../core/door-motion';
 import { front7169ForRoute } from '../route/vehicle-direction';
 // 対向列車は列車番号と実際の発車時刻を持つ。到着時刻・閉そくはゲーム用の推定。
 // 描画距離と運行を分離し、プレイヤーの位置・種別に発車や本数を依存させない。
@@ -480,8 +481,9 @@ export function createTimetableOncoming(ctx: GameContext, trafficLivery: Traffic
         }
         view.train = o; view.group.visible = true;
       }
-      // 編成の割当や踏切が参照する車体位置は通常どおり。各車の描画は移動先で一度だけ行う。
-      if (skipping) continue;
+      // 編成の割当と踏切は全列車で進める。乗客が敷居を参照する停車列車は
+      // スキップ中も全開の間だけ配置し、移動先で乗降をやり直さない。
+      if (skipping && (!o.stopped || o.v !== 0)) continue;
       let s0 = o.head;
       const sta = o.station == null ? null : ctx.route.stations[o.station];
       const lat = traffic.laneAt(o, o.head + o.length / 2);
@@ -489,11 +491,16 @@ export function createTimetableOncoming(ctx: GameContext, trafficLivery: Traffic
       const clock = ctx.route.startClock + ctx.state.t;
       const point = o.stopped ? o.plan.points.find(p => p.stop && Math.abs(p.s - o.head) < .1) : undefined;
       const openness = point ? dwellingDoors(clock - (o.arrivedClock ?? clock), point.depart + o.delay - clock) : 0;
+      if (skipping && (!side || openness !== 1)) continue;
       for (const car of view.cars) {
         const s = s0 + car.length / 2, bogie = car.length / 2 - 2.85;
         pa.copy(ctx.track.at(s - bogie, traffic.laneAt(o, s - bogie), .38));
         pb.copy(ctx.track.at(s + bogie, traffic.laneAt(o, s + bogie), .38));
         placeCar(car.object, pa, pb); car.setDoors(o.stopped && !!side, side ?? undefined, side ? openness : 0); s0 += car.length;
+      }
+      if (point && side && openness === 1 && o.v === 0 && o.station != null) {
+        platformBoardingTrains(ctx, true).push({train: view.group, station: o.station,
+          left: point.depart + o.delay - clock - DOOR_TRAVEL});
       }
       const tail = o.head + o.length, distance = o.head > ps ? o.head - ps : tail > ps ? 0 : ps - tail;
       proximity = Math.max(proximity, Math.max(0, 1 - distance / 60) * Math.min(1, (ctx.state.train.v + o.v) / 8));

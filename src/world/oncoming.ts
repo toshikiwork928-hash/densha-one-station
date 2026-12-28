@@ -1,3 +1,4 @@
+import { platformBoardingTrains } from './scenery-pilot-boarding';
 import { hamaderaPlatformSide } from '../route/hamadera-layout';
 import { aiFinishingDoors, openingDoors } from '../core/door-motion';
 import { fleet7100Slot, usesFleet7100 } from '../route/fleet7100';
@@ -122,6 +123,7 @@ const CLEAR_MARGIN = 30;
 
 export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): OncomingSystem {
   const { scene, track, events, route } = ctx, st = ctx.state;
+  const boarding = platformBoardingTrains(ctx, true);
   const dest = route.stations[0]?.name ?? route.prevName ?? '';
   const sets = new Map<string, SetView[]>();
   const labelOf = (o: { spec: OncomingSpec; kind: TrainKind }) => o.spec.label ?? TRAIN_KINDS[o.kind].service;
@@ -280,6 +282,9 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
       const open = o.phase === 'stopped', side = doorSide(route, route.stations[o.cur.station], !!o.zone, laneLat(o, o.cur.headS + len / 2));
       const openness = open ? openingDoors(o.tStop) : o.phase === 'closing' ? aiFinishingDoors(o.tClose) : 0;
       for (const c of view.cars) c.setDoors(open && !!side, side ?? undefined, side ? openness : 0);
+      if (open && side && openness === 1 && o.v === 0) {
+        boarding.push({train: view.group, station: o.cur.station, left: (o.cur.scene ? MIN_DWELL : o.cur.dwell) - o.tStop});
+      }
     }
     place(o);
     const tail = o.head + len, d = o.head - ps;
@@ -327,6 +332,8 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
       const open = m!.stage === 'stopped';
       const openness = open ? openingDoors(m!.tStage) : m!.stage === 'closing' ? aiFinishingDoors(m!.tStage) : 0;
       for (const c of o.view!.cars) c.setDoors(open, 'R', openness);
+      if (open && openness === 1 && m!.v === 0 && st.state === 'dwell' && st.target === m!.station)
+        boarding.push({train: o.view!.group, station: m!.station, left: st.dwellT});
       place(o);
       const d = o.head - ps;
       const tail = o.head + o.view!.length, dist = d > 0 ? d : tail > ps ? 0 : ps - tail;
@@ -490,6 +497,7 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
   events.onTrafficFrame(({ dt }, skipping) => {
     if ((st.state !== 'run' && st.state !== 'dwell') || (st.paused && !skipping && !pendingView)) return;
     pendingView = skipping; // 画面を隠して一時停止を維持する場合も、移動後の車体位置に合わせる。
+    boarding.length = 0;
     if (timed.update(skipping)) return;
     if (!planned) applyPlan();
     const ps = st.train.s, pv = st.train.v;
@@ -510,6 +518,7 @@ export function createOncoming(ctx: GameContext, trafficLivery: TrafficLivery): 
   });
   events.on('reset', () => {
     pendingView = false;
+    boarding.length = 0;
     timed.reset();
     planned = false;
     for (const o of trains) { Object.assign(o, { active: false, done: false, started: false }); release(o); }

@@ -10,6 +10,7 @@ import { attachPilotMotion } from '../src/world/scenery-pilot-motion';
 import { buildWakayamashi } from '../src/world/wakayamashi';
 import { buildCatenary } from '../src/world/catenary';
 import { platformClearance } from '../src/world/platform-clearance';
+import { registerPlatformSupports, supportBounds } from '../src/world/platform-supports';
 import { P } from '../src/world/batch';
 const sink: any = new Proxy(() => {}, {
   get: (_, k) => k === 'data' ? new Uint8ClampedArray(4) : sink, set: () => true, apply: () => sink,
@@ -30,10 +31,50 @@ Object.assign(globalThis, { window: { innerWidth: 1129, innerHeight: 938, device
   const tower = new THREE.Mesh(new THREE.BoxGeometry(5,7,4));
   tower.position.y = 3.5; fixture.add(tower);
   const clear = platformClearance({scene} as GameContext);
-  assert(!clear.queue(slab,-98,-1), 'queue intersects nested column');
-  assert(clear.queue(slab,-65,-1), 'clear boarding gate');
-  const lane = clear.walk(slab,1);
-  assert(lane && lane.z0 > 0 && lane.z1-lane.z0 > 15,'walker relocates to the other end');
+  const path = (z: number) => clear.boardingSegment(slab,
+    new THREE.Vector3(0,.55,z),new THREE.Vector3(-3.95,.55,z),true);
+  assert(!path(-98), 'path intersects nested column');
+  assert(path(-65), 'clear boarding gate');
+}
+
+// The same multi-leg part can live outside the platform subtree. The upper
+// beam must not close the aisle unless an actual shorter copy puts it in reach.
+{
+  const scene = new THREE.Scene(), deck = new THREE.Group(), hall = new THREE.Group();
+  scene.add(deck, hall);
+  deck.position.set(19, 5, 46);
+  deck.rotation.set(.03, .7, 0);
+  hall.position.copy(deck.position);
+  hall.rotation.copy(deck.rotation);
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(9, 1, 40));
+  slab.position.y = -.5;
+  deck.add(slab);
+  const boxes = [
+    new THREE.BoxGeometry(.32, 3, .344).translate(-1.8, 1.5, 0),
+    new THREE.BoxGeometry(.32, 3, .344).translate(1.8, 1.5, 0),
+    new THREE.BoxGeometry(5, .3, 2).translate(0, 3, 0),
+  ];
+  const g = new THREE.BufferGeometry();
+  const vertices = boxes.flatMap(b => Array.from(b.toNonIndexed().attributes.position.array));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  const mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial(), 3);
+  mesh.userData.boardingReference = true;
+  mesh.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, 0, 0));
+  mesh.setMatrixAt(1, new THREE.Matrix4().makeScale(1, .6, 1).setPosition(0, 0, 6));
+  mesh.setMatrixAt(2, new THREE.Matrix4().makeRotationY(Math.PI/2).setPosition(0, 0, -6));
+  hall.add(mesh);
+  registerPlatformSupports(mesh);
+  const clear = platformClearance({scene} as GameContext);
+  const through = (x: number, z: number) => clear.boardingSegment(slab,
+    new THREE.Vector3(x, .5, z - .7), new THREE.Vector3(x, .5, z + .7), false);
+  assert(!through(-1.8, 0) && !through(1.8, 0), 'both feet');
+  assert(through(0, 0) && through(1.15, 0), 'usable gap between feet');
+  assert(!through(0, 6) && through(3, 6), 'non-unit vertical scale');
+  assert(!through(0, -7.8) && through(0, -6), 'rotated supports');
+  const slant = new THREE.BufferGeometry();
+  slant.setAttribute('position', new THREE.Float32BufferAttribute([0,0,0, 4,4,0, 0,0,.5], 3));
+  const [part] = supportBounds(slant);
+  assert(Math.abs(part.max.x - 2.05) < 1e-6, 'clip a diagonal crossing walking height');
 }
 
 function probe(id: string) {
@@ -72,28 +113,30 @@ function probe(id: string) {
     return found;
   });
   const world = new THREE.Matrix4(), pos = new THREE.Vector3();
-  const paths = slabs.map(()=>new THREE.Box3()), points = slabs.map(()=>[] as THREE.Vector3[]);
-  for(let i=0;i<1600;i++){
-    ctx.events.emit('frame',{dt:.05,time:i/20,state:'run'});
+  const points = slabs.map(()=>[] as THREE.Vector3[]);
+  const initial: THREE.Vector3[] = [];
+  for(let i=0;i<=80;i++){
+    ctx.events.emit('frame',{dt:.05,time:i,state:'run'});
     assert(contacts.count >= 2);
-    // 最後の2体がホーム端の従来の歩行者。その前は新しい待ち客。
-    for(let j=contacts.count-2;j<contacts.count;j++){
+    for(let j=0;j<contacts.count;j++){
       contacts.getMatrixAt(j,world);
+      pos.setFromMatrixPosition(world);
+      if(i===0) initial.push(pos.clone());
+      else assert(initial[j].distanceTo(pos)<.01,'no idle patrol');
       for(let k=0;k<slabs.length;k++) {
         pos.setFromMatrixPosition(world).applyMatrix4(inverse[k]);
-        if(Math.abs(pos.x)<3.5){paths[k].expandByPoint(pos);points[k].push(pos.clone());}
+        if(Math.abs(pos.x)<3.5) {
+          assert(Math.abs(pos.x)<=3.5-1.26 && Math.abs(pos.z)<=104.01,'platform margins');
+          points[k].push(pos.clone());
+        }
       }
     }
   }
   for (let k=0; k<slabs.length; k++) {
+    assert(points[k].length>=81,'both platforms have waiting passengers');
     const clearance = Math.min(...points[k].map(pt => Math.min(...piers[k].map(b => b.distanceToPoint(pt)))));
-    const hits = points[k].filter(pt => piers[k].some(b => b.containsPoint(pt))).length;
-    const travel = paths[k].max.z-paths[k].min.z;
-    const reversals = points[k].filter((pt,i,a) => i>0 && pt.z < a[i-1].z-.01).length;
-    console.log(id, k, { travel, clearance, hits, frames: points[k].length });
-    assert.equal(points[k].length,1600, 'both walkers present throughout');
-    assert(travel > 15 && reversals > 100,'walk and return');
-    assert(clearance > .63 && hits === 0, 'room for arms and bags while turning');
+    console.log(id, k, { clearance, samples: points[k].length });
+    assert(clearance > .43,'room around bridge piers');
   }
 }
 for(const route of ['misaki-wakayamako','misaki-wakayamako-up','izumisano-wakayamako','izumisano-wakayamako-up'])probe(route);

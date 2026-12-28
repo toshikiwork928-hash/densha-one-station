@@ -14,7 +14,7 @@
 | F02、F11 | 編成の選択可否、冷房の局所形状と搭載座標を混同しない | npm run verify:vehicles / verify:roof-seams。npm run verify:classic-cooler / verify:side-display-corners | 先頭/中間/最後尾、車両選択プレビュー・本編の車外、同角度で比較 |
 | F03 | 扉が閉まる前や停止信号では発車しない | npm run verify:routes / verify:haruki-layout。信号と発車の全ルート対応は未確認 | 待避駅の出発をノッチで操作し、赤・戸閉めで抑止、進行で発車 |
 | F04 | NPCの描画、原ダイヤ、待避解放の整合 | npm run verify:oncoming / verify:airport-jr / verify:real-diagram | 春木7:05準急で接続と通過待ち、関空線で条件に合う離合 |
-| F05 | 開いた側、停止中、客用扉だけに向かう。閉扉・通過で乗車しない | npm run verify:door-motion / verify:boarding / verify:platform-door-sides | 途中駅で乗車、閉扉前に止まる客、反対側、再プレー。区間ゴールで誤って乗車しない。浜寺公園8:03待避中、対向なんば行き外側副線は左開・右閉。 |
+| F05 | 先端柵・連絡口と待ち位置。新今宮の柱脚34本と通路、なんばの先端9面と折返し柵、分割床・勾配、駅規模別の人数上限。停車・全開中の客用扉で降車後に乗車し、閉扉・通過で動かない | npm run verify:door-motion / verify:boarding -- --all / verify:boarding -- --all --backdrop / verify:platform-clearance / verify:platform-door-sides / verify:gokurakubashi | [通常入口と合成検査を区別](../platform-passenger-safety/integration.md)し、上下普通の新今宮では外側と中央島を確認。昼夜・軽量のホーム定点で先端の往復なし、降車→乗車→戸閉、次便待ち、再プレー。区間ゴールで誤って乗車しない。浜寺公園8:03待避中、対向なんば行き外側副線は左開・右閉。 |
 | F06 | 待避音と構内放送は独立。停止中・ポーズで走行音を継続しない | npm run verify:announcements（文面・音源/条件用）。走行音の主観確認は別 | 準急で接近→通過→遠ざかる音、接続相手が停車中の無音、日英、効果音と放送の音量操作 |
 | F07、F12 | 悪天候→晴/霧、手動、再プレーで運転台の休止位置と位相が一致 | npm run verify:cab-weather（13形状×3画質×雨雪、寸法変更検査） | 運転台で雨→晴、雪→霧、手動、再プレー。外視点で休止し運転台に戻る。車種・画質変更でWebGL警告が生じないことを `QA_TOOLS=output/browser node scripts/qa-windshield-resize.cjs` でも検査（ローカルブラウザ依存）。 |
 | F08 | ポーズ・リプレイ・タッチで時刻やHUDが壊れない | npm run verify:stop-hud（表示状態・誤差符号・満点境界）。機種別の物理端末は未確認 | PC・スマホの縦画面で運転→停車→結果・リプレイ。タッチとカメラ切替。中央停車HUDと通常距離の排他、警報・通過駅・停車確定の各状態。 |
@@ -37,6 +37,12 @@
 - 基準コミットにない変更は「候補」として、実装差分と検証の範囲を記載する。開発ブランチへの取り込みとPagesの公開は別の状態として扱う。
 - 取り込む際は、マージされるツリーで仕様と実装を照合し、該当IDの「現行」欄・設計・回帰表を更新する。候補行は現行行に統合し、既知の不具合が解消されたなら古い説明を除く。確認に使ったコードの基準コミットと、必要に応じ候補差分の識別子を索引に記録する。基準コミットを進めるときは、旧基準からの差分を読み、他のIDにも影響がないか確認する。
 - Pagesの公開状態は、配信済み成果物を照合した後だけ更新する。候補・取り込み済み未公開・公開済みを同じ意味で使わない。
+
+## F04・F05・F09　駅舎・乗降・待避の組み合わせ
+
+- `node tools/stations/check.mjs namba-izumisano izumisano-namba` で新駅舎の両画質、設備の登録、開口・通路、先頭車と反転した最後尾を含む敷居、両足と床の位置、降車と乗車の順序、読込失敗時の床を確認する。上下の普通車以外への展開時は引数なしで駅舎のある全経路を調べる。
+- `npm run verify:boarding -- --all --backdrop namba-izumisano izumisano-namba` で駅舎を含む配置と動線を確認する。`npm run verify:wait-event-world` は高石6841の対向、泉大津1702の接続、高石0202の通過を区別し、等速と省略中の各刻み、復帰時の編成・扉・歩行姿勢を照合する。`npm run verify:9000` で既存の車端、番号、客用開口と反転を調べる。
+- 通常入口で上下の運転を試し、ホーム側、開扉から降車・乗車・次便待ちまで、戸閉め後の再発車、区間のゴールと再プレーを確認する。実際の画面と配置試験の結果は分ける。[検査記録と今後の遅延変更時の回帰点](../platform-passenger-safety/station-integration.md)を参照。
 
 ## F03〜F06・F08　待避中のスキップ（候補）
 

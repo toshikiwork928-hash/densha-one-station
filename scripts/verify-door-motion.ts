@@ -86,6 +86,11 @@ for(const [name,paint,style] of specs)for(const head of [false,true]){
   set(false,side,.25);
   assert.equal(shader.uniforms.doorOpenAmount.value,.25);
   set(false);assert(shell.material.every(m=>m===closed));
+  const missing = new T.MeshStandardMaterial();
+  const fallback = animatePassengerDoors(shell, missing, () => opened, flipped);
+  fallback(true,side,.75); assert.equal(shell.material[at],missing);
+  fallback(true,side,1); assert.equal(shell.material[at],opened);
+  fallback(false,side,.95); assert.equal(shell.material[at],missing);
  }
 }
 console.log({closeTimeline:samples, headAndMidVariants:specs.length*2, sideFacingTests:specs.length*8});

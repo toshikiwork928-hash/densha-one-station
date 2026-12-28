@@ -1,5 +1,6 @@
 import { installStationPilot, shichidoFloor, stationPilot } from './field/station-pilot';
 import {boardBays} from './nameboard-layout';
+import { platformEnd } from './platform-end';
 import { terraceStation } from './field/minato-spans';
 import { litConcourse } from './field/south-scope';
 import { concourseLight } from './field/concourse-light';
@@ -65,12 +66,11 @@ export function person(b: GeoBatch, rnd: () => number, x: number, z: number, ry:
   standingPerson(b, personStyle(rnd), x, z, ry);
 }
 
-/** 配置済みの客を置き換える。床が確認できなければ従来の立ち姿のまま。 */
-export function waitingPerson(b: GeoBatch, rnd: () => number, x: number, z: number, ry: number,
-  ctx: GameContext, station: string, slabs: readonly BoardingSlab[], face: number, world: THREE.Vector3, yaw: number): void {
+/** 床のない場所には固定客を残さない。乱数の消費順は駅外の景観と共通。 */
+export function waitingPerson(rnd: () => number, ctx: GameContext, station: string,
+  slabs: readonly BoardingSlab[], face: number, world: THREE.Vector3, yaw: number): void {
   const style = personStyle(rnd);
-  if (!registerWaitingPassenger(ctx, station, slabs, face, world, yaw, SHIRTS[style.shirtIndex], style.bag != null))
-    standingPerson(b, style, x, z, ry);
+  registerWaitingPassenger(ctx, station, slabs, face, world, yaw, SHIRTS[style.shirtIndex], style.bag != null);
 }
 
 function standingPerson(b: GeoBatch, { h, shirtIndex, pantsIndex, hair, bag }: ReturnType<typeof personStyle>,
@@ -217,6 +217,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   if(northStation(sta.name)||midStation(sta.name)) northSlab(ctx,plat,len*.7,false);
   else registerPlatformFloor(ctx, plat);
   const b = GeoBatch.station();
+  for (const end of [-1, 1] as const) platformEnd(b, plat, end);
   const arch = sta.name==='みさき公園'&&!litConcourse(ctx.route,sta.name)?undefined:architectureOf(sta.name);
   const feet: StationFoot[] = [];
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => { recordStationFoot(feet,X(x),y,z,w,h,d); b.add('body', P.box, M(X(x),y,z,0,w,h,d),col); };
@@ -280,12 +281,9 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   for (let k = 0; k < n; k++) {
     const z = (rnd() - .5) * len * .8, x = -(3.0 + rnd() * 2.8);
     if(Math.abs(x+4)<.48)occupied.push(z);
-    b.parent = new THREE.Matrix4().makeTranslation(0, PLATFORM_TOP, 0);
     const ry = rnd() < .7 ? (sx > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6;
-    if (k % 2 === 0) waitingPerson(b, rnd, X(x), z, ry, ctx, sta.name, [plat], sx,
+    waitingPerson(rnd, ctx, sta.name, [plat], sx,
       grp.localToWorld(new THREE.Vector3(X(x), PLATFORM_TOP, z)), grp.rotation.y + ry);
-    else person(b, rnd, X(x), z, ry);
-    b.parent = null;
   }
 
   // 駅舎・駅前広場（ホーム裏、中央付近）。高架駅は地上（gy）に置き、ホームへ上がる階段を付ける
@@ -428,7 +426,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
 /** 島式ホーム（幅 PW、両側に線路）。lat = ホーム中心の横位置。駅名標は rev で前後を入れ替え（対向側） */
 const PW0 = 6;
 export function buildIsland(ctx: GameContext, sta: Station, prevName: string, nextName: string, lat: number, PW = PW0,
-  opt: { /** 設計線形での線路中心〜床端 */ setback?: number; /** 跨線橋への階段口 */ stairs?: boolean; /** 上屋の長さ（ホーム長に対する割合） */ roof?: number; /** 屋内式の駅: ホーム上屋と柱を作らない（大屋根が覆う。world/indoor-station.ts） */ indoor?: boolean; /** 直線勾配上の島式ホーム: 床と設備を同じ勾配に合わせる */ followGrade?: boolean } = {}): THREE.Group {
+  opt: { accessEnd?: number; /** 設計線形での線路中心〜床端 */ setback?: number; /** 跨線橋への階段口 */ stairs?: boolean; /** 上屋の長さ（ホーム長に対する割合） */ roof?: number; /** 屋内式の駅: ホーム上屋と柱を作らない（大屋根が覆う。world/indoor-station.ts） */ indoor?: boolean; /** 直線勾配上の島式ホーム: 床と設備を同じ勾配に合わせる */ followGrade?: boolean } = {}): THREE.Group {
   const { rng: rnd, track } = ctx;
   const s0 = sta.platform.from, s1 = sta.platform.to;
   const len = s1 - s0, sc = (s0 + s1) / 2, t = track.trackAt(sc);
@@ -493,6 +491,13 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     opt = { ...opt, indoor: true };
   }
   const b = GeoBatch.station();
+  for (const floor of floors) {
+    floor.userData.platformEnds = [];
+    for (const end of [-1, 1] as const) {
+      if (Math.abs(end * floor.position.z + floor.geometry.parameters.depth / 2 - len / 2) < .001)
+        platformEnd(b, floor, end, end === opt.accessEnd);
+    }
+  }
   const arch = sta.name==='みさき公園'&&!litConcourse(ctx.route,sta.name)?undefined:architectureOf(sta.name);
   const feet: StationFoot[] = [];
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, col: number) => { recordStationFoot(feet,x,y,z,w,h,d); b.add('body', P.box, M(x,y,z,0,w,h,d),col); };
@@ -612,20 +617,16 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
   for (let k = 0; k < 26; k++) {
     const randomZ = (rnd() - .5) * len * .8, randomSide = rnd() < .5 ? -1 : 1;
     // 頭端駅では短い編成にも乗れるよう、同じ側の待ち客を一定間隔で分散。
-    // 左右とも移動客と立ち客を混ぜ、客同士が重なる初期位置を作らない。
     const z = opt.followGrade ? ((Math.floor(k / 2) + .5) / 13 - .5) * len * .92 + (k % 2 === 1 ? 2.4 : 0) : randomZ;
     const sx = opt.followGrade ? (Math.floor(k / 2) % 2 === 0 ? -1 : 1) : randomSide;
     if (sakai && sakaiOpenings.some(o => Math.abs(z - o.z) < o.depth / 2 + 1.5)) continue;
     if (Math.abs(z) < 8) continue;
-    b.parent = new THREE.Matrix4().makeTranslation(0, PLATFORM_TOP, 0);
     // 人の腕・かばんまで黄色線の内側。狭いホームも幅に追従する。
     const x = sx * Math.min(1.0 + rnd(), Math.max(0, PW / 2 - 1));
     if(ebisu&&Math.abs(Math.abs(x)-1.315)<.65)occupied.push(z);
     const ry = rnd() < .7 ? (sx > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6;
-    if (k % 2 === 0) waitingPerson(b, rnd, x, z, ry, ctx, sta.name, floors, sx,
+    waitingPerson(rnd, ctx, sta.name, floors, sx,
       grp.localToWorld(new THREE.Vector3(x, PLATFORM_TOP, z)), -t.phi + ry);
-    else person(b, rnd, x, z, ry);
-    b.parent = null;
   }
   if(ebisu)ebisuShelter(ctx,grp,rl,occupied);
   const furnishing=terminal?concourseLight(ctx,!!above,false):bodyMat;

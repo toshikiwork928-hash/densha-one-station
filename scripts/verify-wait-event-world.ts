@@ -72,7 +72,7 @@ const { createOncoming } = await import('../src/world/oncoming');
 const { createTrafficLivery } = await import('../src/world/traffic-livery');
 const { buildCrossings } = await import('../src/world/crossings');
 const { attachPilotMotion } = await import('../src/world/scenery-pilot-motion');
-const { platformPassengers } = await import('../src/world/scenery-pilot-boarding');
+const { platformBoardingTrains, platformPassengers } = await import('../src/world/scenery-pilot-boarding');
 
 await loadOsmFor(route);
 buildStations(ctx);
@@ -90,6 +90,7 @@ camera.position.copy(track.pathAt(station.stopS - 6, 0, 2));
 camera.lookAt(track.pathAt(station.stopS, 0, 1));
 camera.updateMatrixWorld();
 const people = platformPassengers(ctx).filter(p => p.station === station.name);
+const opposing = platformBoardingTrains(ctx, true);
 const actors = scene.getObjectByName('pilot-street-life')!;
 const gates = new Map<string, boolean>(), changes: unknown[] = [], calls: unknown[] = [];
 events.on('crossing', e => {
@@ -99,25 +100,42 @@ events.on('crossing', e => {
 events.on('platformAnnouncement', e => calls.push([state.t, e]));
 
 // 乗車する列車・扉への経路・歩いた距離と乗車完了を、描画対象外でも全刻み記録する。
-let steps: string[] = [], moving = 0, hiddenMoving = 0, hidden = 0;
+let steps: string[] = [], moving = 0, hiddenMoving = 0, hidden = 0, hiddenOpposing = 0;
 const board = new Set<string>();
 events.onTrafficFrame(({ dt }, skipping) => {
   if (!dt) return;
-  let walking = false;
+  let walking = false, walkingToCounter = false;
+  // 列番のない対向編成も含め、対象駅で全開した車両・車側と残り時間を照合する。
+  const stops = opposing.filter(o => o.station === state.target);
+  const sides = stops.map(({ train, left }) => {
+    const faces = train.children.map(car => {
+      const shell = car.getObjectByName('train-shell');
+      assert(shell instanceof THREE.Mesh && Array.isArray(shell.material));
+      const open = shell.material.slice(0, 2).map(m => !!m.userData.doorsOpen);
+      assert.notEqual(open[0], open[1], '対向編成の両開きまたは両閉じ');
+      return open[0] ? 0 : 1;
+    });
+    return [left, faces];
+  });
   const journeys = people.map((p, i) => {
     const j = p.journey;
     if (!j) return p.gone ? 1 : 0;
     const distance = (state.t - j.start) * j.pace;
     if (distance > 0) walking = true;
-    const train = j.train === player.group ? '自車' : j.train.userData.trainNo ?? j.train.name;
+    assert(j.slot.shell.material[j.slot.material].userData.doorsOpen, '全開でない扉への乗車');
+    const other = stops.find(o => o.train === j.train);
+    if (other && distance > 0) walkingToCounter = true;
+    const train = j.train === player.group ? '自車' : other ? '対向' + other.train.children.length + '両'
+      : j.train.userData.trainNo ?? j.train.name;
     board.add(i + '/' + train);
     return [train, j.start, j.pace, j.length, j.points.map(pt => pt.toArray()), distance];
   });
   if (walking) moving++;
   if (skipping) { hidden++; if (walking) hiddenMoving++; }
+  if (skipping && walkingToCounter) hiddenOpposing++;
   const poses = state.timedWaits.map(w => encounterMotion(w, route.startClock + state.t));
   steps.push(JSON.stringify([state.t, state.train, state.doors, state.dwellT, state.signals, state.flags,
-    state.precedingS, state.overtake, poses, counter.activeSpans(), journeys]));
+    state.precedingS, state.overtake, poses, counter.activeSpans(), sides, journeys]));
 });
 
 function sceneAtLanding() {
@@ -150,7 +168,7 @@ function sceneAtLanding() {
 
 function run(skip: boolean) {
   a.startOrRetry();
-  steps = []; moving = hiddenMoving = hidden = 0;
+  steps = []; moving = hiddenMoving = hidden = hiddenOpposing = 0;
   changes.length = calls.length = 0;
   gates.clear(); board.clear();
   let elapsed = 0;
@@ -184,7 +202,7 @@ function run(skip: boolean) {
   assert.equal(state.doors, 'closed');
   assert.equal(state.train.v, 0);
   const summary = { steps, scenes, calls: [...calls], changes: [...changes], moving, boarding: [...board],
-    boarded: people.filter(p => p.gone).length, hidden, hiddenMoving };
+    boarded: people.filter(p => p.gone).length, hidden, hiddenMoving, hiddenOpposing };
   a.quitToTitle();
   return summary;
 }
@@ -205,6 +223,10 @@ if (scenario === '1702') {
   assert(jump.boarding.some(name => name.endsWith('/1702')), '接続列車の乗車を検査できていない');
   assert.equal(jump.boarded, jump.boarding.length);
 }
+if (scenario === '6841') {
+  assert(jump.hiddenOpposing > 0, '高石で対向列車に乗る途中のスキップを検査できていない');
+  assert.equal(jump.boarded, jump.boarding.length);
+}
 console.log(scenario, station.name, jump.steps.length, '刻み', jump.hidden, '内部更新', jump.scenes.length, '描画比較',
   jump.changes.length, '踏切変化', jump.calls.length, '放送', people.length, '待機', jump.moving, '歩行中',
-  jump.hiddenMoving, 'うち内部', jump.boarded, '乗車済', jump.boarding.join(','));
+  jump.hiddenMoving, 'うち内部', jump.hiddenOpposing, 'うち対向乗車中', jump.boarded, '乗車済', jump.boarding.join(','));
