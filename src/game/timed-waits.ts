@@ -21,6 +21,18 @@ export function encounterMotion(plan: { encounter: StationEncounter; stop: numbe
   return { head: plan.stop + distanceFromStop(clock - departure, .75, speed), doors: false };
 }
 
+/** 他列車の先頭が指定位置に到達する時計 [0時からの秒]。描画と同じ運動を使う。 */
+export function encounterCrossing(plan: Parameters<typeof encounterMotion>[0], s: number,
+                                  from = plan.encounter.departure, to = from + 90): number {
+  let lo = from, hi = to;
+  for (let i = 0; i < 14; i++) {
+    const mid = (lo + hi) / 2;
+    if ((encounterMotion(plan, mid)?.head ?? Infinity) < s) lo = mid;
+    else hi = mid;
+  }
+  return hi;
+}
+
 export interface TimedWait {
   index: number;
   no: string;
@@ -57,15 +69,8 @@ export function timedWaits(route: Route, train: RealTrain | null, service: Servi
     const stop = stationStopS(route, index, consist), paths = stationPassingPaths(route, index);
     if (!paths || Math.abs(paths.passing(stop) - playerPathLat(route, stop)) < 3.4) return [];
     const length = consist.cars * carLenOf(consist.kind);
-    const crosses = (s: number, from = encounter.departure, to = from + 90) => {
-      let lo = from, hi = to;
-      for (let i = 0; i < 14; i++) {
-        const mid = (lo + hi) / 2;
-        if ((encounterMotion({ stop, encounter }, mid)?.head ?? Infinity) < s) lo = mid;
-        else hi = mid;
-      }
-      return hi - clock;
-    };
+    const crosses = (s: number, from?: number, to?: number) =>
+      encounterCrossing({ stop, encounter }, s, from, to) - clock;
     const label = consist.label ?? '後続列車';
     return [{ index, signal, no: encounter.no, approach: encounter.arrival - clock - 55,
       passing: crosses(route.signals![signal].s), clear: crosses(zone.outTo + length + 5),

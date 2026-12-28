@@ -9,7 +9,7 @@ import { playerVehicleOptions } from '../src/route/player-vehicles';
 import { realDayOf, realTrainFor } from '../src/route/real-diagram';
 import { carsOf, customPlatformSide, playerPathLat, profileLat } from '../src/route/service';
 import { buildTrack } from '../src/route/track';
-import { scheduledOvertakes } from '../src/world/scheduled-overtakes';
+import { scheduledOvertakes } from '../src/game/scheduled-overtakes';
 
 // 始発時刻からの分。1つめが着、2つめが発（同じ分なら省略）。
 type Call = [name: string, arrival: number, departure?: number];

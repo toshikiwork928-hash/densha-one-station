@@ -9,7 +9,7 @@ import type { GameContext } from '../core/context';
 import { customPlatformSide, destOf, islandOffset, loopShape, loopZone, profileLat, sameClass, serviceOf, stationIslandOffset, stationStopS } from '../route/service';
 import { overtakeZone, PASSER_DWELL } from '../game/overtake';
 import { realTrainFor } from '../route/real-diagram';
-import { encounterMotion, scheduledOvertakes, separatedBodies } from './scheduled-overtakes';
+import { encounterMotion, scheduledOvertakes, separatedBodies } from '../game/scheduled-overtakes';
 import type { ServiceSpec, TrainKind } from '../route/types';
 import { placeCar } from './emu';
 import { bogieOffset, createTrainSet, type TrainCar } from './train-models';

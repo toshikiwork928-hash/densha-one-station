@@ -1,4 +1,4 @@
-import { overtakeZone, waitsAt } from '../game/overtake';
+import { overtakeZone, waitsAt } from './overtake';
 import { hashSeed, scheduledConsist } from '../route/oncoming-stops';
 import type { RealTrain } from '../route/real-diagram';
 import { carLenOf, playerPathLat, stationPassingPaths, stationStopS } from '../route/service';
@@ -45,7 +45,7 @@ export function scheduledOvertakes(route: Route, train: RealTrain, service: Serv
   return plans;
 }
 
-export { encounterMotion } from '../game/timed-waits';
+export { encounterMotion } from './timed-waits';
 
 /** 遅延で同じ分岐器に重なった場合は線路を共用する区間の車体を重ねない。 */
 export function separatedBodies(head: number, length: number, lane: (s: number) => number,

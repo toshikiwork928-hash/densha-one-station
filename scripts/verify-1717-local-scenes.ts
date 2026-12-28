@@ -3,7 +3,7 @@ import { ROUTES } from '../src/route';
 import { createState, departureTime, stagesOf } from '../src/game/state';
 import { realTrainFor } from '../src/route/real-diagram';
 import { loopZone, playerPathLat, stationPassingPaths } from '../src/route/service';
-import { encounterMotion, scheduledOvertakes, separatedBodies } from '../src/world/scheduled-overtakes';
+import { encounterMotion, scheduledOvertakes, separatedBodies } from '../src/game/scheduled-overtakes';
 
 const info = new Map([
   ['浜寺公園', ['7005', '関西空港', '18:12', '18:18']],
