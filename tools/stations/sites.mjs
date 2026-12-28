@@ -1,0 +1,41 @@
+// Exercise the same town, viaduct, streets, crossings and northern deck as the
+// existing clearance scene. Keep the headless loader confined to local GLBs.
+import {build} from 'esbuild';
+import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+const outfile=resolve('node_modules/.cache/station-sites.mjs');
+await build({entryPoints:['scripts/check-clearance.ts'],outfile,bundle:true,external:['three'],format:'esm',
+  platform:'node',loader:{'.css':'empty'},plugins:[{name:'station-scene',setup(b){
+    b.onLoad({filter:/check-clearance\.ts$/},({path})=>{
+      const base=readFileSync(path,'utf8').split('const all = process.argv')[0];
+      const text=base.replace('env: null!', 'env: {fog:{color:0}}')
+        .replace('renderer: null!', 'renderer: {shadowMap:{enabled:false},capabilities:{getMaxAnisotropy:()=>1}}')
+        .replace('  buildTerrain(ctx);', `
+          await Promise.all([loadNorth(ctx,low),loadEntries(ctx,low),loadSeating(ctx,low)]);
+          buildTerrain(ctx);`)
+        .replace('  placeScenery(ctx,', '  finishNorth(ctx);installSeating(ctx);sites(ctx);return; placeScenery(ctx,');
+      if(!text.includes('sites(ctx);')||!text.includes('loadEntries(ctx,low)'))throw Error('clearance scene changed');
+      return {loader:'ts',contents:text+`
+        import {readFileSync} from 'node:fs';
+        import {sites} from '../tools/stations/sites';
+        import {loadEntries} from '../src/world/field/station-entries';
+        import {loadSeating,installSeating} from '../src/world/field/seating';
+        import {loadNorth,finishNorth} from '../src/world/north/field';
+        import {ROUTES as routes} from '../src/route';
+        const low=process.env.LITE==='1',request=globalThis.fetch;
+        Object.assign(globalThis,{self:globalThis,location:{search:''},matchMedia:()=>({matches:false}),
+          createImageBitmap:async()=>({width:1,height:1}),
+          fetch:(url)=>{
+            if(String(url).startsWith('blob:'))return request(url);
+            const file=String(url).split('/').at(-1);
+            if(!/^[a-z0-9-]+[.]glb[.]gz$/.test(file))throw Error(file);
+            return new Response(readFileSync('src/world/field/'+file));
+          }});
+        const ids=process.argv.slice(2);
+        for(const id of ids.length?ids:['namba','namba-up','izumisano','izumisano-up'])
+          await build(context(routes[id]));
+      `};
+    });
+  }}]});
+await import(pathToFileURL(outfile).href);

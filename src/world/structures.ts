@@ -6,6 +6,7 @@ import { riverDetails } from './south-rivers';
 import { namba as deckBase } from '../route/routes/namba';
 import { sectionFrame as deckSection } from './section-frame';
 import { fitWall } from './field/railside';
+import { shichidoDeck, stationPilot } from './field/station-pilot';
 import { minatoFrame, minatoSupport, terraceColumns, senshuParcel } from './field/minato-spans';
 // 構造物（route.structures）: トンネル（坑口・覆工・照明）、高架橋、橋梁＋川。トンネル出入りを tunnel イベントで通知
 import { groundRange, deckFinish, northPart } from './north/field';
@@ -106,6 +107,9 @@ export function buildStructures(ctx: GameContext): void {
       return { start: s - o.depth / 2, end: s + o.depth / 2, left: x - o.width / 2, right: x + o.width / 2 };
     });
   }) : [];
+
+  const shichido = stationPilot(scene, '七道');
+  if (shichido) accessHoles.push(...shichidoDeck(shichido));
 
   for (const st of list) {
     if (st.kind === 'tunnel') {
@@ -319,6 +323,8 @@ export function buildStructures(ctx: GameContext): void {
         }
         for (let s = st.from + 12; s < st.to - 4; s += 20) {
           if(nagai!==undefined&&Math.abs(s-nagai)<28)continue;
+          // The station frame supplies two transverse supports around the stairwell.
+          if (shichido && Math.abs(s-shichido.s)<10) continue;
           if (route.reserved?.some(z => z.noPiers && s > z.from && s < z.to)) continue;
           const fit = st.split ? undefined : minatoSupport(minato, s);
           const at = fit?.s ?? s;

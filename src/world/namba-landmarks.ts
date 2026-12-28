@@ -8,6 +8,7 @@ import type { GameContext } from '../core/context';
 import { FONT } from '../core/config';
 import { GeoBatch, ChunkedBatch, P, M, onLight } from './batch';
 import { cullByDistance } from './cull';
+import { stationPilot } from './field/station-pilot';
 import { canvasTex } from './canvas-tex';
 import { getTerrain } from './terrain';
 
@@ -282,10 +283,12 @@ function buildMall(ctx: GameContext): void {
     body(s-.3,s+.3,l-.3,l+.3,0,FY-d.slab,C.steel);
   // 地上の駅舎入口（lat=-15付近）は、上り・下りとも同じ西側の駅前広場へ向ける。
   // 旧共通駅舎の40m箱は道路に張り出すため撤去。駅前道路から南側に収める。
-  body(1695,1708,-15,-3,0,6.0,0xe2ded4);
-  body(1694.85,1708.15,-15.2,-2.85,6.0,6.22,0x6b7680);
-  body(1697,1706,-15.08,-15,.15,3.4,0x405764);
-  body(1697,1706,-15.42,-15,3.45,3.62,C.white);
+  if (!stationPilot(ctx.scene, '七道')) {
+    body(1695,1708,-15,-3,0,6.0,0xe2ded4);
+    body(1694.85,1708.15,-15.2,-2.85,6.0,6.22,0x6b7680);
+    body(1697,1706,-15.08,-15,.15,3.4,0x405764);
+    body(1697,1706,-15.42,-15,3.45,3.62,C.white);
+  }
   // 地上の駅舎入口から階段へ着地。階段は広場側からs増加方向へ上がる。
   body(d.stairFoot-3,d.stairFoot+1,L0-.2,-15.0,.02,.12,C.concrete);
   const risers = 30, run = (S0-d.stairFoot)/risers;

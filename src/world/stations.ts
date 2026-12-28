@@ -1,3 +1,4 @@
+import { installStationPilot, shichidoFloor, stationPilot } from './field/station-pilot';
 import {boardBays} from './nameboard-layout';
 import { terraceStation } from './field/minato-spans';
 import { litConcourse } from './field/south-scope';
@@ -197,6 +198,7 @@ export interface StationBuildOpts { /** ホームを s 方向へずらす [m]（
 
 export function buildStation(ctx: GameContext, sta: Station, prevName: string, nextName: string, opt: StationBuildOpts = {}): THREE.Group {
   const { rng: rnd, track } = ctx;
+  const pilot = sta.name === '蛸地蔵' && stationPilot(ctx.scene, sta.name);
   const s0 = sta.platform.from + (opt.shift ?? 0), s1 = sta.platform.to + (opt.shift ?? 0);
   const len = s1 - s0, sc = (s0 + s1) / 2, t = track.trackAt(sc);
   // 右側ホームは左右反転（x と向きを反転）
@@ -227,7 +229,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   // 上屋（屋根・梁・柱）
   const rl = len * (arch && arch.kind !== 'hall' ? arch.roofRatio : .62);
   if(sta.name==='石津川'||terraceStation(sta.name))northSlab(ctx,plat,rl);
-  if (arch?.kind !== 'hall') {
+  if (!pilot && arch?.kind !== 'hall') {
     const roofY = arch ? arch.Yroof : 4.35;
     const fitted=!arch?.roofShape && fitPlatform(ctx,sta.name,grp,'RailRoof',rl,[X(-4.3)],[roofY],4.6);
     if (arch?.roofShape) addCanopyRoof(b, X(-4.3), 4.6, rl, arch);
@@ -247,8 +249,8 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   if (arch?.kind === 'platform-wall') {
     addPlatformWall(b, X(-6.6), rl, arch);
   }
-  // 柵（ホーム裏側）
-  {
+  // 柵（ホーム裏側）。蛸地蔵は階段・スロープの踊り場を開けた専用柵。
+  if (!pilot) {
     const stairOpening: number | undefined = undefined;
     for (let z = -len / 2; z <= len / 2; z += 2.5) if ((arch?.kind !== 'platform-wall' || Math.abs(z) > rl / 2) && (stairOpening === undefined || Math.abs(z - stairOpening) > 1.2)) box(-6.55, 1.75 + PLATFORM_RISE, z, .06, 1.3, .06, 0x8a9096);
     const segments = arch?.kind === 'platform-wall' ? [[-len / 2, -rl / 2], [rl / 2, len / 2]] : stairOpening === undefined ? [[-len / 2, len / 2]] : [[-len / 2, stairOpening - 1.2], [stairOpening + 1.2, len / 2]];
@@ -269,7 +271,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
     else feet.push({x:X(-6),z,w:.68,d:.93});
   }
   fittings.build();
-  box(-4.3, 3.7, 0, .1, .5, .5, 0x222222);
+  if (!pilot) box(-4.3, 3.7, 0, .1, .5, .5, 0x222222);
   const occupied:number[]=[];
   // 人（ホーム上、停車駅のみ多め）
   const n = opt.minimal ? 10 : sta.pass && !sta.loop && !sta.island ? 6 : 22;
@@ -300,7 +302,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
     ? mountEntry(ctx,sta.name,grp,sx,gy,bzs[0]) : undefined;
   // 階段口（跨線橋・地下道への降り口）の位置: 駅舎の反対側の少し内側。構成が無い駅は従来どおり対向側ホームだけ（len の 18%）
   const linkZ = endPos === 'namba' ? bzs[0] - bwU / 2 - 14 : endPos === 'wakayama' ? bzs[0] + bwU / 2 + 14 : endPos === 'ends' ? 0 : len * .18;
-  const drawStairs = (!stc && opt.minimal) || (!!stc && link === 'underpass');
+  const drawStairs = !pilot && ((!stc && opt.minimal) || (!!stc && link === 'underpass'));
   // Place signs after recording the existing waiting positions; never move
   // passengers or consume extra random numbers to make room for a board.
   const signs:number[]=[];
@@ -337,6 +339,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
       for (let z = -bwU / 2 + 2.5; z < bwU / 2 - 1; z += 3.4) if (Math.abs(z) > 3.2) box(bx - (bd - 1) / 2 - .02, 2.6, bz + z, .04, 1.3, 1.6, 0x2b343d);
       continue;
     }
+    if (pilot) continue; // Both gatehouses have already been placed at the south end.
     b.add('body', P.boxB, M(X(bx), 0, bz, 0, bd, 7.5, bwU), 0xe8e4da);
     box(bx, 7.75, bz, bd + .6, .5, bwU + .6, 0x6b7680);
     box(bx - bd / 2 - .02, 2.0, bz, .04, 3.2, Math.min(8, bwU - 4), 0x2b343d); // 出入口ガラス
@@ -377,6 +380,11 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   for (const z of signs) {
     const bb = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.0), signMat);
     bb.name="StationName_"+sta.name; bb.position.set(X(-3.952), 3.0 + PLATFORM_RISE, z); bb.rotation.y = sx * Math.PI / 2; grp.add(bb);
+  }
+  if (pilot) {
+    // The platform signs stay, the two gatehouses supply their own lettering.
+    onLight(ctx, f => { signMat.emissiveIntensity = .05 + f * .75; });
+    return grp;
   }
   const bTex = canvasTex(1024, 192, (g, w, h) => {
     g.fillStyle = '#1d2a5a'; g.fillRect(0, 0, w, h);
@@ -435,6 +443,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     if (PW >= 3.5) registerDepartureBoard(ctx, grp, sta.name, sc, lat + face * PW / 2, face,
       face * (PW / 2 - 1.5), -len * .23);
   }
+  const pilot = sta.name === '七道' && stationPilot(ctx.scene, sta.name);
   const sakai = sta.name === '堺';
   const sakaiSouth = sakai ? sakaiSouthSign(ctx.route) : 1;
   const sakaiOpenings = sakai ? sakaiAccessOpenings(ctx.route, len) : [];
@@ -457,6 +466,12 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     for (const side of [-1,1]) slab(side*(PW+2)/4,(PW-2)/2,accessZ-4.6,accessZ+4.6);
   } else if (sakai) slabWithSakaiOpenings();
   else slab(0,PW,-len/2,len/2);
+  if (pilot) {
+    shichidoFloor(floors[0].geometry, pilot.sign);
+    // Use the existing local switch for a separately supplied roof and posts.
+    // The station itself remains outdoors. No change to sta.indoor or the caller.
+    opt = { ...opt, indoor: true };
+  }
   const b = GeoBatch.station();
   const arch = sta.name==='みさき公園'&&!litConcourse(ctx.route,sta.name)?undefined:architectureOf(sta.name);
   const feet: StationFoot[] = [];
@@ -533,7 +548,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
     }
   }
   fittings.build();
-  box(0, 3.7, below || above ? 22 : 6, .5, .5, .1, 0x222222);
+  if (!pilot) box(0, 3.7, below || above ? 22 : 6, .5, .5, .1, 0x222222);
   // 階段口（跨線橋へ。ホーム中央）
   if (sakai) {
     const terrain = getTerrain(ctx);
@@ -567,7 +582,7 @@ export function buildIsland(ctx: GameContext, sta: Station, prevName: string, ne
       box(ev.x + side * .32, level + 1.04, ev.z + sakaiSouth * (ev.depth / 2 + .015),
         .62, 2.08, .035, 0x69797c);
     }
-  } else if (!below && !above && (opt.stairs ?? true)) {
+  } else if (!pilot && !below && !above && (opt.stairs ?? true)) {
     box(0, 1.6 + PLATFORM_RISE, 0, 2.6, 1.0, 14, 0xd8d4ca);
     for (const sx of [-1, 1]) box(sx * 1.32, 2.6 + PLATFORM_RISE, 0, .06, 1.0, 14, 0x9aa0a6);
   }
@@ -681,6 +696,7 @@ export function buildFootbridge(ctx: GameContext, sta: Station, lats: number[]):
 export function buildStations(ctx: GameContext): void {
   const st = ctx.route.stations, T = getTerrain(ctx);
   if (ctx.route.theme === 'mountain') { buildMountainStations(ctx); return; }
+  installStationPilot(ctx);
   st.forEach((sta, i) => {
     const prev = st[i - 1]?.name ?? ctx.route.prevName ?? '';
     const next = st[i + 1]?.name ?? ctx.route.nextName ?? '';
