@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { FONT } from '../../core/config';
 import type { TrainKind } from '../../route/types';
 import { canvasTexture, cv, paintService } from './common';
+import { layout9000 } from './c9000-layout';
 import { C1000_SIGN } from './c1000-side-display';
 
 type Content = 'combined' | 'type' | 'dest' | 'car' | 'nameCar';
@@ -28,8 +29,8 @@ export function sideSignLayout(kind: TrainKind, head: boolean, length: number): 
       return [{ ...one(.52, 3.20, .82, .15, 'led', 'silver'), mirror: true }];
     case 'commuter-new':    // 8310/8410と8610/8660：中央の2枚窓の上。青帯と橙帯にまたがる横長LED。
       return [one(0, 3.33, .83, .17, 'led', 'silver')];
-    case 'commuter-9000':   // 9501編成：中央の窓上。8300系より幅が狭い。
-      return [one(head ? .16 : 0, 3.23, .49, .15, 'led', 'silver')];
+    case 'commuter-9000':   // クハは中央2枚の運転台寄り。モハ・サハは和歌山市寄り。
+      return [one(layout9000(length,head).display, 3.158, .466, .155, 'led', 'silver')];
     case 'commuter-1000':   // 1002編成：幕板の帯境目に独立した小窓2つ。既存の縮尺は維持。
       return split(0, C1000_SIGN.center, C1000_SIGN.y, C1000_SIGN.frameWidth, C1000_SIGN.frameHeight);
     case 'commuter-2000':   // 2039編成：中央窓上に2つ。位置はモデルの青/橙帯の境に合わせる。

@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
+<title>9000系更新車の窓割りと客扉の位置</title>
+<desc>実車側面写真28面から読み取った窓枠の左右端と客扉の中心。上はクハ、下は中間車。車体端間を1120画素として比較。</desc>
+<style>text{font-family:"Noto Sans CJK JP","Hiragino Kaku Gothic ProN",Meiryo,sans-serif}</style>
+<rect x="0" y="0" width="1200" height="800" rx="0" fill="#f7fafb" stroke="none"/>
+<rect x="0" y="0" width="1200" height="84" rx="0" fill="#102944" stroke="none"/>
+<rect x="0" y="0" width="8" height="84" rx="0" fill="#e69031" stroke="none"/>
+<text x="35" y="51" font-size="30" fill="#fff" font-weight="700" text-anchor="start">9000系更新車　側面の測点</text>
+<text x="1160" y="49" font-size="19" fill="#d2e6ed" font-weight="400" text-anchor="end">車体端間 1,120 px　　左端 x＝40　　右端 x＝1,160</text>
+<g transform="translate(0 111)">
+<text x="40" y="18" font-size="22" fill="#102944" font-weight="700" text-anchor="start">クハ　　運転室から妻側へ</text>
+<text x="1160" y="18" font-size="16" fill="#4a6070" font-weight="400" text-anchor="end">先頭車6両・両側12面の中央値</text>
+<rect x="40" y="43" width="1120" height="145" rx="3" fill="#e4eaee" stroke="#5e727d"/>
+<path fill="#284687" d="M40 138H74L122 55H1160V67H139L82 158H40Z"/>
+<path fill="#e69031" d="M40 161H84L141 70H1160V75H145L88 168H40Z"/>
+<rect x="73" y="79" width="31" height="102" rx="2" fill="none" stroke="#55696d"/>
+<rect x="80" y="88" width="17" height="46" rx="2" fill="#1c4f5a" stroke="none"/>
+<rect x="375" y="158" width="785" height="4" rx="0" fill="#284687" stroke="none"/>
+<rect x="375" y="163" width="785" height="3" rx="0" fill="#e69031" stroke="none"/>
+<rect x="123" y="86" width="49" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="125" y="88" width="45" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="147.5" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">1</text>
+<rect x="327" y="86" width="49" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="329" y="88" width="45" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="351.5" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+<rect x="381" y="86" width="49" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="383" y="88" width="45" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="405.5" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">3</text>
+<rect x="586" y="86" width="48" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="588" y="88" width="44" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="610" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">4</text>
+<rect x="639" y="86" width="49" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="641" y="88" width="45" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="663.5" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">5</text>
+<rect x="843.5" y="86" width="49.5" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="845.5" y="88" width="45.5" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="868.25" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">6</text>
+<rect x="898" y="86" width="48" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="900" y="88" width="44" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="922" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">7</text>
+<rect x="1102" y="86" width="48" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="1104" y="88" width="44" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="1126" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">8</text>
+<rect x="597.5" y="68" width="26" height="9" rx="1.3" fill="#102944" stroke="none"/>
+<rect x="210.5" y="77" width="78" height="105" rx="7" fill="#c3cdd2" stroke="#4a6175"/>
+<rect x="219.5" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<rect x="258.5" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<path d="M249.5 77L249.5 182" stroke="#233740" stroke-width="1.7"/>
+<path d="M249.5 182L249.5 205" stroke="#226e73" stroke-width="2"/>
+<text x="249.5" y="224" font-size="17" fill="#226e73" font-weight="700" text-anchor="middle">D1　249.5</text>
+<rect x="469" y="77" width="78" height="105" rx="7" fill="#c3cdd2" stroke="#4a6175"/>
+<rect x="478" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<rect x="517" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<path d="M508 77L508 182" stroke="#233740" stroke-width="1.7"/>
+<path d="M508 182L508 205" stroke="#226e73" stroke-width="2"/>
+<text x="508" y="224" font-size="17" fill="#226e73" font-weight="700" text-anchor="middle">D2　508</text>
+<rect x="727" y="77" width="78" height="105" rx="7" fill="#c3cdd2" stroke="#4a6175"/>
+<rect x="736" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<rect x="775" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<path d="M766 77L766 182" stroke="#233740" stroke-width="1.7"/>
+<path d="M766 182L766 205" stroke="#226e73" stroke-width="2"/>
+<text x="766" y="224" font-size="17" fill="#226e73" font-weight="700" text-anchor="middle">D3　766</text>
+<rect x="985" y="77" width="78" height="105" rx="7" fill="#c3cdd2" stroke="#4a6175"/>
+<rect x="994" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<rect x="1033" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<path d="M1024 77L1024 182" stroke="#233740" stroke-width="1.7"/>
+<path d="M1024 182L1024 205" stroke="#226e73" stroke-width="2"/>
+<text x="1024" y="224" font-size="17" fill="#226e73" font-weight="700" text-anchor="middle">D4　1024</text>
+<text x="40" y="245" font-size="17" fill="#102944" font-weight="400" text-anchor="start">乗務員扉の窓は x＝80～97。最初の客室窓は x＝123～172、最後の客室窓は x＝1,102～1,150。</text>
+</g>
+<g transform="translate(0 400)">
+<text x="40" y="18" font-size="22" fill="#102944" font-weight="700" text-anchor="start">モハ・サハ　　難波方から和歌山市方へ</text>
+<text x="1160" y="18" font-size="16" fill="#4a6070" font-weight="400" text-anchor="end">中間車8両・両側16面の中央値</text>
+<rect x="40" y="43" width="1120" height="145" rx="3" fill="#e4eaee" stroke="#5e727d"/>
+<rect x="40" y="55" width="1120" height="12" rx="0" fill="#284687" stroke="none"/>
+<rect x="40" y="70" width="1120" height="5" rx="0" fill="#e69031" stroke="none"/>
+<rect x="40" y="158" width="1120" height="4" rx="0" fill="#284687" stroke="none"/>
+<rect x="40" y="163" width="1120" height="3" rx="0" fill="#e69031" stroke="none"/>
+<rect x="59" y="86" width="49" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="61" y="88" width="45" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="83.5" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">1</text>
+<rect x="264" y="86" width="48" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="266" y="88" width="44" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="288" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+<rect x="318" y="86" width="48" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="320" y="88" width="44" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="342" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">3</text>
+<rect x="523" y="86" width="49" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="525" y="88" width="45" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="547.5" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">4</text>
+<rect x="578" y="86" width="48" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="580" y="88" width="44" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="602" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">5</text>
+<rect x="783" y="86" width="49" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="785" y="88" width="45" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="807.5" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">6</text>
+<rect x="837" y="86" width="49" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="839" y="88" width="45" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="861.5" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">7</text>
+<rect x="1042" y="86" width="49" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="1044" y="88" width="45" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="1066.5" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">8</text>
+<rect x="1096" y="86" width="49" height="49" rx="3" fill="#fbfdfd" stroke="#102944"/>
+<rect x="1098" y="88" width="45" height="45" rx="2" fill="#226e73" stroke="none"/>
+<text x="1120.5" y="117" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">9</text>
+<rect x="589.5" y="68" width="26" height="9" rx="1.3" fill="#102944" stroke="none"/>
+<rect x="147" y="77" width="78" height="105" rx="7" fill="#c3cdd2" stroke="#4a6175"/>
+<rect x="156" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<rect x="195" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<path d="M186 77L186 182" stroke="#233740" stroke-width="1.7"/>
+<path d="M186 182L186 205" stroke="#226e73" stroke-width="2"/>
+<text x="186" y="224" font-size="17" fill="#226e73" font-weight="700" text-anchor="middle">D1　186</text>
+<path d="M186.46 65L186.46 199" stroke="#944233" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="186" y="249" font-size="14" fill="#944233" font-weight="400" text-anchor="middle">変更前　186.46</text>
+<rect x="406" y="77" width="78" height="105" rx="7" fill="#c3cdd2" stroke="#4a6175"/>
+<rect x="415" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<rect x="454" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<path d="M445 77L445 182" stroke="#233740" stroke-width="1.7"/>
+<path d="M445 182L445 205" stroke="#226e73" stroke-width="2"/>
+<text x="445" y="224" font-size="17" fill="#226e73" font-weight="700" text-anchor="middle">D2　445</text>
+<path d="M462.15 65L462.15 199" stroke="#944233" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="445" y="249" font-size="14" fill="#944233" font-weight="400" text-anchor="middle">変更前　462.15</text>
+<rect x="665.5" y="77" width="78" height="105" rx="7" fill="#c3cdd2" stroke="#4a6175"/>
+<rect x="674.5" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<rect x="713.5" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<path d="M704.5 77L704.5 182" stroke="#233740" stroke-width="1.7"/>
+<path d="M704.5 182L704.5 205" stroke="#226e73" stroke-width="2"/>
+<text x="704.5" y="224" font-size="17" fill="#226e73" font-weight="700" text-anchor="middle">D3　704.5</text>
+<path d="M737.85 65L737.85 199" stroke="#944233" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="704.5" y="249" font-size="14" fill="#944233" font-weight="400" text-anchor="middle">変更前　737.85</text>
+<rect x="925" y="77" width="78" height="105" rx="7" fill="#c3cdd2" stroke="#4a6175"/>
+<rect x="934" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<rect x="973" y="84" width="21" height="54" rx="4" fill="#57767c" stroke="none"/>
+<path d="M964 77L964 182" stroke="#233740" stroke-width="1.7"/>
+<path d="M964 182L964 205" stroke="#226e73" stroke-width="2"/>
+<text x="964" y="224" font-size="17" fill="#226e73" font-weight="700" text-anchor="middle">D4　964</text>
+<path d="M1013.54 65L1013.54 199" stroke="#944233" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="964" y="249" font-size="14" fill="#944233" font-weight="400" text-anchor="middle">変更前　1013.54</text>
+</g>
+<path d="M40 686L1160 686" stroke="#afc1cb" stroke-width="1"/>
+<rect x="40" y="713" width="20" height="17" rx="2" fill="#226e73" stroke="none"/>
+<text x="69" y="728" font-size="16" fill="#102944" font-weight="400" text-anchor="start">客室窓の順番</text>
+<rect x="245" y="713" width="20" height="17" rx="2" fill="#57767c" stroke="none"/>
+<text x="274" y="728" font-size="16" fill="#102944" font-weight="400" text-anchor="start">客扉のガラス</text>
+<path d="M445 711L445 732" stroke="#226e73" stroke-width="2"/>
+<text x="460" y="728" font-size="16" fill="#102944" font-weight="400" text-anchor="start">実写の扉中心</text>
+<path d="M630 711L630 732" stroke="#944233" stroke-width="2" stroke-dasharray="3 4"/>
+<text x="645" y="728" font-size="16" fill="#102944" font-weight="400" text-anchor="start">中間車の変更前の扉中心</text>
+<text x="1160" y="728" font-size="16" fill="#425e73" font-weight="400" text-anchor="end">横位置の単位は px</text>
+<text x="40" y="774" font-size="16" fill="#456079" font-weight="400" text-anchor="start">RailFile.jp の側面写真から作図。高さ・色・角の丸みは模式化。先頭車は乗務員扉が左になるよう向きを統一した。</text>
+</svg>

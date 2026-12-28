@@ -1,0 +1,324 @@
+9000系の側面修正　検査記録
+比較元 249f8edfa39d7e8a2853ac66241a10cf766485c0
+候補 feature/9000-side-accuracy
+ログから抜粋。生成先のパス、ツールの更新案内、同種の繰り返しを省略。集計した項目は見出しや本文で区別。
+
+[実走用のコピーと各版のファイルをバイト単位で照合　src・assets と起動・設定6ファイル]
+baseline [('src', 434), ('assets', 12), ('top', 6), ('bytes', 31642008)]
+candidate [('src', 436), ('assets', 12), ('top', 6), ('bytes', 31663703)]
+
+[終了値　0 は成功]
+verify-9000 0
+verify-8300 0
+types 0
+door-announcement 0
+modern-shell 0
+fleet-truck-support 0
+build 0
+critical 0
+extra-playable 1
+
+[npm run verify:9000]
+cabWindows { count: 96, mean: '0.682', max: '3.00' }
+midWindows { count: 144, mean: '0.503', max: '1.50' }
+cabDoors { count: 48, mean: '0.500', max: '2.00' }
+midDoors { count: 64, mean: '0.344', max: '1.00' }
+{ displays: 28, crew: 12, doorWidths: 112 }
+saved choices {
+  restored: 463,
+  restoredSouthern: 72,
+  return8300: 155,
+  deniedLocal: 112
+}
+counter timetable rows {
+  'N 4+4/commuter-9000+commuter-new': 21,
+  'N 4+4/commuter-9000+commuter-9000': 33,
+  'W 4+4/commuter-9000+commuter-9000': 28,
+  'W 6/commuter-9000': 25
+}
+{
+  registered: [
+    '6/commuter-9000',
+    '4+4/commuter-9000+commuter-9000',
+    '4+4/commuter-9000+commuter-new',
+    '4+4/commuter-9000+southern-12000'
+  ],
+  stock: 44,
+  sills: 352,
+  endLights: 136,
+  links: 260,
+  guardPairs: 170,
+  minPocket: 0.715892857142856,
+  minEnd: 0.16196428571428506,
+  minGuardClearance: 0.019109498336060682
+}
+
+[npm run verify:8300]
+連続面を検証 { length: 19.5, sideVertices: 89, triangles: 8084 }
+連続面を検証 { length: 20, sideVertices: 89, triangles: 8084 }
+8300系：車番のみ、中央と側面の継ぎ目、銀の貫通扉の両側の灯具、連結面を確認。
+
+[npm run verify:critical]
+8000系7編成・対向列車17本の組成、進行方向、車号、前面と屋上機器を確認しました。
+特急ラピートα・特急ラピートβの車両候補と妻面176点を確認しました。
+{"results":[{"kind":"head","gaps":0,"maxMM":0,"sample":[]},{"kind":"mid","gaps":0,"maxMM":0,"sample":[]},{"kind":"pan","gaps":0,"maxMM":0,"sample":[]}],"floatingFlange":0,"tapered":[{"kind":"head","detached":0},{"kind":"mid","detached":0},{"kind":"pan","detached":0}]}
+{
+  cars: 44,
+  coolers: 336,
+  templateVertices: 1578,
+  sharedWidth: 1.2558000087738037
+}
+OK: 13 cab shells × three quality modes × rain/snow = 78 cases
+OK: 20 actual storage-size changes released old storage; same dimensions preserved
+{
+  registered: 15,
+  representativeFormations: 36,
+  articulatedPairs: 166,
+  placementChecks: 498
+}
+{
+  closeTimeline: [ 1, 0.84375, 0.5, 0.15624999999999956, 0 ],
+  headAndMidVariants: 32,
+  sideFacingTests: 128
+}
+（停車駅別の内訳を省略）
+painted door sill checks 146
+{
+  routeDirections: 31,
+  variants: 460,
+  playerStops: 2884,
+  parkStops: 44,
+  playerDoorSidesDifferent: 0
+}
+{
+  counterLocal: 608,
+  counterSemi: 6,
+  counterDoorSidesDifferent: 289,
+  counterChanges: {
+    'namba-izumisano': 49,
+    'shiokaze-up': 38,
+    'nankai-through-up': 45,
+    'namba-kishiwada-up': 54,
+    'sakai-izumisano-up': 54,
+    'airport-namba': 49
+  }
+}
+{ variants: 6, checks: 128, centerTextUV: 'unchanged' }
+stop HUD: 14 visibility cases + scoring threshold/sign tests for all modes PASS
+
+[scripts/verify-door-announcement.ts]
+Door warning: once before door movement, all five services.
+
+[scripts/verify-modern-shell.ts　9000系]
+{"id": "9000", "joins": 136, "maxPosition": 0, "maxNormal": 0, "triangles": 9867, "degenerate": 0, "signRays": 8}
+
+[scripts/verify-fleet-truck-support.ts　基準版と同じ台車上の交点]
+9000 0 -7.15 [0.53,0.767,0.79,0.9145,0.94,0.955,0.9895,1.06] [0.51,0.53,0.68,0.73,0.7655,0.79,0.797,0.801,0.8205,0.835,0.843,0.881,0.889,0.917,0.921,0.927,0.94,0.9525,0.977,1.0075,1.06]
+9000 0 7.15 [0.53,0.767,0.79,0.9145,0.94,0.955,0.9895,1.06] [0.51,0.53,0.68,0.73,0.7655,0.79,0.797,0.801,0.8205,0.835,0.843,0.881,0.889,0.917,0.921,0.927,0.94,0.9525,0.977,1.0075,1.06]
+9000 1 -7.15 [0.53,0.767,0.79,0.9145,0.94,0.955,0.9895,1.06] [0.51,0.53,0.68,0.73,0.7655,0.79,0.797,0.801,0.8205,0.835,0.843,0.881,0.889,0.917,0.921,0.927,0.94,0.9525,0.977,1.0075,1.06]
+9000 1 7.15 [0.53,0.767,0.79,0.9145,0.94,0.955,0.9895,1.06] [0.51,0.53,0.68,0.73,0.7655,0.79,0.797,0.801,0.8205,0.835,0.843,0.881,0.889,0.917,0.921,0.927,0.94,0.9525,0.977,1.0075,1.06]
+集計　全90行のうち変化した2行は9000系の全形状のハッシュのみ。
+
+[本体JS　基準版は vite build、候補は npm run build]
+dist/assets/index-Di9EqJhW.css                        50.20 kB │ gzip:  11.73 kB
+dist/assets/index-BCfu3iM5.js                      3,538.68 kB │ gzip: 872.51 kB
+(!) Some chunks are larger than 1500 kB after minification. Consider:
+dist/assets/index-Di9EqJhW.css                        50.20 kB │ gzip:  11.73 kB
+dist/assets/index-C2NB4Xhg.js                      3,550.12 kB │ gzip: 877.15 kB
+(!) Some chunks are larger than 1500 kB after minification. Consider:
+
+[npm run verify:real-diagram]
+Weekday 1717 / 4302: station calls, clocks, Haruki bay, formations and scheduled overtakes OK
+real diagram connection times: OK
+
+[npm run verify:oncoming]
+朝の一般車（列車番号単位）8300系・1000系・7100系・9000系: 54・43・6・2本
+対向列車検証: 185282373 件成功（実行 112 コース・時間帯、候補 28方向×4時間帯、0.1秒刻み、昼の湊停車普通直後の急行 2303 フレーム）
+
+[npm run verify:routes]
+実ダイヤの開始・発着・通過順序を全2589ステージで確認
+全区間・4時間帯の383運行チェック成功
+
+[npm run verify:stages]
+{ oldPairs: 9029, choices: 101, pairs: 5928 }
+{
+  waitingStarts: 19,
+  timedPassers: 20,
+  semiExpress: [ '1702', '0202', '3808', '2108' ]
+}
+{"directions":30,"choices":405,"pairs":12851,"presets":1136,"single":2232,"partial":8792,"fromWait":916,"toWait":858,"passed":22692,"byLine":{"shiokaze":11563,"airport":1208,"mountain":80}}
+
+[npm run verify:seating]
+集計　full  31方向　計9036か所
+集計　lite  31方向　計9036か所
+
+[npm run verify:haruki-layout]
+{
+  layouts: 12,
+  posts: 180,
+  pairs: 6,
+  minPoleClearance: 2.8999999999999986
+}
+
+[npm run verify:airport-jr]
+{
+  "routes": 6,
+  "passes": 31,
+  "missed": 33,
+  "samples": 52018,
+  "seen": [
+    "airport-up/rapid",
+    "airport-up/haruka",
+    "airport-through-up/rapid",
+    "airport-through-up/haruka",
+    "airport-namba/rapid",
+    "airport-namba/haruka",
+    "airport/rapid",
+    "airport/haruka",
+    "airport-through/rapid",
+    "airport-through/haruka",
+    "airport-namba-up/rapid"
+  ]
+}
+
+[追加の旧検査 scripts/verify-playable-trains.ts　比較元と候補で同じ失敗]
+AssertionError [ERR_ASSERTION]: 8300系の既存編成へ戻せる
++ actual - expected
+
+  [
++   2,
+    4,
+-   2
+  ]
+
+[固定視点 render]
+captured 202 cars 64 ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)
+
+[固定視点 bends]
+captured 32 cars 0 ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)
+
+[固定視点 gallery]
+preview connections released 156
+
+[同一画角の描画比較　comparison.json から抽出]
+{
+  "cameraPairs": 202,
+  "identicalPNG": 48,
+  "independent8300": 24,
+  "partnerCarSides": 32,
+  "partnerInteriorDiff": 0,
+  "markings": {
+    "views": 88,
+    "blue": 224,
+    "pink": 112,
+    "bandSections": 216,
+    "folds": 120
+  },
+  "firstWindowSpacing": {
+    "views": 40,
+    "fromCrewGlass": [
+      28,
+      28
+    ],
+    "toPassengerDoor": [
+      41,
+      42
+    ]
+  }
+}
+
+[写真とPNGの再計測　各列は数、実写の最小・中央値・最大、モデルの最小・中央値・最大、差の絶対値の平均と最大（px）]
+display_center_95 12 photo 609.0 610.0 610.5 game 610.0 610.0 610.0 meanΔ 0.25 maxΔ 1.0
+display_center_mid 16 photo 602.0 602.25 603.0 game 602.0 602.0 602.0 meanΔ 0.38 maxΔ 1.0
+display_width 28 photo 27 28.0 28 game 28 28.0 28 meanΔ 0.29 maxΔ 1
+band_blue 28 photo 11 12.0 13 game 12 12.0 12 meanΔ 0.21 maxΔ 1
+band_gap 28 photo 2 3.0 3 game 3 3.0 3 meanΔ 0.36 maxΔ 1
+band_orange 28 photo 5 6.0 6 game 5 5.0 5 meanΔ 0.75 maxΔ 1
+crew_width 12 photo 13 16.0 17 game 17 17.0 17 meanΔ 1.5 maxΔ 4
+crew_abs 12 photo 14 16.0 18 game 19 19.0 19 meanΔ 2.75 maxΔ 5
+crew_center 12 photo 85.0 87.5 88.0 game 87.5 87.5 87.5 meanΔ 0.58 maxΔ 2.5
+upper_blue_end 12 photo 127 129.5 131 game 129 129.0 129 meanΔ 1 maxΔ 2
+upper_orange_start 12 photo 131 133.5 136 game 133 133.0 133 meanΔ 1.17 maxΔ 3
+upper_orange_end 12 photo 138 139.5 142 game 140 140.0 140 meanΔ 1 maxΔ 2
+upper_gap 12 photo 2 3.0 4 game 3 3.0 3 meanΔ 0.17 maxΔ 1
+lower_blue_end 12 photo 88 90.0 91 game 90 90.0 90 meanΔ 0.58 maxΔ 2
+lower_orange_start 12 photo 91 94.0 95 game 94 94.0 94 meanΔ 0.83 maxΔ 3
+lower_orange_end 12 photo 98 100.0 102 game 101 101.0 101 meanΔ 1.33 maxΔ 3
+lower_gap 12 photo 2 3.0 3 game 3 3.0 3 meanΔ 0.25 maxΔ 1
+portal 112 photo 70 72.0 76 game 73 73.0 74 meanΔ 1.31 maxΔ 3
+
+[通常メニュー　変更前のPC幅　旧撮影ログから抽出　ride.csvの集計外]
+{"event": "selection", "route": "namba-izumisano", "svc": "airport", "units": [6], "kinds": ["commuter-9000"], "from": "春木", "to": "貝塚", "stage": "19-23", "start": 64740, "settings": {"timeOfDay": "evening", "weather": "clear", "intensity": 0.6}, "quality": "mid", "coarse": false, "shadows": true}
+変更前の撮影　再読込 1 回、運転中 20 画面、素材 46 件、終端 PASS、例外 0 件。
+撮影名、時計(秒)、速度(km/h)、ドア、ホーム側、左側・右側の開口数、ATS
+07-cab 64720.6 0 open L 0 0 normal
+09-platform 64722.786 0 open L 24 0 normal
+16-pass 64768.634 61.329 closed R 0 0 normal
+22-arrival 64933.669 0 open R 0 24 normal
+23-arrival-platform 64933.969 0 open R 0 24 normal
+26-closed 65100.336 0 closed R 0 0 normal
+変更前の停止誤差 -1.761 m、遅れ 11.769 秒。
+変更前と six-pc の 07-cab、09-platform、23-arrival-platform のカメラ座標が一致。16-pass の先頭位置の差 2.066 m。
+
+[通常メニュー　試走名、組成、記録画面数、再読込、停止誤差(m)・遅れ(s)、HUDと運転台の針の比較数・最大差(km/h)]
+before-phone 9000(6) 25 1 stop -1.796 10.486 meter 12 0.119 cab 12 1.399
+before-rain 9000(4) + 9000(4) 23 1 stop -1.781 11.025 meter 12 0.141 cab 0 -
+six-pc 9000(6) 25 2 stop -1.758 11.991 meter 12 0.150 cab 12 1.416
+six-phone 9000(6) 25 1 stop -1.765 11.826 meter 12 0.127 cab 12 1.298
+pc-buttons 9000(6) 27 1 stop -0.144 0.310 meter 11 0.098 cab 11 1.199
+phone-buttons 9000(6) 27 1 stop -0.150 -0.092 meter 11 0.111 cab 11 1.210
+rain-same 9000(4) + 9000(4) 23 1 stop -1.854 11.542 meter 12 0.170 cab 0 -
+mix 8300(4) + 9000(4) 27 1 stop -1.778 10.550 meter 0 - cab 0 -
+southern 12000(4) + 9000(4) 18 1 stop -1.811 10.734 meter 0 - cab 0 -
+before-n-southern 9000(4) + 12000(4) 25 2 stop -1.813 7.314 meter 0 - cab 0 -
+n-southern 9000(4) + 12000(4) 25 2 stop -1.809 7.445 meter 0 - cab 0 -
+control-8300 8300(4) + 8300(4) 20 1 stop -1.794 10.327 meter 0 - cab 0 -
+w-station 9000(6) 25 1 stop -1.779 5.227 meter 11 0.246 cab 0 -
+n-same 9000(4) + 9000(4) 24 1 stop -1.775 6.159 meter 11 0.149 cab 0 -
+n-airport 9000(6) 22 3 stop -1.759 7.192 meter 11 0.144 cab 0 -
+n-express 9000(4) + 8300(4) 22 2 stop -1.779 4.006 meter 11 0.108 cab 0 -
+n-semi 9000(6) 20 2 stop -1.770 3.572 meter 0 - cab 0 -
+
+[集計　通常メニューからの試走　記録画面、運転操作の組数、キーとタップの合計、メニュー操作数、読込成功回数（方向・種別による切替を含む）]
+run,frames,inputs,keys,clicks,loads
+before-phone,25,15,54,21,1
+before-rain,23,13,49,22,1
+six-pc,25,15,54,21,1
+six-phone,25,15,54,21,1
+pc-buttons,27,34,104,21,1
+phone-buttons,27,29,96,21,1
+rain-same,23,13,49,22,1
+mix,27,15,54,20,1
+southern,18,13,49,20,1
+before-n-southern,25,15,49,21,2
+n-southern,25,15,49,21,2
+control-8300,20,13,49,21,1
+w-station,25,14,41,21,1
+n-same,24,14,41,22,2
+n-airport,22,12,41,22,2
+n-express,22,12,41,21,2
+n-semi,20,13,44,21,3
+
+[春木の上下空港急行　ride.csv から抽出　左・右は各列車の進行方向基準]
+capture,clock,kmh,open_L,open_R,counter_id,counter_kmh,counter_delta_m,counter_phase,counter_open_L,counter_open_R
+16-station,10:17:39.977,50.566,0,0,2132,0,-25.052,stopped,32,0
+17-joined,10:17:44.877,38.355,0,0,2132,0,-85.36,stopped,32,0
+22-arrival,10:18:07.077,0,24,0,2132,20,-190.379,cruise,0,0
+
+[春木で記録したPCの運転画面　原寸WebPをデコードし撮影時のPNGと比較　末尾はバイト数]
+13-platform-19 距離(m) 19.970 速度(km/h) 17.994 画素 921600 RGB差0 418894
+13-platform-103 距離(m) 104.668 速度(km/h) 42.346 画素 921600 RGB差0 437262
+
+[泉佐野の上りホームの画面比較　09-clear のカメラと前景の画素差の集計]
+泉佐野の上りサザン、ホーム定点 09-clear {"position":[-7.999999999999999,12.09,-768],"direction":[0.28144811719029944,-0.09448615362817193,0.9549132547528016],"fov":53,"zone":{"left":390,"top":75,"width":280,"height":150},"pixels":42000,"diff":0,"max":0,"mean":0}
+
+[泉佐野の上りホームの定点　比較元で中央視線を照合　Three.js Raycaster の最初の交点と三角形]
+{"d": 1.0472155402836767, "p": [-7.705263157894739, 11.991052631578947, -767], "name": [["", "Mesh"], ["", "Group"], ["limitSigns", "Group"], ["", "Scene"]], "vert": [[-8.400000011920929, 11.5, -767], [-7.549999988079071, 11.5, -767], [-7.549999988079071, 12.5, -767]]}
+
+[試走の採用分とは別に、起動からやり直した回　検査ログから集計]
+before-pc-1 試走前の失敗 3 回　素材 45/45 件の読込に失敗。簡易モデルで代替
+before-pc-2 試走前の失敗 3 回　素材 45/45 件の読込に失敗。簡易モデルで代替
+pc-live-1 試走前の失敗 3 回　素材 45/45 件の読込に失敗。簡易モデルで代替
+
+[注記]
+始発側と次の停車駅の扉、速度計の測定方法、時刻送りの区別は qa.md と ride.csv を参照。実機FPSは未測定。

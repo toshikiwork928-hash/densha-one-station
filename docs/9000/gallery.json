@@ -1,0 +1,160 @@
+{
+  "browser": "156.0.8078.79",
+  "errors": [],
+  "frames": [],
+  "cars": [],
+  "gallery": [
+    {
+      "key": "N six",
+      "count": 15,
+      "releases": 15,
+      "memory": [
+        {
+          "geometries": 26,
+          "textures": 24
+        },
+        {
+          "geometries": 26,
+          "textures": 24
+        },
+        {
+          "geometries": 26,
+          "textures": 24
+        }
+      ]
+    },
+    {
+      "key": "N same",
+      "count": 21,
+      "releases": 21,
+      "memory": [
+        {
+          "geometries": 29,
+          "textures": 37
+        },
+        {
+          "geometries": 29,
+          "textures": 37
+        },
+        {
+          "geometries": 29,
+          "textures": 37
+        }
+      ]
+    },
+    {
+      "key": "N mix",
+      "count": 21,
+      "releases": 21,
+      "memory": [
+        {
+          "geometries": 42,
+          "textures": 49
+        },
+        {
+          "geometries": 42,
+          "textures": 49
+        },
+        {
+          "geometries": 42,
+          "textures": 49
+        }
+      ]
+    },
+    {
+      "key": "N southern",
+      "count": 21,
+      "releases": 21,
+      "memory": [
+        {
+          "geometries": 51,
+          "textures": 65
+        },
+        {
+          "geometries": 51,
+          "textures": 65
+        },
+        {
+          "geometries": 51,
+          "textures": 65
+        }
+      ]
+    },
+    {
+      "key": "W six",
+      "count": 15,
+      "releases": 15,
+      "memory": [
+        {
+          "geometries": 26,
+          "textures": 24
+        },
+        {
+          "geometries": 26,
+          "textures": 24
+        },
+        {
+          "geometries": 26,
+          "textures": 24
+        }
+      ]
+    },
+    {
+      "key": "W same",
+      "count": 21,
+      "releases": 21,
+      "memory": [
+        {
+          "geometries": 29,
+          "textures": 37
+        },
+        {
+          "geometries": 29,
+          "textures": 37
+        },
+        {
+          "geometries": 29,
+          "textures": 37
+        }
+      ]
+    },
+    {
+      "key": "W mix",
+      "count": 21,
+      "releases": 21,
+      "memory": [
+        {
+          "geometries": 50,
+          "textures": 49
+        },
+        {
+          "geometries": 50,
+          "textures": 49
+        },
+        {
+          "geometries": 50,
+          "textures": 49
+        }
+      ]
+    },
+    {
+      "key": "W southern",
+      "count": 21,
+      "releases": 21,
+      "memory": [
+        {
+          "geometries": 66,
+          "textures": 65
+        },
+        {
+          "geometries": 66,
+          "textures": 65
+        },
+        {
+          "geometries": 66,
+          "textures": 65
+        }
+      ]
+    }
+  ]
+}

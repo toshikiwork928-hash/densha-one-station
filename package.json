@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && npm run verify:announcements && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "verify:9000": "esbuild scripts/verify-9000-sides.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-9000.mjs --log-level=warning && node node_modules/.cache/verify-9000.mjs",
     "verify:8300": "esbuild scripts/verify-8300-cab.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-8300.mjs --log-level=warning && node node_modules/.cache/verify-8300.mjs",
     "verify:gokurakubashi": "esbuild scripts/verify-gokurakubashi-platform.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-gokurakubashi-platform.mjs --log-level=warning && node node_modules/.cache/verify-gokurakubashi-platform.mjs",
     "verify:seating": "esbuild scripts/verify-seating.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/seat.mjs && node node_modules/.cache/seat.mjs",
