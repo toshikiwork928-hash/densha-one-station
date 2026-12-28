@@ -95,6 +95,10 @@ F09 [石津川〜湊〜堺](../minato-city.md)　verify:minato-city、verify:rai
 
 F09 [泉大津〜浜寺公園](../takaishi-kit.md) の上下、軽量・通常、12経路の高架柱、北助松の道路橋を確認。SOUTH_PIERS=1 で高石側を検査する。
 
+### 七道・蛸地蔵の駅構造候補
+
+F09、関連する運転・乗降の維持確認。基準 `249f8ed`。リポジトリ直下で `node tools/stations/inventory.mjs`、`python3 -B tools/stations/assets.py`、`node tools/stations/check.mjs`。台帳の全駅、両画質の外殻の一致、対象14経路の床・開口・架線柱・車体・歩行の余地、普通車の扉と乗降位置、未取得時の従来描画を照合する。通常メニューの普通車で住ノ江〜堺、岸和田〜貝塚をそれぞれ両方向へ。PCとスマホ幅、通常と軽量、夜雨を確認。検査用定点の入口・屋根・改札・階段と運転中の画像を分け、浜寺と同じ画角でも比較する。[検査条件と結果](../station-architecture/qa.md) と [設計判断](../station-architecture/decisions.md) を参照。
+
 ### F09　空港線と紀ノ川の公開前確認
 
 [撮影と検査手順](../south-three/README.md)で空港線3駅の夜雨・上下、屋根下の黄帯と白線、上下道路の間隔、紀ノ川の河岸、対象外13駅間を本番相当版と比較する。路面判定、建築限界は本番からの新規地点と既存地点を分ける。通常入口で画質「低」のタッチ操作も確かめる。
