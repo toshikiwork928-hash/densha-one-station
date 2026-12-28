@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
 import { catenaryPoles } from './catenary';
+import { supportBounds, WALK_HEIGHT } from './platform-supports';
 
 type Slab = THREE.Mesh<THREE.BoxGeometry>;
 interface Area { x0: number; x1: number; z0: number; z1: number }
@@ -41,7 +42,7 @@ export function platformClearance(ctx: GameContext) {
     const floor = height/2;
     function record() {
       const {min,max} = box;
-      if (max.y < floor+.08 || min.y > floor+2.05 || min.x > width/2+.3 || max.x < -width/2-.3 ||
+      if (max.y < floor+.08 || min.y > floor+WALK_HEIGHT || min.x > width/2+.3 || max.x < -width/2-.3 ||
           min.z > depth/2 || max.z < -depth/2) return;
       list.push({x0:min.x,x1:max.x,z0:min.z,z1:max.z});
     }
@@ -51,6 +52,22 @@ export function platformClearance(ctx: GameContext) {
       if (mesh instanceof THREE.InstancedMesh && (mesh.userData.stationFixture || mesh.userData.platformObstacle)) {
         if(mesh.userData.stationFixture==='detail')return;
         const local=new THREE.Matrix4();
+        if (mesh.userData.platformObstacle === 'supports') {
+          if (!mesh.boundingSphere) mesh.computeBoundingSphere();
+          sphere.copy(mesh.boundingSphere!).applyMatrix4(transform);
+          if (Math.abs(sphere.center.x) > width/2+sphere.radius+.3 || Math.abs(sphere.center.z) > depth/2+sphere.radius) return;
+          for (let i = 0; i < mesh.count; i++) {
+            mesh.getMatrixAt(i, local);
+            local.premultiply(transform);
+            const scaleY = p.setFromMatrixColumn(local, 1).length();
+            if (!scaleY) continue;
+            for (const foot of supportBounds(g, scaleY)) {
+              box.copy(foot).applyMatrix4(local);
+              record();
+            }
+          }
+          return;
+        }
         if(!g.boundingBox)g.computeBoundingBox();
         for(let i=0;i<mesh.count;i++){
           mesh.getMatrixAt(i,local);
@@ -89,7 +106,7 @@ export function platformClearance(ctx: GameContext) {
     }
     // 直接の子でない、回転・平行移動された駅設備も含める。
     slab.parent?.traverse(o => {
-      if (o === slab || !(o instanceof THREE.Mesh) || o.geometry.userData.stationEnds || o.userData.boardingReference || o.material.name === 'platform-slab') return;
+      if (o === slab || !(o instanceof THREE.Mesh) || o.geometry.userData.stationEnds || o.userData.platformObstacle || o.userData.boardingReference || o.material.name === 'platform-slab') return;
       o.updateWorldMatrix(true,false); read(o);
     });
     for (const mesh of parts) read(mesh);

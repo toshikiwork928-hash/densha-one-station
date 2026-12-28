@@ -14,7 +14,7 @@
 | F02、F11 | 編成の選択可否、冷房の局所形状と搭載座標を混同しない | npm run verify:vehicles / verify:roof-seams。npm run verify:classic-cooler / verify:side-display-corners | 先頭/中間/最後尾、車両選択プレビュー・本編の車外、同角度で比較 |
 | F03 | 扉が閉まる前や停止信号では発車しない | npm run verify:routes / verify:haruki-layout。信号と発車の全ルート対応は未確認 | 待避駅の出発をノッチで操作し、赤・戸閉めで抑止、進行で発車 |
 | F04 | NPCの描画、原ダイヤ、待避解放の整合 | npm run verify:oncoming / verify:airport-jr / verify:real-diagram | 春木7:05準急で接続と通過待ち、関空線で条件に合う離合 |
-| F05 | 先端柵・連絡口と待ち位置。停車・全開中の客用扉で降車後に乗車し、閉扉・通過で動かない | npm run verify:door-motion / verify:boarding -- --all / verify:platform-clearance / verify:platform-door-sides / verify:gokurakubashi | 昼夜・軽量のホーム定点で先端の往復なし、降車→乗車→戸閉、次便待ち、再プレー。区間ゴールで誤って乗車しない。浜寺公園8:03待避中、対向なんば行き外側副線は左開・右閉。 |
+| F05 | 先端柵・連絡口と待ち位置。新今宮の柱脚34本と通路、なんばの先端9面と折返し柵、分割床・勾配、駅規模別の人数上限。停車・全開中の客用扉で降車後に乗車し、閉扉・通過で動かない | npm run verify:door-motion / verify:boarding -- --all / verify:platform-clearance / verify:platform-door-sides / verify:gokurakubashi | [通常入口と合成検査を区別](../platform-passenger-safety/integration.md)し、上下普通の新今宮では外側と中央島を確認。昼夜・軽量のホーム定点で先端の往復なし、降車→乗車→戸閉、次便待ち、再プレー。区間ゴールで誤って乗車しない。浜寺公園8:03待避中、対向なんば行き外側副線は左開・右閉。 |
 | F06 | 待避音と構内放送は独立。停止中・ポーズで走行音を継続しない | npm run verify:announcements（文面・音源/条件用）。走行音の主観確認は別 | 準急で接近→通過→遠ざかる音、接続相手が停車中の無音、日英、効果音と放送の音量操作 |
 | F07、F12 | 悪天候→晴/霧、手動、再プレーで運転台の休止位置と位相が一致 | npm run verify:cab-weather（13形状×3画質×雨雪、寸法変更検査） | 運転台で雨→晴、雪→霧、手動、再プレー。外視点で休止し運転台に戻る。車種・画質変更でWebGL警告が生じないことを `QA_TOOLS=output/browser node scripts/qa-windshield-resize.cjs` でも検査（ローカルブラウザ依存）。 |
 | F08 | ポーズ・リプレイ・タッチで時刻やHUDが壊れない | npm run verify:stop-hud（表示状態・誤差符号・満点境界）。機種別の物理端末は未確認 | PC・スマホの縦画面で運転→停車→結果・リプレイ。タッチとカメラ切替。中央停車HUDと通常距離の排他、警報・通過駅・停車確定の各状態。 |

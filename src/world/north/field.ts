@@ -3,6 +3,7 @@ import { NAMBA_WEST_EAVE } from '../../route/namba-sites';
 import { landscapeGroup, plantBeds, broadleafMaterial } from '../field/vegetation';
 import {senshuBanks} from '../field/senshu-banks';
 import {platformClearance} from '../platform-clearance';
+import { registerPlatformSupports } from '../platform-supports';
 import {stationFootMesh,type StationFoot} from '../station-finish';
 import {PLATFORM_TOP} from '../platform-level';
 import {cullByDistance} from '../cull';
@@ -198,8 +199,10 @@ export function finishNorth(ctx:GameContext){
         }
       });
       o.computeBoundingSphere();o.receiveShadow=!kit.low;o.castShadow=!kit.low&&!detail;
-      // The passenger walk map reads ordinary meshes, not instance matrices.
-      // Keep its previous furniture footprints separate from the rendered kit.
+      // Furniture uses separate proxies. Walkable-height supports can also
+      // belong to a hall outside the slab's parent, or directly to the scene.
+      if (!detail && (name === 'NM_Post' || name === 'NM_Capital' || name === 'NM_Brace'))
+        registerPlatformSupports(o);
       if(parent!==ctx.scene)o.userData.boardingReference=true;
       parent.add(o);o.updateWorldMatrix(true,false);
       if(name==='NM_RoofLot'&&!detail)toRoof=o.matrixWorld.clone().multiply(matrices[0]).invert();

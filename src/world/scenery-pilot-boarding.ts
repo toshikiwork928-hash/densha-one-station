@@ -1,3 +1,4 @@
+import { platformDemand } from './platform-demand';
 import { insidePlatform } from './platform-end';
 import * as THREE from 'three';
 import type { GameContext } from '../core/context';
@@ -26,6 +27,7 @@ interface Passenger {
   gone?: boolean;
   alighted?: boolean;
   journey?: Journey;
+  priority?: number;
 }
 interface Slot { shell: THREE.Mesh<THREE.BufferGeometry, THREE.Material[]>; material: number; edge: THREE.Vector3; entry: THREE.Vector3; ordinal: number }
 
@@ -42,7 +44,7 @@ export function platformBoardingTrains(ctx: GameContext, opposing = false) {
   return list;
 }
 const referenceMat = new THREE.MeshBasicMaterial();
-const MAX_DRAW = 16, MAX_BOARD = 8, CELL = 165, MAX_WALK = 8.6;
+const MAX_DRAW = 16, CELL = 165, MAX_WALK = 8.6;
 const margin = .36;
 
 // 一部の専用駅では元の床が結合メッシュ。その箱と同じ行列の判定面だけを作る。
@@ -188,7 +190,7 @@ function safeWaiting(ctx: GameContext, candidates: Passenger[], clear: ReturnTyp
     const {slab, face, origin} = p, {width, depth} = slab.geometry.parameters;
     const others = byFloor.get(slab) ?? [];
     const rank = others.filter(q => q.face === face).length;
-    if (rank >= Math.ceil(depth / 20)) continue;
+    if (rank >= Math.min(platformDemand(p.station).waiting, Math.ceil(depth / 20))) continue;
     // Keep the area ahead of a short train clear. Reserve a waiting place
     // near the first car on the passing track, without assuming a door pitch.
     const stop = stops.get(p.station);
@@ -230,7 +232,7 @@ function safeWaiting(ctx: GameContext, candidates: Passenger[], clear: ReturnTyp
 }
 
 export function pilotBoarding(ctx: GameContext, clear = platformClearance(ctx),
-  trace?: (person: Passenger, journey: Journey) => void) {
+  trace?: (person: Passenger, journey: Journey) => void, waitingTrace?: (person: Passenger) => void) {
   const train = ctx.scene.getObjectByName('playerTrain');
   const all = safeWaiting(ctx, passengers.get(ctx.scene) ?? [], clear);
   const cells = nearCells(all), byStation = new Map<string, Passenger[]>(), floors = new Map<string, BoardingSlab[]>();
@@ -242,6 +244,7 @@ export function pilotBoarding(ctx: GameContext, clear = platformClearance(ctx),
   });
   if (!all.length && !floors.size) return () => 0;
   for (const p of all) {
+    waitingTrace?.(p);
     const list = byStation.get(p.station);
     if (list) list.push(p); else byStation.set(p.station, [p]);
   }
@@ -259,9 +262,10 @@ export function pilotBoarding(ctx: GameContext, clear = platformClearance(ctx),
   ctx.events.on('doorOpen', ({index}) => { opened = index; });
 
   const pWorld = new THREE.Vector3(), pLocal = new THREE.Vector3(), d = new THREE.Vector3();
-  const corner = new THREE.Vector3();
+  const corner = new THREE.Vector3(), body = new THREE.Sphere(new THREE.Vector3(), 1.15);
   function plan(calling: PlatformTrain, tout: number) {
     const station = ctx.route.stations[calling.station].name;
+    const demand = platformDemand(station);
     const waiting = (byStation.get(station) ?? []).filter(p => !p.gone);
     const people = waiting.concat(exits.filter(p => p.station === station));
     const slots = openSlots(calling.train, waiting, floors.get(station) ?? []);
@@ -278,7 +282,7 @@ export function pilotBoarding(ctx: GameContext, clear = platformClearance(ctx),
     // A departing service at the very beginning of the route has no inbound riders.
     // Reserve a clear path from the sill into the platform, then along the platform.
     let ready = 0, off = 0;
-    const limit = calling.train === train && calling.station === 0 ? 0 : calling.train.children.length >= 5 ? 2 : 1;
+    const limit = calling.train === train && calling.station === 0 ? 0 : demand.alight;
     const openings = [...slots].flatMap(([slab, faces]) => [...faces].flatMap(([face, values]) =>
       values.map(slot => ({slab, face, slot})))).sort((a, b) => a.slot.ordinal - b.slot.ordinal);
     for (const {slab, face, slot} of openings) {
@@ -308,7 +312,7 @@ export function pilotBoarding(ctx: GameContext, clear = platformClearance(ctx),
       return distance <= MAX_WALK ? [{ p, slot, distance }] : [];
     })).sort((a, b) => a.distance - b.distance);
     for (const { p, slot } of ranked) {
-      if (used.size >= MAX_BOARD) break;
+      if (used.size >= demand.board) break;
       if (p.journey || used.has(slot.ordinal)) continue;
       // After everyone has cleared the platform edge, the same door can be reused.
       const points = journeyFor(p, slot, people, clear, calling.train);
@@ -318,7 +322,7 @@ export function pilotBoarding(ctx: GameContext, clear = platformClearance(ctx),
     }
   }
 
-  return (actors: Actors, time: number) => {
+  return (actors: Actors, time: number, view?: THREE.Frustum) => {
     const s = ctx.state, replay = ctx.cameraMode === 'replay';
     calls.length = 0;
     if (s.state === 'dwell' && s.train.v === 0 && !replay && train && opened >= 0 &&
@@ -350,9 +354,19 @@ export function pilotBoarding(ctx: GameContext, clear = platformClearance(ctx),
     const camera = ctx.camera.position;
     const nearby = cells.get(Math.floor(camera.x / CELL) + ':' + Math.floor(camera.z / CELL));
     if (!nearby && !exits.length) return 0;
-    // 描画上限に達しても、乗車動作は画面外で進む。近くの人と動作中の人を優先。
-    const visible = (nearby ?? []).concat(replay ? [] : exits.filter(p => !p.journey || s.t >= p.journey.start)).filter(p => (!p.gone || replay) && p.world.distanceToSquared(camera) < CELL ** 2)
-      .sort((a, b) => Number(!!b.journey) - Number(!!a.journey) || a.world.distanceToSquared(camera) - b.world.distanceToSquared(camera));
+    // Keep a person on the platform after they step off the train. Giving
+    // their slot straight back to someone behind the camera makes them pop
+    // out and back in as other riders board. Keep the same 16-person budget.
+    const visible = (nearby ?? []).concat(replay ? [] : exits.filter(p => !p.journey || s.t >= p.journey.start))
+      .filter(p => (!p.gone || replay) && p.world.distanceToSquared(camera) < CELL ** 2);
+    if (visible.length > MAX_DRAW) {
+      for (const p of visible) {
+        body.center.copy(p.world).y += .85;
+        const tier = p.journey || p.alighted ? 0 : view && !view.intersectsSphere(body) ? 2 : 1;
+        p.priority = tier * CELL ** 2 + p.world.distanceToSquared(camera);
+      }
+      visible.sort((a, b) => a.priority! - b.priority!);
+    }
     let count = 0;
     for (const p of visible) {
       if (count >= MAX_DRAW) break;

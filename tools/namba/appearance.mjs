@@ -111,8 +111,8 @@ globalThis.look={
   },
   finish(){
     assert.equal(position,slots.length);
-    // The last street row is a probe of the next generator state used by
-    // the first platform. It must not count towards the size of the roads.
+    // The last row probes the state immediately after the last road.
+    // It must not count towards the size of the roads.
     entries.street.size--;
     for(const [key,layer] of Object.entries(entries)){
       assert(layer.outer.rows>0&&layer.outer.draws>0,id+' '+key);
@@ -162,7 +162,12 @@ function instrument(path){
   }else if(path.endsWith('motion.ts')){
     random('street',274683);
     after('bounds: new THREE.Box3().setFromPoints(part) });','paths.at(-1).measuredS=sl[start][0];');
-    swap('...platformPaths(ctx, clear)','{width:7,length:80,platformSide:1}');
+    // Older references appended platform patrols after the real streets.
+    // Probe the same first state on either side of that change. A short
+    // test road skips the pedestrian lottery just like the old platform.
+    const probe = '{width:7,length:56,platformSide:1}';
+    if (s.includes('...platformPaths(ctx, clear)')) swap('...platformPaths(ctx, clear)', probe);
+    else swap('return selected.map(road => {', 'return [...selected, ' + probe + '].map(road => {');
     after('].map(road => {','look.road(road);');
   }else if(path.endsWith('urban.ts')){
     random('block',403801);

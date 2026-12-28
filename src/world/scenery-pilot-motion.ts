@@ -146,12 +146,9 @@ export function attachPilotMotion(ctx: GameContext): SceneryPilotLayer {
     const camera = ctx.camera.position;
     let nc = 0;
     actors.begin(ctx.light.night);
-    let np = boarding(actors, time);
-    if (mobile) {
-      // スマホでは動的な街路の影は無いので、画面外の車体・歩行者パーツは転送しない。
-      ctx.camera.updateWorldMatrix(true, false);
-      frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(ctx.camera.projectionMatrix, ctx.camera.matrixWorldInverse));
-    }
+    ctx.camera.updateWorldMatrix(true, false);
+    frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(ctx.camera.projectionMatrix, ctx.camera.matrixWorldInverse));
+    let np = boarding(actors, time, frustum);
     const nearby = cells.get(Math.floor(camera.x / STREET_CELL) + ':' + Math.floor(camera.z / STREET_CELL));
     if (nearby) for (const s of nearby) {
       const { road, pace, dir, drive } = s;

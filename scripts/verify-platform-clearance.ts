@@ -10,6 +10,7 @@ import { attachPilotMotion } from '../src/world/scenery-pilot-motion';
 import { buildWakayamashi } from '../src/world/wakayamashi';
 import { buildCatenary } from '../src/world/catenary';
 import { platformClearance } from '../src/world/platform-clearance';
+import { registerPlatformSupports, supportBounds } from '../src/world/platform-supports';
 import { P } from '../src/world/batch';
 const sink: any = new Proxy(() => {}, {
   get: (_, k) => k === 'data' ? new Uint8ClampedArray(4) : sink, set: () => true, apply: () => sink,
@@ -34,6 +35,46 @@ Object.assign(globalThis, { window: { innerWidth: 1129, innerHeight: 938, device
     new THREE.Vector3(0,.55,z),new THREE.Vector3(-3.95,.55,z),true);
   assert(!path(-98), 'path intersects nested column');
   assert(path(-65), 'clear boarding gate');
+}
+
+// The same multi-leg part can live outside the platform subtree. The upper
+// beam must not close the aisle unless an actual shorter copy puts it in reach.
+{
+  const scene = new THREE.Scene(), deck = new THREE.Group(), hall = new THREE.Group();
+  scene.add(deck, hall);
+  deck.position.set(19, 5, 46);
+  deck.rotation.set(.03, .7, 0);
+  hall.position.copy(deck.position);
+  hall.rotation.copy(deck.rotation);
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(9, 1, 40));
+  slab.position.y = -.5;
+  deck.add(slab);
+  const boxes = [
+    new THREE.BoxGeometry(.32, 3, .344).translate(-1.8, 1.5, 0),
+    new THREE.BoxGeometry(.32, 3, .344).translate(1.8, 1.5, 0),
+    new THREE.BoxGeometry(5, .3, 2).translate(0, 3, 0),
+  ];
+  const g = new THREE.BufferGeometry();
+  const vertices = boxes.flatMap(b => Array.from(b.toNonIndexed().attributes.position.array));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  const mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial(), 3);
+  mesh.userData.boardingReference = true;
+  mesh.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, 0, 0));
+  mesh.setMatrixAt(1, new THREE.Matrix4().makeScale(1, .6, 1).setPosition(0, 0, 6));
+  mesh.setMatrixAt(2, new THREE.Matrix4().makeRotationY(Math.PI/2).setPosition(0, 0, -6));
+  hall.add(mesh);
+  registerPlatformSupports(mesh);
+  const clear = platformClearance({scene} as GameContext);
+  const through = (x: number, z: number) => clear.boardingSegment(slab,
+    new THREE.Vector3(x, .5, z - .7), new THREE.Vector3(x, .5, z + .7), false);
+  assert(!through(-1.8, 0) && !through(1.8, 0), 'both feet');
+  assert(through(0, 0) && through(1.15, 0), 'usable gap between feet');
+  assert(!through(0, 6) && through(3, 6), 'non-unit vertical scale');
+  assert(!through(0, -7.8) && through(0, -6), 'rotated supports');
+  const slant = new THREE.BufferGeometry();
+  slant.setAttribute('position', new THREE.Float32BufferAttribute([0,0,0, 4,4,0, 0,0,.5], 3));
+  const [part] = supportBounds(slant);
+  assert(Math.abs(part.max.x - 2.05) < 1e-6, 'clip a diagonal crossing walking height');
 }
 
 function probe(id: string) {

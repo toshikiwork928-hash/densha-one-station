@@ -7,7 +7,9 @@ import { loadSouth } from '../src/world/field/south';
 import { buildWakayamadaigakumae } from '../src/world/wakayamadaigakumae';
 import { P } from '../src/world/batch';
 import { platformClearance } from '../src/world/platform-clearance';
+import { platformDemand } from '../src/world/platform-demand';
 import { insidePlatform } from '../src/world/platform-end';
+import { verifyNorthSupports } from './verify-platform-supports';
 import { trackLines } from '../src/route/service';
 import { loopTracks } from '../src/world/track-mesh';
 import { coastalThirdTracks } from '../src/world/coastal-stations';
@@ -122,10 +124,12 @@ function testTrain(ctx: GameContext, parts: TrainKind[]) {
     train,
   };
 }
-const traces: {off:boolean; start:number; end:number; door:number}[] = [];
+const traces: {off:boolean; start:number; end:number; door:number; slab:THREE.Mesh; face:number; world:THREE.Vector3}[] = [];
+const waiting = new Map<THREE.Mesh, number[]>();
 type Body = { p: THREE.Vector3; coat: number; swing: number; step: number };
 function driver(ctx: GameContext, state: {t:number}) {
   const clear = platformClearance(ctx);
+  waiting.clear();
   const draw = pilotBoarding(ctx, clear, (p, j) => {
     const {edge, entry, shell, material} = j.slot;
     assert(shell.material[material].userData.doorsOpen);
@@ -139,7 +143,17 @@ function driver(ctx: GameContext, state: {t:number}) {
       assert(clear.boardingSegment(p.slab,points[i-1],points[i],i===points.length-1));
     }
     const start = j.start, end = j.start + j.length / j.pace;
-    traces.push({off:!!p.alighted,start,end,door:j.slot.ordinal});
+    traces.push({off:!!p.alighted,start,end,door:j.slot.ordinal,slab:p.slab,face:p.face,world:p.world.clone()});
+  }, p => {
+    const {origin: o, slab, face} = p;
+    const {width, height, depth} = slab.geometry.parameters;
+    assert(Math.abs(o.y - height/2) < .0001 && Math.abs(o.x) <= width/2 - 1.269, p.station + ' waiting footprint');
+    assert(insidePlatform(slab, o.z) && clear.boardingSegment(slab, o, o, false), p.station + ' waiting clearance');
+    assert(o.clone().applyMatrix4(slab.matrixWorld).distanceTo(p.world) < .001, 'world contact');
+    const count = waiting.get(slab) ?? [0, 0, 0];
+    count[face + 1]++;
+    waiting.set(slab, count);
+    assert(count[face + 1] <= Math.min(platformDemand(p.station).waiting, Math.ceil(depth / 20)));
   }); let p: THREE.Vector3, bodies: Body[] = [];
   const actors = {place(x:THREE.Vector3){p=x.clone();},walk(coat:number,_stride:number,swing:number,_bag:boolean,_t:number,step:number){bodies.push({p,coat,swing,step});}} as ReturnType<typeof pilotActors>;
   return (t:number) => {
@@ -329,6 +343,7 @@ for (const [id, serviceKind, target, cars, low] of full ? matrix : standard) {
     buildWakayamadaigakumae(ctx);
     finishKoya(ctx,[]); finishNorth(ctx); installSeating(ctx); guards(ctx);
   }
+  verifyNorthSupports(ctx, full);
   releaseOsmData();
   const {at,doors} = testTrain(ctx,Array.from({length:service?.cars ?? 5},(_,i)=>!service?'commuter-new':i===service.cars-1&&service.kind==='commuter-new'?'commuter-1000':service.kind));
   const frame = driver(ctx,state);
@@ -344,16 +359,28 @@ for (const [id, serviceKind, target, cars, low] of full ? matrix : standard) {
     traces.length=0;
     frame(0);
     const off=traces.filter(t=>t.off), on=traces.filter(t=>!t.off);
-    assert(off.length<=2 && on.length<=8);
+    const demand = platformDemand(station.name);
+    assert(off.length <= demand.alight && on.length <= demand.board);
+    if (i === 0) assert.equal(off.length, 0, 'no incoming passengers at route start');
+    else if (full) assert(off.length > 0, station.name + ' no alighting');
+    const available = on.reduce((n,t,k) => on.findIndex(q => q.slab === t.slab && q.face === t.face) === k
+      ? n + waiting.get(t.slab)![t.face + 1] : n, 0);
+    assert(available >= on.length);
+    assert.equal(new Set(on.map(t => t.door)).size, on.length, 'one boarding passenger per available door');
     assert(Math.max(...off.map(t=>t.end)) < Math.min(...on.map(t=>t.start)));
-    console.log('call',id,low?'lite':'full',station.name,station.platform.side,on.length,off.length,on.map(t=>t.door).join(','));
+    console.log('call',id,low?'lite':'full',station.name,station.platform.side,on.length,off.length,on.map(t=>t.door).join(','),available-on.length);
     let moved = 0;
     for (let j=1;j<=52;j++) moved += frame(j*.2).filter(x=>x.swing>0).length;
-    frame(18);
+    const rest = frame(18);
+    assert(rest.every(q => !q.swing));
+    for (const t of off) if (t.world.distanceTo(camera.position) < 165)
+      assert(rest.some(q => q.p.distanceTo(t.world) < .001), station.name + ' alighted passenger disappeared');
     if (moved && on.length) served.push(station.name);
     else skipped.push(station.name);
   }
   console.log(id,{cars,served,skipped});
+  if (full) console.log('waiting', id, [...waiting.values()].reduce((n, row) => n + row[0] + row[2], 0));
+  if (full) assert.deepEqual(skipped, [], 'missing boarding on ' + id);
   assert(served.length >= 1, id + ' must show a real wait-to-board movement');
 }
 console.log('painted door sill checks',painted);
