@@ -12,7 +12,7 @@ const info = new Map([
 ]);
 const hm = (time: number) => `${Math.floor(time / 3600)}:${String(Math.floor(time / 60) % 60).padStart(2,'0')}`;
 const stamp = (route: {startClock: number}, sec: number) => hm(route.startClock + sec);
-let pairs = 0, stops = 0, origins = 0, goals = 0;
+let pairs = 0, northPairs = 0, stops = 0, origins = 0, goals = 0;
 const courses = new Set<string>();
 for (const original of Object.values(ROUTES)) {
   const copy = structuredClone(original);
@@ -33,6 +33,7 @@ for (const original of Object.values(ROUTES)) {
     assert.deepEqual(scheduledOvertakes(route, { ...train, no: '1715' }, service, state.fromIndex, state.endIndex), []);
     assert.deepEqual(scheduledOvertakes(route, train, { ...service, id: 'airport' }, state.fromIndex, state.endIndex), []);
     pairs++;
+    if (route.id === 'namba-izumisano') northPairs++;
     for (const p of plans) {
       const { encounter:e, index, lane, stop, length } = p, station = route.stations[index];
       courses.add(route.id); stops++;
@@ -67,8 +68,11 @@ for (const original of Object.values(ROUTES)) {
     }
   }
 }
-assert.equal(pairs,71);
-assert.equal(courses.size,6);
+// 本線北側の追加9停車駅から選ぶ36区間と従来の71区間を別々に守る。
+assert.equal(pairs - northPairs, 71);
+assert.equal(northPairs, 36);
+assert(courses.has('namba-izumisano'));
+assert.equal(courses.size, 7);
 assert(origins > 0 && goals > 0);
 console.log({ pairs, stoppedAppearances: stops, origins, goals, courses: [...courses] });
 
