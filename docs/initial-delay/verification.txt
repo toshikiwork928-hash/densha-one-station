@@ -1,0 +1,658 @@
+遅延回復の初期遅延を最大600秒にする候補　検証記録
+基準 249f8edfa39d7e8a2853ac66241a10cf766485c0
+運転・表示・単体検査 4c87613a745998e7b065ec703d8aa56320de68f0
+通常メニューの検査 c767503fe750e47e9dbde6d4d490e2aea15ab119
+検査環境 Node.js 24.22.3、Linux、Chromium 156、ソフトウェア描画。検査は2026年12月28日（UTC）。ゲームの時計は日本時間。
+実行ログと画面の値から抜粋。npmの更新通知、配布ファイル一覧、ルートごとの長い駅名列は省略。
+実機、音量や聞こえ方、各駅での乗降の未確認事項は同じディレクトリのREADMEを参照。
+
+■ 最終のビルドと必須回帰。type は追加の検査用TypeScriptの型検査
+03:19:05 start build
+03:24:23 ok build
+03:24:23 start verify:critical
+03:28:39 ok verify:critical
+03:28:39 start verify:initial-delay
+03:30:41 ok verify:initial-delay
+03:30:41 start type
+03:33:18 ok type
+
+■ npm run verify:initial-delay
+
+> densha-one-station@0.2.0 verify:initial-delay
+> esbuild scripts/verify-initial-delay.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-initial-delay.mjs --log-level=warning && node node_modules/.cache/verify-initial-delay.mjs
+
+{
+  pairs: 107,
+  stoppedAppearances: 122,
+  origins: 12,
+  goals: 28,
+  courses: [
+    'namba-izumisano',
+    'shiokaze-up',
+    'kishiwada',
+    'izumisano',
+    'nankai-through-up',
+    'namba-kishiwada-up',
+    'sakai-izumisano-up'
+  ]
+}
+4302 [
+  {
+    station: '泉大津',
+    train: '1702',
+    label: '急行',
+    arrival: '7:11',
+    departure: '7:12'
+  },
+  {
+    station: '高石',
+    train: '0202',
+    label: '特急ラピートβ',
+    arrival: '7:20',
+    departure: '7:20'
+  },
+  {
+    station: '高石',
+    train: '3808',
+    label: '区急',
+    arrival: '7:23',
+    departure: '7:23'
+  },
+  {
+    station: '浜寺公園',
+    train: '2108',
+    label: '空港急行',
+    arrival: '7:31',
+    departure: '7:31'
+  }
+]
+┌─────────┬────────────┬───────┬────────────┬────────────┬──────┬───────────────────────────────────────────────────────────────┐
+│ (index) │ mode       │ delay │ open       │ leave      │ held │ active                                                        │
+├─────────┼────────────┼───────┼────────────┼────────────┼──────┼───────────────────────────────────────────────────────────────┤
+│ 0       │ 'normal'   │ 0     │ '18:22:20' │ '18:22:40' │ 0    │ '6608,6886,2194,6888,2196,0546,6890,1720,0716,6524,6892'      │
+│ 1       │ 'recovery' │ 20    │ '18:22:40' │ '18:23:00' │ 0    │ '6608,6886,2194,6888,2196,0546,6890,1720,0716,6524,6892'      │
+│ 2       │ 'timeOnly' │ 0     │ '18:22:20' │ '18:22:40' │ 0    │ '6608,6886,2194,6888,2196,0546,6890,1720,0716,6524,6892'      │
+│ 3       │ 'recovery' │ 45    │ '18:23:05' │ '18:23:53' │ 28.5 │ '6608,6886,2194,6888,2196,0546,6890,1720,0716,6524,2198,6892' │
+│ 4       │ 'recovery' │ 60    │ '18:23:20' │ '18:23:53' │ 13.5 │ '6608,6886,2194,6888,2196,0546,6890,1720,0716,6524,2198,6892' │
+│ 5       │ 'recovery' │ 600   │ '18:32:20' │ '18:32:40' │ 0    │ '6886,6888,2196,6890,1720,0716,6524,2198,6892,7004'           │
+└─────────┴────────────┴───────┴────────────┴────────────┴──────┴───────────────────────────────────────────────────────────────┘
+接続 堺 0 放送 2 音 true
+接続 堺 600 放送 0 音 false
+接続 泉大津 0 放送 2 音 true
+接続 泉大津 600 放送 0 音 false
+通し namba-izumisano express 17-21 0 18:27:22.0 遅れ 10 短縮 対象外 停車 1 通過 3 得点 [ 38.1, 16.6, 20 ]
+通し namba-izumisano express 17-21 20 18:27:23.0 遅れ 11 短縮 9 停車 1 通過 3 得点 [ 30.5, 13.8, 20 ]
+通し namba-izumisano express 17-21 60 18:28:13.4 遅れ 61.4 短縮 12.1 停車 1 通過 3 得点 [ 30.5, 32.1, 20 ]
+通し namba-izumisano express 17-21 600 18:37:00.0 遅れ 588 短縮 12 停車 1 通過 3 得点 [ 30.5, 32, 20 ]
+通し namba-izumisano express all 600 18:42:31.4 遅れ 356.4 短縮 243.6 停車 8 通過 19 得点 [ 30.5, 36.7, 20 ]
+通し namba-izumisano local all 600 8:44:38.9 遅れ 38.9 短縮 561.1 停車 27 通過 0 得点 [ 30.6, 34.9, 20 ]
+最大設定の発車検査 {
+  choices: 101,
+  pairs: 5928,
+  origins: 841,
+  exchanges: 8,
+  dynamic: 29,
+  fixed: 12
+}
+先行列車が合流する駅での発車検査 { merging: 84, heldStandard: 15, heldCustom: 84 }
+
+■ npm run build の放送検査とビルド結果
+
+> densha-one-station@0.2.0 build
+> tsc --noEmit && npm run verify:announcements && vite build
+
+
+> densha-one-station@0.2.0 verify:announcements
+> esbuild scripts/verify-announcements.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-announcements.mjs --log-level=warning && node node_modules/.cache/verify-announcements.mjs
+
+{
+  stages: 12851,
+  intros: 3262,
+  limitedDepartures: Map(2) { 'southern' => 367, 'limited' => 633 },
+  localCalls: 65732,
+  platformDepartures: 825,
+  matched: 12084,
+  overrides: 1528,
+  seenOrigins: Set(5) { 'なんば', '和歌山市', '和歌山港', '春木', '関西空港' },
+  stations: 51
+}
+{ visits: 90, connections: 80, passing: 40, startsInside: 24 }
+nankai-through noon local {
+  stops: 13,
+  warnings: 13,
+  waiting: 3,
+  byStation: {
+    '岸和田': [ '発車' ],
+    '泉大津': [ '接近', '到着', '発車' ],
+    '高石': [ '通過', '発車' ]
+  },
+  loudness: { '泉大津': 11.701011268704038, '高石': 19.22113784263679 }
+}
+nankai-through-up noon local {
+  stops: 13,
+  warnings: 13,
+  waiting: 3,
+  byStation: { '堺': [ '発車' ], '高石': [ '通過', '発車' ], '泉大津': [ '接近', '到着', '発車' ] },
+  loudness: { '高石': 19.22113784263679, '泉大津': 11.700902270133174 }
+}
+nankai-through morning local {
+  stops: 13,
+  warnings: 13,
+  waiting: 5,
+  byStation: {
+    '岸和田': [ '発車' ],
+    '泉大津': [ '接近', '到着', '接近', '到着', '発車' ],
+    '浜寺公園': [ '通過', '発車' ]
+  },
+  loudness: { '泉大津': 11.701011268704038, '浜寺公園': 21.077568690853994 }
+}
+nankai-through evening local {
+  stops: 13,
+  warnings: 13,
+  waiting: 3,
+  byStation: { '岸和田': [ '発車' ], '泉大津': [ '通過', '接近', '到着', '発車' ] },
+  loudness: { '泉大津': 19.22113784263679 }
+}
+namba-up noon limited {
+  stops: 3,
+  warnings: 3,
+  waiting: 0,
+  byStation: { 'なんば': [ '発車' ] },
+  loudness: {}
+}
+namba-up noon southern {
+  stops: 3,
+  warnings: 3,
+  waiting: 0,
+  byStation: { 'なんば': [ '発車' ] },
+  loudness: {}
+}
+kishiwada-namba morning semiExpress {
+  stops: 14,
+  warnings: 14,
+  waiting: 5,
+  byStation: {
+    '春木': [ '発車' ],
+    '泉大津': [ '接近', '到着', '発車' ],
+    '高石': [ '通過', '通過', '発車' ],
+    '浜寺公園': [ '通過', '発車' ]
+  },
+  loudness: {
+    '泉大津': 13.077788838512857,
+    '高石': 19.221137842357088,
+    '浜寺公園': 21.077568690547274
+  }
+}
+airport-namba evening airport {
+  stops: 11,
+  warnings: 11,
+  waiting: 2,
+  byStation: { 'なんば': [ '発車' ], '岸和田': [ '接近', '到着', '発車' ] },
+  loudness: { '岸和田': 13.076779394289977 }
+}
+airport morning local {
+  stops: 2,
+  warnings: 2,
+  waiting: 0,
+  byStation: { '泉佐野': [ '発車' ] },
+  loudness: {}
+}
+vite v6.4.3 building for production...
+transforming...
+✓ 404 modules transformed.
+rendering chunks...
+computing gzip size...
+
+(!) Some chunks are larger than 1500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1m 4s
+
+■ npm run verify:critical
+
+> densha-one-station@0.2.0 verify:critical
+> npm run verify:vehicles && npm run verify:roof-seams && npm run verify:classic-cooler && npm run verify:cab-weather && npm run verify:intercar-gangways && npm run verify:door-motion && npm run verify:boarding && npm run verify:platform-door-sides && npm run verify:side-display-corners && npm run verify:stop-hud
+
+
+> densha-one-station@0.2.0 verify:vehicles
+> esbuild scripts/verify-vehicles.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-vehicles.mjs --log-level=warning && node node_modules/.cache/verify-vehicles.mjs
+
+8000系7編成・対向列車17本の組成、進行方向、車号、前面と屋上機器を確認しました。
+特急ラピートα・特急ラピートβの車両候補と妻面176点を確認しました。
+
+> densha-one-station@0.2.0 verify:roof-seams
+> esbuild scripts/verify-roof-seams.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-roof-seams.mjs --log-level=warning && node node_modules/.cache/verify-roof-seams.mjs --check
+
+{"results":[{"kind":"head","gaps":0,"maxMM":0,"sample":[]},{"kind":"mid","gaps":0,"maxMM":0,"sample":[]},{"kind":"pan","gaps":0,"maxMM":0,"sample":[]}],"floatingFlange":0,"tapered":[{"kind":"head","detached":0},{"kind":"mid","detached":0},{"kind":"pan","detached":0}]}
+
+> densha-one-station@0.2.0 verify:classic-cooler
+> esbuild scripts/verify-classic-cooler.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-classic-cooler.mjs --log-level=warning && node node_modules/.cache/verify-classic-cooler.mjs
+
+{
+  cars: 44,
+  coolers: 336,
+  templateVertices: 1578,
+  sharedWidth: 1.2558000087738037
+}
+
+> densha-one-station@0.2.0 verify:cab-weather
+> esbuild scripts/verify-cab-weather.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-cab-weather.mjs --log-level=warning && node node_modules/.cache/verify-cab-weather.mjs
+
+OK: 13 cab shells × three quality modes × rain/snow = 78 cases
+OK: 20 actual storage-size changes released old storage; same dimensions preserved
+
+> densha-one-station@0.2.0 verify:intercar-gangways
+> esbuild scripts/verify-intercar-gangways.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-intercar-gangways.mjs --log-level=warning && node node_modules/.cache/verify-intercar-gangways.mjs
+
+{
+  registered: 15,
+  representativeFormations: 36,
+  articulatedPairs: 166,
+  placementChecks: 498
+}
+
+> densha-one-station@0.2.0 verify:door-motion
+> esbuild scripts/verify-door-motion.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-door-motion.mjs --log-level=warning && node node_modules/.cache/verify-door-motion.mjs
+
+{
+  closeTimeline: [ 1, 0.84375, 0.5, 0.15624999999999956, 0 ],
+  headAndMidVariants: 32,
+  sideFacingTests: 128
+}
+
+> densha-one-station@0.2.0 verify:boarding
+> esbuild scripts/verify-scenery-pilot-boarding.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-boarding.mjs --log-level=warning && node node_modules/.cache/verify-boarding.mjs
+
+shiokaze {
+  cars: undefined,
+  served: [
+    '泉大津',   '松ノ浜',
+    '北助松',   '高石',
+    '羽衣',     '浜寺公園',
+    '諏訪ノ森', '石津川',
+    '湊',       '堺'
+  ],
+  skipped: []
+}
+shiokaze-up {
+  cars: undefined,
+  served: [
+    '堺',       '湊',
+    '石津川',   '諏訪ノ森',
+    '浜寺公園', '羽衣',
+    '高石',     '北助松',
+    '松ノ浜',   '泉大津'
+  ],
+  skipped: []
+}
+namba {
+  cars: undefined,
+  served: [
+    '堺',       '七道',
+    '住ノ江',   '住吉大社',
+    '粉浜',     '岸里玉出',
+    '天下茶屋', '新今宮',
+    'なんば'
+  ],
+  skipped: []
+}
+namba-up {
+  cars: undefined,
+  served: [
+    'なんば',   '新今宮',
+    '天下茶屋', '岸里玉出',
+    '粉浜',     '住吉大社',
+    '住ノ江',   '七道'
+  ],
+  skipped: [ '堺' ]
+}
+misaki-wakayamako { cars: undefined, served: [ '和歌山市' ], skipped: [] }
+misaki-wakayamako-up { cars: undefined, served: [ '和歌山市' ], skipped: [] }
+airport { cars: undefined, served: [ '泉佐野', 'りんくうタウン', '関西空港' ], skipped: [] }
+airport-up { cars: undefined, served: [ '関西空港', 'りんくうタウン', '泉佐野' ], skipped: [] }
+kishiwada-namba { cars: undefined, served: [ '泉大津' ], skipped: [] }
+mountain {
+  cars: undefined,
+  served: [ '橋本', '高野下', '紀伊神谷', '極楽橋' ],
+  skipped: [ '九度山' ]
+}
+mountain { cars: 2, served: [ '極楽橋' ], skipped: [] }
+mountain { cars: 4, served: [ '極楽橋' ], skipped: [] }
+mountain-up { cars: 2, served: [ '極楽橋' ], skipped: [] }
+mountain-up { cars: 4, served: [ '極楽橋' ], skipped: [] }
+painted door sill checks 146
+
+> densha-one-station@0.2.0 verify:platform-door-sides
+> esbuild scripts/verify-platform-door-sides.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-platform-door-sides.mjs --log-level=warning && node node_modules/.cache/verify-platform-door-sides.mjs
+
+{
+  routeDirections: 31,
+  variants: 460,
+  playerStops: 2884,
+  parkStops: 44,
+  playerDoorSidesDifferent: 0
+}
+{
+  counterLocal: 608,
+  counterSemi: 6,
+  counterDoorSidesDifferent: 289,
+  counterChanges: {
+    'namba-izumisano': 49,
+    'shiokaze-up': 38,
+    'nankai-through-up': 45,
+    'namba-kishiwada-up': 54,
+    'sakai-izumisano-up': 54,
+    'airport-namba': 49
+  }
+}
+
+> densha-one-station@0.2.0 verify:side-display-corners
+> esbuild scripts/verify-side-display-corners.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-side-display-corners.mjs --log-level=warning && node node_modules/.cache/verify-side-display-corners.mjs
+
+{ variants: 6, checks: 128, centerTextUV: 'unchanged' }
+
+> densha-one-station@0.2.0 verify:stop-hud
+> esbuild scripts/verify-stop-hud.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-stop-hud.mjs --log-level=warning && node node_modules/.cache/verify-stop-hud.mjs
+
+stop HUD: 14 visibility cases + scoring threshold/sign tests for all modes PASS
+
+■ 運行検査の日時
+02:19:50 start verify:real-diagram
+02:19:54 ok verify:real-diagram
+02:19:54 start verify:stages
+02:20:50 ok verify:stages
+02:22:16 start verify:routes
+02:58:17 ok verify:routes
+02:58:17 start verify:oncoming
+05:53:36 ok verify:oncoming
+05:53:36 start verify:airport-jr
+05:54:38 ok verify:airport-jr
+05:54:38 start verify:haruki-layout
+05:55:10 ok verify:haruki-layout
+
+■ 運行検査の実行ファイル。先に起動した4検査は上記の運転・表示版で再生成し、バイト単位で一致。左からコマンド、一致判定、変更前後のバイト数、SHA-256
+verify:real-diagram identical 793352 793352 52a28ae5b8acedf808f2be58dc663d12c750424f7bd2a62187fe4a6a28426e1e
+verify:stages identical 911854 911854 33ad54147aaf579d3a414560bf8c6bbacca2bd302cc0e148448c160b322d3514
+verify:routes identical 4343865 4343865 f0354755f602d69e5711196504b1f856bb4ec2edf93c128417435b3ac1f543cb
+verify:oncoming identical 6136239 6136239 59f4c50c3852e7464f667f877718e650599b24cfe31f1f388ce3904ae7b973ab
+
+■ npm run verify:real-diagram
+
+> densha-one-station@0.2.0 verify:real-diagram
+> esbuild scripts/verify-real-diagram-times.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-real-diagram-times.mjs --log-level=warning && node node_modules/.cache/verify-real-diagram-times.mjs
+
+Weekday 1717 / 4302: station calls, clocks, Haruki bay, formations and scheduled overtakes OK
+real diagram connection times: OK
+
+■ npm run verify:stages
+
+> densha-one-station@0.2.0 verify:stages
+> esbuild scripts/verify-stage-selection.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-stage-selection.mjs --log-level=warning && node node_modules/.cache/verify-stage-selection.mjs
+
+{ oldPairs: 9029, choices: 101, pairs: 5928 }
+{
+  waitingStarts: 19,
+  timedPassers: 20,
+  semiExpress: [ '1702', '0202', '3808', '2108' ]
+}
+{"directions":30,"choices":405,"pairs":12851,"presets":1136,"single":2232,"partial":8792,"fromWait":916,"toWait":858,"passed":22692,"byLine":{"shiokaze":11563,"airport":1208,"mountain":80}}
+
+■ npm run verify:routes
+
+> densha-one-station@0.2.0 verify:routes
+> esbuild scripts/verify-shiokaze.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-shiokaze.mjs --log-level=warning && node node_modules/.cache/verify-shiokaze.mjs
+
+尾崎の急行 morning: 18.1秒停車
+尾崎の急行 evening: 19.2秒停車
+尾崎の急行 night: 18.1秒停車
+全区間・4時間帯の383運行チェック成功
+
+■ npm run verify:oncoming
+
+> densha-one-station@0.2.0 verify:oncoming
+> esbuild scripts/verify-oncoming.ts --bundle --platform=node --format=esm --external:three --outfile=node_modules/.cache/verify-oncoming.mjs --log-level=warning --loader:.css=empty && node node_modules/.cache/verify-oncoming.mjs
+
+朝の一般車（列車番号単位）8300系・1000系・7100系・9000系: 54・43・6・2本
+対向列車検証: 185282373 件成功（実行 112 コース・時間帯、候補 28方向×4時間帯、0.1秒刻み、昼の湊停車普通直後の急行 2303 フレーム）
+
+■ npm run verify:airport-jr
+
+> densha-one-station@0.2.0 verify:airport-jr
+> esbuild scripts/verify-airport-jr.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-airport-jr.mjs --log-level=warning && node node_modules/.cache/verify-airport-jr.mjs
+
+cases は検査で指定した離合例3件を抜粋。
+{
+  "routes": 6,
+  "passes": 31,
+  "missed": 33,
+  "samples": 52018,
+  "cases": [
+    {
+      "id": "airport-up",
+      "time": "night",
+      "service": "airport",
+      "meet": "rapid-2115",
+      "t": 160,
+      "s": 3948,
+      "clock": 76660
+    },
+    {
+      "id": "airport",
+      "time": "noon",
+      "service": "airport",
+      "meet": "rapid-1033",
+      "t": 188.5,
+      "s": 6013,
+      "clock": 38133.5
+    },
+    {
+      "id": "airport",
+      "time": "evening",
+      "service": "airport",
+      "meet": "haruka-1816",
+      "t": 105,
+      "s": 3938,
+      "clock": 65985
+    }
+  ],
+  "seen": [
+    "airport-up/rapid",
+    "airport-up/haruka",
+    "airport-through-up/rapid",
+    "airport-through-up/haruka",
+    "airport-namba/rapid",
+    "airport-namba/haruka",
+    "airport/rapid",
+    "airport/haruka",
+    "airport-through/rapid",
+    "airport-through/haruka",
+    "airport-namba-up/rapid"
+  ]
+}
+
+■ npm run verify:haruki-layout
+
+> densha-one-station@0.2.0 verify:haruki-layout
+> esbuild scripts/verify-haruki-layout.ts --bundle --platform=node --format=esm --external:three --loader:.css=empty --outfile=node_modules/.cache/verify-haruki-layout.mjs --log-level=warning && node node_modules/.cache/verify-haruki-layout.mjs
+
+{
+  layouts: 12,
+  posts: 180,
+  pairs: 6,
+  minPoleClearance: 2.8999999999999986
+}
+
+■ node scripts/qa-initial-delay.cjs desktop
+desktop 通常入口を開く
+desktop 南海本線を選択
+desktop 夕の急行1717 泉大津から岸和田まで
+0-menu title   G
+0-dwell dwell 18:22:20  戸閉めまで 16秒 G
+20-menu title   G
+20-dwell dwell 18:22:40  戸閉めまで 16秒 G
+20-outside dwell 18:22:40  戸閉めまで 16秒 G
+600-menu title   G
+600-guide title   G
+600-dwell dwell 18:32:20  戸閉めまで 16秒 G
+600-outside dwell 18:32:20  戸閉めまで 16秒 G
+600-depart run 18:32:40  発車時 10分遅れ G
+600-brake run 18:32:40  発車時 10分遅れ G
+600-result result 18:37:00.6  G
+600-replay result 18:37:00.6  G
+600-retry dwell 18:32:20  戸閉めまで 16秒 G
+60-menu title   G
+60-dwell dwell 18:23:20  戸閉めまで 16秒 R
+60-outside dwell 18:23:20  戸閉めまで 16秒 R
+60-red dwell 18:23:40  出発信号待ち R
+60-depart run 18:23:53  発車時 1分13秒遅れ G
+60-result result 18:28:13.6  G
+timeOnly-menu title   G
+timeOnly-dwell dwell 18:22:20  戸閉めまで 16秒 G
+60-restored title   G
+desktop OK
+
+■ desktop 画面照合（結果と集計を抜粋）
+音源 mei-cab-extra.mp3, mei-cab.mp3, mei-platform-extra.mp3, mei-platform.mp3, numbered-departures.mp3
+例外・応答エラー・描画コンテキスト喪失 []
+600-result
+停止位置誤差	-1.79 m（手前）
+到着（定刻比）	18:37:00.6（+588.6 秒）
+初期遅延 10分	回復 11.4 秒
+速度超過時間	0.0 秒
+非常ブレーキ使用	なし
+停車時の衝動	なし
+
+停止 30.5/40
+回復 31.4/40
+安全 20.0/20
+駅	停止位置	定刻比	点
+忠岡	通過	+600.0秒	-
+春木	通過	+596.5秒	-
+和泉大宮	通過	+591.1秒	-
+岸和田	-1.79m	+588.6秒	62
+安全減点: なし　秒数・得点は計算後に丸めます
+82 点
+60-result
+停止位置誤差	-1.79 m（手前）
+到着（定刻比）	18:28:13.6（+61.6 秒）
+初期遅延 1分	信号待ち +13.5 秒
+発車の基準 73.5秒	回復 11.9 秒
+速度超過時間	0.0 秒
+非常ブレーキ使用	なし
+停車時の衝動	なし
+
+停止 30.5/40
+回復 31.9/40
+安全 20.0/20
+駅	停止位置	定刻比	点
+忠岡	通過	+73.2秒	-
+春木	通過	+69.7秒	-
+和泉大宮	通過	+64.3秒	-
+岸和田	-1.79m	+61.6秒	62
+安全減点: なし　秒数・得点は計算後に丸めます
+82 点
+
+■ node scripts/qa-initial-delay.cjs phone
+phone 通常入口を開く
+phone 南海本線を選択
+phone 夕の急行1717 泉大津から岸和田まで
+0-menu title   G
+0-dwell dwell 18:22:20  戸閉めまで 16秒 G
+20-menu title   G
+20-dwell dwell 18:22:40  戸閉めまで 16秒 G
+20-outside dwell 18:22:40  戸閉めまで 16秒 G
+20-formation dwell 18:22:41  戸閉めまで 15秒 G
+600-menu title   G
+600-menu-320 title   G
+600-menu-852 title   G
+600-dwell dwell 18:32:20  戸閉めまで 16秒 G
+600-dwell-320 dwell 18:32:20  戸閉めまで 16秒 G
+600-dwell-852 dwell 18:32:21  戸閉めまで 16秒 G
+600-outside dwell 18:32:21  戸閉めまで 15秒 G
+600-formation dwell 18:32:22  戸閉めまで 15秒 G
+600-depart run 18:32:40  発車時 10分遅れ G
+600-brake run 18:32:40  発車時 10分遅れ G
+600-result result 18:37:00.8  G
+600-result-320 result 18:37:00.8  G
+600-replay result 18:37:00.8  G
+600-retry dwell 18:32:20  戸閉めまで 16秒 G
+60-menu title   G
+60-dwell dwell 18:23:20  戸閉めまで 16秒 R
+60-outside dwell 18:23:20  戸閉めまで 16秒 R
+60-formation dwell 18:23:21  戸閉めまで 16秒 R
+60-red dwell 18:23:42  出発信号待ち R
+60-depart run 18:23:53  発車時 1分13秒遅れ G
+60-result result 18:28:13.6  G
+timeOnly-menu title   G
+timeOnly-dwell dwell 18:22:20  戸閉めまで 16秒 G
+60-restored title   G
+phone OK
+
+■ phone 画面照合（結果と集計を抜粋）
+音源 mei-cab-extra.mp3, mei-cab.mp3, mei-platform-extra.mp3, mei-platform.mp3, numbered-departures.mp3
+例外・応答エラー・描画コンテキスト喪失 []
+600-result
+停止位置誤差	-1.79 m（手前）
+到着（定刻比）	18:37:00.8（+588.8 秒）
+初期遅延 10分	回復 11.2 秒
+速度超過時間	0.0 秒
+非常ブレーキ使用	なし
+停車時の衝動	なし
+
+停止 30.4/40
+回復 31.2/40
+安全 20.0/20
+駅	停止位置	定刻比	点
+忠岡	通過	+600.4秒	-
+春木	通過	+596.8秒	-
+和泉大宮	通過	+591.5秒	-
+岸和田	-1.79m	+588.8秒	62
+安全減点: なし　秒数・得点は計算後に丸めます
+82 点
+60-result
+停止位置誤差	-1.79 m（手前）
+到着（定刻比）	18:28:13.6（+61.6 秒）
+初期遅延 1分	信号待ち +13.5 秒
+発車の基準 73.5秒	回復 11.9 秒
+速度超過時間	0.0 秒
+非常ブレーキ使用	なし
+停車時の衝動	なし
+
+停止 30.5/40
+回復 31.9/40
+安全 20.0/20
+駅	停止位置	定刻比	点
+忠岡	通過	+73.2秒	-
+春木	通過	+69.7秒	-
+和泉大宮	通過	+64.3秒	-
+岸和田	-1.79m	+61.6秒	62
+安全減点: なし　秒数・得点は計算後に丸めます
+82 点
+
+■ 配信用ビルドを時間の加速なしで運転（初期案・スマホ幅）
+取得を止めた外部素材 45件、他のエラー []
+600-dwell / 18:32:20 / ドア開 / 戸閉めまで 16秒 / G 進行 / B4 / (遅れ 9分40秒)
+600-depart / 18:32:40 / 戸閉 /  / G 進行 / P1 / (遅れ 5分28秒)
+600-brake / 18:32:40 / 戸閉 /  / G 進行 / B1 / (遅れ 5分28秒)
+standard-dwell / 18:22:40 / ドア開 / 戸閉めまで 16秒 / G 進行 / B4 / (定刻)
+normal-dwell / 18:22:20 / ドア開 / 戸閉めまで 16秒 / G 進行 / B4 / (あと 20秒)
+
+■ 配信用ビルドを時間の加速なしで運転（初期案・PC）
+取得を止めた外部素材 45件、他のエラー []
+600-dwell / 18:32:20 / ドア開 / 戸閉めまで 16秒 / G 進行 / B4 / (遅れ 9分40秒)
+600-depart / 18:32:40 / 戸閉 /  / G 進行 / P1 / (遅れ 5分28秒)
+600-brake / 18:32:40 / 戸閉 /  / G 進行 / B1 / (遅れ 5分28秒)
+standard-dwell / 18:22:40 / ドア開 / 戸閉めまで 16秒 / G 進行 / B4 / (定刻)
+normal-dwell / 18:22:20 / ドア開 / 戸閉めまで 16秒 / G 進行 / B4 / (あと 20秒)
+60-dwell / 18:23:20 / ドア開 / 戸閉めまで 16秒 / R 停止 / B4 / (遅れ 40秒)
+timeOnly-dwell / 18:22:20 / ドア開 / 戸閉めまで 16秒 / G 進行 / B4 / (あと 20秒)
+
+■ 配信用ビルドを時間の加速なしで運転（到着結果の最終調整前・スマホ幅）
+取得を止めた外部素材 45件、他のエラー []
+60-dwell / 18:23:20 / ドア開 / 戸閉めまで 16秒 / R 停止 / B4 / (遅れ 40秒)
+60-red / 18:23:40 / 戸閉 / 出発信号待ち / R 停止 / P1 / (遅れ 1分)
+60-depart / 18:23:53 / 戸閉 / 発車時 1分13秒遅れ / G 進行 / P1 / (あと 199秒)
+60-brake / 18:23:54 / 戸閉 / 発車時 1分13秒遅れ / G 進行 / B1 / (あと 198秒)
+600-dwell / 18:32:20 / ドア開 / 戸閉めまで 16秒 / G 進行 / B4 / (遅れ 9分40秒)
+600-depart / 18:32:40 / 戸閉 / 発車時 10分遅れ / G 進行 / P1 / (5分28秒経過)
+600-brake / 18:32:40 / 戸閉 / 発車時 10分遅れ / G 進行 / B1 / (5分28秒経過)

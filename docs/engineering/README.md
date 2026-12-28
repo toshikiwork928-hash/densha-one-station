@@ -7,6 +7,10 @@
 
 景観制作資料　[地域別の素材見本と駅間照合候補](../region-kit.md)
 
+## F01・F03・F04・F06・F08・F10 遅延回復の候補
+
+基準 `249f8edfa39d7e8a2853ac66241a10cf766485c0`。候補 `feature/initial-delay-600` の[操作・判断記録・時刻照合・実画面と検査結果](../initial-delay/README.md)を参照。以下の現行仕様に対する追加分を各資料の「遅延回復の候補」に記録。main への統合・Pages 配信は別扱い。
+
 ## F01 区間選択
 
 `feature/section-picker` の `5cfce6d7df19a76c79be7bcea1ef9734d1ae2679` を統合。本線・空港線の選び方、北側の通し運転、旧設定移行を各資料のF01に記載。統合時に `index.html` 内でサイトアイコンを指定し、ブラウザーによるルート直下の `favicon.ico` への自動リクエストを解消した。
