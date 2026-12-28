@@ -113,6 +113,14 @@ for (const [id, time, dest] of [['1717','18:22:00','和歌山市'], ['6705','18:
   const point = opposite.find(t => t.id === id && t.dest === dest)?.points.find(p => p.station === station);
   assert(point && fmtClock(point.depart) === time);
 }
+// 下り1717を運転するときは、なんば行きの上り列車を対向に使う。
+const north = ROUTES['namba-izumisano'];
+const inbound = counterTimetable(north.id, 'evening')!;
+for (const [id, name, time] of [['6524','泉大津','18:32:00'], ['2198','岸和田','18:37:00']]) {
+  const index = north.stations.findIndex(s => s.name === name);
+  const point = inbound.find(t => t.id === id && t.dest === 'なんば')?.points.find(p => p.station === index);
+  assert(point?.stop && fmtClock(point.depart) === time);
+}
 const snapshots = [];
 for (const [mode, setting, delay] of [
   ['normal', 600, 0], ['recovery', undefined, 20], ['timeOnly', 600, 0],
@@ -180,6 +188,10 @@ for (const [mode, setting, delay] of [
   traffic.update(clock(), st.train.s);
   const active = traffic.trains.filter(t => t.active).map(t => t.id);
   assert(active.length > 0 && !active.includes('6705'));
+  if (delay === 600) {
+    assert(active.includes('6524') && active.includes('2198'));
+    assert(!active.includes('2199') && !active.includes('7005'));
+  }
   snapshots.push({ mode, delay, open: fmtClock(open), leave: fmtClock(clock()), held: held * .05, active });
 }
 assert.notDeepEqual(snapshots[0].active, snapshots.at(-1)!.active);
