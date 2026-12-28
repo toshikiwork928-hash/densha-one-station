@@ -69,15 +69,21 @@ export function timedWaits(route: Route, train: RealTrain | null, service: Servi
     const stop = stationStopS(route, index, consist), paths = stationPassingPaths(route, index);
     if (!paths || Math.abs(paths.passing(stop) - playerPathLat(route, stop)) < 3.4) return [];
     const length = consist.cars * carLenOf(consist.kind);
-    const crosses = (s: number, from?: number, to?: number) =>
-      encounterCrossing({ stop, encounter }, s, from, to) - clock;
-    const label = consist.label ?? '後続列車';
-    return [{ index, signal, no: encounter.no, approach: encounter.arrival - clock - 55,
-      passing: crosses(route.signals![signal].s), clear: crosses(zone.outTo + length + 5),
-      encounter, stop, length, entry: crosses(station.platform.from, encounter.arrival - 75, encounter.arrival),
-      platformClear: crosses(station.platform.to + length),
-      text: station.name + 'で' + label + (encounter.arrival === encounter.departure ? 'の通過待ち' : 'と待ち合わせ') }];
+    return [timedWaitFor(route, index, signal, zone.outTo, encounter, stop, length, consist.label)];
   });
+}
+
+/** 自車が遅着して既に相手が進入している場合も、同じ位置から開通・放送時刻を決める。 */
+export function timedWaitFor(route: Route, index: number, signal: number, exit: number, encounter: StationEncounter,
+                             stop: number, length: number, label = '後続列車'): TimedWait {
+  const station = route.stations[index];
+  const crosses = (s: number, from?: number, to?: number) =>
+    encounterCrossing({ stop, encounter }, s, from, to) - route.startClock;
+  return { index, signal, no: encounter.no, approach: encounter.arrival - route.startClock - 55,
+    passing: crosses(route.signals![signal].s), clear: crosses(exit + length + 5),
+    encounter, stop, length, entry: crosses(station.platform.from, encounter.arrival - 75, encounter.arrival),
+    platformClear: crosses(station.platform.to + length),
+    text: station.name + 'で' + label + (encounter.arrival === encounter.departure ? 'の通過待ち' : 'と待ち合わせ') };
 }
 
 export function timedWaitText(waits: TimedWait[], index: number, t: number): string {
