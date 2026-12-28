@@ -27,6 +27,11 @@ const rooms = {
 } as const;
 
 export function sites(ctx:GameContext){
+  checkRooms(ctx,rooms,plans);
+}
+
+type Volumes=Record<string,readonly (readonly [string,number,number,number,number,number,number])[]>;
+export function checkRooms(ctx:GameContext,rooms:Volumes,plans:Record<string,{ground:number}>){
   ctx.scene.updateMatrixWorld(true);
   const stations=(Object.keys(rooms) as (keyof typeof rooms)[]).filter(name=>ctx.route.stations.some(s=>s.name===name));
   assert(stations.length,'Use a route with a pilot station');

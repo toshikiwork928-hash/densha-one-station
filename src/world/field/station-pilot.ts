@@ -85,17 +85,22 @@ export function shichidoFloor(floor: THREE.BoxGeometry, sign: number) {
 
 // Only these walking-height envelopes enter platformClearance. In particular,
 // the bounding box of a complete canopy must never block the whole platform.
-function obstacleMap(frame: Frame, group: THREE.Group) {
+type StationPlan = {
+  pieces: string[]; originX: number; ground: number;
+  obstacles: (number|string)[][]; signs: (number|string)[][];
+};
+
+function obstacleMap(name: string, plan: StationPlan, group: THREE.Group) {
   const batch = GeoBatch.station();
-  for (const entry of plans[frame.name].obstacles) {
+  for (const entry of plan.obstacles) {
     const [x,z,w,d] = entry.slice(1).map(Number);
     batch.add('access', P.box, M(x, PLATFORM_TOP + 1, z, 0, w, 2, d));
   }
   const geometry = batch.geometry('access')!;
   const proxy = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
-  proxy.name = 'StationFootprint_' + frame.name;
+  proxy.name = 'StationFootprint_' + name;
   proxy.visible = false;
-  proxy.userData.envelopes = plans[frame.name].obstacles;
+  proxy.userData.envelopes = plan.obstacles;
   group.add(proxy);
 }
 
@@ -126,50 +131,59 @@ export function installStationPilot(ctx: GameContext) {
   const kit = loaded.get(ctx.scene);
   if (!kit) return;
   for (const frame of kit.frames) {
-    const { s, lat, sign, name } = frame, plan = plans[name];
-    const group = new THREE.Group();
-    group.name = 'StationPilot_' + name;
-    group.position.copy(ctx.track.at(s,lat,0));
-    group.rotation.y = -ctx.track.trackAt(s).phi + (sign<0 ? Math.PI : 0);
-    const source = kit.root.getObjectByName('Shell_' + plan.pieces[0]) as THREE.Mesh;
-    const mat = (source.material as THREE.MeshStandardMaterial).clone();
-    for (const id of plan.pieces) {
-      for (const prefix of ['Shell_', 'Detail_']) {
-        const part = kit.root.getObjectByName(prefix+id)?.clone() as THREE.Mesh | undefined;
-        if (!part) continue;
-        part.position.x -= plan.originX;
-        part.position.y += plan.ground;
-        part.material = mat;
-        group.add(part);
-      }
-    }
-    if (name === '蛸地蔵') flashing(ctx,kit,frame,group,mat);
-    group.updateMatrixWorld(true);
-    mountField(ctx,group,kit.low,false);
-    // The field atlas's cell 7 is reserved for lamps, indicators and high glass.
-    mat.metalness = .035;
-    const night = { value:0 };
-    mat.customProgramCacheKey = () => 'platform-lamps-v2';
-    mat.onBeforeCompile = shader => {
-      shader.uniforms.stationDusk = night;
-      shader.fragmentShader = 'uniform float stationDusk;\n' + shader.fragmentShader.replace(
-        '#include <emissivemap_fragment>', `
-        #include <emissivemap_fragment>
-        // Diffuse return from the light-coloured paving and the lit ticket hall.
-        // Local to the station material, without changing the shared sun or fog.
-        float down = max(0., -inverseTransformDirection(normal,viewMatrix).y);
-        float bounce = mix(.24 + .34*down,.149 + .045*down,stationDusk);
-        totalEmissiveRadiance += diffuseColor.rgb*bounce*vec3(1.,.984,.951);
-        #ifdef USE_MAP
-          if (vMapUv.x>.75 && vMapUv.y>.5 && vMapUv.y<.75)
-            totalEmissiveRadiance += diffuseColor.rgb*(1.25 + 2.85*stationDusk);
-          if (vMapUv.x>.5 && vMapUv.x<.75 && vMapUv.y>.5 && vMapUv.y<.75)
-            totalEmissiveRadiance += diffuseColor.rgb*vec3(.57,.79,.95);
-        #endif
-      `);
-    };
-    ctx.events.on('frame', () => { night.value = ctx.light.night; });
-    obstacleMap(frame,group);
-    stationLabels(ctx, group, plan.signs, plan.ground);
+    mountStationKit(ctx, kit, frame, plans[frame.name], (group,mat) => {
+      if (frame.name === '蛸地蔵') flashing(ctx,kit,frame,group,mat);
+    });
   }
+}
+
+// One placement, culling, material and walking-envelope path for all surveyed stations.
+export function mountStationKit(ctx: GameContext, kit: Pick<Kit, 'root'|'low'>,
+  frame: { name:string; s:number; lat:number; sign:number }, plan: StationPlan,
+  trim: (group:THREE.Group,mat:THREE.Material)=>void) {
+  const { s, lat, sign, name } = frame;
+  const group = new THREE.Group();
+  group.name = 'StationPilot_' + name;
+  group.position.copy(ctx.track.at(s,lat,0));
+  group.rotation.y = -ctx.track.trackAt(s).phi + (sign<0 ? Math.PI : 0);
+  const source = kit.root.getObjectByName('Shell_' + plan.pieces[0]) as THREE.Mesh;
+  const mat = (source.material as THREE.MeshStandardMaterial).clone();
+  for (const id of plan.pieces) {
+    for (const prefix of ['Shell_', 'Detail_']) {
+      const part = kit.root.getObjectByName(prefix+id)?.clone() as THREE.Mesh | undefined;
+      if (!part) continue;
+      part.position.x -= plan.originX;
+      part.position.y += plan.ground;
+      part.material = mat;
+      group.add(part);
+    }
+  }
+  trim(group, mat);
+  group.updateMatrixWorld(true);
+  mountField(ctx,group,kit.low,false);
+  // The field atlas's cell 7 is reserved for lamps, indicators and high glass.
+  mat.metalness = .035;
+  const night = { value:0 };
+  mat.customProgramCacheKey = () => 'platform-lamps-v2';
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.stationDusk = night;
+    shader.fragmentShader = 'uniform float stationDusk;\n' + shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>', `
+      #include <emissivemap_fragment>
+      // Diffuse return from the light-coloured paving and the lit ticket hall.
+      // Local to the station material, without changing the shared sun or fog.
+      float down = max(0., -inverseTransformDirection(normal,viewMatrix).y);
+      float bounce = mix(.24 + .34*down,.149 + .045*down,stationDusk);
+      totalEmissiveRadiance += diffuseColor.rgb*bounce*vec3(1.,.984,.951);
+      #ifdef USE_MAP
+        if (vMapUv.x>.75 && vMapUv.y>.5 && vMapUv.y<.75)
+          totalEmissiveRadiance += diffuseColor.rgb*(1.25 + 2.85*stationDusk);
+        if (vMapUv.x>.5 && vMapUv.x<.75 && vMapUv.y>.5 && vMapUv.y<.75)
+          totalEmissiveRadiance += diffuseColor.rgb*vec3(.57,.79,.95);
+      #endif
+    `);
+  };
+  ctx.events.on('frame', () => { night.value = ctx.light.night; });
+  obstacleMap(name,plan,group);
+  stationLabels(ctx, group, plan.signs, plan.ground);
 }

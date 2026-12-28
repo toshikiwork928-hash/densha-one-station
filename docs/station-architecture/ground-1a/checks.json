@@ -1,0 +1,3253 @@
+{
+  "geometry": {
+    "stations": {
+      "忠岡": {
+        "probes": 281,
+        "total": 1124,
+        "perCondition": {
+          "ground": 34,
+          "feet": 70,
+          "supports": 177,
+          "maxGapMM": 0,
+          "worstAbsMM": 0
+        },
+        "fixture": {
+          "boards": 10,
+          "labels": 26,
+          "maxInkOffsetMM": 4.501,
+          "lanesMM": [
+            [
+              789.497,
+              644.493,
+              676.498
+            ],
+            [
+              772.5,
+              571.5,
+              587.5
+            ]
+          ],
+          "litBays": 38
+        },
+        "furniture": {
+          "rows": 14,
+          "feet": 28,
+          "machines": 4,
+          "waiting": 16,
+          "maxGapMM": 0
+        },
+        "access": {
+          "segments": 26,
+          "samples": 1475,
+          "steps": 15,
+          "edgeRays": 153,
+          "worstEdgeMM": 0.003
+        },
+        "worstEdgeMM": 0.003,
+        "worstAbsMM": 0,
+        "thresholds": 192,
+        "boardingSamples": 5760
+      },
+      "和泉大宮": {
+        "probes": 270,
+        "total": 1080,
+        "perCondition": {
+          "ground": 28,
+          "feet": 77,
+          "supports": 165,
+          "maxGapMM": 0,
+          "worstAbsMM": 0
+        },
+        "fixture": {
+          "boards": 10,
+          "labels": 26,
+          "maxInkOffsetMM": 4.501,
+          "lanesMM": [
+            [
+              730.503,
+              597.5,
+              967.503
+            ],
+            [
+              557.503,
+              604.5,
+              944.5
+            ]
+          ],
+          "litBays": 38
+        },
+        "furniture": {
+          "rows": 10,
+          "feet": 20,
+          "machines": 4,
+          "waiting": 16,
+          "maxGapMM": 0
+        },
+        "access": {
+          "segments": 19,
+          "samples": 1024,
+          "steps": 5,
+          "edgeRays": 57,
+          "worstEdgeMM": 0.002
+        },
+        "worstEdgeMM": 0.002,
+        "worstAbsMM": 0,
+        "thresholds": 192,
+        "boardingSamples": 5518
+      },
+      "孝子": {
+        "probes": 138,
+        "total": 552,
+        "perCondition": {
+          "ground": 42,
+          "feet": 51,
+          "supports": 45,
+          "maxGapMM": 0,
+          "worstAbsMM": 0.002
+        },
+        "fixture": {
+          "boards": 6,
+          "labels": 11,
+          "maxInkOffsetMM": 5.501,
+          "lanesMM": [
+            [
+              823.494,
+              780.502
+            ]
+          ],
+          "litBays": 13
+        },
+        "furniture": {
+          "rows": 1,
+          "feet": 2,
+          "machines": 0,
+          "waiting": 16,
+          "maxGapMM": 0
+        },
+        "access": {
+          "segments": 18,
+          "samples": 814,
+          "steps": 21,
+          "edgeRays": 207,
+          "worstEdgeMM": 0.14
+        },
+        "worstEdgeMM": 0.14,
+        "worstAbsMM": 0.002,
+        "thresholds": 192,
+        "boardingSamples": 6436
+      }
+    },
+    "crossingLanding": {
+      "samples": 304,
+      "overlapMM": [
+        1.79402,
+        2.04437
+      ],
+      "riseMM": [
+        0.12232,
+        0.19522
+      ]
+    },
+    "conditions": 32,
+    "volumes": 656,
+    "visitedMeshInstances": 19076,
+    "contactPoints": 2756,
+    "allRoutePoints": 14328,
+    "treadRays": 1668,
+    "accessSamples": 13252,
+    "thresholds": 576,
+    "boardingSamples": 17714,
+    "movingSamples": 2144
+  },
+  "frames": {
+    "mid": {
+      "fixed": 41,
+      "withDraft": 33,
+      "draftSequenceDifferences": {
+        "io-two": [
+          99,
+          81
+        ],
+        "io-one": [
+          101,
+          83
+        ],
+        "ta-hall": [
+          81,
+          85
+        ],
+        "ta-turn": [
+          83,
+          87
+        ],
+        "ta-over": [
+          85,
+          89
+        ],
+        "ta-ramp": [
+          87,
+          91
+        ],
+        "ta-stairs": [
+          89,
+          93
+        ],
+        "ta-platform": [
+          91,
+          95
+        ],
+        "ta-wait": [
+          93,
+          97
+        ],
+        "ta-end": [
+          95,
+          99
+        ],
+        "ta-approach": [
+          97,
+          101
+        ],
+        "ky-track": [
+          66,
+          60
+        ],
+        "ky-gate": [
+          60,
+          62
+        ],
+        "ky-porch": [
+          62,
+          64
+        ],
+        "ky-over": [
+          64,
+          66
+        ]
+      },
+      "candidate": 77,
+      "controls": {
+        "h-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -814
+        },
+        "h-suwa": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -768
+        },
+        "n-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -768
+        },
+        "n-city": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -768
+        },
+        "s-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -768
+        },
+        "s-west": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -768
+        },
+        "t-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 4,
+          "deltaTriangles": -28706
+        },
+        "t-front": {
+          "byteIdentical": true,
+          "deltaDraws": 4,
+          "deltaTriangles": -28706
+        }
+      }
+    },
+    "revision": {
+      "io-steps": {
+        "before": "4d4b49cc49b96dc10991b231cff7de6208641496f55c01f12736fdaf6dc5c73d",
+        "after": "d95a052851dd5d9bda8de858e3c8e7f688598fd663605335cdfd07643ff30565"
+      },
+      "ky-gate": {
+        "before": "42dcff30c44a6ca2ee2a062c88796de824a8fad8c36ca629a9872b189b3ab1ed",
+        "after": "816d11d1842d03edec57f92f23ec587459313ac4e0a86206b5baf36d7c1a66df"
+      },
+      "ky-stairs": {
+        "before": "c5d474f91cd8a81328fd3127cacc1fb12c36414d7f0d2c1cef3cab2350ccc755",
+        "after": "799d409efeb6a7a4fa63afffb3077714b342b4a275c182a6c29cb0a6a5d1f17c"
+      },
+      "ky-crossing": {
+        "before": "68da15ca3e7a3366554bcea8cd6be30d3a5ca49d214b8dbce7c7960af4058310",
+        "after": "16f48ebaafafd4c478f4c14bcd5aa18939c57f7f08a0352605a498bfd04733ac"
+      },
+      "ky-hut": {
+        "before": "a32fd83235a24a1507f5212feae781e55382ce4ee070cff8181e5d0e9a9dab91",
+        "after": "45522d678f7409b5c51e7b7323c06ae31860df74daf58351b0e70c3c6e1ce169"
+      },
+      "ky-wait": {
+        "before": "8da815a380955029ff4165f0437813544c30193d1237547b5059a9500bab96f0",
+        "after": "c0ab4cba03dea2dd1f9ba02736ed182bf6fb97e5226e1a6444f52dfefb9ba173"
+      },
+      "ky-pair": {
+        "before": "7095d30655d39c692ec384e4b2ea743d19c5695405337c74551eb2ee25915acd",
+        "after": "1fa831766249744b6d22b6a05a06178eba63b22e5d392355970ee73c7df4d690"
+      }
+    },
+    "relamp": {
+      "ky-gate": {
+        "before": "6587e14dd1a56be822b1a29fdab632fe9ae9b3f0b74c11312c816299d5afa35e",
+        "after": "816d11d1842d03edec57f92f23ec587459313ac4e0a86206b5baf36d7c1a66df"
+      },
+      "ky-reader": {
+        "before": "afd37b26897ff464f139e3077700eda67994056196cc311519d774a706da3894",
+        "after": "a5ce68d262446c02943dfcd6523f0191e08d38412e578bd352e752aaf7bd7ee4"
+      },
+      "ky-porch": {
+        "before": "6e0eb23c89c04f1297b6ce6c4d346d03df8969e2c2ade7e1f55a82664346840e",
+        "after": "c3a329fecd4470b4ebb09ccbfa9412641d0b583bef65997c2f45f14d483e2950"
+      },
+      "ky-front": {
+        "before": "5b3af5770b5c612e54e6b68899dd4424c01f2e1bde5556290847e0408d4e6fd9",
+        "after": "fbbe91346403e09ce4bd672eb7fd42e0274d702fa0782732a398c64f1b9ebd4f"
+      },
+      "ky-exit": {
+        "before": "bd315056e288b1039b2ab7507e90fe1ea797b51e25cd5f85d8b49aa3572e3bc5",
+        "after": "3b587c1bc6ac33116db239b74b6a3fb232f46ec68e420b770f3083dc97ce6635"
+      },
+      "ky-trace": {
+        "before": "e31dd6e705a5736e0cc0edf6e14ff2d329e6275675fe2202c8a489d953bb54c5",
+        "after": "884dd9121042c3ca335877c4614f1ce1d5d36c46e2ee8ff484fe2b61335fad6d"
+      }
+    },
+    "west": {
+      "ta-trace": {
+        "before": "6601c0d78d8c72a2aca0781838f9b4a75145de7e75624916c9798b43c8f44ba1",
+        "after": "00489f4b8bd096a7ad282b36440cd2730038be7306241efffa98f142dfb68522",
+        "cumulus": [
+          0.5780000000000002,
+          0.5100000000000001
+        ]
+      },
+      "ta-window": {
+        "before": "bd0926a284823353c5ba92d37746c7001738e0ec21fa39aa3e255e7cea895227",
+        "after": "def14158500934092ae5ec57739ca798f76df2aac3f008e9544355c8f5673cff",
+        "cumulus": [
+          0.10200000000000001,
+          0.034
+        ]
+      },
+      "ta-two": {
+        "before": "d24836ece2e7d4da316c7d50863a4d6e36c41f243a64f9c91ae6b93e15288b2a",
+        "after": "db1fee1b9d43eeb9da9850dc6e6062f8eed2386a8b7b98d4af5f135ede68ec23"
+      },
+      "ta-hall": {
+        "before": "6e03123fc7054f3ce3c6346ed939aada4f30bb66a108aa249b64102cb1779f83",
+        "after": "ce54972e9c13c3c9109a8c185626fd711a13b91bc87cc7c3ffee873167cdadeb"
+      },
+      "ta-over": {
+        "before": "73aa441dede0444b8be1b1d32ca2c54a382f4cdbb9e621edd4f9835ce064f278",
+        "after": "4ec6ab9670e3477ace03c8b1e2fff5228f6f16b30491accda2392348b057bd8c"
+      }
+    },
+    "platform-early": {
+      "ky-panel": {
+        "before": "966b2d2fa24a028ded2219cff9f2602b2bd57c88a8848fecf2e081cc4da22279",
+        "after": "b218d7cbe1f1eaa9f4c06a3c7ca78d70d2e9618b134b92f2b6888d1043a556b6"
+      },
+      "ky-strip": {
+        "before": "d6b3ef09db5a459f6a5ffed7f21120040cb3b592772b79b1726ebbd2dc63fac6",
+        "after": "e3de27e6b6995810951d77fd323282537978b76709de0550e6c707d320ecb530"
+      },
+      "ky-eaves": {
+        "before": "dc35b8f234509b5ecd7051195bec7ad939847ec84c0e0aa900be64545a0dfa17",
+        "after": "61cd78246fe32cac751c19904c922623a1cdbce580b18afd58626d06e2b5420f"
+      }
+    },
+    "shutter": {
+      "ky-panel": {
+        "before": "dc911ca0fb50ed8f48d74ddde6947e39935af2f216c19578581d4acbac1596b5",
+        "after": "b218d7cbe1f1eaa9f4c06a3c7ca78d70d2e9618b134b92f2b6888d1043a556b6"
+      }
+    },
+    "taxi-early": {
+      "io-anchors": {
+        "before": "c1993d02fcf75b0284bea9997a3dc6b96385f63a104389c0c9974b9c1102fc53",
+        "after": "5a4b0b2d4d3ceec89a6774239518c49f87f297ece341516f729b9487e7188b03"
+      },
+      "io-oblique": {
+        "before": "6a549b3fec0822e9e62c2af575dee74d19f8691d758506c80a83a46da90049b8",
+        "after": "2d784fc3821afd91ff00ce2862ab79f0451161882a283f80f27ec20a294ef4bd"
+      },
+      "io-gaps": {
+        "before": "7f16360d59d237880a3594f18b8569b0b3456f7e3f8c306abc5dec98bbae02ff",
+        "after": "d7f78fe98312a2db895e5b7baddc65c163c9b28e021b5c524dfd8c1afd98bc0e"
+      },
+      "io-taxi": {
+        "before": "3a1026de3eff4822690ddc67024f855d074fc145fce140e5bf120192f8a8b709",
+        "after": "ad68e2eeac5adab247a0199ae229e749cd31cdd0050e5e418780764e0147d809"
+      }
+    },
+    "taxi-reverse": {
+      "io-stand": {
+        "before": "cb976873c550126d21cc35e8f57909032e967764a9ab215a56987c9475c8534b",
+        "after": "b65c796130268dcc57666d3e6ff2920bb96e286d8f5a99b7bc63814064aacd9f"
+      },
+      "io-queue": {
+        "before": "354666ed79353203dc47e893dbef386ef48519d132d91ebbe95dae45bcc3c1c9",
+        "after": "aedf7188f6152ad180d5f86ddf0c59f871dfc628229d4d91a4b489fceb2a914b"
+      }
+    },
+    "landing-before": {
+      "ky-crossing": {
+        "before": "b954e04578ab33da127f4a3759bf048723db65fc2b3ebdf66f478e83e99dd40d",
+        "after": "16f48ebaafafd4c478f4c14bcd5aa18939c57f7f08a0352605a498bfd04733ac"
+      },
+      "ky-stairs": {
+        "before": "bcf2fa75c8f350b92ac6f548c3fd90c8cf03b46b830ad77410e9faeca61782eb",
+        "after": "799d409efeb6a7a4fa63afffb3077714b342b4a275c182a6c29cb0a6a5d1f17c"
+      },
+      "ky-return": {
+        "before": "a9acaa4d3926bfa096feac3b7b22afbb6c726ae12b820822822078fe94bbd3af",
+        "after": "a60a6e70f5421b8a81d58f07893f3a0cc712bba4ca68279594bdd2b6f5ed29d3"
+      }
+    },
+    "low": {
+      "fixed": 29,
+      "withDraft": 0,
+      "draftSequenceDifferences": {},
+      "candidate": 29,
+      "controls": {
+        "h-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -814
+        },
+        "h-suwa": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -768
+        },
+        "n-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -768
+        },
+        "n-city": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -768
+        },
+        "s-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -768
+        },
+        "s-west": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -768
+        },
+        "t-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 4,
+          "deltaTriangles": -28706
+        },
+        "t-front": {
+          "byteIdentical": true,
+          "deltaDraws": 4,
+          "deltaTriangles": -28706
+        }
+      }
+    },
+    "night": {
+      "fixed": 8,
+      "withDraft": 0,
+      "draftSequenceDifferences": {},
+      "candidate": 8,
+      "controls": {
+        "h-approach": {
+          "byteIdentical": false,
+          "AE": "21374",
+          "RMSE": "130.486 (0.00199109)",
+          "deltaDraws": 0,
+          "deltaTriangles": -790,
+          "drawGroups": {
+            "[\"\",\"Mesh\",\"BoxGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              -768
+            ],
+            "[\"\",\"Mesh\",\"PlaneGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              24
+            ],
+            "[\"scenery-pilot-static/chunk-55/glass\",\"Mesh\",\"BufferGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              -24
+            ],
+            "[\"scenery-pilot-static/chunk-56/glass\",\"Mesh\",\"BufferGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              -22
+            ]
+          },
+          "unattributed": [
+            0,
+            0
+          ]
+        },
+        "h-suwa": {
+          "byteIdentical": false,
+          "AE": "19528",
+          "RMSE": "118.956 (0.00181515)",
+          "deltaDraws": 0,
+          "deltaTriangles": -744,
+          "drawGroups": {
+            "[\"\",\"Mesh\",\"BoxGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              -768
+            ],
+            "[\"\",\"Mesh\",\"PlaneGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              24
+            ]
+          },
+          "unattributed": [
+            0,
+            0
+          ]
+        },
+        "n-approach": {
+          "byteIdentical": false,
+          "AE": "81496",
+          "RMSE": "192.683 (0.00294016)",
+          "deltaDraws": 0,
+          "deltaTriangles": -744,
+          "drawGroups": {
+            "[\"\",\"Mesh\",\"BoxGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              -768
+            ],
+            "[\"\",\"Mesh\",\"PlaneGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              24
+            ]
+          },
+          "unattributed": [
+            0,
+            0
+          ]
+        },
+        "n-city": {
+          "byteIdentical": false,
+          "AE": "90962",
+          "RMSE": "176.061 (0.00268652)",
+          "deltaDraws": 0,
+          "deltaTriangles": -744,
+          "drawGroups": {
+            "[\"\",\"Mesh\",\"BoxGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              -768
+            ],
+            "[\"\",\"Mesh\",\"PlaneGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              24
+            ]
+          },
+          "unattributed": [
+            0,
+            0
+          ]
+        },
+        "s-approach": {
+          "byteIdentical": false,
+          "AE": "37202",
+          "RMSE": "125.759 (0.00191896)",
+          "deltaDraws": 0,
+          "deltaTriangles": -744,
+          "drawGroups": {
+            "[\"\",\"Mesh\",\"BoxGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              -768
+            ],
+            "[\"\",\"Mesh\",\"PlaneGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              24
+            ]
+          },
+          "unattributed": [
+            0,
+            0
+          ]
+        },
+        "s-west": {
+          "byteIdentical": false,
+          "AE": "42876",
+          "RMSE": "105.897 (0.00161589)",
+          "deltaDraws": 0,
+          "deltaTriangles": -744,
+          "drawGroups": {
+            "[\"\",\"Mesh\",\"BoxGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              -768
+            ],
+            "[\"\",\"Mesh\",\"PlaneGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              24
+            ]
+          },
+          "unattributed": [
+            0,
+            0
+          ]
+        },
+        "t-approach": {
+          "byteIdentical": false,
+          "AE": "49081",
+          "RMSE": "146.784 (0.00223978)",
+          "deltaDraws": 4,
+          "deltaTriangles": -28838,
+          "drawGroups": {
+            "[\"\",\"Mesh\",\"BoxGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              -768
+            ],
+            "[\"\",\"Mesh\",\"PlaneGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              24
+            ],
+            "[\"\",\"Mesh\",\"PlaneGeometry\",\"\",\"MeshLambertMaterial\"]": [
+              -4,
+              -8
+            ],
+            "[\"StationName_和泉大宮\",\"Mesh\",\"PlaneGeometry\",\"\",\"MeshLambertMaterial\"]": [
+              4,
+              8
+            ],
+            "[\"StationName_忠岡\",\"Mesh\",\"PlaneGeometry\",\"\",\"MeshLambertMaterial\"]": [
+              4,
+              8
+            ],
+            "[\"body\",\"Mesh\",\"BufferGeometry\",\"\",\"MeshLambertMaterial\"]": [
+              0,
+              -27956
+            ],
+            "[\"scenery-pilot-static/chunk-55/glass\",\"Mesh\",\"BufferGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              -24
+            ],
+            "[\"scenery-pilot-static/chunk-56/glass\",\"Mesh\",\"BufferGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              -22
+            ],
+            "[\"town/chunk84/body\",\"Mesh\",\"BufferGeometry\",\"town-envelope\",\"MeshLambertMaterial\"]": [
+              0,
+              -96
+            ],
+            "[\"town/chunk84/wireMesh\",\"Mesh\",\"BufferGeometry\",\"\",\"MeshLambertMaterial\"]": [
+              0,
+              -4
+            ]
+          },
+          "unattributed": [
+            0,
+            0
+          ]
+        },
+        "t-front": {
+          "byteIdentical": false,
+          "AE": "80015",
+          "RMSE": "145.489 (0.00222003)",
+          "deltaDraws": 4,
+          "deltaTriangles": -28838,
+          "drawGroups": {
+            "[\"\",\"Mesh\",\"BoxGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              -768
+            ],
+            "[\"\",\"Mesh\",\"PlaneGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              24
+            ],
+            "[\"\",\"Mesh\",\"PlaneGeometry\",\"\",\"MeshLambertMaterial\"]": [
+              -4,
+              -8
+            ],
+            "[\"StationName_和泉大宮\",\"Mesh\",\"PlaneGeometry\",\"\",\"MeshLambertMaterial\"]": [
+              4,
+              8
+            ],
+            "[\"StationName_忠岡\",\"Mesh\",\"PlaneGeometry\",\"\",\"MeshLambertMaterial\"]": [
+              4,
+              8
+            ],
+            "[\"body\",\"Mesh\",\"BufferGeometry\",\"\",\"MeshLambertMaterial\"]": [
+              0,
+              -27956
+            ],
+            "[\"scenery-pilot-static/chunk-55/glass\",\"Mesh\",\"BufferGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              -24
+            ],
+            "[\"scenery-pilot-static/chunk-56/glass\",\"Mesh\",\"BufferGeometry\",\"\",\"MeshBasicMaterial\"]": [
+              0,
+              -22
+            ],
+            "[\"town/chunk84/body\",\"Mesh\",\"BufferGeometry\",\"town-envelope\",\"MeshLambertMaterial\"]": [
+              0,
+              -96
+            ],
+            "[\"town/chunk84/wireMesh\",\"Mesh\",\"BufferGeometry\",\"\",\"MeshLambertMaterial\"]": [
+              0,
+              -4
+            ]
+          },
+          "unattributed": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "sameRain": {
+      "fixed": 8,
+      "withDraft": 0,
+      "draftSequenceDifferences": {},
+      "candidate": {
+        "original": "54d06d506710d06443d6225ef2f810354065c84f68d869f5aa119908bf507bfc",
+        "applied": "c1fb88e01303a2b9644d0b0924bc63ffb018c088cde0ca760157150bbaf1f3e2"
+      },
+      "controls": {
+        "h-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -790,
+          "losslessIdentical": true,
+          "repeatedBase": true
+        },
+        "h-suwa": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -744,
+          "losslessIdentical": true,
+          "repeatedBase": true
+        },
+        "n-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -744,
+          "losslessIdentical": true,
+          "repeatedBase": true
+        },
+        "n-city": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -744,
+          "losslessIdentical": true,
+          "repeatedBase": true
+        },
+        "s-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -744,
+          "losslessIdentical": true,
+          "repeatedBase": true
+        },
+        "s-west": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": -744,
+          "losslessIdentical": true,
+          "repeatedBase": true
+        },
+        "t-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 4,
+          "deltaTriangles": -28838,
+          "losslessIdentical": true,
+          "repeatedBase": true
+        },
+        "t-front": {
+          "byteIdentical": true,
+          "deltaDraws": 4,
+          "deltaTriangles": -28838,
+          "losslessIdentical": true,
+          "repeatedBase": true
+        }
+      },
+      "particles": {
+        "count": 6000,
+        "vertices": 9816
+      },
+      "original": {
+        "original": "c1fb88e01303a2b9644d0b0924bc63ffb018c088cde0ca760157150bbaf1f3e2",
+        "applied": "c1fb88e01303a2b9644d0b0924bc63ffb018c088cde0ca760157150bbaf1f3e2"
+      },
+      "alignment": {
+        "values": 24000,
+        "candidateOffset": 660,
+        "overlap": 23340,
+        "baseCalls": 97940,
+        "candidateCalls": 98600,
+        "stageDifference": {
+          "modules": 0,
+          "loadAssets": 284,
+          "beforeStations": 0,
+          "stations": 440,
+          "afterStations": 0,
+          "town": 0,
+          "worldFinish": 0,
+          "north": -64,
+          "seats": 0,
+          "game": 0,
+          "sky": 0,
+          "lights": 0,
+          "environment": 0,
+          "scenery": 0,
+          "ui": 0,
+          "rain": 0
+        }
+      }
+    },
+    "fallback": {
+      "fixed": 6,
+      "withDraft": 0,
+      "draftSequenceDifferences": {},
+      "candidate": 6,
+      "controls": {
+        "io-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": 0
+        },
+        "io-two": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": 0
+        },
+        "ky-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": 0
+        },
+        "ky-front": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": 0
+        },
+        "ta-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": 0
+        },
+        "ta-one": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": 0
+        }
+      }
+    },
+    "fallback-up": {
+      "fixed": 6,
+      "withDraft": 0,
+      "draftSequenceDifferences": {},
+      "candidate": 6,
+      "controls": {
+        "io-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": 0
+        },
+        "io-two": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": 0
+        },
+        "ky-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": 0
+        },
+        "ky-front": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": 0
+        },
+        "ta-approach": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": 0
+        },
+        "ta-one": {
+          "byteIdentical": true,
+          "deltaDraws": 0,
+          "deltaTriangles": 0
+        }
+      }
+    },
+    "photoCameras": [
+      "io-anchors",
+      "ky-anchors",
+      "ta-anchors"
+    ],
+    "assets": {
+      "station-senshu.glb.gz": {
+        "source": "f6f9fcf659a6d72ad1e1820e03fbddf7c2900b90048dc3cf84e95db774b71def",
+        "glb": "d9ee935c6805be72c341a8bc7d568587d718621bdb59566995632bd869fdccf8"
+      },
+      "station-kyoshi.glb.gz": {
+        "source": "e05f52598253a90e4f35ec476b0f506842a64bd02b83c06d8a499030936537b5",
+        "glb": "7740b73b3b04c639277544815f6f909da58172821005c927d4e58c0105469159"
+      },
+      "station-senshu-lite.glb.gz": {
+        "source": "a88edb975129635e4d5abff7f0cd26d859dde646f3598c85216ea3828df4ea22",
+        "glb": "73495c9c10312d9a14f016172a4238543389e994591d9d4fa0e952d62a35db7c"
+      },
+      "station-kyoshi-lite.glb.gz": {
+        "source": "10c462c2305c1f5c6fc9b3be5cdee94e28e64ebbffcb7032854dac5412cc4dc2",
+        "glb": "a24bd17225799c9b83b9604437372bf67c8ded635fd2847b4e3875173ed827dc"
+      }
+    },
+    "suites": {
+      "anchors": 3,
+      "base-anchors": 3,
+      "base-fallback": 6,
+      "base-fallback-up": 6,
+      "base-fixed-night": 8,
+      "base-low": 29,
+      "base-night": 8,
+      "fallback": 6,
+      "fallback-up": 6,
+      "final": 77,
+      "fixed-night": 8,
+      "lite-up": 23,
+      "low": 29,
+      "night": 8,
+      "perf": 3,
+      "perf-base": 3,
+      "perf-base-low": 3,
+      "perf-low": 3,
+      "platform": 3,
+      "rain": 6,
+      "rain-up": 6,
+      "taxi": 6,
+      "up": 10
+    }
+  },
+  "operation": {
+    "stops": 30,
+    "paired": 12,
+    "alsoComparedResponseBody": [
+      "lite-down/north",
+      "lite-down/south",
+      "lite-up/north",
+      "lite-up/south",
+      "pc-down/north",
+      "pc-down/south",
+      "pc-up/north",
+      "pc-up/south",
+      "phone-down/north",
+      "phone-down/south",
+      "phone-up/north",
+      "phone-up/south",
+      "small-down/north",
+      "small-down/south",
+      "small-up/north",
+      "small-up/south",
+      "wide-down/north",
+      "wide-down/south",
+      "wide-up/north",
+      "wide-up/south"
+    ],
+    "records": [
+      {
+        "case": "lite-down",
+        "station": "忠岡",
+        "baseline": true,
+        "pixels": [
+          864,
+          513
+        ],
+        "stop": 22631.158,
+        "error": -1.763,
+        "phaseTimes": [
+          2770.8,
+          2770.8,
+          2778.317,
+          2781.517,
+          2785.033,
+          2785.117
+        ]
+      },
+      {
+        "case": "lite-down",
+        "station": "和泉大宮",
+        "baseline": true,
+        "pixels": [
+          864,
+          513
+        ],
+        "stop": 25331.158,
+        "error": -1.77,
+        "phaseTimes": [
+          3004.633,
+          3004.633,
+          3018.317,
+          3021.517,
+          3025.033,
+          3025.117
+        ]
+      },
+      {
+        "case": "lite-down",
+        "station": "孝子",
+        "baseline": true,
+        "pixels": [
+          864,
+          513
+        ],
+        "stop": 22457.5,
+        "error": -1.765,
+        "phaseTimes": [
+          1928.8,
+          1928.8,
+          1938.317,
+          1941.517,
+          1945.033,
+          1945.117
+        ]
+      },
+      {
+        "case": "lite-up",
+        "station": "忠岡",
+        "baseline": true,
+        "pixels": [
+          864,
+          513
+        ],
+        "stop": 12430,
+        "error": -1.79,
+        "phaseTimes": [
+          1325.033,
+          1325.033,
+          1338.317,
+          1341.517,
+          1345.033,
+          1345.117
+        ]
+      },
+      {
+        "case": "lite-up",
+        "station": "和泉大宮",
+        "baseline": true,
+        "pixels": [
+          864,
+          513
+        ],
+        "stop": 9730,
+        "error": -1.764,
+        "phaseTimes": [
+          1115.7,
+          1115.7,
+          1133.317,
+          1136.517,
+          1140.033,
+          1140.117
+        ]
+      },
+      {
+        "case": "lite-up",
+        "station": "孝子",
+        "baseline": true,
+        "pixels": [
+          864,
+          513
+        ],
+        "stop": 10900.69205,
+        "error": -1.763,
+        "phaseTimes": [
+          849.733,
+          849.733,
+          863.317,
+          866.517,
+          870.033,
+          870.117
+        ]
+      },
+      {
+        "case": "pc-down",
+        "station": "忠岡",
+        "baseline": true,
+        "pixels": [
+          1400,
+          822
+        ],
+        "stop": 22631.158,
+        "error": -1.763,
+        "phaseTimes": [
+          2770.8,
+          2770.8,
+          2778.317,
+          2781.517,
+          2785.033,
+          2785.117
+        ]
+      },
+      {
+        "case": "pc-down",
+        "station": "和泉大宮",
+        "baseline": true,
+        "pixels": [
+          1400,
+          822
+        ],
+        "stop": 25331.158,
+        "error": -1.77,
+        "phaseTimes": [
+          3004.633,
+          3004.633,
+          3018.317,
+          3021.517,
+          3025.033,
+          3025.117
+        ]
+      },
+      {
+        "case": "pc-down",
+        "station": "孝子",
+        "baseline": true,
+        "pixels": [
+          1400,
+          822
+        ],
+        "stop": 22457.5,
+        "error": -1.765,
+        "phaseTimes": [
+          1928.8,
+          1928.8,
+          1938.317,
+          1941.517,
+          1945.033,
+          1945.117
+        ]
+      },
+      {
+        "case": "pc-up",
+        "station": "忠岡",
+        "baseline": true,
+        "pixels": [
+          1400,
+          822
+        ],
+        "stop": 12430,
+        "error": -1.79,
+        "phaseTimes": [
+          1325.033,
+          1325.033,
+          1338.317,
+          1341.517,
+          1345.033,
+          1345.117
+        ]
+      },
+      {
+        "case": "pc-up",
+        "station": "和泉大宮",
+        "baseline": true,
+        "pixels": [
+          1400,
+          822
+        ],
+        "stop": 9730,
+        "error": -1.764,
+        "phaseTimes": [
+          1115.7,
+          1115.7,
+          1133.317,
+          1136.517,
+          1140.033,
+          1140.117
+        ]
+      },
+      {
+        "case": "pc-up",
+        "station": "孝子",
+        "baseline": true,
+        "pixels": [
+          1400,
+          822
+        ],
+        "stop": 10900.69205,
+        "error": -1.763,
+        "phaseTimes": [
+          849.733,
+          849.733,
+          863.317,
+          866.517,
+          870.033,
+          870.117
+        ]
+      },
+      {
+        "case": "phone-down",
+        "station": "忠岡",
+        "baseline": false,
+        "pixels": [
+          393,
+          852
+        ],
+        "stop": 22631.158,
+        "error": -1.763,
+        "phaseTimes": [
+          2770.8,
+          2770.8,
+          2778.317,
+          2781.517,
+          2785.033,
+          2785.117
+        ]
+      },
+      {
+        "case": "phone-down",
+        "station": "和泉大宮",
+        "baseline": false,
+        "pixels": [
+          393,
+          852
+        ],
+        "stop": 25331.158,
+        "error": -1.77,
+        "phaseTimes": [
+          3004.633,
+          3004.633,
+          3018.317,
+          3021.517,
+          3025.033,
+          3025.117
+        ]
+      },
+      {
+        "case": "phone-down",
+        "station": "孝子",
+        "baseline": false,
+        "pixels": [
+          393,
+          852
+        ],
+        "stop": 22457.5,
+        "error": -1.765,
+        "phaseTimes": [
+          1928.8,
+          1928.8,
+          1938.317,
+          1941.517,
+          1945.033,
+          1945.117
+        ]
+      },
+      {
+        "case": "phone-up",
+        "station": "忠岡",
+        "baseline": false,
+        "pixels": [
+          393,
+          852
+        ],
+        "stop": 12430,
+        "error": -1.79,
+        "phaseTimes": [
+          1325.033,
+          1325.033,
+          1338.317,
+          1341.517,
+          1345.033,
+          1345.117
+        ]
+      },
+      {
+        "case": "phone-up",
+        "station": "和泉大宮",
+        "baseline": false,
+        "pixels": [
+          393,
+          852
+        ],
+        "stop": 9730,
+        "error": -1.764,
+        "phaseTimes": [
+          1115.7,
+          1115.7,
+          1133.317,
+          1136.517,
+          1140.033,
+          1140.117
+        ]
+      },
+      {
+        "case": "phone-up",
+        "station": "孝子",
+        "baseline": false,
+        "pixels": [
+          393,
+          852
+        ],
+        "stop": 10900.69205,
+        "error": -1.763,
+        "phaseTimes": [
+          849.733,
+          849.733,
+          863.317,
+          866.517,
+          870.033,
+          870.117
+        ]
+      },
+      {
+        "case": "small-down",
+        "station": "忠岡",
+        "baseline": false,
+        "pixels": [
+          320,
+          640
+        ],
+        "stop": 22631.158,
+        "error": -1.763,
+        "phaseTimes": [
+          2770.8,
+          2770.8,
+          2778.317,
+          2781.517,
+          2785.033,
+          2785.117
+        ]
+      },
+      {
+        "case": "small-down",
+        "station": "和泉大宮",
+        "baseline": false,
+        "pixels": [
+          320,
+          640
+        ],
+        "stop": 25331.158,
+        "error": -1.77,
+        "phaseTimes": [
+          3004.633,
+          3004.633,
+          3018.317,
+          3021.517,
+          3025.033,
+          3025.117
+        ]
+      },
+      {
+        "case": "small-down",
+        "station": "孝子",
+        "baseline": false,
+        "pixels": [
+          320,
+          640
+        ],
+        "stop": 22457.5,
+        "error": -1.765,
+        "phaseTimes": [
+          1928.8,
+          1928.8,
+          1938.317,
+          1941.517,
+          1945.033,
+          1945.117
+        ]
+      },
+      {
+        "case": "small-up",
+        "station": "忠岡",
+        "baseline": false,
+        "pixels": [
+          320,
+          640
+        ],
+        "stop": 12430,
+        "error": -1.79,
+        "phaseTimes": [
+          1325.033,
+          1325.033,
+          1338.317,
+          1341.517,
+          1345.033,
+          1345.117
+        ]
+      },
+      {
+        "case": "small-up",
+        "station": "和泉大宮",
+        "baseline": false,
+        "pixels": [
+          320,
+          640
+        ],
+        "stop": 9730,
+        "error": -1.764,
+        "phaseTimes": [
+          1115.7,
+          1115.7,
+          1133.317,
+          1136.517,
+          1140.033,
+          1140.117
+        ]
+      },
+      {
+        "case": "small-up",
+        "station": "孝子",
+        "baseline": false,
+        "pixels": [
+          320,
+          640
+        ],
+        "stop": 10900.69205,
+        "error": -1.763,
+        "phaseTimes": [
+          849.733,
+          849.733,
+          863.317,
+          866.517,
+          870.033,
+          870.117
+        ]
+      },
+      {
+        "case": "wide-down",
+        "station": "忠岡",
+        "baseline": false,
+        "pixels": [
+          852,
+          393
+        ],
+        "stop": 22631.158,
+        "error": -1.853,
+        "phaseTimes": [
+          2700.317,
+          2700.317,
+          2718.314,
+          2721.514,
+          2725.039,
+          2725.255
+        ]
+      },
+      {
+        "case": "wide-down",
+        "station": "和泉大宮",
+        "baseline": false,
+        "pixels": [
+          852,
+          393
+        ],
+        "stop": 25331.158,
+        "error": -1.869,
+        "phaseTimes": [
+          2941.217,
+          2941.217,
+          2948.035,
+          2951.235,
+          2954.742,
+          2954.975
+        ]
+      },
+      {
+        "case": "wide-down",
+        "station": "孝子",
+        "baseline": false,
+        "pixels": [
+          852,
+          393
+        ],
+        "stop": 22457.5,
+        "error": -1.845,
+        "phaseTimes": [
+          1748.596,
+          1748.596,
+          1758.317,
+          1761.517,
+          1765.018,
+          1765.174
+        ]
+      },
+      {
+        "case": "wide-up",
+        "station": "忠岡",
+        "baseline": false,
+        "pixels": [
+          852,
+          393
+        ],
+        "stop": 12430,
+        "error": -1.806,
+        "phaseTimes": [
+          1266.55,
+          1266.55,
+          1278.317,
+          1281.517,
+          1285.026,
+          1285.199
+        ]
+      },
+      {
+        "case": "wide-up",
+        "station": "和泉大宮",
+        "baseline": false,
+        "pixels": [
+          852,
+          393
+        ],
+        "stop": 9730,
+        "error": -1.856,
+        "phaseTimes": [
+          1055.383,
+          1055.383,
+          1073.316,
+          1076.516,
+          1080.035,
+          1080.268
+        ]
+      },
+      {
+        "case": "wide-up",
+        "station": "孝子",
+        "baseline": false,
+        "pixels": [
+          852,
+          393
+        ],
+        "stop": 10900.69205,
+        "error": -1.864,
+        "phaseTimes": [
+          816.334,
+          816.334,
+          828.303,
+          831.503,
+          835.018,
+          835.163
+        ]
+      }
+    ]
+  },
+  "sightlines": {
+    "views": 22,
+    "current": {
+      "count": 1540,
+      "blocked": 0
+    },
+    "previous": {
+      "count": 980,
+      "blocked": 144
+    },
+    "currentAtPreviousViews": {
+      "count": 980,
+      "blocked": 0
+    }
+  },
+  "ends": {
+    "checked": 24,
+    "railSamples": 408,
+    "openSamples": 316,
+    "guideSamples": 3534,
+    "hall": [
+      {
+        "low": false,
+        "guide": 1767,
+        "shelfGapMM": 64,
+        "cabinetGapMM": 37
+      },
+      {
+        "low": true,
+        "guide": 1767,
+        "shelfGapMM": 64,
+        "cabinetGapMM": 170
+      }
+    ],
+    "taxi": [
+      {
+        "lite": false,
+        "gapMM": 491.005,
+        "centredMM": 490.242
+      },
+      {
+        "lite": true,
+        "gapMM": 510.925,
+        "centredMM": 510.162
+      }
+    ]
+  },
+  "profiles": {
+    "columns": 74,
+    "lanes": 9,
+    "floorSegments": 37,
+    "floorAreaM2": 105.954,
+    "maxHeightDeltaMM": 2.5e-05,
+    "missingMM2": 0,
+    "lipsMM": [
+      [
+        "忠岡",
+        "1番 駅前",
+        1.0
+      ],
+      [
+        "忠岡",
+        "2番 駅前",
+        1.0
+      ],
+      [
+        "和泉大宮",
+        "1番 駅前",
+        2.0
+      ],
+      [
+        "和泉大宮",
+        "2番 駅前",
+        1.0
+      ]
+    ]
+  },
+  "arrivals": {
+    "stops": 24,
+    "sills": 384,
+    "waiting": 384,
+    "walking": 136,
+    "segments": 286,
+    "samples": 44578,
+    "moving": 4428,
+    "trackSigns": 52,
+    "pairs": [
+      {
+        "direction": "up",
+        "station": "忠岡",
+        "rain": false,
+        "equalInputs": true,
+        "errorM": [
+          -1.79,
+          -1.79
+        ],
+        "openSeconds": [
+          16.484,
+          16.484
+        ],
+        "walking": [
+          6,
+          6
+        ]
+      },
+      {
+        "direction": "up",
+        "station": "和泉大宮",
+        "rain": false,
+        "equalInputs": true,
+        "errorM": [
+          -1.764,
+          -1.764
+        ],
+        "openSeconds": [
+          20.817,
+          20.817
+        ],
+        "walking": [
+          7,
+          7
+        ]
+      },
+      {
+        "direction": "up",
+        "station": "孝子",
+        "rain": false,
+        "equalInputs": true,
+        "errorM": [
+          -1.763,
+          -1.763
+        ],
+        "openSeconds": [
+          16.784,
+          16.784
+        ],
+        "walking": [
+          4,
+          4
+        ]
+      },
+      {
+        "direction": "down",
+        "station": "忠岡",
+        "rain": false,
+        "equalInputs": true,
+        "errorM": [
+          -1.763,
+          -1.763
+        ],
+        "openSeconds": [
+          10.717,
+          10.717
+        ],
+        "walking": [
+          6,
+          6
+        ]
+      },
+      {
+        "direction": "down",
+        "station": "和泉大宮",
+        "rain": false,
+        "equalInputs": true,
+        "errorM": [
+          -1.77,
+          -1.77
+        ],
+        "openSeconds": [
+          16.884,
+          16.884
+        ],
+        "walking": [
+          7,
+          7
+        ]
+      },
+      {
+        "direction": "down",
+        "station": "孝子",
+        "rain": false,
+        "equalInputs": true,
+        "errorM": [
+          -1.765,
+          -1.765
+        ],
+        "openSeconds": [
+          12.717,
+          12.717
+        ],
+        "walking": [
+          4,
+          4
+        ]
+      },
+      {
+        "direction": "up",
+        "station": "忠岡",
+        "rain": true,
+        "equalInputs": true,
+        "errorM": [
+          -1.806,
+          -1.806
+        ],
+        "openSeconds": [
+          14.967,
+          14.967
+        ],
+        "walking": [
+          6,
+          6
+        ]
+      },
+      {
+        "direction": "up",
+        "station": "和泉大宮",
+        "rain": true,
+        "equalInputs": false,
+        "errorM": [
+          -1.856,
+          -1.831
+        ],
+        "openSeconds": [
+          21.133,
+          20.753
+        ],
+        "walking": [
+          7,
+          7
+        ]
+      },
+      {
+        "direction": "up",
+        "station": "孝子",
+        "rain": true,
+        "equalInputs": false,
+        "errorM": [
+          -1.864,
+          -1.839
+        ],
+        "openSeconds": [
+          15.169,
+          14.8
+        ],
+        "walking": [
+          4,
+          4
+        ]
+      },
+      {
+        "direction": "down",
+        "station": "忠岡",
+        "rain": true,
+        "equalInputs": true,
+        "errorM": [
+          -1.853,
+          -1.853
+        ],
+        "openSeconds": [
+          21.197,
+          21.197
+        ],
+        "walking": [
+          6,
+          6
+        ]
+      },
+      {
+        "direction": "down",
+        "station": "和泉大宮",
+        "rain": true,
+        "equalInputs": false,
+        "errorM": [
+          -1.869,
+          -1.798
+        ],
+        "openSeconds": [
+          10.018,
+          10.012
+        ],
+        "walking": [
+          7,
+          7
+        ]
+      },
+      {
+        "direction": "down",
+        "station": "孝子",
+        "rain": true,
+        "equalInputs": false,
+        "errorM": [
+          -1.845,
+          -1.878
+        ],
+        "openSeconds": [
+          12.921,
+          13.576
+        ],
+        "walking": [
+          4,
+          4
+        ]
+      }
+    ],
+    "records": [
+      {
+        "key": "pc-down",
+        "route": "namba-izumisano",
+        "low": false,
+        "checks": [
+          {
+            "name": "忠岡",
+            "doors": 16,
+            "samples": 1312,
+            "moving": 187,
+            "error": -1.763,
+            "duration": 10.717,
+            "waiting": 16,
+            "walking": 6,
+            "segments": 12,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 6,
+              "observed": 0,
+              "minSide": 0.23499999999346366,
+              "minTop": 0.009999979109413415
+            }
+          },
+          {
+            "name": "和泉大宮",
+            "doors": 16,
+            "samples": 1789,
+            "moving": 198,
+            "error": -1.77,
+            "duration": 16.884,
+            "waiting": 16,
+            "walking": 7,
+            "segments": 14,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 7,
+              "observed": 0,
+              "minSide": 0.23499999998899535,
+              "minTop": 0.009999979109413415
+            }
+          }
+        ]
+      },
+      {
+        "key": "wide-down",
+        "route": "namba-izumisano",
+        "low": false,
+        "checks": [
+          {
+            "name": "忠岡",
+            "doors": 16,
+            "samples": 2353,
+            "moving": 188,
+            "error": -1.853,
+            "duration": 21.197,
+            "waiting": 16,
+            "walking": 6,
+            "segments": 12,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 6,
+              "observed": 0,
+              "minSide": 0.23499999998899723,
+              "minTop": 0.009999979109413415
+            }
+          },
+          {
+            "name": "和泉大宮",
+            "doors": 16,
+            "samples": 1177,
+            "moving": 198,
+            "error": -1.869,
+            "duration": 10.018,
+            "waiting": 16,
+            "walking": 7,
+            "segments": 14,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 7,
+              "observed": 0,
+              "minSide": 0.23499999998868748,
+              "minTop": 0.009999979109413415
+            }
+          }
+        ]
+      },
+      {
+        "key": "pc-down",
+        "route": "izumisano-wakayamako",
+        "low": false,
+        "checks": [
+          {
+            "name": "孝子",
+            "doors": 16,
+            "samples": 1715,
+            "moving": 145,
+            "error": -1.765,
+            "duration": 12.717,
+            "waiting": 16,
+            "walking": 4,
+            "segments": 9,
+            "sills": 16,
+            "trackSigns": 3,
+            "passage": {
+              "replayed": 4,
+              "observed": 0,
+              "minSide": 0.23499999999638949,
+              "minTop": 0.009999979109418744
+            }
+          }
+        ]
+      },
+      {
+        "key": "wide-down",
+        "route": "izumisano-wakayamako",
+        "low": false,
+        "checks": [
+          {
+            "name": "孝子",
+            "doors": 16,
+            "samples": 1738,
+            "moving": 144,
+            "error": -1.845,
+            "duration": 12.921,
+            "waiting": 16,
+            "walking": 4,
+            "segments": 9,
+            "sills": 16,
+            "trackSigns": 3,
+            "passage": {
+              "replayed": 4,
+              "observed": 0,
+              "minSide": 0.23499999999638949,
+              "minTop": 0.009999979109418744
+            }
+          }
+        ]
+      },
+      {
+        "key": "pc-up",
+        "route": "izumisano-namba",
+        "low": false,
+        "checks": [
+          {
+            "name": "忠岡",
+            "doors": 16,
+            "samples": 1892,
+            "moving": 194,
+            "error": -1.79,
+            "duration": 16.484,
+            "waiting": 16,
+            "walking": 6,
+            "segments": 12,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 6,
+              "observed": 0,
+              "minSide": 0.23499999999535465,
+              "minTop": 0.009999979109413415
+            }
+          },
+          {
+            "name": "和泉大宮",
+            "doors": 16,
+            "samples": 2181,
+            "moving": 248,
+            "error": -1.764,
+            "duration": 20.817,
+            "waiting": 16,
+            "walking": 7,
+            "segments": 16,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 7,
+              "observed": 0,
+              "minSide": 0.23499999999763527,
+              "minTop": 0.009999979109413415
+            }
+          }
+        ]
+      },
+      {
+        "key": "wet-up",
+        "route": "izumisano-namba",
+        "low": false,
+        "checks": [
+          {
+            "name": "忠岡",
+            "doors": 16,
+            "samples": 1742,
+            "moving": 194,
+            "error": -1.806,
+            "duration": 14.967,
+            "waiting": 16,
+            "walking": 6,
+            "segments": 12,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 6,
+              "observed": 0,
+              "minSide": 0.23499999999509597,
+              "minTop": 0.009999979109413415
+            }
+          },
+          {
+            "name": "和泉大宮",
+            "doors": 16,
+            "samples": 2169,
+            "moving": 245,
+            "error": -1.831,
+            "duration": 20.753,
+            "waiting": 16,
+            "walking": 7,
+            "segments": 15,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 7,
+              "observed": 0,
+              "minSide": 0.2349999999996361,
+              "minTop": 0.009999979109413415
+            }
+          }
+        ]
+      },
+      {
+        "key": "pc-up",
+        "route": "izumisano-wakayamako-up",
+        "low": false,
+        "checks": [
+          {
+            "name": "孝子",
+            "doors": 16,
+            "samples": 2189,
+            "moving": 137,
+            "error": -1.763,
+            "duration": 16.784,
+            "waiting": 16,
+            "walking": 4,
+            "segments": 9,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 4,
+              "observed": 0,
+              "minSide": 0.23499999999768956,
+              "minTop": 0.009999979109418744
+            }
+          }
+        ]
+      },
+      {
+        "key": "wet-up",
+        "route": "izumisano-wakayamako-up",
+        "low": false,
+        "checks": [
+          {
+            "name": "孝子",
+            "doors": 16,
+            "samples": 1960,
+            "moving": 136,
+            "error": -1.839,
+            "duration": 14.8,
+            "waiting": 16,
+            "walking": 4,
+            "segments": 9,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 4,
+              "observed": 0,
+              "minSide": 0.2349999999985447,
+              "minTop": 0.009999979109418744
+            }
+          }
+        ]
+      },
+      {
+        "key": "lite-down",
+        "route": "namba-izumisano",
+        "low": true,
+        "checks": [
+          {
+            "name": "忠岡",
+            "doors": 16,
+            "samples": 1312,
+            "moving": 187,
+            "error": -1.763,
+            "duration": 10.717,
+            "waiting": 16,
+            "walking": 6,
+            "segments": 12,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 6,
+              "observed": 0,
+              "minSide": 0.23499999999346366,
+              "minTop": 0.009999979109413415
+            }
+          },
+          {
+            "name": "和泉大宮",
+            "doors": 16,
+            "samples": 1789,
+            "moving": 198,
+            "error": -1.77,
+            "duration": 16.884,
+            "waiting": 16,
+            "walking": 7,
+            "segments": 14,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 7,
+              "observed": 0,
+              "minSide": 0.23499999998899535,
+              "minTop": 0.009999979109413415
+            }
+          }
+        ]
+      },
+      {
+        "key": "wet-down",
+        "route": "namba-izumisano",
+        "low": true,
+        "checks": [
+          {
+            "name": "忠岡",
+            "doors": 16,
+            "samples": 2353,
+            "moving": 188,
+            "error": -1.853,
+            "duration": 21.197,
+            "waiting": 16,
+            "walking": 6,
+            "segments": 12,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 6,
+              "observed": 0,
+              "minSide": 0.23499999998899723,
+              "minTop": 0.009999979109413415
+            }
+          },
+          {
+            "name": "和泉大宮",
+            "doors": 16,
+            "samples": 1177,
+            "moving": 198,
+            "error": -1.798,
+            "duration": 10.012,
+            "waiting": 16,
+            "walking": 7,
+            "segments": 14,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 7,
+              "observed": 0,
+              "minSide": 0.2349999999919195,
+              "minTop": 0.009999979109413415
+            }
+          }
+        ]
+      },
+      {
+        "key": "lite-down",
+        "route": "izumisano-wakayamako",
+        "low": true,
+        "checks": [
+          {
+            "name": "孝子",
+            "doors": 16,
+            "samples": 1715,
+            "moving": 145,
+            "error": -1.765,
+            "duration": 12.717,
+            "waiting": 16,
+            "walking": 4,
+            "segments": 9,
+            "sills": 16,
+            "trackSigns": 3,
+            "passage": {
+              "replayed": 4,
+              "observed": 0,
+              "minSide": 0.23499999999638949,
+              "minTop": 0.009999979109418744
+            }
+          }
+        ]
+      },
+      {
+        "key": "wet-down",
+        "route": "izumisano-wakayamako",
+        "low": true,
+        "checks": [
+          {
+            "name": "孝子",
+            "doors": 16,
+            "samples": 1809,
+            "moving": 143,
+            "error": -1.878,
+            "duration": 13.576,
+            "waiting": 16,
+            "walking": 4,
+            "segments": 9,
+            "sills": 16,
+            "trackSigns": 3,
+            "passage": {
+              "replayed": 4,
+              "observed": 0,
+              "minSide": 0.23499999999781723,
+              "minTop": 0.009999979109418744
+            }
+          }
+        ]
+      },
+      {
+        "key": "lite-up",
+        "route": "izumisano-namba",
+        "low": true,
+        "checks": [
+          {
+            "name": "忠岡",
+            "doors": 16,
+            "samples": 1892,
+            "moving": 194,
+            "error": -1.79,
+            "duration": 16.484,
+            "waiting": 16,
+            "walking": 6,
+            "segments": 12,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 6,
+              "observed": 0,
+              "minSide": 0.23499999999535465,
+              "minTop": 0.009999979109413415
+            }
+          },
+          {
+            "name": "和泉大宮",
+            "doors": 16,
+            "samples": 2181,
+            "moving": 248,
+            "error": -1.764,
+            "duration": 20.817,
+            "waiting": 16,
+            "walking": 7,
+            "segments": 16,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 7,
+              "observed": 0,
+              "minSide": 0.23499999999763527,
+              "minTop": 0.009999979109413415
+            }
+          }
+        ]
+      },
+      {
+        "key": "wide-up",
+        "route": "izumisano-namba",
+        "low": true,
+        "checks": [
+          {
+            "name": "忠岡",
+            "doors": 16,
+            "samples": 1742,
+            "moving": 194,
+            "error": -1.806,
+            "duration": 14.967,
+            "waiting": 16,
+            "walking": 6,
+            "segments": 12,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 6,
+              "observed": 0,
+              "minSide": 0.23499999999509597,
+              "minTop": 0.009999979109413415
+            }
+          },
+          {
+            "name": "和泉大宮",
+            "doors": 16,
+            "samples": 2206,
+            "moving": 246,
+            "error": -1.856,
+            "duration": 21.133,
+            "waiting": 16,
+            "walking": 7,
+            "segments": 15,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 7,
+              "observed": 0,
+              "minSide": 0.23499999999529003,
+              "minTop": 0.009999979109413415
+            }
+          }
+        ]
+      },
+      {
+        "key": "lite-up",
+        "route": "izumisano-wakayamako-up",
+        "low": true,
+        "checks": [
+          {
+            "name": "孝子",
+            "doors": 16,
+            "samples": 2189,
+            "moving": 137,
+            "error": -1.763,
+            "duration": 16.784,
+            "waiting": 16,
+            "walking": 4,
+            "segments": 9,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 4,
+              "observed": 0,
+              "minSide": 0.23499999999768956,
+              "minTop": 0.009999979109418744
+            }
+          }
+        ]
+      },
+      {
+        "key": "wide-up",
+        "route": "izumisano-wakayamako-up",
+        "low": true,
+        "checks": [
+          {
+            "name": "孝子",
+            "doors": 16,
+            "samples": 1996,
+            "moving": 136,
+            "error": -1.864,
+            "duration": 15.169,
+            "waiting": 16,
+            "walking": 4,
+            "segments": 9,
+            "sills": 16,
+            "trackSigns": 2,
+            "passage": {
+              "replayed": 4,
+              "observed": 0,
+              "minSide": 0.23499999999727678,
+              "minTop": 0.009999979109418744
+            }
+          }
+        ]
+      }
+    ],
+    "minSideM": 0.23499999998868748,
+    "minTopM": 0.009999979109413415
+  },
+  "live": {
+    "stops": 12,
+    "sills": 192,
+    "walking": 68,
+    "segments": 146,
+    "trackSigns": 26,
+    "gapM": [
+      0.160136,
+      0.16015
+    ],
+    "stepM": [
+      0.03,
+      0.03
+    ],
+    "records": [
+      {
+        "case": "lite-down",
+        "station": "忠岡",
+        "error": -0.004,
+        "walking": 6,
+        "sills": 16,
+        "segments": 12,
+        "beforeClose": 4.794,
+        "trackSigns": 2,
+        "minSideM": 0.23481797993954578,
+        "minTopM": 0.009999979109413415
+      },
+      {
+        "case": "lite-down",
+        "station": "和泉大宮",
+        "error": -0.024,
+        "walking": 7,
+        "sills": 16,
+        "segments": 16,
+        "beforeClose": 9.745,
+        "trackSigns": 2,
+        "minSideM": 0.2348599799476756,
+        "minTopM": 0.009999979109413415
+      },
+      {
+        "case": "lite-down",
+        "station": "孝子",
+        "error": -0.006,
+        "walking": 4,
+        "sills": 16,
+        "segments": 8,
+        "beforeClose": 7.462,
+        "trackSigns": 3,
+        "minSideM": 0.23484099431055644,
+        "minTopM": 0.009999979109418744
+      },
+      {
+        "case": "lite-up",
+        "station": "忠岡",
+        "error": -0.012,
+        "walking": 6,
+        "sills": 16,
+        "segments": 13,
+        "beforeClose": 8.197,
+        "trackSigns": 2,
+        "minSideM": 0.23464695241076955,
+        "minTopM": 0.009999979109413415
+      },
+      {
+        "case": "lite-up",
+        "station": "和泉大宮",
+        "error": -0.004,
+        "walking": 7,
+        "sills": 16,
+        "segments": 15,
+        "beforeClose": 12.321,
+        "trackSigns": 2,
+        "minSideM": 0.23470596557837126,
+        "minTopM": 0.009999979109413859
+      },
+      {
+        "case": "lite-up",
+        "station": "孝子",
+        "error": -0.009,
+        "walking": 4,
+        "sills": 16,
+        "segments": 9,
+        "beforeClose": 9.098,
+        "trackSigns": 2,
+        "minSideM": 0.23473603831047768,
+        "minTopM": 0.009999979109418744
+      },
+      {
+        "case": "pc-down",
+        "station": "忠岡",
+        "error": -0.004,
+        "walking": 6,
+        "sills": 16,
+        "segments": 12,
+        "beforeClose": 4.794,
+        "trackSigns": 2,
+        "minSideM": 0.23481797993954578,
+        "minTopM": 0.009999979109413415
+      },
+      {
+        "case": "pc-down",
+        "station": "和泉大宮",
+        "error": -0.024,
+        "walking": 7,
+        "sills": 16,
+        "segments": 16,
+        "beforeClose": 9.745,
+        "trackSigns": 2,
+        "minSideM": 0.2348599799476756,
+        "minTopM": 0.009999979109413415
+      },
+      {
+        "case": "pc-down",
+        "station": "孝子",
+        "error": -0.006,
+        "walking": 4,
+        "sills": 16,
+        "segments": 8,
+        "beforeClose": 7.462,
+        "trackSigns": 3,
+        "minSideM": 0.23484099431055644,
+        "minTopM": 0.009999979109418744
+      },
+      {
+        "case": "pc-up",
+        "station": "忠岡",
+        "error": -0.012,
+        "walking": 6,
+        "sills": 16,
+        "segments": 13,
+        "beforeClose": 8.197,
+        "trackSigns": 2,
+        "minSideM": 0.23464695241076955,
+        "minTopM": 0.009999979109413415
+      },
+      {
+        "case": "pc-up",
+        "station": "和泉大宮",
+        "error": -0.004,
+        "walking": 7,
+        "sills": 16,
+        "segments": 15,
+        "beforeClose": 12.321,
+        "trackSigns": 2,
+        "minSideM": 0.23470596557837126,
+        "minTopM": 0.009999979109413859
+      },
+      {
+        "case": "pc-up",
+        "station": "孝子",
+        "error": -0.009,
+        "walking": 4,
+        "sills": 16,
+        "segments": 9,
+        "beforeClose": 9.098,
+        "trackSigns": 2,
+        "minSideM": 0.23473603831047768,
+        "minTopM": 0.009999979109418744
+      }
+    ],
+    "minSideM": 0.23464695241076955,
+    "minTopM": 0.009999979109413415,
+    "minSecondsBeforeClose": 4.794
+  },
+  "release": {
+    "north-mid": {
+      "route": "namba-izumisano",
+      "bundle": "station-senshu.glb-r1ultDQG.gz",
+      "bytes": 1412239,
+      "contentEncoding": null,
+      "images": [
+        {
+          "start": "忠岡",
+          "end": "春木",
+          "pixels": [
+            1152,
+            684
+          ],
+          "lost": false,
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        {
+          "start": "和泉大宮",
+          "end": "岸和田",
+          "pixels": [
+            1152,
+            684
+          ],
+          "lost": false,
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        }
+      ]
+    },
+    "north-low": {
+      "route": "izumisano-namba",
+      "bundle": "station-senshu-lite.glb-BVEJwG_X.gz",
+      "bytes": 747464,
+      "contentEncoding": null,
+      "images": [
+        {
+          "start": "忠岡",
+          "end": "泉大津",
+          "pixels": [
+            864,
+            513
+          ],
+          "lost": false,
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        {
+          "start": "和泉大宮",
+          "end": "春木",
+          "pixels": [
+            864,
+            513
+          ],
+          "lost": false,
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        }
+      ]
+    },
+    "south-mid": {
+      "route": "izumisano-wakayamako",
+      "bundle": "station-kyoshi.glb-Ci1Marf_.gz",
+      "bytes": 690605,
+      "contentEncoding": null,
+      "images": [
+        {
+          "start": "孝子",
+          "end": "和歌山大学前",
+          "pixels": [
+            1152,
+            684
+          ],
+          "lost": false,
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        }
+      ]
+    },
+    "south-low": {
+      "route": "izumisano-wakayamako-up",
+      "bundle": "station-kyoshi-lite.glb-DRCf0ctO.gz",
+      "bytes": 304586,
+      "contentEncoding": null,
+      "images": [
+        {
+          "start": "孝子",
+          "end": "みさき公園",
+          "pixels": [
+            864,
+            513
+          ],
+          "lost": false,
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        }
+      ]
+    }
+  },
+  "pilot": {
+    "identical": true,
+    "conditions": 4,
+    "doors": 128,
+    "boardingSamples": 11034
+  },
+  "extras": {
+    "missing": {
+      "stops": 6,
+      "paired": 6,
+      "alsoComparedResponseBody": [],
+      "records": [
+        {
+          "case": "lite-up",
+          "station": "忠岡",
+          "baseline": true,
+          "pixels": [
+            864,
+            513
+          ],
+          "stop": 12430,
+          "error": -1.79,
+          "phaseTimes": [
+            1325.033,
+            1325.033,
+            1338.317,
+            1341.517,
+            1345.033,
+            1345.117
+          ]
+        },
+        {
+          "case": "lite-up",
+          "station": "和泉大宮",
+          "baseline": true,
+          "pixels": [
+            864,
+            513
+          ],
+          "stop": 9730,
+          "error": -1.764,
+          "phaseTimes": [
+            1115.7,
+            1115.7,
+            1133.317,
+            1136.517,
+            1140.033,
+            1140.117
+          ]
+        },
+        {
+          "case": "lite-up",
+          "station": "孝子",
+          "baseline": true,
+          "pixels": [
+            864,
+            513
+          ],
+          "stop": 10900.69205,
+          "error": -1.763,
+          "phaseTimes": [
+            849.733,
+            849.733,
+            863.317,
+            866.517,
+            870.033,
+            870.117
+          ]
+        },
+        {
+          "case": "pc-down",
+          "station": "忠岡",
+          "baseline": true,
+          "pixels": [
+            1400,
+            822
+          ],
+          "stop": 22631.158,
+          "error": -1.763,
+          "phaseTimes": [
+            2770.8,
+            2770.8,
+            2778.317,
+            2781.517,
+            2785.033,
+            2785.117
+          ]
+        },
+        {
+          "case": "pc-down",
+          "station": "和泉大宮",
+          "baseline": true,
+          "pixels": [
+            1400,
+            822
+          ],
+          "stop": 25331.158,
+          "error": -1.77,
+          "phaseTimes": [
+            3004.633,
+            3004.633,
+            3018.317,
+            3021.517,
+            3025.033,
+            3025.117
+          ]
+        },
+        {
+          "case": "pc-down",
+          "station": "孝子",
+          "baseline": true,
+          "pixels": [
+            1400,
+            822
+          ],
+          "stop": 22457.5,
+          "error": -1.765,
+          "phaseTimes": [
+            1928.8,
+            1928.8,
+            1938.317,
+            1941.517,
+            1945.033,
+            1945.117
+          ]
+        }
+      ]
+    },
+    "rain": {
+      "stops": 6,
+      "paired": 0,
+      "alsoComparedResponseBody": [
+        "wet-down/north",
+        "wet-down/south",
+        "wet-up/north",
+        "wet-up/south"
+      ],
+      "records": [
+        {
+          "case": "wet-down",
+          "station": "忠岡",
+          "baseline": false,
+          "pixels": [
+            852,
+            393
+          ],
+          "stop": 22631.158,
+          "error": -1.853,
+          "phaseTimes": [
+            2700.317,
+            2700.317,
+            2718.314,
+            2721.514,
+            2725.022,
+            2725.237
+          ]
+        },
+        {
+          "case": "wet-down",
+          "station": "和泉大宮",
+          "baseline": false,
+          "pixels": [
+            852,
+            393
+          ],
+          "stop": 25331.158,
+          "error": -1.798,
+          "phaseTimes": [
+            2942.447,
+            2942.447,
+            2949.259,
+            2952.459,
+            2955.965,
+            2956.186
+          ]
+        },
+        {
+          "case": "wet-down",
+          "station": "孝子",
+          "baseline": false,
+          "pixels": [
+            852,
+            393
+          ],
+          "stop": 22457.5,
+          "error": -1.878,
+          "phaseTimes": [
+            1747.95,
+            1747.95,
+            1758.326,
+            1761.526,
+            1765.035,
+            1765.186
+          ]
+        },
+        {
+          "case": "wet-up",
+          "station": "忠岡",
+          "baseline": false,
+          "pixels": [
+            852,
+            393
+          ],
+          "stop": 12430,
+          "error": -1.806,
+          "phaseTimes": [
+            1266.55,
+            1266.55,
+            1278.317,
+            1281.517,
+            1285.028,
+            1285.219
+          ]
+        },
+        {
+          "case": "wet-up",
+          "station": "和泉大宮",
+          "baseline": false,
+          "pixels": [
+            852,
+            393
+          ],
+          "stop": 9730,
+          "error": -1.831,
+          "phaseTimes": [
+            1055.772,
+            1055.772,
+            1073.325,
+            1076.525,
+            1080.042,
+            1080.276
+          ]
+        },
+        {
+          "case": "wet-up",
+          "station": "孝子",
+          "baseline": false,
+          "pixels": [
+            852,
+            393
+          ],
+          "stop": 10900.69205,
+          "error": -1.839,
+          "phaseTimes": [
+            816.717,
+            816.717,
+            828.317,
+            831.517,
+            835.045,
+            835.242
+          ]
+        }
+      ]
+    }
+  },
+  "performance": [
+    {
+      "station": "忠岡",
+      "pixels": [
+        960,
+        600
+      ],
+      "quality": "mid",
+      "samples": 20,
+      "frame": 97,
+      "sky": {
+        "cumulus": 0,
+        "time": 0
+      },
+      "calls": [
+        375,
+        385
+      ],
+      "triangles": [
+        1239592,
+        1251874
+      ],
+      "median": [
+        1888.85,
+        2278.1
+      ],
+      "p95": [
+        2105.5,
+        2983.4
+      ]
+    },
+    {
+      "station": "和泉大宮",
+      "pixels": [
+        960,
+        600
+      ],
+      "quality": "mid",
+      "samples": 20,
+      "frame": 97,
+      "sky": {
+        "cumulus": 0,
+        "time": 0
+      },
+      "calls": [
+        404,
+        415
+      ],
+      "triangles": [
+        1122687,
+        1112841
+      ],
+      "median": [
+        1533.85,
+        1612.6
+      ],
+      "p95": [
+        1737.9,
+        1808.3
+      ]
+    },
+    {
+      "station": "孝子",
+      "pixels": [
+        960,
+        600
+      ],
+      "quality": "mid",
+      "samples": 20,
+      "frame": 78,
+      "sky": {
+        "cumulus": 0,
+        "time": 0
+      },
+      "calls": [
+        324,
+        318
+      ],
+      "triangles": [
+        1742051,
+        1748221
+      ],
+      "median": [
+        2592.5,
+        3072.15
+      ],
+      "p95": [
+        3500.7,
+        3886.2
+      ]
+    },
+    {
+      "station": "忠岡",
+      "pixels": [
+        720,
+        450
+      ],
+      "quality": "low",
+      "samples": 20,
+      "frame": 97,
+      "sky": {
+        "cumulus": 0,
+        "time": 0
+      },
+      "calls": [
+        367,
+        372
+      ],
+      "triangles": [
+        1221588,
+        1217418
+      ],
+      "median": [
+        1377.2,
+        1445
+      ],
+      "p95": [
+        2294.5,
+        2062.7
+      ]
+    },
+    {
+      "station": "和泉大宮",
+      "pixels": [
+        720,
+        450
+      ],
+      "quality": "low",
+      "samples": 20,
+      "frame": 97,
+      "sky": {
+        "cumulus": 0,
+        "time": 0
+      },
+      "calls": [
+        396,
+        403
+      ],
+      "triangles": [
+        1087181,
+        1061409
+      ],
+      "median": [
+        1155.95,
+        1194.55
+      ],
+      "p95": [
+        1979,
+        1583.9
+      ]
+    },
+    {
+      "station": "孝子",
+      "pixels": [
+        720,
+        450
+      ],
+      "quality": "low",
+      "samples": 20,
+      "frame": 78,
+      "sky": {
+        "cumulus": 0,
+        "time": 0
+      },
+      "calls": [
+        315,
+        312
+      ],
+      "triangles": [
+        1726961,
+        1718099
+      ],
+      "median": [
+        1683.75,
+        1793.25
+      ],
+      "p95": [
+        1997.8,
+        2261.3
+      ]
+    }
+  ],
+  "corridor": {
+    "seatingChanges": {
+      "kishiwada full": {
+        "忠岡": [
+          17,
+          14
+        ],
+        "和泉大宮": [
+          16,
+          10
+        ]
+      },
+      "kishiwada lite": {
+        "忠岡": [
+          17,
+          14
+        ],
+        "和泉大宮": [
+          16,
+          10
+        ]
+      },
+      "kishiwada-up full": {
+        "和泉大宮": [
+          17,
+          10
+        ],
+        "忠岡": [
+          16,
+          14
+        ]
+      },
+      "kishiwada-up lite": {
+        "和泉大宮": [
+          17,
+          10
+        ],
+        "忠岡": [
+          16,
+          14
+        ]
+      },
+      "misaki-wakayamako full": {
+        "孝子": [
+          7,
+          1
+        ]
+      },
+      "misaki-wakayamako lite": {
+        "孝子": [
+          7,
+          1
+        ]
+      },
+      "misaki-wakayamako-up full": {
+        "孝子": [
+          8,
+          1
+        ]
+      },
+      "misaki-wakayamako-up lite": {
+        "孝子": [
+          8,
+          1
+        ]
+      }
+    },
+    "road": {
+      "kishiwada": {
+        "holes": 0,
+        "blocks": 0,
+        "nearestStationM": null,
+        "paths": 192,
+        "blockedPaths": 0
+      },
+      "kishiwada-up": {
+        "holes": 0,
+        "blocks": 0,
+        "nearestStationM": null,
+        "paths": 192,
+        "blockedPaths": 0
+      },
+      "misaki-wakayamako": {
+        "holes": 26,
+        "blocks": 3,
+        "nearestStationM": 1114.0075308831465,
+        "paths": 897,
+        "blockedPaths": 0
+      },
+      "misaki-wakayamako-up": {
+        "holes": 26,
+        "blocks": 3,
+        "nearestStationM": 1110.2799504185555,
+        "paths": 895,
+        "blockedPaths": 0
+      }
+    },
+    "clearance": {
+      "kishiwada": {
+        "groups": 592,
+        "triangles": 1827494,
+        "samples": 65151741,
+        "locationsHash": "24cff4d23982fc4e2d2627b9987fdad873700f0900bc36e98f14c6a4e6da9876"
+      },
+      "kishiwada-up": {
+        "groups": 592,
+        "triangles": 1848521,
+        "samples": 65587409,
+        "locationsHash": "b0bad3fbca95d166c6019ed217493f142eb0e62e1add1d1bd95a0729f5ca5294"
+      },
+      "misaki-wakayamako": {
+        "groups": 616,
+        "triangles": 4219759,
+        "samples": 74175200,
+        "locationsHash": "38bc575e944a35abf641c1d9cdcd799a72aded4c21ffe30c5eb1aa1491924e5b"
+      },
+      "misaki-wakayamako-up": {
+        "groups": 608,
+        "triangles": 4235145,
+        "samples": 74907533,
+        "locationsHash": "31fecaa1b7aa83848c1aea99830b4f8f96ccc7f84741f9db825d0df754c09303"
+      }
+    },
+    "checkouts": [
+      "baseline",
+      "densha"
+    ],
+    "exitCodes": {
+      "baseline-seating": 0,
+      "baseline-road": 1,
+      "baseline-kishiwada-clearance": 1,
+      "baseline-kishiwada-up-clearance": 1,
+      "baseline-misaki-wakayamako-clearance": 1,
+      "baseline-misaki-wakayamako-up-clearance": 1,
+      "densha-seating": 0,
+      "densha-road": 1,
+      "densha-kishiwada-clearance": 1,
+      "densha-kishiwada-up-clearance": 1,
+      "densha-misaki-wakayamako-clearance": 1,
+      "densha-misaki-wakayamako-up-clearance": 1
+    }
+  }
+}

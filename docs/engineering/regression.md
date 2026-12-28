@@ -101,6 +101,12 @@ F09、関連する運転・乗降の維持確認。基準 `249f8ed`。リポジ�
 
 接地と照明だけを再検査する場合は `node tools/stations/check.mjs namba-izumisano izumisano-namba` を使う。[接点の検査](../../tools/stations/contacts.ts)で両方向・両画質の床と柱の下端、照明12本の両端と中央を測る。地中への5mm、器具・天井への各2mmの差し込みを許容差0.5mmで照合する。
 
+### F09　忠岡・和泉大宮・孝子の個別化候補
+
+基準 `f55e4ed`。[3駅の再検査手順](../station-architecture/ground-1a/README.md)に従う。Blender 4.3.2で原本と支持の連結を確認し、`python3 -B tools/stations/ground/check_assets.py`、`node tools/stations/ground/check.mjs`。3駅を通る16経路で両品質を確認する。入口の接地、全吊材両端、座席の脚、歩行可能幅、上屋と架線柱、車体と敷居の干渉、孝子の遮断・開放、取得失敗時の復帰を検査。室内・駅前への侵入は `node tools/stations/sites.mjs --ground-1a` で経路別に調べる。
+
+F05は普通を通常メニューから上下で選択し、停車から発車、戸閉予告を含むイベント順、乗降位置、停車誤差を照合する。通常・軽量、夜雨、縦横の狭いビューポートを分け、実機の結果と区別する。既存の七道・蛸地蔵、なんば・新今宮、浜寺公園・諏訪ノ森を固定カメラで基準と比較。[工程内の検査結果](../station-architecture/ground-1a/qa.md)と[判断記録](../station-architecture/ground-1a/decisions.md)を添付して独立検収へ回す。
+
 ### F09　空港線と紀ノ川の公開前確認
 
 [撮影と検査手順](../south-three/README.md)で空港線3駅の夜雨・上下、屋根下の黄帯と白線、上下道路の間隔、紀ノ川の河岸、対象外13駅間を本番相当版と比較する。路面判定、建築限界は本番からの新規地点と既存地点を分ける。通常入口で画質「低」のタッチ操作も確かめる。

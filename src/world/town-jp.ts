@@ -705,7 +705,8 @@ export function buildTown(ctx: GameContext): TownResult {
     // Keep the original window draws of a replaced house. Its actual
     // windows belong to the field kit, never at the origin of the route.
     const pane = atlas.pane;
-    const layoutOnly: Atlas = pane && route.stations.some(st => st.name === 'なんば')
+    const terminal = route.stations.some(st => st.name === 'なんば');
+    const layoutOnly: Atlas = pane
       ? { ...atlas, pane: (parent, local, lamp, balcony) => pane(parent, local, lamp, balcony, true) }
       : atlas;
     approaches = buildOsmTown(ctx, osm, {
@@ -717,7 +718,8 @@ export function buildTown(ctx: GameContext): TownResult {
         const detached=form==='h' || rearBays;
         const nearHouse = rich && detached && _s != null;
         const tone = nearHouse ? southernTone(_s) : undefined;
-        return new Kit(b,r,discarded?layoutOnly:atlas,false,rich,residential,reliefFace,depth && rich && detached && (offset??Infinity)<30,
+        const skipPanes=discarded && (terminal || discarded==='tadaoka');
+        return new Kit(b,r,skipPanes?layoutOnly:atlas,false,rich,residential,reliefFace,depth && rich && detached && (offset??Infinity)<30,
           nearHouse && (inSenshu(_s) || tone !== undefined),rearBays,tone);
       },
       house: (k, w, d) => house(k as Kit, w, d), apartment: (k, w, d) => apartment(k as Kit, w, d),

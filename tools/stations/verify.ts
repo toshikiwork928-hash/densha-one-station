@@ -1,6 +1,7 @@
 // Run via node tools/stations/check.mjs. Uses distributed, compressed GLB accessors
 // and the production path finder. The browser run separately decodes textures.
 import assert from 'node:assert/strict';
+import { box, horizontal, triangles, checkBoarding } from './exercise';
 import { accessProbes } from './access';
 import { checkContacts } from './contacts';
 import { readFileSync } from 'node:fs';
@@ -11,7 +12,7 @@ import { createRng } from '../../src/core/rng';
 import { ROUTES } from '../../src/route';
 import { buildTrack } from '../../src/route/track';
 import { createEnvironment } from '../../src/env/environment';
-import { applyService, carLenOf, trackSpan } from '../../src/route/service';
+import { applyService, trackSpan } from '../../src/route/service';
 import { buildCatenary, catenaryPoles } from '../../src/world/catenary';
 import { loadEntries } from '../../src/world/field/station-entries';
 import { stationPilot } from '../../src/world/field/station-pilot';
@@ -23,10 +24,6 @@ import { loadOsmFor } from '../../src/world/osm-town';
 import { buildStations } from '../../src/world/stations';
 import { PLATFORM_TOP } from '../../src/world/platform-level';
 import { platformClearance, lineHits } from '../../src/world/platform-clearance';
-import { pilotBoarding, paintedDoorSill } from '../../src/world/scenery-pilot-boarding';
-import type { pilotActors } from '../../src/world/scenery-pilot-actors';
-import { buildCommuterCar, paintCommuterSide } from '../../src/world/trains/commuter';
-import { placeCar } from '../../src/world/emu';
 import plans from '../../src/world/field/station-pilot.json';
 
 const sink: any = new Proxy(() => {}, {
@@ -48,27 +45,6 @@ type Slab = THREE.Mesh<THREE.BoxGeometry>;
 type Name = keyof typeof plans;
 const selected = ['七道','蛸地蔵'] as const;
 const EPS=.0005;
-const box=(x:number,y:number,z:number,w:number,h:number,d:number)=>
-  new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x,y,z),new THREE.Vector3(w,h,d));
-const horizontal=(bounds:THREE.Box3)=>({
-  x0:bounds.min.x,x1:bounds.max.x,z0:bounds.min.z,z1:bounds.max.z,
-});
-const tri = new THREE.Triangle();
-const matrix = new THREE.Matrix4();
-function triangles(mesh:THREE.Mesh,inv:THREE.Matrix4,fn:(t:THREE.Triangle)=>void){
-  const {index,attributes:{position:p}} = mesh.geometry;
-  const base = new THREE.Matrix4().multiplyMatrices(inv,mesh.matrixWorld);
-  const count=mesh instanceof THREE.InstancedMesh ? mesh.count : 1;
-  for(let i=0;i<count;i++){
-    if(mesh instanceof THREE.InstancedMesh){mesh.getMatrixAt(i,matrix);matrix.premultiply(base);}
-    else matrix.copy(base);
-    const vertex=(k:number,to:THREE.Vector3)=>to.fromBufferAttribute(p,index?index.getX(k):k).applyMatrix4(matrix);
-    for(let k=0;k<(index?.count??p.count);k+=3){
-      vertex(k,tri.a);vertex(k+1,tri.b);vertex(k+2,tri.c);
-      fn(tri);
-    }
-  }
-}
 // Check the rendered coverage, not just absence of hits. A set of perfectly
 // coincident sheets can clear every mast yet leave most of the roof open.
 function flashingCheck(group:THREE.Object3D,poles:THREE.Vector3[]){
@@ -236,70 +212,6 @@ function stationGeometry(ctx:GameContext,name:Name,slabs:Slab[],low:boolean) {
   return {name,sign:frame.sign,lanes,access:access?.finish(),posts:poles.length,roofSheets,tris,minX:Number(distance.toFixed(3))};
 }
 
-// Exercise actual drawn body positions and the game's painted commuter thresholds.
-// Keep the train test separate from the normal-menu drives and from timetable QA.
-function checkBoarding(ctx:GameContext, names:Name[]) {
-  const train=new THREE.Group();train.name='playerTrain';ctx.scene.add(train);
-  const shut=new THREE.MeshStandardMaterial();
-  const length=carLenOf('commuter-new'), count=4;
-  const cars=Array.from({length:count},(_,i)=>{
-    const head=i===0||i===count-1;
-    const geo=buildCommuterCar('new',head?'head':'mid',length-.5,false,[],false).shell;
-    const sheet=paintCommuterSide('new',length-.5,head,true,false);
-    const open=new THREE.MeshStandardMaterial();
-    open.userData.doorsOpen=true;open.userData.passengerDoors=sheet.passengerDoors;
-    const car=new THREE.Group(),body=new THREE.Mesh(geo,[shut,shut]);
-    body.name='train-shell';if(i===count-1)body.rotation.y=Math.PI;
-    car.add(body);train.add(car);return {body,car,open};
-  });
-  const draw=pilotBoarding(ctx);
-  const result=[];
-  for(const name of names){
-    const index=ctx.route.stations.findIndex(s=>s.name===name);
-    const st=ctx.route.stations[index];
-    const group=ctx.scene.getObjectByName('StationPilot_'+name)!;
-    const inv=group.matrixWorld.clone().invert();
-    const obs=plans[name].obstacles.map(row=>{
-      const [x,z,w,d]=row.slice(1).map(Number);
-      return horizontal(box(x,0,z,w,2,d));
-    });
-    let doors=0,samples=0,moving=0;
-    cars.forEach(({body,car,open},i)=>{
-      const at=st.stopS-length*(i+.5);
-      const side=(st.platform.side==='R')!==(i===count-1);
-      body.material=side?[open,shut]:[shut,open];
-      placeCar(car,ctx.track.pathAt(at+length*.36,0,.38),ctx.track.pathAt(at-length*.36,0,.38));
-      body.updateWorldMatrix(true,false);
-      for(const door of open.userData.passengerDoors){
-        const sill=paintedDoorSill(body.geometry,side?0:1,door);
-        assert(sill);sill.applyMatrix4(body.matrixWorld).applyMatrix4(inv);
-        assert(Math.abs(sill.z)<110);
-        assert(!obs.some(o=>lineHits(sill,sill,o,.72)),'door threshold obstructed');
-        doors++;
-      }
-    });
-    ctx.camera.position.copy(ctx.track.pathAt(st.stopS-36,6,2));
-    const state=ctx.state;
-    Object.assign(state,{target:index,t:0,state:'dwell',doors:'open',dwellT:24});
-    state.train.s=st.stopS;state.train.v=0;
-    ctx.events.emit('reset',undefined as never);
-    ctx.events.emit('doorOpen',{index,station:st});
-    let p:THREE.Vector3;
-    const actors={
-      place(v:THREE.Vector3){p=v.clone().applyMatrix4(inv);},
-      walk(_coat:number,_stride:number,swing:number){
-        samples++;
-        if(swing>0)moving++;
-        for(const o of obs)assert(!lineHits(p,p,o,.34),name+' body '+JSON.stringify([p.toArray(),o]));
-      },
-    } as ReturnType<typeof pilotActors>;
-    for(let i=0;i<121;i++){state.t=i/10;draw(actors,state.t);}
-    assert(samples>0&&doors===16);
-    result.push({name,doors,samples,moving});
-  }
-  return result;
-}
-
 async function check(id:string,low:boolean) {
   const route=structuredClone(ROUTES[id]);
   const service=applyService(route,route.services?.find(s=>s.id==='local')?.id);
@@ -327,7 +239,7 @@ async function check(id:string,low:boolean) {
       assert(slabs.length>0&&slabs.every(f=>f.geometry.index&&f.geometry.index.count===36));
     }else result.push(stationGeometry(ctx,name,slabs,low));
   }
-  const boarding=!missing&&/^(namba-izumisano|izumisano-namba)$/.test(id)?checkBoarding(ctx,names):[];
+  const boarding=!missing&&/^(namba-izumisano|izumisano-namba)$/.test(id)?checkBoarding(ctx,names,plans):[];
   console.log(JSON.stringify({id,low,missing,result,boarding}));
   // The detailed mullion projects 9 mm farther than the simple shell.
   // Both must clear the entire band, with identical floor lanes and boarding.

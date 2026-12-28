@@ -1,3 +1,4 @@
+import { loadGroundStations } from './ground-stations';
 import { loadStationPilot } from './station-pilot';
 import * as THREE from 'three';
 import type { GameContext } from '../../core/context';
@@ -7,7 +8,7 @@ const kits=new WeakMap<GameContext,{catalog:THREE.Group;low:boolean}>();
 const keys=['IshizuWest','IshizuEast','SuwaWest','SuwaEast'];
 
 export async function loadEntries(ctx:GameContext,low:boolean){
-  await Promise.all([loadStationPilot(ctx,low), loadOriginalEntries(ctx,low)]);
+  await Promise.all([loadStationPilot(ctx,low), loadGroundStations(ctx,low), loadOriginalEntries(ctx,low)]);
 }
 
 async function loadOriginalEntries(ctx:GameContext,low:boolean){

@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { emitParkedCar } from './parked-car';
 import type { GameContext } from '../core/context';
 import { createRng } from '../core/rng';
-import { M, P, type GeoBatch } from './batch';
+import { groundCourts } from './field/ground-stations';
+import { M, P, GeoBatch } from './batch';
 import type { OsmKit } from './osm-town';
 import { getTerrain } from './terrain';
 import type { TreeSpot } from './town-jp';
@@ -31,6 +32,9 @@ export function makeTadaokaBlocks(ctx:GameContext,plan:TadaokaPlan,streets:Tadao
   trees:TreeSpot[],bridge:ReturnType<typeof viaductClearance>) {
   const {track}=ctx, T=getTerrain(ctx), rnd=createRng(88041);
   const taken = viaductClearance(track,T);
+  const entrances = groundCourts(ctx,T,'忠岡');
+  const discarded = new GeoBatch();
+  discarded.add=()=>{};
   const pick = (v:number[])=>v[Math.floor(rnd()*v.length)];
   const {mapS,mapL}=plan;
   // 駅前広場・駅舎、ホーム裏と競輪場の敷地。背面の立体は車道へ張り出さない。
@@ -112,7 +116,10 @@ export function makeTadaokaBlocks(ctx:GameContext,plan:TadaokaPlan,streets:Tadao
         if (!lot) continue;
         const {w,d,origin}=lot;
         const dist=Math.abs(node.d), close=dist<70;
-        const b=(close?K.detail:K.chunks).at(s);
+        // Keep the allocation and random stream of all other parcels unchanged.
+        const covered=entrances?.hits({x:origin.x,z:origin.y,nx:zaxis.x,nz:zaxis.y,
+          rw:d/2,rl:w/2,bottom:-.1,top:40});
+        const b=covered ? discarded : (close?K.detail:K.chunks).at(s);
         const base=M(origin.x,0,origin.y,yaw).clone();
         b.parent=base;
         const front=-d/2, backZ=d/2;
@@ -122,7 +129,7 @@ export function makeTadaokaBlocks(ctx:GameContext,plan:TadaokaPlan,streets:Tadao
         plane(b,0,0,.035,w,d,tone);
         const sapling=(u:number,t:number,h:number)=>{
           const q=new THREE.Vector3(u,0,t).applyMatrix4(base);
-          tree(q.x,q.z,s,h);
+          if (!covered) tree(q.x,q.z,s,h);
         };
         // 小公園は樹冠をまとめて置き、月極駐車場は通路を必ず表の道路へ開ける。
         if (yard) {
@@ -140,7 +147,7 @@ export function makeTadaokaBlocks(ctx:GameContext,plan:TadaokaPlan,streets:Tadao
           }
           continue;
         }
-        homes++;
+        if (!covered) homes++;
         const apartment=!service&&w>14.5&&rnd()<.22;
         const tall=apartment&&rnd()<(station?.55:.16);
         const width=Math.min(w-(apartment&&!tall?6:2.6),service?17:apartment?24:12);
@@ -167,7 +174,10 @@ export function makeTadaokaBlocks(ctx:GameContext,plan:TadaokaPlan,streets:Tadao
         if (close) {
           // The curb and parcels here are local to this district, outside
           // the OSM house loop. Mark the two existing rear window bays.
-          const kit=service||apartment ? K.kit(b,rnd) : K.kit(b,rnd,s,'tadaoka-house',dist);
+          const skip=covered?'tadaoka':undefined;
+          const kit=service||apartment
+            ? K.kit(b,rnd,undefined,undefined,undefined,undefined,skip)
+            : K.kit(b,rnd,s,'tadaoka-house',dist,undefined,skip);
           if (tall) K.mansion(kit,width,depth,4+Math.floor(rnd()*3));
           else if (service) K.shop(kit,width,depth);
           else if (apartment) K.apartment(kit,width,depth);

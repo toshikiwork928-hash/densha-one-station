@@ -1,3 +1,4 @@
+import { groundBoards, groundPaving, groundStation, installGroundStations, platformFurniture, standingRoom } from './field/ground-stations';
 import { installStationPilot, shichidoFloor, stationPilot } from './field/station-pilot';
 import {boardBays} from './nameboard-layout';
 import { terraceStation } from './field/minato-spans';
@@ -200,7 +201,8 @@ export interface StationBuildOpts { /** ホームを s 方向へずらす [m]（
 
 export function buildStation(ctx: GameContext, sta: Station, prevName: string, nextName: string, opt: StationBuildOpts = {}): THREE.Group {
   const { rng: rnd, track } = ctx;
-  const pilot = sta.name === '蛸地蔵' && stationPilot(ctx.scene, sta.name);
+  const ground = groundStation(ctx.scene, sta.name);
+  const pilot = ground || (sta.name === '蛸地蔵' && stationPilot(ctx.scene, sta.name));
   const s0 = sta.platform.from + (opt.shift ?? 0), s1 = sta.platform.to + (opt.shift ?? 0);
   const len = s1 - s0, sc = (s0 + s1) / 2, t = track.trackAt(sc);
   // 右側ホームは左右反転（x と向きを反転）
@@ -214,7 +216,8 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const plat = new THREE.Mesh(new THREE.BoxGeometry(6.6 - edge, PLATFORM_TOP, len), wash?concourseLight(ctx,false,true):releaseStation(ctx,sta.name)?southPlatform:platMat);
   plat.position.set(X(-(6.6 + edge) / 2), PLATFORM_TOP / 2, 0); grp.add(plat);
   plat.userData.platformStation = sta.name;
-  if(northStation(sta.name)||midStation(sta.name)) northSlab(ctx,plat,len*.7,false);
+  if(ground)groundPaving(ground,sx,plat);
+  else if(northStation(sta.name)||midStation(sta.name)) northSlab(ctx,plat,len*.7,false);
   else registerPlatformFloor(ctx, plat);
   const b = GeoBatch.station();
   const arch = sta.name==='みさき公園'&&!litConcourse(ctx.route,sta.name)?undefined:architectureOf(sta.name);
@@ -248,7 +251,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
       box(-4.3, roofY - .25, z, 4.2, .16, .14, arch ? arch.supportColor ?? 0x8a9096 : 0x8a9096);
     }
   }
-  if (arch?.kind === 'platform-wall') {
+  if (!ground && arch?.kind === 'platform-wall') {
     addPlatformWall(b, X(-6.6), rl, arch);
   }
   // 柵（ホーム裏側）。蛸地蔵は階段・スロープの踊り場を開けた専用柵。
@@ -263,22 +266,29 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   }
   // ベンチ・自販機・ごみ箱・時計
   const fixture: FixtureBox = (x,y,z,w,h,d,col) => box(x,y + PLATFORM_RISE,z,w,h,d,col);
-  for (let z = -rl / 2 + 8; z <= rl / 2 - 8; z += 16) {
+  const layout = ground && platformFurniture(ground, sx);
+  if (layout) {
+    for (const z of layout.benches) {
+      if (!planBench(ctx,[plat],X(-5.36),z,sx,layout.colour)) benchSeats(fixture,-5.36,z,1,layout.colour);
+    }
+  } else for (let z = -rl / 2 + 8; z <= rl / 2 - 8; z += 16) {
     if(sta.name==='七道'&&northPart(ctx.scene,'Bench',M(X(-5.4),PLATFORM_TOP,z,sx>0?0:Math.PI),grp))continue;
     if (!planBench(ctx,[plat],X(-5.4),z,sx,0x2a6aa8)) benchSeats(fixture, -5.4, z, 1, 0x2a6aa8);
   }
-  for (const z of [-rl / 2 + 3, rl / 2 - 14]) {
+  for (const z of layout?.machines ?? [-rl / 2 + 3, rl / 2 - 14]) {
     if(northStation(sta.name)&&northPart(ctx.scene,'Vending',M(X(-6),PLATFORM_TOP,z,0),grp))continue;
     if (!fittings.place(z<0?'Red':'Blue',X(-6),PLATFORM_TOP,z,sx<0?Math.PI:0)) vendingMachine(fixture, -6, z, 1);
     else feet.push({x:X(-6),z,w:.68,d:.93});
   }
   fittings.build();
   if (!pilot) box(-4.3, 3.7, 0, .1, .5, .5, 0x222222);
+  const waitingZ=ground && standingRoom(ctx,ground,sx,len);
   const occupied:number[]=[];
   // 人（ホーム上、停車駅のみ多め）
   const n = opt.minimal ? 10 : sta.pass && !sta.loop && !sta.island ? 6 : 22;
   for (let k = 0; k < n; k++) {
-    const z = (rnd() - .5) * len * .8, x = -(3.0 + rnd() * 2.8);
+    const sample = (rnd() - .5) * len * .8, x = -(3.0 + rnd() * 2.8);
+    const z = waitingZ ? waitingZ(x,sample) : sample;
     if(Math.abs(x+4)<.48)occupied.push(z);
     b.parent = new THREE.Matrix4().makeTranslation(0, PLATFORM_TOP, 0);
     const ry = rnd() < .7 ? (sx > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6;
@@ -320,7 +330,7 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
   const spacing=arch&&arch.kind!=='hall'?arch.supportSpacing:10;
   const supports:number[]=[];
   for(let z=-rl/2+4;z<=rl/2-4;z+=spacing)supports.push(z);
-  for(const target of [-len*.3,0,len*.3]){
+  for(const target of layout ? [] : [-len*.3,0,len*.3]){
     for(let i=0;i<Math.ceil(len*2);i++){
       const z=target+Math.ceil(i/2)*(i%2?-.5:.5);
       if(Math.abs(z)>len/2-2||Math.abs(z)<4.5||signs.some(p=>Math.abs(p-z)<4))continue;
@@ -335,7 +345,13 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
     box(-4,PLATFORM_TOP+1.9,z,.09,1.03,3.43,0x454c50);
   }
   b.parent=signParent;
-  if (!opt.minimal) {
+  if (!opt.minimal && ground) {
+    // The new entrances have their own courts. Preserve the draw order for people
+    // and bike colours so the next station keeps its original passenger positions.
+    for (let k=0;k<10;k++) { rnd(); rnd(); rnd(); personStyle(rnd); }
+    const racks=pz-len*.3;
+    for (let z=racks-6;z<racks+6;z+=.6) rnd();
+  } else if (!opt.minimal) {
   if (!entry) {
     b.add('body', P.plane, M(X(-(plazaX0 + plazaX1) / 2), .083, pz, 0, plazaX1 - plazaX0, plazaL, 1, -Math.PI / 2), 0x6a6c70); // 広場の舗装
     for (let z = -plazaL * .35; z < plazaL * .35; z += 3) box(-28, .103, pz + z, 4.5, .02, .1, 0xeeeeee); // 駐車枠
@@ -389,6 +405,10 @@ export function buildStation(ctx: GameContext, sta: Station, prevName: string, n
 
   // 駅名標（ホーム）・駅舎の看板
   // 板の表の右は、左側ホーム（sx = 1）では進行方向（次の駅）、右側ホームでは後ろ（前の駅）を向く
+  if (ground) {
+    groundBoards(ctx,ground,sta,grp,sx,prevName,nextName);
+    return grp;
+  }
   const tex = sx > 0 ? nameTex(sta, prevName, nextName, ctx) : nameTex(sta, nextName, prevName, ctx);
   const signMat = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .05 });
   for (const z of signs) {
@@ -721,6 +741,7 @@ export function buildStations(ctx: GameContext): void {
   const st = ctx.route.stations, T = getTerrain(ctx);
   if (ctx.route.theme === 'mountain') { buildMountainStations(ctx); return; }
   installStationPilot(ctx);
+  installGroundStations(ctx);
   st.forEach((sta, i) => {
     const prev = st[i - 1]?.name ?? ctx.route.prevName ?? '';
     const next = st[i + 1]?.name ?? ctx.route.nextName ?? '';

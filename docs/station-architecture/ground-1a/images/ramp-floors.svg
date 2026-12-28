@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 960" width="1480" height="960" role="img" aria-labelledby="title desc">
+<title id="title">斜路と踊り場の高さ</title>
+<desc id="desc">通常と軽量の床面で照合した断面。忠岡と和泉大宮は改札内と改札外を分けて表示。孝子は外階段の前を通る歩道を示す。</desc>
+<rect width="1480" height="960" fill="#fff"/><g font-family="Noto Sans CJK JP, Yu Gothic, sans-serif">
+<text x="34" y="53" text-anchor="start" font-size="35" font-weight="700" fill="#193a4b">斜路と踊り場の高さ</text>
+<text x="34" y="91" text-anchor="start" font-size="21" font-weight="500" fill="#496373">高さはゲームの線路を基準に、水平距離の1.5倍の縮尺で表示。</text>
+<rect x="932" y="32" width="48" height="7" fill="#08756c"/>
+<text x="993" y="43" text-anchor="start" font-size="21" font-weight="500" fill="#193a4b">駅の斜路と水平部</text>
+<rect x="1192" y="32" width="48" height="7" fill="#ab5f11"/>
+<text x="1258" y="43" text-anchor="start" font-size="21" font-weight="500" fill="#193a4b">街路への取付部</text>
+<text x="34" y="147" text-anchor="start" font-size="22" font-weight="500" fill="#193a4b">検査した区間</text>
+<text x="352" y="147" text-anchor="middle" font-size="19" font-weight="500" fill="#496373">0 m</text>
+<text x="472" y="147" text-anchor="middle" font-size="19" font-weight="500" fill="#496373">5 m</text>
+<text x="592" y="147" text-anchor="middle" font-size="19" font-weight="500" fill="#496373">10 m</text>
+<text x="712" y="147" text-anchor="middle" font-size="19" font-weight="500" fill="#496373">15 m</text>
+<text x="832" y="147" text-anchor="middle" font-size="19" font-weight="500" fill="#496373">20 m</text>
+<text x="969" y="147" text-anchor="start" font-size="21" font-weight="500" fill="#193a4b">主な床の高さ（m）</text>
+<text x="1438" y="147" text-anchor="end" font-size="21" font-weight="500" fill="#193a4b">検査幅（mm）</text>
+<rect x="24" y="162" width="1432" height="75" fill="#f2f6f6"/>
+<rect x="352" y="167" width="1" height="61" fill="#d2e0e0"/>
+<rect x="472" y="167" width="1" height="61" fill="#d2e0e0"/>
+<rect x="592" y="167" width="1" height="61" fill="#d2e0e0"/>
+<rect x="712" y="167" width="1" height="61" fill="#d2e0e0"/>
+<rect x="832" y="167" width="1" height="61" fill="#d2e0e0"/>
+<rect x="352" y="227" width="576" height="1" fill="#bdcccc"/>
+<text x="37" y="209" text-anchor="start" font-size="25" font-weight="700" fill="#193a4b">忠岡</text>
+<text x="177" y="208" text-anchor="start" font-size="22" font-weight="500" fill="#193a4b">1番 改札内</text>
+<polygon points="352,227 352,172.64 392.824,172.64 392.824,227" fill="#08756c" fill-opacity=".13"/>
+<polyline points="352,172.64 392.824,172.64" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="392.824,227 392.824,172.64 604.864,195.446 604.864,227" fill="#08756c" fill-opacity=".13"/>
+<polyline points="392.824,172.64 604.864,195.446" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="604.864,227 604.864,195.446 647.104,195.446 647.104,227" fill="#08756c" fill-opacity=".13"/>
+<polyline points="604.864,195.446 647.104,195.446" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="647.104,227 647.104,195.446 859.144,218.252 859.144,227" fill="#08756c" fill-opacity=".13"/>
+<polyline points="647.104,195.446 859.144,218.252" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="859.144,227 859.144,218.252 897.784,218.252 897.784,227" fill="#08756c" fill-opacity=".13"/>
+<polyline points="859.144,218.252 897.784,218.252" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<text x="969" y="208" text-anchor="start" font-size="21" font-weight="500" fill="#193a4b">1.510 → 0.8765 → 0.243</text>
+<text x="1418" y="208" text-anchor="end" font-size="23" font-weight="700" fill="#08756c">924</text>
+<rect x="24" y="237" width="1432" height="75" fill="#f2f6f6"/>
+<rect x="352" y="242" width="1" height="61" fill="#d2e0e0"/>
+<rect x="472" y="242" width="1" height="61" fill="#d2e0e0"/>
+<rect x="592" y="242" width="1" height="61" fill="#d2e0e0"/>
+<rect x="712" y="242" width="1" height="61" fill="#d2e0e0"/>
+<rect x="832" y="242" width="1" height="61" fill="#d2e0e0"/>
+<rect x="352" y="302" width="576" height="1" fill="#bdcccc"/>
+<text x="177" y="283" text-anchor="start" font-size="22" font-weight="500" fill="#193a4b">2番 改札内</text>
+<polygon points="352,302 352,247.64 392.824,247.64 392.824,302" fill="#08756c" fill-opacity=".13"/>
+<polyline points="352,247.64 392.824,247.64" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="392.824,302 392.824,247.64 604.864,270.446 604.864,302" fill="#08756c" fill-opacity=".13"/>
+<polyline points="392.824,247.64 604.864,270.446" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="604.864,302 604.864,270.446 647.104,270.446 647.104,302" fill="#08756c" fill-opacity=".13"/>
+<polyline points="604.864,270.446 647.104,270.446" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="647.104,302 647.104,270.446 859.144,293.252 859.144,302" fill="#08756c" fill-opacity=".13"/>
+<polyline points="647.104,270.446 859.144,293.252" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="859.144,302 859.144,293.252 897.784,293.252 897.784,302" fill="#08756c" fill-opacity=".13"/>
+<polyline points="859.144,293.252 897.784,293.252" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<text x="969" y="283" text-anchor="start" font-size="21" font-weight="500" fill="#193a4b">1.510 → 0.8765 → 0.243</text>
+<text x="1418" y="283" text-anchor="end" font-size="23" font-weight="700" fill="#08756c">924</text>
+<rect x="24" y="312" width="1432" height="75" fill="#f2f6f6"/>
+<rect x="352" y="317" width="1" height="61" fill="#d2e0e0"/>
+<rect x="472" y="317" width="1" height="61" fill="#d2e0e0"/>
+<rect x="592" y="317" width="1" height="61" fill="#d2e0e0"/>
+<rect x="712" y="317" width="1" height="61" fill="#d2e0e0"/>
+<rect x="832" y="317" width="1" height="61" fill="#d2e0e0"/>
+<rect x="352" y="377" width="576" height="1" fill="#bdcccc"/>
+<text x="177" y="358" text-anchor="start" font-size="22" font-weight="500" fill="#193a4b">1番 駅前</text>
+<polygon points="352,377 352,368.252 360.808,368.252 360.808,377" fill="#08756c" fill-opacity=".13"/>
+<polyline points="352,368.252 360.808,368.252" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="360.808,377 360.808,368.252 422.608,373.976 422.608,377" fill="#08756c" fill-opacity=".13"/>
+<polyline points="360.808,368.252 422.608,373.976" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="422.608,377 422.608,374.012 448.84,374.012 448.84,377" fill="#08756c" fill-opacity=".13"/>
+<polyline points="422.608,374.012 448.84,374.012" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<text x="969" y="358" text-anchor="start" font-size="21" font-weight="500" fill="#193a4b">0.243 → 0.083</text>
+<text x="1418" y="358" text-anchor="end" font-size="23" font-weight="700" fill="#08756c">472</text>
+<rect x="24" y="387" width="1432" height="75" fill="#f2f6f6"/>
+<rect x="352" y="392" width="1" height="61" fill="#d2e0e0"/>
+<rect x="472" y="392" width="1" height="61" fill="#d2e0e0"/>
+<rect x="592" y="392" width="1" height="61" fill="#d2e0e0"/>
+<rect x="712" y="392" width="1" height="61" fill="#d2e0e0"/>
+<rect x="832" y="392" width="1" height="61" fill="#d2e0e0"/>
+<rect x="352" y="452" width="576" height="1" fill="#bdcccc"/>
+<text x="177" y="433" text-anchor="start" font-size="22" font-weight="500" fill="#193a4b">2番 駅前</text>
+<polygon points="352,452 352,443.252 358.432,443.252 358.432,452" fill="#08756c" fill-opacity=".13"/>
+<polyline points="352,443.252 358.432,443.252" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="358.432,452 358.432,443.252 431.584,449.732 431.584,452" fill="#08756c" fill-opacity=".13"/>
+<polyline points="358.432,443.252 431.584,449.732" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="431.584,452 431.584,449.768 445.384,449.768 445.384,452" fill="#08756c" fill-opacity=".13"/>
+<polyline points="431.584,449.768 445.384,449.768" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<text x="969" y="433" text-anchor="start" font-size="21" font-weight="500" fill="#193a4b">0.243 → 0.062</text>
+<text x="1418" y="433" text-anchor="end" font-size="23" font-weight="700" fill="#08756c">472</text>
+<rect x="352" y="467" width="1" height="61" fill="#d2e0e0"/>
+<rect x="472" y="467" width="1" height="61" fill="#d2e0e0"/>
+<rect x="592" y="467" width="1" height="61" fill="#d2e0e0"/>
+<rect x="712" y="467" width="1" height="61" fill="#d2e0e0"/>
+<rect x="832" y="467" width="1" height="61" fill="#d2e0e0"/>
+<rect x="352" y="527" width="576" height="1" fill="#bdcccc"/>
+<text x="37" y="509" text-anchor="start" font-size="25" font-weight="700" fill="#193a4b">和泉大宮</text>
+<text x="177" y="508" text-anchor="start" font-size="22" font-weight="500" fill="#193a4b">1番 改札内</text>
+<polygon points="352,527 352,472.64 388.696,472.64 388.696,527" fill="#08756c" fill-opacity=".13"/>
+<polyline points="352,472.64 388.696,472.64" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="388.696,527 388.696,472.64 676.696,497.84 676.696,527" fill="#08756c" fill-opacity=".13"/>
+<polyline points="388.696,472.64 676.696,497.84" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="676.696,527 676.696,497.84 858.112,497.84 858.112,527" fill="#08756c" fill-opacity=".13"/>
+<polyline points="676.696,497.84 858.112,497.84" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<text x="969" y="508" text-anchor="start" font-size="21" font-weight="500" fill="#193a4b">1.510 → 0.810</text>
+<text x="1418" y="508" text-anchor="end" font-size="23" font-weight="700" fill="#08756c">932</text>
+<rect x="352" y="542" width="1" height="61" fill="#d2e0e0"/>
+<rect x="472" y="542" width="1" height="61" fill="#d2e0e0"/>
+<rect x="592" y="542" width="1" height="61" fill="#d2e0e0"/>
+<rect x="712" y="542" width="1" height="61" fill="#d2e0e0"/>
+<rect x="832" y="542" width="1" height="61" fill="#d2e0e0"/>
+<rect x="352" y="602" width="576" height="1" fill="#bdcccc"/>
+<text x="177" y="583" text-anchor="start" font-size="22" font-weight="500" fill="#193a4b">2番 改札内</text>
+<polygon points="352,602 352,547.64 401.728,547.64 401.728,602" fill="#08756c" fill-opacity=".13"/>
+<polyline points="352,547.64 401.728,547.64" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="401.728,602 401.728,547.64 516.304,556.64 516.304,602" fill="#08756c" fill-opacity=".13"/>
+<polyline points="401.728,547.64 516.304,556.64" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="516.304,602 516.304,556.64 560.368,556.64 560.368,602" fill="#08756c" fill-opacity=".13"/>
+<polyline points="516.304,556.64 560.368,556.64" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="560.368,602 560.368,556.64 674.944,565.64 674.944,602" fill="#08756c" fill-opacity=".13"/>
+<polyline points="560.368,556.64 674.944,565.64" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="674.944,602 674.944,565.64 714.472,565.64 714.472,602" fill="#08756c" fill-opacity=".13"/>
+<polyline points="674.944,565.64 714.472,565.64" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<text x="969" y="583" text-anchor="start" font-size="21" font-weight="500" fill="#193a4b">1.510 → 1.260 → 1.010</text>
+<text x="1418" y="583" text-anchor="end" font-size="23" font-weight="700" fill="#08756c">887</text>
+<rect x="352" y="617" width="1" height="61" fill="#d2e0e0"/>
+<rect x="472" y="617" width="1" height="61" fill="#d2e0e0"/>
+<rect x="592" y="617" width="1" height="61" fill="#d2e0e0"/>
+<rect x="712" y="617" width="1" height="61" fill="#d2e0e0"/>
+<rect x="832" y="617" width="1" height="61" fill="#d2e0e0"/>
+<rect x="352" y="677" width="576" height="1" fill="#bdcccc"/>
+<text x="177" y="658" text-anchor="start" font-size="22" font-weight="500" fill="#193a4b">1番 駅前</text>
+<polygon points="352,677 352,647.84 417.904,647.84 417.904,677" fill="#08756c" fill-opacity=".13"/>
+<polyline points="352,647.84 417.904,647.84" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="417.904,677 417.904,647.84 540.112,658.64 540.112,677" fill="#08756c" fill-opacity=".13"/>
+<polyline points="417.904,647.84 540.112,658.64" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="540.112,677 540.112,658.64 737.44,673.94 737.44,677" fill="#ab5f11" fill-opacity=".13"/>
+<polyline points="540.112,658.64 737.44,673.94" stroke="#ab5f11" stroke-width="5" stroke-linecap="round"/>
+<polygon points="737.44,677 737.44,674.012 865.624,674.012 865.624,677" fill="#08756c" fill-opacity=".13"/>
+<polyline points="737.44,674.012 865.624,674.012" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<text x="969" y="658" text-anchor="start" font-size="21" font-weight="500" fill="#193a4b">0.810 → 0.510 → 0.083</text>
+<text x="1418" y="658" text-anchor="end" font-size="23" font-weight="700" fill="#08756c">472</text>
+<rect x="352" y="692" width="1" height="61" fill="#d2e0e0"/>
+<rect x="472" y="692" width="1" height="61" fill="#d2e0e0"/>
+<rect x="592" y="692" width="1" height="61" fill="#d2e0e0"/>
+<rect x="712" y="692" width="1" height="61" fill="#d2e0e0"/>
+<rect x="832" y="692" width="1" height="61" fill="#d2e0e0"/>
+<rect x="352" y="752" width="576" height="1" fill="#bdcccc"/>
+<text x="177" y="733" text-anchor="start" font-size="22" font-weight="500" fill="#193a4b">2番 駅前</text>
+<polygon points="352,752 352,715.64 370.384,715.64 370.384,752" fill="#08756c" fill-opacity=".13"/>
+<polyline points="352,715.64 370.384,715.64" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="370.384,752 370.384,715.64 488.704,726.404 488.704,752" fill="#08756c" fill-opacity=".13"/>
+<polyline points="370.384,715.64 488.704,726.404" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="488.704,752 488.704,726.44 492.472,726.44 492.472,752" fill="#08756c" fill-opacity=".13"/>
+<polyline points="488.704,726.44 492.472,726.44" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="492.472,752 492.472,726.44 650.272,748.94 650.272,752" fill="#ab5f11" fill-opacity=".13"/>
+<polyline points="492.472,726.44 650.272,748.94" stroke="#ab5f11" stroke-width="5" stroke-linecap="round"/>
+<text x="969" y="733" text-anchor="start" font-size="21" font-weight="500" fill="#193a4b">1.010 → 0.710 → 0.085</text>
+<text x="1418" y="733" text-anchor="end" font-size="23" font-weight="700" fill="#08756c">472</text>
+<rect x="24" y="762" width="1432" height="75" fill="#f2f6f6"/>
+<rect x="352" y="767" width="1" height="61" fill="#d2e0e0"/>
+<rect x="472" y="767" width="1" height="61" fill="#d2e0e0"/>
+<rect x="592" y="767" width="1" height="61" fill="#d2e0e0"/>
+<rect x="712" y="767" width="1" height="61" fill="#d2e0e0"/>
+<rect x="832" y="767" width="1" height="61" fill="#d2e0e0"/>
+<rect x="352" y="827" width="576" height="1" fill="#bdcccc"/>
+<text x="37" y="809" text-anchor="start" font-size="25" font-weight="700" fill="#193a4b">孝子</text>
+<text x="177" y="808" text-anchor="start" font-size="22" font-weight="500" fill="#193a4b">外段前の歩道</text>
+<polygon points="352,827 352,824.624 366.064,824.624 366.064,827" fill="#08756c" fill-opacity=".13"/>
+<polyline points="352,824.624 366.064,824.624" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="366.064,827 366.064,824.624 578.296,803.276 578.296,827" fill="#08756c" fill-opacity=".13"/>
+<polyline points="366.064,824.624 578.296,803.276" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="578.296,827 578.296,803.276 687.328,803.276 687.328,827" fill="#08756c" fill-opacity=".13"/>
+<polyline points="578.296,803.276 687.328,803.276" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="687.328,827 687.328,803.276 904.624,824.624 904.624,827" fill="#08756c" fill-opacity=".13"/>
+<polyline points="687.328,803.276 904.624,824.624" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<polygon points="904.624,827 904.624,824.624 919.96,824.624 919.96,827" fill="#08756c" fill-opacity=".13"/>
+<polyline points="904.624,824.624 919.96,824.624" stroke="#08756c" stroke-width="5" stroke-linecap="round"/>
+<text x="969" y="808" text-anchor="start" font-size="21" font-weight="500" fill="#193a4b">0.066 → 0.659 → 0.066</text>
+<text x="1418" y="808" text-anchor="end" font-size="23" font-weight="700" fill="#08756c">472</text>
+<text x="34" y="879" text-anchor="start" font-size="20" font-weight="500" fill="#496373">忠岡と和泉大宮はホームから街路へ、孝子の歩道はなんば方から和歌山市方へ読む。孝子の改札へは外段を上がる。</text>
+<text x="34" y="918" text-anchor="start" font-size="20" font-weight="500" fill="#496373">橙色は現地の調査値を反映した後、ゲームの街路へ高さを合わせた部分。検査幅は通路の全幅ではない。</text>
+</g></svg>

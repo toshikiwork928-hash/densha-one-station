@@ -1,3 +1,4 @@
+import { groundCourts } from './field/ground-stations';
 import { nambaCrosswalks } from './north/markings';
 import { townStreams } from './north/namba-streams';
 import { frontageCheck, cornerClearance, compactLots, urbanFrontage, placeFrontage, eastBlock } from './north/infill';
@@ -454,7 +455,7 @@ export interface OsmKit {
   chunks: ChunkedBatch;
   shadowChunks: ChunkedBatch;
   /** 局所座標で部品を積む道具（town-jp の Kit） */
-  kit(b: GeoBatch, rnd: () => number, s?: number, form?: string, offset?: number, reliefFace?: number, discarded?: boolean): unknown;
+  kit(b: GeoBatch, rnd: () => number, s?: number, form?: string, offset?: number, reliefFace?: number, discarded?: boolean | 'tadaoka'): unknown;
   house(k: unknown, w: number, d: number): void;
   apartment(k: unknown, w: number, d: number): void;
   mansion(k: unknown, w: number, d: number, floors: number): void;
@@ -1094,6 +1095,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   const senshu=midRange(ctx),haruki=northSection(kishiwada,route);
   const south=northSection(izumisano,route);
   if(senshu){
+    const stationCourt = groundCourts(ctx,T,'和泉大宮');
     // Short drainage channels beside developed parcels. Skip river banks,
     // crossing approaches, station forecourts, fields and sloping ground.
     for(let s=senshu.from+4;s<senshu.to-4;s+=4.35)for(const side of [-1,1]){
@@ -1117,7 +1119,10 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
           !forecourt(s,l,4.3,4.6,0)&&!roadBlocksFootprint(s,l,4.3,4.6,0)&&
           !viaducts.obstructs(s,l,4.3,4.6,0,3.5)&&
           ![-2,0,2].some(ds=>[-2.1,2.1].some(dl=>Math.abs(T.terrainY(s+ds,l+dl)-y)>.016));
-        if(northPart(ctx.scene,garden?'Garden':'Border',M(p.x,y,p.z,-track.trackAt(s).phi+(side>0?Math.PI:0),1,1,1))){
+        // The drainage grid shifts with the course origin. Keep its strip reserved
+        // for shrubs, but omit the raised concrete rim inside the real station court.
+        if(stationCourt?.obstructs(s,l,4.3,garden?4.6:1.7,0,1.1) ||
+           northPart(ctx.scene,garden?'Garden':'Border',M(p.x,y,p.z,-track.trackAt(s).phi+(side>0?Math.PI:0),1,1,1))){
           beds.push({s,l,half:garden?2.08:.585});
         }
         break;

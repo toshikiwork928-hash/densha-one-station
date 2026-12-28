@@ -1,5 +1,6 @@
 import { litConcourse } from '../world/field/south-scope';
 import { PLATFORM_TOP } from '../world/platform-level';
+import { groundLighting } from '../world/field/ground-stations';
 import { shinLighting } from '../world/north/shin';
 // 夜間照明: 自列車の前照灯、駅ホーム照明（点光源少数 + 偽の光だまり）、沿線の街灯
 import * as THREE from 'three';
@@ -63,6 +64,12 @@ export function createNightLights(ctx: GameContext): NightLights {
   // 2面4線駅はホームが待避線側（lat0 だけずれる）で、対向側の外にもホーム
   for (const sta of route.stations) {
     const s0 = sta.platform.from, s1 = sta.platform.to, len = s1 - s0;
+    const ground = groundLighting(scene,sta.name);
+    if (ground) {
+      pools.push(...ground.pools);
+      platSpots.push({wash:false,sc:(s0+s1)/2,pos:ground.pos});
+      continue;
+    }
     const fitted = sta.name==='新今宮' && shinLighting(scene);
     if (fitted) {
       for (const {s,lat,width} of fitted.bays)
