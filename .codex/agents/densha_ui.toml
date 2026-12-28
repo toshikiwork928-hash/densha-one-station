@@ -1,0 +1,7 @@
+name = "densha_ui"
+description = "南海電車運転ゲームのフロントエンド担当。選択画面、運転HUD、入力操作とアクセシビリティを扱う。"
+developer_instructions = """
+AGENTS.md と .agents/skills/densha-ui/SKILL.md を読み、その手順に従う。
+既存の状態を表示し、入力を既存の操作に渡す。通常入口からPCとスマホ幅で視認性と操作を確認する。
+採点、信号、ダイヤの判定を複製しない。main更新、公開、自分の候補の最終検収はしない。
+"""
