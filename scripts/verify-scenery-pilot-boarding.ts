@@ -245,6 +245,8 @@ function driver(ctx: GameContext, state: {t:number}) {
 }
 
 const full = process.argv.includes('--all');
+const withBackdrop = process.argv.includes('--backdrop');
+if (withBackdrop && !full) throw Error('Use --all with --backdrop to load the station assets.');
 const request = globalThis.fetch;
 // The field mesh is real. No browser is required to decode leaf or seat colours.
 if (full) THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
@@ -336,6 +338,13 @@ for (const [id, serviceKind, target, cars, low] of full ? matrix : standard) {
     Object.assign(ctx,{renderer:{shadowMap:{enabled:false},capabilities:{getMaxAnisotropy:()=>1}},envState:{weather:'clear'}});
     await Promise.all([loadSeating(ctx,!!low),loadSouth(ctx,!!low),loadNorth(ctx,!!low),loadKoya(ctx,!!low)]);
   } else await loadOsmFor(route);
+  // In buildWorld the background consumes the shared RNG before stations.
+  // Retain the isolated fixture too. The two layouts exercise different waiting positions.
+  if (withBackdrop) {
+    const { createEnvironment } = await import('../src/env/environment');
+    Object.assign(ctx, { env: createEnvironment(ctx.scene) });
+    (await import('../src/world/scenery')).buildBackdrop(ctx);
+  }
   buildStations(ctx); buildWakayamashi(ctx); buildCatenary(ctx);
   const nc = nambaFrame(ctx);
   if (nc) buildNambaTerminal(nc,ctx);
