@@ -129,6 +129,12 @@ export function realServiceAvailable(route: Route, svc: ServiceId, tod: TimeOfDa
   return !day || day.trains.some(e => e.svc === svc);
 }
 
+/** 駅の定刻発車時刻 [s]。実時刻と待避判定で同じ基準を使う。 */
+export const departureTime = (route: Route, index: number): number => {
+  const s = route.stations[index];
+  return s.scheduledArrival + (index === 0 ? 0 : s.dwell ?? 20);
+};
+
 /**
  * 選んだ種別・区間の実際の列車に合わせて、駅の時刻（scheduledArrival・dwell）と開始時刻を書き換える。applyService の後に呼ぶ。
  * 実際の列車が無い（実ダイヤの無いコース）ときは開始時刻を時間帯の既定（START_CLOCK）にして null を返す
@@ -143,7 +149,7 @@ export function applyRealDiagram(route: Route, svc: ServiceId | undefined, from:
   const st = route.stations, n = st.length;
   const a = st.findIndex(s => s.name === e.from), z = st.findIndex(s => s.name === e.end);
   const waits = new Set((route.services?.find(v => v.id === svc)?.waits ?? []).map(w => w.station));
-  const gArr = st.map(s => s.scheduledArrival), gDep = st.map((s, i) => i === 0 ? s.scheduledArrival : s.scheduledArrival + (s.dwell ?? 20));
+  const gArr = st.map(s => s.scheduledArrival), gDep = st.map((_, i) => departureTime(route, i));
   // e.start はコース内で e.from を出る時計。途中駅から始める場合も同じ列車の時計を保つ。
   route.startClock = e.start - gDep[a];
   let prev = a;

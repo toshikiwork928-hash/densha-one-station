@@ -2,7 +2,7 @@
 import { NOTCH_INITIAL } from '../core/config';
 import type { SignalAspect } from '../core/events';
 import { applyService, selectableServices, WAKAYAMA_DEST } from '../route/service';
-import { applyRealDiagram, realDayOf, realTrainFor } from '../route/real-diagram';
+import { applyRealDiagram, departureTime, realDayOf, realTrainFor } from '../route/real-diagram';
 import { applyPlayerVehicles } from '../route/player-vehicles';
 import type { Route, ServiceId, TrainKind } from '../route/types';
 import type { TrainState } from '../sim/train';
@@ -190,11 +190,7 @@ export function findStage(route: Route, id: string, stages = stagesOf(route)): S
   return id === 'all' || route.fullCourseOnly ? stages[stages.length - 1] : stages[0];
 }
 
-/** 駅の定刻発車時刻 [s] */
-export const departureTime = (route: Route, index: number): number => {
-  const s = route.stations[index];
-  return s.scheduledArrival + (index === 0 ? 0 : s.dwell ?? 20);
-};
+export { departureTime };
 
 /** 遅延回復モードの開始遅れ [s] */
 export const lateStartFor = (stage: Stage, mode: GameMode): number =>
