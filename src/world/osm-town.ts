@@ -956,7 +956,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     b.parent=null;
     b.add('shadow',P.plane,M(x,y+.025,z,angle,w+3,d+3,1,-Math.PI/2));
   }
-  const parcels = buildParcels(ctx, K.chunks, drawnLots, parcelLanes, (s, l, hs, hl) => {
+  const parcels = buildParcels(ctx, K.chunks, buildings, parcelLanes, (s, l, hs, hl) => {
     const s0 = s - hs, s1 = s + hs, l0 = l - hl, l1 = l + hl;
     if (nearLine(s0, s1, l0, l1) || inReserved(s0, s1, l0, l1) || blocked(s0, s1, l0, l1, gap(s,l) - hl)) return false;
     if (viaducts.obstructs(s, l, hs * 2, hl * 2, 0, 1.4)) return false;
@@ -965,7 +965,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     if (inSea(s, l, Math.max(hs, hl)) || underNear(s, l, Math.max(hs, hl)) || nearRiver(s, l, hs, hl)) return false;
     return !waterFootprint(s, l, hs, hl, occupiedAreas.get(Math.floor(s / 64)) ?? empty);
   }, ground, (s, l) => l < 2 ? span(s)[0] - 5.2 : span(s)[1] + 5.2,
-    (x, z, len, wid, angle) => projectedStreets.intersectsBuilding(x, z, len, wid, angle),osaka?.parcelRows);
+    (x, z, len, wid, angle) => projectedStreets.intersectsBuilding(x, z, len, wid, angle),osaka);
   if (import.meta.env?.DEV) (globalThis as any).__parcels = parcels;
   let nB = drawnLots.length-buildings.length;
   if (district && pilotStreets) nB += makeTadaokaBlocks(ctx, district, pilotStreets, K, trees, viaducts);
@@ -1001,6 +1001,7 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
   });
   const eaveCheck=corners&&frontageCheck(ctx,buildings,restored);
   const neighbours=northNeighbours(ctx,drawnLots,!!gardenFrame || !!mappedGardens.length);
+  const originalLots=osaka?northNeighbours(ctx,buildings):neighbours;
   const aprons:{s:number,l:number,u:number,v:number}[]=[];
   const occupiedYard=(s:number,l:number,u:number,v:number)=>
     aprons.some(t=>Math.abs(s-t.s)<u+t.u&&Math.abs(l-t.l)<v+t.v);
@@ -1184,8 +1185,10 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
     // Discard only generated houses on the fenced former school grounds.
     // Keep their place in the lot and appearance generators, as at Nansan.
     const inEmi=terminal.emi.length>0 && !midriseOrigin(row) && inPolyF(terminal.emi,s,lat);
-    const traced=inEmi || osaka?.removed.has(row) || corners&&(eastBlock(ctx,row)||eaveCheck?.onNansan(row));
-    if(traced||city||local||(byMinato||northFrame&&(s-n0)*(s-n1)<=0) && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3)){
+    const traced=inEmi || corners&&(eastBlock(ctx,row)||eaveCheck?.onNansan(row));
+    const retired=osaka?.removed.has(row)??false;
+    const eligible=city||local||(byMinato||northFrame&&(s-n0)*(s-n1)<=0) && g<=123 && (type==='h'||type==='a'||type==='c'&&lv>=3);
+    if(retired||traced||eligible){
       const rail=track.at(s,(span(s)[0]+span(s)[1])/2,0);
       const face=railFacingWall(rail.x-p.x,rail.z-p.z,ry);
       // Narrow yards between Suminoe and Kishinosato. Inset only where
@@ -1195,14 +1198,15 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
       const compact=!!city||(byMinato?g<(q<5580?62:74):local||!!northFrame&&g<58&&(s-northFrame.mapS(3210))*(s-northFrame.mapS(6010))<=0);
       const fits=(inset:number)=>{
         const u=w-inset*2,v=d-inset*2;
-        return u>3&&v>3&&!neighbours(row,inset)&&!viaducts.obstructs(s,lat,u,v,a,Math.max(12,lv*3.1+4))&&
+        return u>3&&v>3&&!originalLots(row,inset)&&!viaducts.obstructs(s,lat,u,v,a,Math.max(12,lv*3.1+4))&&
           !(city&&(corners?.(s,lat,u,v,a)||eaveCheck?.blocked(row,inset)))&&!(byMinato&&besideRoad(s,lat,u,v,a))&&!roadBlocksFootprint(s,lat,u,v,a)&&
-          (placeFrontage(ctx.scene,parent,city,u,v)||fitHome(ctx.scene,parent,s,g,u,v,lv,type,face,h,byMinato));
+          (placeFrontage(ctx.scene,parent,city,u,v)||fitHome(ctx.scene,parent,s,g,u,v,lv,type,face,h,byMinato,retired));
       };
       const inSuburb=byMinato&&q<5580;
       const level=!inSuburb||[-.48,.48].every(i=>[-.48,.48].every(j=>
         Math.abs(y-T.terrainY(s+i*w*Math.cos(a)-j*d*Math.sin(a),lat+i*w*Math.sin(a)+j*d*Math.cos(a)))<.08));
-      if(traced||level&&Math.abs(y-T.terrainY(s,lat))<.09&&(fits(0)||compact&&(fits(.55)||fits(1.05)||(lv>=4&&Math.min(w,d)>=18&&fits(2.5))))){
+      const fitted=traced||eligible&&level&&Math.abs(y-T.terrainY(s,lat))<.09&&(fits(0)||compact&&(fits(.55)||fits(1.05)||(lv>=4&&Math.min(w,d)>=18&&fits(2.5))));
+      if(retired||fitted){
         if(extra)continue;
         // Consume the original draws but never enqueue local-space panes
         // from the discarded house at the origin, outside Namba station.
@@ -1211,7 +1215,10 @@ export function buildOsmTown(ctx: GameContext, data: OsmData, K: OsmKit, trees: 
         else if(existing==='apartment')K.apartment(previous(),w,d);
         else if(existing==='mansion')K.mansion(previous(),w,d,lv);
         else if(existing==='shop')K.shop(previous(),w,d);
-        else if(g<160&&(type==='a'||type==='c')&&midrises.get(row)?.kind!=='neutral')for(let j=1;j<Math.min(lv,14);j++)rnd();
+        else if(g<160&&(type==='a'||type==='c')&&midrises.get(row)?.kind!=='neutral'){
+          if(!fitted&&g<82)cityBlock?.(s,parent,w,d,lv,.4+lv*3.1+.7,true);
+          for(let j=1;j<Math.min(lv,14);j++)rnd();
+        }
         continue;
       }
     }

@@ -250,7 +250,7 @@ const districts=new WeakMap<THREE.Scene,Map<number,number>>();
 // Preserve the accepted OSM rectangle, including eaves, step, shrub and yard.
 // Local +X is the front. Scale only within the supported range of each type.
 export function fitHome(scene:THREE.Scene,parent:THREE.Matrix4,s:number,g:number,w:number,d:number,
-                        floors:number,type:string,face:number,variant:number,byMinato=false){
+                        floors:number,type:string,face:number,variant:number,byMinato=false,discarded=false){
  const kit=kits.get(scene);
  if(!kit||g<9||g>123||floors>14||!['a','h','c'].includes(type))return false;
  const small=type==='h'&&floors<=2;
@@ -268,12 +268,14 @@ export function fitHome(scene:THREE.Scene,parent:THREE.Matrix4,s:number,g:number
  const along=small||name==='Flat'?(Math.max(w,d)/Math.min(w,d)>1.4?w<=d:face%2===1):w<=d;
  const x=((along?w:d)-.18)/size.x, z=((along?d:w)-.18)/size.z;
  if(x<(small?.43:.47)||x>1.69||z<(type==='c'?.43:.51)||z>2.04)return false;
+ // Reserve the original placement slot without emitting a second shell.
+ area.set(key,used+1);
+ if(discarded)return true;
  const sy=small?1:Math.max(.8,Math.min(1.23,(floors*3.05+1.24)/bounds.max.y));
  const angle=along?(face<2?Math.PI:0):(face<2?Math.PI/2:-Math.PI/2);
  const offset=bounds.getCenter(new THREE.Vector3());
  const m=parent.clone().multiply(new THREE.Matrix4().makeRotationY(angle))
   .scale(new THREE.Vector3(x,sy,z)).multiply(new THREE.Matrix4().makeTranslation(-offset.x,0,-offset.z));
- area.set(key,used+1);
  return northPart(scene,name,m,scene,byMinato);
 }
 

@@ -101,7 +101,7 @@ export function buildParcels(
   ctx: GameContext, chunks: ChunkedBatch, rows: number[][], lanes: Lane[],
   clear: Clear, ground: (s: number) => number, railEdge: (s: number, l: number) => number,
   roadBlocksWall?: (x: number, z: number, len: number, wid: number, angle: number) => boolean,
-  osakaLots?: ReadonlySet<number[]>,
+  replacement?: {removed: ReadonlySet<number[]>; parcelRows: ReadonlySet<number[]>},
 ) {
   const stats = { lots: 0, paths: 0, walls: 0, triangles: 0 };
   const frame=minatoFrame(ctx.route),senshu=midRange(ctx);
@@ -122,12 +122,17 @@ export function buildParcels(
     return result;
   };
   const compact=new Set<Box>();
-  for (const row of rows) {
+  // Preserve the original hedge height seed on streets beyond the new
+  // lots. Number the old rows, even those replaced, then append new ones.
+  let lotId=0;
+  for (const row of replacement?[...rows,...replacement.parcelRows]:rows) {
     const [s, l, w, d, deg, , code]=row;
     const a = deg * Math.PI / 180;
-    const h = box(houses.length, s, l, Math.max(3, w) / 2, Math.max(3, d) / 2, Math.cos(a), Math.sin(a), String.fromCharCode(code));
+    const h = box(lotId, s, l, Math.max(3, w) / 2, Math.max(3, d) / 2, Math.cos(a), Math.sin(a), String.fromCharCode(code));
     if (Math.abs(l - 2) - h.hl > 140) continue;
-    if(osakaLots?.has(row))compact.add(h);
+    lotId++;
+    if(replacement?.removed.has(row))continue;
+    if(replacement?.parcelRows.has(row))compact.add(h);
     houses.push(h); index(h, true);
   }
   let id = -1;
