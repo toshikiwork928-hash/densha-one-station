@@ -29,11 +29,11 @@ const paired = (x1:number,x2:number,y1:number,y2:number,tech:HeadSignTechnology,
 ];
 const FACE_MOUNTS: Partial<Record<TrainKind, readonly HeadSignMount[]>> = {
   // The manufacturer's dimensions were not inferred from the photo. These
-  // openings are measured in the finished game car, fit to 1505's observed
-  // relative positions. Their illuminated areas are about 2.17:1.
+  // openings follow the 1992 roof profile and 1502's windscreen.
+  // Their illuminated areas are about 2.17:1.
   'commuter-1000': [
-    {mode:'type',bounds:[.595,1.091,3.320,3.563],tech:'led',bilingual:true,airportUnderline:true,family:'1000-front'},
-    {mode:'dest',bounds:[-1.098,-.587,3.325,3.569],tech:'led',bilingual:true,family:'1000-front'},
+    {mode:'type',bounds:[.595,1.091,3.166,3.395],tech:'led',bilingual:true,airportUnderline:true,family:'1000-front'},
+    {mode:'dest',bounds:[-1.098,-.587,3.166,3.400],tech:'led',bilingual:true,family:'1000-front'},
   ],
   'commuter-2000': [
     {mode:'type',bounds:[.600,1.035,3.251,3.477],tech:'roll',bilingual:true,airportUnderline:true},

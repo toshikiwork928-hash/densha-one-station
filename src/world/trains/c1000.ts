@@ -1,14 +1,15 @@
-import { gangwayEdge, frontGuard, skin, cabInterior, doorThresholds, sideWindow, truckFinish } from './modern-car-finish';
-import { finishLeafGlazing } from './modern-leaf-glazing';
+import { gangwayEdge, frontGuard, skin, cabInterior, truckFinish } from './modern-car-finish';
+import { bands1000, paint1000Side } from './c1000-side';
 import { paint1000Fascia,paint1000LampWells,add1000PilotEquipment } from './c1000-face-contour';
 import { continuousCommuterShell, commuterMetalSetback } from './modern-continuous-shell';
 import { windowSill } from './cab-glazing';
-import { C1000_SIGN, C1000_UPPER_BANDS } from './c1000-side-display';
+import { HALF_1000, ROOF_1000 } from './c1000-layout';
+import { add1000Gear, type Gear1000 } from './c1000-gear';
 import { FRONT_2039_BLUE, FRONT_2039_ORANGE, paint2039Side } from './c2000-side';
-import { add1000Cooler } from './c1000-roof-detail';
+import { add1000Collectors, add1000Cooler } from './c1000-roof-detail';
 import { NANKAI_PAINTED_GREY } from './c7100-side';
-// 1000系（モブ。本線の対向列車・留置車両）・2000系（モブ。高野線の 8両と支線の 2両）と、前面の上半分が後ろへ傾いた車両の共通部品（30000系も使う）
-//  1000系: 20m 級4扉・6両固定。8300系と同じ拡幅・すそ絞りの車体で、塗装は 7100系と同じ（銀灰色に青・橙の帯。先頭で斜めに立ち上がる）。
+// 1000系（本線の自車・対向列車・留置車両）・2000系（モブ。高野線の 8両と支線の 2両）と、前面の上半分が後ろへ傾いた車両の共通部品（30000系も使う）
+//  1000系: 20m 級4扉・6両と2両。幅2,744mmの狭幅車体で、塗装は 7100系と同じ（銀灰色に青・橙の帯。先頭で斜めに立ち上がる）。
 //          前面は大きな窓が少し後ろへ傾き、中央に銀色の貫通扉。前照灯と標識灯はガラスの下の青帯に一体化。
 //          窓配置: 扉間2枚、中間車の車端は片側1枚ずつ
 //  2000系: 17m 級（ゲームでは 18m）2扉（ズームカー）。1000系に近い顔と帯で、車体はステンレス無塗装の銀。
@@ -16,7 +17,7 @@ import { NANKAI_PAINTED_GREY } from './c7100-side';
 import * as THREE from 'three';
 import { GeoBatch, M, P } from '../batch';
 import {
-  Y0, paintDoor, adder, addCrossArm, addEndWall, addUnderfloor, faceSheet, roundRings, sideSheet, sweepBand,
+  Y0, adder, addCrossArm, addEndWall, addUnderfloor, faceSheet, roundRings,
   type CarKind, type CarParts, type Ring, type SheetMaps, type V2,
 } from './common';
 
@@ -73,111 +74,44 @@ export { paintDoor } from './common';
 // ---------- 1000系・2000系 ----------
 
 export type NewLiveryModel = '1000' | '2000';
-/** 帯（7100系と同じ。world/trains/commuter.ts の LOOK.old）。2000系は屋根が低いので幕板の帯を下げる（Spec.top） */
+/** 傾斜前面の帯。側面は各形式の測点を使う。 */
 const L7100 = {
-  base: ['#c6cbd6', '#b3b9c6'] as [string, string], blue: '#2f3fa8', orange: '#f0961c',
-  lowBand: [1.44, 1.53] as V2, lowLine: [1.34, 1.43] as V2,
+  blue: '#2f3fa8', orange: '#f0961c',
   frontBand: [1.47, 1.88] as V2, frontLine: [1.34, 1.43] as V2,
 };
 
 interface Spec {
-  hw: number; ytop: number; half: V2[]; slant: Slant; r: number;
-  doors: number[]; doorW: number; win: V2; roofY: number;
-  /** 車体の地（グラデーションの上・下）と粗さ・金属度 */
-  base: [string, string]; rough: number; metal: number;
-  /** 幕板の帯 [青, 橙]（車種で高さが違う） */
-  top: [V2, V2];
-  crewOff: number; crewW: number;
+  hw: number; ytop: number; slant: Slant; r: number;
+  rough: number; metal: number;
   /** 前面: 窓の上下、前面の地色、車番 */
   fwin: V2; face: string | readonly [string,string]; num: string;
 }
-const ROOF = (hw: number, ytop: number): V2[] => [[hw, ytop - .42], [hw - .05, ytop - .26], [hw - .3, ytop - .13], [hw - .75, ytop - .04], [0, ytop]];
 const SPEC: Record<NewLiveryModel, Spec> = {
   '1000': {
     // 連結部を真横から見た輪郭に合わせ、腰部を垂直に保ち、上半分を緩く傾ける。
     // 左右端の後退は小さくして、中央の貫通扉より側窓がわずかに湾曲する形を保つ。
-    hw: 1.45, ytop: 3.84, half: [[1.39, Y0], [1.45, 1.5], [1.45, (Y0 + 3.84) / 2], ...ROOF(1.45, 3.84)], slant: { depth: .22, bow: .10, hw: 1.45, ytop: 3.84 }, r: .2,
-    doors: [-7.2, -2.4, 2.4, 7.2], doorW: 1.3, win: [2.08, 2.90], roofY: 3.7,
-    base: [NANKAI_PAINTED_GREY.shoulder, NANKAI_PAINTED_GREY.lower], rough: .43, metal: .14, top: C1000_UPPER_BANDS,
-    crewOff: .86, crewW: .60, fwin: [1.94, 3.58], face: [NANKAI_PAINTED_GREY.shoulder, NANKAI_PAINTED_GREY.lower], num: '1510',
+    hw: HALF_1000, ytop: ROOF_1000, slant: { depth: .22, bow: .10, hw: HALF_1000, ytop: ROOF_1000 }, r: .2,
+    rough: .43, metal: .14,
+    fwin: [1.94, 3.468], face: [NANKAI_PAINTED_GREY.shoulder, NANKAI_PAINTED_GREY.lower], num: '',
   },
   '2000': {
-    hw: 1.4, ytop: 3.8, half: [[1.34, Y0], [1.4, 1.48], [1.4, (Y0 + 3.8) / 2], ...ROOF(1.4, 3.8)], slant: { depth: .055, bow: .14, hw: 1.4, ytop: 3.8 }, r: .18,
-    doors: [-4.3, 4.3], doorW: 1.3, win: [2.0, 2.92], roofY: 3.4,
-    base: ['#d8dce0', '#b5bbc2'], rough: .36, metal: .78, top: [[3.18, 3.34], [3.05, 3.14]],
+    hw: 1.4, ytop: 3.8, slant: { depth: .055, bow: .14, hw: 1.4, ytop: 3.8 }, r: .18,
+    rough: .36, metal: .78,
     // 写真で確認した代表編成は2039編成（モハ2039）。
-    crewOff: .58, crewW: .6, fwin: [1.97, 3.54], face: '#cdd1d6', num: '2039',
+    fwin: [1.97, 3.54], face: '#cdd1d6', num: '2039',
   },
 };
 
 /** 側面（head = 前端 -Z に乗務員扉）。open = 客用扉を開けた状態 */
 export function paintNewLiverySide(m: NewLiveryModel, Lb: number, head: boolean, open = false): SheetMaps {
   if (m === '2000') return paint2039Side(Lb, head, open);
-  const S = SPEC[m], s = sideSheet(Lb, S.ytop), hz = Lb / 2, [w0, w1] = S.win;
-  const grd = s.c.createLinearGradient(0, s.Y(3.65), 0, s.Y(Y0));
-  grd.addColorStop(0, S.base[0]); grd.addColorStop(.46, NANKAI_PAINTED_GREY.waist); grd.addColorStop(1, S.base[1]);
-  s.base(grd, S.rough, S.metal);
-  s.rect(-hz - 1, hz + 1, S.roofY, S.ytop + .1, '#a3a8ae', .6, .45);
-  const D = S.doors;
-  // 1000系の扉と周囲の外板は同じ塗装。面の明暗は実際の照明に任せる。
-  const doorColor = grd, crew = -hz + S.crewOff;
-  const band = (b: V2, color: string, start = -hz - 1) => s.rect(start, hz + 1, ...b, color, .35, .1);
-  if (head) {
-    paintDoor(s, crew, S.crewW, 3.05, S.win, doorColor, false, false, S.metal, S.rough);
-    // 1002号の真横写真では、帯が乗務員扉の下半分を通って幕板へ上がる。
-    const turn = -hz + .70;
-    const [orangeBottom, orangeTop] = L7100.frontLine;
-    s.poly([[-hz - .1, orangeBottom], [turn + .18, orangeBottom], [turn + 1.34, S.top[1][0]],
-      [hz, S.top[1][0]], [hz, S.top[1][1]], [turn + 1.29, S.top[1][1]],
-      [turn + .11, orangeTop], [-hz - .1, orangeTop]], L7100.orange, .35, .1);
-    sweepBand(s, Lb, L7100.frontBand, S.top[0], turn, .64, L7100.blue, .35, .1, -.08);
-    s.cabGlass(crew - .15, crew + .15, 2.10, 2.87, '#929797', .025, ['#74868a','#4a5e63']);
-  } else {
-    band(S.top[0], L7100.blue); band(S.top[1], L7100.orange);
-  }
-  const start = head ? -hz + Lb * .240 : -hz;
-  const waistBlue: V2 = [1.51, 1.57], waistOrange: V2 = [1.44, 1.505];
-  band(waistBlue, L7100.blue, start); band(waistOrange, L7100.orange, start);
-  for (const d of D) {
-    paintDoor(s, d, S.doorW, 3.05, S.win, doorColor, open, true, S.metal, S.rough);
-    if (!open) for (const side of [-1,1]) {
-      const x=d+side*S.doorW/4;
-      finishLeafGlazing(s,x-.2,x+.2,w0,w1,'1000',side);
-    }
-    if (!open && d > start) {
-      for (const edge of [-1, 1]) {
-        const a = d + edge * .012, b = d + edge * (S.doorW / 2 - .012);
-        s.rect(a, b, ...waistBlue, L7100.blue, .35, .1);
-        s.rect(a, b, ...waistOrange, L7100.orange, .35, .1);
-      }
-    }
-  }
-  const window = (center: number, width: number, divided: boolean) => {
-    const a = center - width / 2, b = center + width / 2;
-    s.rect(a - .04, b + .04, w0 - .04, w1 + .04, '#949b9b', .34, .5, .065);
-    s.glass(a, b, w0, w1, '', .045, ['#829294', '#405353']);
-    sideWindow(s, m, a,b,w0,w1,divided);
-    if (divided) s.rect(center - .028, center + .028, w0, w1, '#a6aba8', .34, .6);
-  };
-  const dw = S.doorW / 2;
-  for (let i = 1; i < D.length; i++) window((D[i - 1] + D[i]) / 2, 1.82, true);
-  window((D[3] + dw + hz) / 2, .86, false);
-  if (!head) window((-hz + D[0] - dw) / 2, .86, false);
-  // 1002号の両側面では扉上の大きな黒札ではなく、車体中央から車体長の約23%ずつ離れた窓上に小さな部品が見える。
-  // 左右共通の側面シートなので、左右で異なる部品の外形は同じ小さな枠で近似する。
-  for (const z of [-.226 * Lb, .226 * Lb]) {
-    const y = C1000_SIGN.y;
-    s.rect(z - .06, z + .06, y - .075, y + .075, '#b5bdc3', .35, .45, .03);
-    s.rect(z - .035, z + .035, y - .05, y + .05, '#292f39', .28, .15, .025);
-  }
-  doorThresholds(s,D,S.doorW,3.05);
-  return s.textures();
+  return paint1000Side(Lb, head, open);
 }
 
 /** 前面シート（正面から見て左 = +X）。1000系・2000系共通: 銀色の地に左右の大きな窓（黒い枠）、中央に銀色の貫通扉。
  *  窓の下の青帯に灯具（外側 = 標識灯、内側 = 前照灯）、その下に橙の細帯 */
 export function paintNewLiveryFace(m: NewLiveryModel, carNumber = SPEC[m].num): SheetMaps {
-  const S = SPEC[m], s = faceSheet(S.hw, S.ytop), hw = S.hw, L = L7100, [f0, f1] = S.fwin, xo = hw - S.r - .01;
+  const S = SPEC[m], s = faceSheet(S.hw, S.ytop), hw = S.hw, L = m === '1000' ? bands1000 : L7100, [f0, f1] = S.fwin, xo = hw - S.r - .01;
   if (typeof S.face === 'string') s.base(S.face, S.rough, S.metal);
   else {
     const enamel=s.c.createLinearGradient(0,0,0,s.H);
@@ -186,8 +120,8 @@ export function paintNewLiveryFace(m: NewLiveryModel, carNumber = SPEC[m].num): 
   }
   if (m !== '1000') skin(s,m,true);
   // 実効幅は端部の丸み（r）を除いた ±xo。窓は貫通扉の両側を大きく取る
-  const frontBand = m === '2000' ? FRONT_2039_BLUE : L.frontBand;
-  const frontLine = m === '2000' ? FRONT_2039_ORANGE : L.frontLine;
+  const frontBand = m === '2000' ? FRONT_2039_BLUE : L7100.frontBand;
+  const frontLine = m === '2000' ? FRONT_2039_ORANGE : L7100.frontLine;
   if(m==='1000') paint1000Fascia(s);
   else for (const sx of [-1, 1]) {
     // 2000系既存の黒ゴム／銀サッシ。
@@ -200,14 +134,14 @@ export function paintNewLiveryFace(m: NewLiveryModel, carNumber = SPEC[m].num): 
   s.rect(-hw, hw, ...frontLine, L.orange, .35, .1);
   // 貫通扉（銀色の枠・扉。窓は縦長、帯は扉にも通す）
   // 2039F: a visible silver header separates the middle door from the roof; its top is below the side signs.
-  const doorTop = m === '1000' ? 3.275 : 3.30;
+  const doorTop = m === '1000' ? 3.136 : 3.30;
   s.rect(-.45, .45, 1.22, doorTop, '#a9aeb4', .45, .3, .04);
   s.rect(-.38, .38, 1.27, doorTop - .065, '#d0d4d9', .4, .2, .03);
   s.rect(-.31, .31, 1.31, doorTop - .11, m === '1000' ? '#c3c6c7' : '#afb6ba', .12, .25, .04);
   s.rect(-.38, .38, ...frontBand, L.blue, .35, .1);
   s.rect(-.38, .38, ...frontLine, L.orange, .35, .1);
   const gangGlass = m === '1000' ? .237 : .25;
-  s.cabGlass(-gangGlass, gangGlass, m === '1000' ? 1.835 : 1.93, m === '1000' ? 3.005 : 3.067,
+  s.cabGlass(-gangGlass, gangGlass, m === '1000' ? 1.788 : 1.93, m === '1000' ? 2.958 : 3.067,
     '#3d434a', .03, ['#24303a', '#0f1418']);
   cabInterior(s,m);
   // 灯具の黒いケース（青帯の中、左右）
@@ -222,13 +156,13 @@ export function paintNewLiveryFace(m: NewLiveryModel, carNumber = SPEC[m].num): 
       s.rect(x - .285, x + .285, 1.332, 1.537, '#686f72', .35, .55, .018);
     }
   }
-  s.text(carNumber, m === '1000' ? -.98 : -lc, m === '2000' ? 1.76 : 1.81, .11, '#f4f6fa', 700);
+  if (m === '2000') s.text(carNumber, -lc, 1.76, .11, '#f4f6fa', 700);
   s.emit(-hw, hw, Y0, S.ytop + .1, '#000'); // 夜は運転台の窓を光らせない
   return s.textures();
 }
 
 /** 1両分のジオメトリ */
-export function buildNewLiveryCar(m: NewLiveryModel, kind: CarKind, Lb: number, panZ: readonly number[]): CarParts {
+export function buildNewLiveryCar(m: NewLiveryModel, kind: CarKind, Lb: number, panZ: readonly number[], gear?: Gear1000): CarParts {
   const S = SPEC[m], hz = Lb / 2, head = kind === 'head', zf = -hz, sl = S.slant, roofTop = S.ytop;
   const b = new GeoBatch(), add = adder(b), lit = new GeoBatch(), mkL = new GeoBatch(), mkR = new GeoBatch();
   const sculpted = continuousCommuterShell(m,Lb,S.hw,head,b);
@@ -236,7 +170,7 @@ export function buildNewLiveryCar(m: NewLiveryModel, kind: CarKind, Lb: number, 
   const glows: THREE.Vector3[] = [];
   for (const sx of [-1, 1]) {
     const zStart = head ? .88 : 0;
-    add(sx * (m === '1000' ? 1.393 : 1.345), m === '1000' ? 3.448 : 3.495, zStart/2, .026, .030, Lb-zStart, 0x8d939a);
+    add(sx * (m === '1000' ? 1.364 : 1.345), m === '1000' ? 3.43 : 3.495, zStart/2, .026, .030, Lb-zStart, 0x8d939a);
   } // 雨樋
   addEndWall(b, hz, sculpted.endSection, S.ytop, S.hw, 0xb9bec4);
   let face: THREE.BufferGeometry | undefined, led: THREE.BufferGeometry | undefined, led2: THREE.BufferGeometry | undefined, marks: CarParts['marks'];
@@ -269,16 +203,24 @@ export function buildNewLiveryCar(m: NewLiveryModel, kind: CarKind, Lb: number, 
     // スカート・連結器・ホース
     if(m==='1000') add1000PilotEquipment(b,zf);
     else frontGuard(b,m,zf,true);
-    // ワイパー（傾いた窓の下端）
-    for (const sx of [-1, 1]) add(sx * .84, S.fwin[0] + .17, zAt(sx * .84, S.fwin[0] + .17) - .035, .024, .54, .023, 0x292c2c,
-      Math.atan(slantSlope(sl, S.fwin[0] + .17)), 0, sx * .40);
+    // 1502正面。下端が帯の数字に乗らないよう黒縁の内側に支点を置く。
+    const wiperY = S.fwin[0] + (m === '1000' ? .288 : .17);
+    for (const sx of [-1, 1]) add(sx * .84, wiperY, zAt(sx * .84, wiperY) - .035, .024, .54, .023, 0x292c2c,
+      Math.atan(slantSlope(sl, wiperY)), 0, sx * .40);
     // 屋根上の無線アンテナ
-    add(0, roofTop + .04, zf + 1.3, .7, .05, .3, 0x6f747a);
+    if (m==='1000') {
+      // 低い矩形台座に細いアンテナ。車体中央のケーブルカバーには載せない。
+      add(0,roofTop+.031,zf+.854,.245,.068,.219,0x9b9c9d);
+      b.add('paint',P.cyl,M(0,roofTop+.151,zf+.854,0,.063,.218,.063),0xa6a8a7);
+      add(0,roofTop+.261,zf+.854,.077,.034,.065,0x797c79);
+    } else add(0, roofTop + .04, zf + 1.3, .7, .05, .3, 0x6f747a);
   } else addEndWall(b, -hz, sculpted.endSection, S.ytop, S.hw, 0xb9bec4);
-  truckFinish(b,Lb,m);
-  addUnderfloor(b, Lb, kind, {support:m==='2000'?'rubber-direct':'bolsterless', frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
-  if (m === '1000') add1000Cooler(b, Lb, roofTop);
-  else {
+  if (m === '1000') {
+    add1000Gear(b, Lb, kind, gear ?? (panZ.length ? 'motor' : head ? 'control' : 'trailer'));
+    add1000Cooler(b, Lb, roofTop);
+  } else {
+    truckFinish(b,Lb,m);
+    addUnderfloor(b, Lb, kind, {support:'rubber-direct', frame: 0x3a3d42, equip: 0x2b2e33, bogie: 0x24272b, equipmentDetail: true, frontCut: head ? .65 : 0 });
     // 2039号：斜めの両端は屋根に接する連続カバーの端面で、独立板ではない。
     // https://note.com/coupy1xb/n/n1e389722dd74 (2039屋根の両方向)
     const span = Lb * .50, center = Lb * .002, height = .43;
@@ -302,6 +244,8 @@ export function buildNewLiveryCar(m: NewLiveryModel, kind: CarKind, Lb: number, 
   }
   add(0, roofTop + .03, 0, .45, .06, Lb - 3, 0x868b91);
   // パンタ位置は編成データから受け取り、車種ごとの配置を呼び出し側で管理する。
-  for (const p of panZ) addCrossArm(b, p, roofTop - .02);
+  // 冠の高さを下げても集電舟の接触高さは既存の架線に合わせる。
+  if (m === '1000') add1000Collectors(b, roofTop, panZ);
+  else for (const p of panZ) addCrossArm(b, p, roofTop - .02);
   return { shell, face, paint: b.geometry('paint')!, led, led2, head: lit.geometry('l') ?? undefined, marks, glows };
 }

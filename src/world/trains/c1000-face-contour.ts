@@ -1,5 +1,6 @@
 // モハ1006のほぼ正面・斜め実写を参照。厚い黒帯はガラス下端のみ。
 // https://www.nankai.co.jp/traffic/museum/muse/ji0003.html
+import { ROOF_1000 } from './c1000-layout';
 import { fascia1000Outline } from './modern-continuous-shell';
 import * as T from 'three';
 import { M,P,basePart,type GeoBatch } from '../batch';
@@ -24,9 +25,9 @@ export function paint1000Fascia(s:Sheet) {
     s.poly(outline(side,.099,.454,bottomMask),'#606c71',.34,.29);
     s.poly(outline(side,.110,.466,bottomMask),'#131b20',.49,.06);
     for(const ctx of [s.c,s.r,s.e]) { ctx.save(); clip1000Pane(s,side,ctx); }
-    s.cabGlass(side*.45,side*1.43,clearBottom,3.84,'',0,['#344a52','#263c43']);
-    s.rect(side*.45,side*1.43,3.288,3.84,'rgba(5,11,16,.65)',.35,.049);
-    s.rect(side*.45,side*1.43,3.240,3.255,'rgba(90,110,119,.24)',.32,.25);
+    s.cabGlass(side*.45,side*1.43,clearBottom,ROOF_1000,'',0,['#344a52','#263c43']);
+    s.rect(side*.45,side*1.43,3.20,ROOF_1000,'rgba(5,11,16,.65)',.35,.049);
+    s.rect(side*.45,side*1.43,3.166,3.181,'rgba(90,110,119,.24)',.32,.25);
     for(const ctx of [s.c,s.r,s.e]) ctx.restore();
   }
 }

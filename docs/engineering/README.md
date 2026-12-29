@@ -56,3 +56,7 @@ F09 [全線の共通植生と空港島の草地](../vegetation/README.md)　素�
 ## F02・F05　9000系更新車の側面（候補）
 
 比較元 `249f8edfa39d7e8a2853ac66241a10cf766485c0`、作業ブランチ `feature/9000-side-accuracy`。[実写の測点、設計判断、全組成の両側面と試走記録](../9000/README.md)。この項は候補の記録で、本線への取り込みや公開を示さない。
+
+## F02・F05・F11・F12　1000系の外観と他形式の照合手順（候補）
+
+基準 `dfd9109`。[15枠の監査](../fleet/audit.md)、[1000系の比較](../fleet/README.md)、[再現と検査](../fleet/qa.md) を参照。今回の車体の変更は南海1000系だけ。次の形式では [車両担当の手順](../../.agents/skills/densha-vehicle/references/fleet-trace.md) を使用する。

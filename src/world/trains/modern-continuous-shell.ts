@@ -3,6 +3,7 @@
 // 高さ・幅は外観用モデル座標。製造寸法や台車・ドア・走行判定は変更しない。
 import * as T from 'three';
 import type { GeoBatch } from '../batch';
+import { ROOF_1000 } from './c1000-layout';
 import { crown9000Inset, glass9000Inset } from './c9000-front-shape';
 import { Y0, shellGeo, type V2 } from './common';
 
@@ -13,11 +14,11 @@ type Outline = {
   roofStart: number; leanStart: number; recess: Aperture[]; apron?: {top:number; bottom:number; inset:number; opening:number; tail:number; color:number};
 };
 const outlines: Record<Series,Outline> = {
-  // 1000系は1010編成相当のすそ絞り車。1509前面・1000系の側面で屋根肩と風防の傾きを合わせた。
-  '1000': {edge:[[1.338,Y0],[1.367,1.20],[1.402,1.38],[1.422,1.58],[1.425,1.76],[1.425,2.87],[1.417,3.30],[1.391,3.46],
-    [1.316,3.60],[1.205,3.682],[1.016,3.739],[.72,3.786],[.35,3.822],[0,3.84]],
-    // モハ1004正面とクハ1507斜め。拡幅断面は維持し、顔の手前だけ丸めすぎない。
-    radius:.116,drop:.061,slope:.265,belly:.060,bow:.074,roofStart:3.15,leanStart:2.04,recess:[[.550,1.19,1.94,3.255],[-.237,.237,1.835,3.005]],
+  // 1992年製の1002F・1032F。腰から雨樋下まで直立する幅2,744 mmの側板。
+  '1000': {edge:[[1.372,Y0],[1.372,1.20],[1.372,1.38],[1.372,1.58],[1.372,1.76],[1.372,2.87],[1.372,3.30],[1.368,3.424],
+    [1.339,3.488],[1.244,3.529],[1.016,3.565],[.72,3.589],[.35,3.604],[0,ROOF_1000]],
+    // 1502斜め。ガラスの手前で立てた頬と風防のわずかな傾斜を残す。
+    radius:.116,drop:.061,slope:.243,belly:.060,bow:.074,roofStart:3.11,leanStart:2.04,recess:[[.550,1.19,1.94,3.18],[-.237,.237,1.788,2.958]],
     apron:{top:Y0-.024,bottom:.316,inset:.105,opening:.72,tail:.89,color:0x7b8993}},
   // 2039F。側窓下と屋根上端の前後の差は1000系より小さい。前面外周の角を丸めすぎない。
   '2000': {edge:[[1.343,Y0],[1.357,1.19],[1.373,1.40],[1.377,1.65],[1.377,2.8],[1.367,3.36],[1.342,3.52],
@@ -58,11 +59,11 @@ function smoothProfile(shape:Outline) {
 }
 const profiles = new Map<Outline,V2[]>();
 function profile(shape:Outline){let p=profiles.get(shape);if(!p){p=smoothProfile(shape);profiles.set(shape,p);}return p;}
-// 1009の正面では、肩のアールを出た側縁が青帯下辺までほぼ垂直。
-// 最大幅を増やさず、先頭面の輪郭だけをそろえ、橙帯下の裾絞りは維持。
+// 1502の正面では、肩のアールを出た側縁が青帯下辺までほぼ垂直。
+// 最大幅を増やさず、先頭面の輪郭だけをそろえ、肩で絞る。
 function straightCab1000([w,y]:V2):V2 {
   const bodyWidth=outlines['1000'].edge[5][0];
-  const vertical=sm(y,1.345,1.47)*(1-sm(y,3.425,3.60));
+  const vertical=sm(y,1.345,1.47)*(1-sm(y,3.40,3.526));
   return [T.MathUtils.lerp(w,bodyWidth,vertical),y];
 }
 function lean(shape:Outline,x:number,y:number,guard=false) {

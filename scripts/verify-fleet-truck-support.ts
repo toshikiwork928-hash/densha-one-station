@@ -23,7 +23,11 @@ const types:[string,TrainKind][]=[
  ['8000','commuter-8000'],['12000','southern-12000'],['2300','commuter-2300'],['30000','limited-30000'],
  ['50000','limited'],['10000','southern-10000']
 ];
-const registry=types.map(([name,kind])=>({name,cars:createTrainSet(kind,kind==='limited'?6:4,renderer,{units:[kind==='limited'?6:4]})}));
+const registry=types.map(([name,kind])=>{
+ const count=kind==='limited'||kind==='commuter-1000'?6:4;
+ const own=kind==='commuter-1000'?{nambaFirst:true,own1000:true}:{};
+ return {name,cars:createTrainSet(kind,count,renderer,{units:[count],...own})};
+});
 registry.push({name:'225',cars:createJr225(true,'関西空港',renderer).cars});
 registry.push({name:'281',cars:createHaruka281(true,renderer).cars});
 const mat=new T.MeshBasicMaterial({side:T.DoubleSide});
@@ -40,8 +44,9 @@ for(const {name,cars} of registry)for(const index of [0,1]){
  // Largest hardware geometry with vertex colors, not the UV-mapped shell.
  const paint=meshes.sort((a,b)=>b.geometry.getAttribute('position').count-a.geometry.getAttribute('position').count)[0];
  assert(paint,name);
- const mesh=new T.Mesh(paint.geometry,mat),z0=car.length*.5-.25-2.6;
- for(const z of [-z0,z0]){
+ const mesh=new T.Mesh(paint.geometry,mat),z0=car.length*.5-.25-(name==='1000'?3.12:2.6);
+ const pivots=[-z0+(name==='1000'&&index===0?.07:0),z0];
+ for(const z of pivots){
    const centre=hits(mesh,.01,z);
    const style=name==='7100'||name==='7169F'?'suspended':'other';
    const endpoint=style==='suspended'?[.771,.961,.931,1.001]:[.767,.955,.9145,.9895];
@@ -58,8 +63,8 @@ for(const {name,cars} of registry)for(const index of [0,1]){
  const g=paint.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),c=g.getAttribute('color');
  const h=createHash('sha256');
  for(let j=0;j<p.count;j++){
-    const y=p.getY(j),x=p.getX(j),z=p.getZ(j),dz=Math.abs(Math.abs(z)-z0);
-    // All added supports fit this envelope; wheel/axle geometry at ±1.05 and .43 remains outside it.
+    const y=p.getY(j),x=p.getX(j),z=p.getZ(j),dz=Math.min(Math.abs(z-pivots[0]),Math.abs(z-pivots[1]));
+    // All added supports fit this envelope; wheel/axle geometry at .43 remains outside it.
     if(y>.44&&y<1.061&&Math.abs(x)<1.20&&dz<1.02)continue;
     h.update([x,y,z,n.getX(j),n.getY(j),n.getZ(j),c.getX(j),c.getY(j),c.getZ(j)].join(',')+';');
  }

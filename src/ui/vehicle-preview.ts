@@ -47,9 +47,10 @@ export function createVehiclePreview(ctx: GameContext) {
     const cars = createTrainSet(kind, count, ctx.renderer, {
       units, label, unitKinds, dest: dest ?? ctx.route.stations.at(-1)?.name,
       nambaFirst: front7169ForRoute(ctx.route.id),
-      previewHeadOnly: count === 1 && kind === 'commuter-9000',
+      own1000: true,
+      previewHeadOnly: count === 1 && (kind === 'commuter-9000' || kind === 'commuter-1000'),
     });
-    const links = count > 1 && (kind === 'commuter-9000' || unitKinds?.includes('commuter-9000'));
+    const links = count > 1 && [kind, ...(unitKinds ?? [])].some(k => k === 'commuter-9000' || k === 'commuter-1000');
     const total = cars.reduce((a, c) => a + c.length, 0);
     let z0 = -total / 2;
     cars.forEach(car => {
@@ -83,7 +84,7 @@ export function createVehiclePreview(ctx: GameContext) {
 
   function faceIcon(kind: TrainKind): string {
     const cached = icons.get(kind); if (cached) return cached;
-    const iconScene = makeScene(), m = model(kind, 1, [1]); iconScene.add(m.group);
+    const iconScene = makeScene(), m = model(kind, 1, kind === 'commuter-1000' ? [6] : [1]); iconScene.add(m.group);
     const box = new THREE.Box3().setFromObject(m.group);
     const c = new THREE.OrthographicCamera(-3, 3, 3, -3, .1, 80);
     c.position.set(0, 2.3, box.min.z - 10); c.lookAt(0, 2.3, 0);
@@ -99,8 +100,8 @@ export function createVehiclePreview(ctx: GameContext) {
     const key = `${kindsKey(svc)}:${svc.units.join('+')}:${svc.name}:${full}`;
     if (key === modelKey) return;
     modelKey = key; releaseConnections?.(); root.clear(); for (const m of materials) m.dispose();
-    // 9000系の単車表示も、選択中の編成の先頭車番を保つ。
-    const useSet = full || svc.kind === 'commuter-9000';
+    // 1000系・9000系の単車表示も、選択中の編成の先頭車番を保つ。
+    const useSet = full || svc.kind === 'commuter-9000' || svc.kind === 'commuter-1000';
     const m = model(svc.kind, full ? svc.cars : 1, useSet ? svc.units : [1], svc.name, useSet ? svc.unitKinds : undefined, destOf(ctx.route, svc));
     root.add(m.group); materials = m.owned; releaseConnections = m.release;
     const box = new THREE.Box3().setFromObject(root); box.getCenter(center); box.getSize(size);

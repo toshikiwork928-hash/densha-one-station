@@ -1,0 +1,4 @@
+[
+  {"id":"same","detail":["1002","1802","1302","1602","1102","1502","1032","1702"],"operator":"南海","units":[6,2],"kinds":["commuter-1000","commuter-1000"],"directions":[true],"joints":[]},
+  {"id":"other","detail":["1001","1801","1301","1601","1101","1501","1031","1701"],"operator":"南海","units":[6,2],"kinds":["commuter-1000","commuter-1000"],"directions":[true],"joints":[],"options":{"own1000":false,"identity7100":"counter:check8"}}
+]

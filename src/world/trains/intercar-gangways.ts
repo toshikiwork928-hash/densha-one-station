@@ -145,6 +145,13 @@ export function addIntercarGangways(cars: readonly GangwayCar[]) {
     const fabric = connected && cabA && cabB && !a.family.startsWith('jr') && !b.family.startsWith('jr');
     const styleOf = (c: GangwayCar, cab: boolean): Style => {
       const s = fixed[c.family];
+      // 1002Fの中間妻には灰色、1032Fと運転台間には暗い幌。先頭の段差に沿う丈を選ぶ。
+      if (c.family === 'commuter-1000') {
+        if (cab) return [.96,1.17,3.17,.15,0x393c3c];
+        const unit = c.object.userData.fleetUnit;
+        if (unit === '1002F' || unit === '1001F') return [.98,1.13,3.07,.15,0x798188];
+        return [.98,1.13,3.07,.15,s[4]];
+      }
       if (cab && classicCab.has(c.family)) return [.96, 1.18, 3.29, .15, 0x504e48];
       // 9501 still has its stowed frame on the exposed cab; the live boot is
       // a separate object and reaches across to the facing coupling door.

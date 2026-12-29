@@ -1,0 +1,38 @@
+{
+  "series": "1000",
+  "photoWidth": 1200,
+  "photoEnds": [37,1163],
+  "renderEnds": [40,1160],
+  "views": ["sea","hill"],
+  "reverseView": "hill",
+  "source": "https://railfile.jp/nankai/car/1992/03/{car}.html",
+  "sources": {
+    "1031": "https://railfile.jp/nankai/car/1992/02/1031.html",
+    "1701": "https://railfile.jp/nankai/car/1992/02/1701.html"
+  },
+  "cars": {
+    "1002": ["cab", false], "1802": ["mid", false],
+    "1302": ["mid", false], "1602": ["mid", false],
+    "1102": ["mid", false], "1502": ["cab", true],
+    "1032": ["cab", false], "1702": ["cab", true],
+    "1031": ["cab", false], "1701": ["cab", true]
+  },
+  "roles": {
+    "cab": {
+      "doors": [196,467,738,1008],
+      "lights": [[276,331,387],[547,602,658],[818,873,929],[1088,1143]],
+      "crew": [74,105]
+    },
+    "mid": {
+      "doors": [192,464,736,1008],
+      "lights": [[57,111],[272,328,384],[544,600,656],[816,872,928],[1089,1143]]
+    }
+  },
+  "probeX": [362,399],
+  "blueSearchY": [108,143],
+  "skirtAfterBlue": [127,139],
+  "glassBelowBlue": [31,75],
+  "numberBoxAfterBlue": [550,111,650,127],
+  "ink": {"redBelow":114, "blueMinusRedAbove":12},
+  "radius": 4
+}

@@ -21,7 +21,7 @@ const plans: Record<TrainKind, Record<number, string>> = {
 // 車端から台枠中心までの距離は側面写真からの近似値 [m]。
 const inset: Record<TrainKind, number> = {
   'commuter-new': 2.4, 'commuter-8000': 2.84, 'commuter-old': 3.5, 'commuter-7100-restored': 3.5,
-  'commuter-6300': 3.0, 'commuter-1000': 2.55, 'commuter-2000': 2.6,
+  'commuter-6300': 3.0, 'commuter-1000': 3.10, 'commuter-2000': 2.6,
   'commuter-2300': 2.7, 'commuter-9000': 2.8, 'southern-10000': 2.8,
   'southern-12000': 2.1, 'limited-30000': 2.6, limited: 2.7,
 };
@@ -33,6 +33,8 @@ export function pantographPositions(kind: TrainKind, count: number, index: numbe
   const reversedCab = count > 1 && index === count - 1;
   const endInset = kind === 'commuter-2000' ? bodyLength * .18 : inset[kind];
   const namba = (bodyLength / 2 - endInset) * (nambaFirst !== reversedCab ? -1 : 1);
+  // 1000系は中間車も車体ローカルの−Zを難波方に組む。先頭だけ最初の台枠が約4px内側。
+  if (kind === 'commuter-1000' && mount === 'B') return [-bodyLength/2+(car===0?3.19:3.12),bodyLength/2-endInset];
   if (mount === 'B') return [-Math.abs(namba), Math.abs(namba)];
   if (mount === 'N') return [namba];
   if (mount === 'S') return [-namba];

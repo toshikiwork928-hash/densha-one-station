@@ -32,7 +32,7 @@ export function sideSignLayout(kind: TrainKind, head: boolean, length: number): 
     case 'commuter-9000':   // クハは中央2枚の運転台寄り。モハ・サハは和歌山市寄り。
       return [one(layout9000(length,head).display, 3.158, .466, .155, 'led', 'silver')];
     case 'commuter-1000':   // 1002編成：幕板の帯境目に独立した小窓2つ。既存の縮尺は維持。
-      return split(0, C1000_SIGN.center, C1000_SIGN.y, C1000_SIGN.frameWidth, C1000_SIGN.frameHeight);
+      return split(head ? .043 : 0, C1000_SIGN.center, C1000_SIGN.y, C1000_SIGN.frameWidth, C1000_SIGN.frameHeight);
     case 'commuter-2000':   // 2039編成：中央窓上に2つ。位置はモデルの青/橙帯の境に合わせる。
       return split(.025, .505, 3.16, .43, .18).map(s=>({...s,finish:'roll'}));
     case 'commuter-6300':   // 6351の側面窓上に1つ。橙帯の下辺にかかる小さな幕。
