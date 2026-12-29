@@ -7,7 +7,7 @@ import { clip1000Pane } from './c1000-face-contour';
 type Unit = '1000' | '2000' | '8000' | '9000';
 type Pane = [number, number, number, number]; // from, to, bottom, top (metres)
 const faces: Record<Unit, [Pane,Pane]> = {
-  '1000': [[.55,1.19,1.94,3.255],[-.237,.237,1.835,3.005]],
+  '1000': [[.55,1.19,1.94,3.18],[-.237,.237,1.788,2.958]],
   '2000': [[.55,1.16,1.97,3.21],[-.25,.25,1.93,3.067]],
   '8000': [[.504,1.225,2.222,3.149],[-.229,.229,2.122,2.925]],
   '9000': [[.52,1.26,2.10,3.52],[-.29,.29,2.10,3.17]],
@@ -148,7 +148,7 @@ export function cabInterior(s:Sheet,t:Unit){
       // reflections/interior up to the curved glass edge, not onto the mask.
       const side = -phase, g=s.c;
       g.save(); clip1000Pane(s,side,g);
-      pane(s,side<0?[-1.43,-.44,2.025,3.255]:[.44,1.43,2.025,3.255],t,false,phase);
+      pane(s,side<0?[-1.43,-.44,2.025,3.18]:[.44,1.43,2.025,3.18],t,false,phase);
       g.restore();
     } else pane(s,p,t,false,phase);
   }
@@ -231,7 +231,7 @@ export function frontGuard(b:GeoBatch,t:Exclude<Unit,'8000'>,zf:number, sculpted
 /** Faceted rubber channel, metal edge and two hinges around the sloped central gangway.
  * Thin ribbons follow the same z-field as the frontage, including at the top corners. */
 export function gangwayEdge(b:GeoBatch,t:'1000'|'2000',zAt:(x:number,y:number)=>number){
-  const lo=t==='1000'?1.21:1.20,hi=t==='1000'?3.275:3.30,rad=t==='1000'?.125:.105;
+  const lo=t==='1000'?1.21:1.20,hi=t==='1000'?3.136:3.30,rad=t==='1000'?.125:.105;
   const frame=(hw:number,low:number,high:number,width:number,dep:number,color:number)=>{
     const perimeter=(inset:number)=>{
       const rr=rad-inset,edge=hw-inset,l=low+inset,h=high-inset,points:number[][]=[];

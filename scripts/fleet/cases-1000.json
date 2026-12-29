@@ -1,0 +1,8 @@
+[
+  {"id":"six","near":["1002","1502"],"operator":"南海","units":[6],"kinds":["commuter-1000"],"directions":[true,false],"joints":[2]},
+  {"id":"same","detail":["1002","1502","1032","1702","1802","1102","1602"],"operator":"南海","units":[6,2],"kinds":["commuter-1000","commuter-1000"],"directions":[true,false],"joints":[6,7]},
+  {"id":"mix","operator":"南海","units":[6,2],"kinds":["commuter-1000","commuter-new"],"directions":[true,false],"joints":[6]},
+  {"id":"other6","operator":"南海","units":[6],"kinds":["commuter-1000"],"directions":[true,false],"joints":[1],"options":{"own1000":false,"identity7100":"counter:check6"}},
+  {"id":"other","detail":["1031","1701"],"operator":"南海","units":[6,2],"kinds":["commuter-1000","commuter-1000"],"directions":[true,false],"joints":[6],"options":{"own1000":false,"identity7100":"counter:check8"}},
+  {"id":"otherMix","operator":"南海","units":[6,2],"kinds":["commuter-1000","commuter-new"],"directions":[true,false],"joints":[6],"options":{"own1000":false,"identity7100":"counter:checkMix"}}
+]

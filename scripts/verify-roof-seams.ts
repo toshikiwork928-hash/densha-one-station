@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import type { BufferGeometry } from 'three';
 import { buildCommuterCar } from '../src/world/trains/commuter';
+import { ROOF_1000 } from '../src/world/trains/c1000-layout';
 import { buildNewLiveryCar } from '../src/world/trains/c1000';
 
 type Tri = [number,number,number][];
@@ -53,7 +54,7 @@ if (process.argv.includes('--check')) {
   const gaps=[];
   for(const side of [-1,1]) for(const slope of [0,.03,.06,.10,.14,.18,.22,.26,.30,.36,.45]) for(let z=-5.3;z<5.3;z+=.113) {
    for(const [lo,hi] of roofVoids(a,z,side,slope)){
-    if (lo>=3.81&&lo<3.98+slope&&hi<=4.03+slope&&hi-lo>.003) gaps.push([side,slope,z,lo,hi]);
+    if (lo>=ROOF_1000-.03&&lo<ROOF_1000+.14+slope&&hi<=ROOF_1000+.19+slope&&hi-lo>.003) gaps.push([side,slope,z,lo,hi]);
    }
   }
   results.push({kind,gaps:gaps.length,maxMM:Math.round(Math.max(0,...gaps.map(g=>g[4]-g[3]))*1000),sample:gaps.slice(0,3)});

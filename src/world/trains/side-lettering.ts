@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { type TrainKind } from '../../route/types';
 import { canvasTexture, cv } from './common';
+import { HALF_1000, layout1000 } from './c1000-layout';
 import { layout9000 } from './c9000-layout';
 import { BODY_HALF_7100 } from './c7100-cab';
 
@@ -95,7 +96,7 @@ export function addSideLettering(body: THREE.Group, kind: TrainKind, length: num
   } else if (kind === 'southern-10000') {
     mark('NANKAI', '#e2e4de', -.221, 1.57, 1.08, .29, 1.45, true);
   } else if (kind === 'commuter-1000') {
-    mark('NANKAI', '#283f73', -.287, 1.51, .94, .21, 1.45, true);
+    mark('NANKAI', '#283f73', layout1000(length,true).brand / length, 1.553, .94, .21, HALF_1000, true);
   } else if (kind === 'commuter-2000') {
     mark('NANKAI', '#253b77', -.167, 1.595, .94, .205, 1.4, true);
     mark(hasPan ? '2039' : '2189', '#293d75', 0, 1.422, .60, .14, 1.4);

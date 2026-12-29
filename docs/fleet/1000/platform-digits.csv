@@ -1,0 +1,5 @@
+run,image,hudDistanceM,hudKmh,position,read,width,height,inkL,inkT,inkR,inkB,pixels
+ride-pc,body-13-platform-31,32.288,23.186,2,1102,1280,720,628,494,651,534,169
+ride-pc,body-13-platform-50,52.179,29.735,3,1602,1280,720,605,510,634,556,266
+final-same,body-13-platform-31,32.969,22.428,2,1032,844,390,357,308,382,345,163
+final-same,body-13-platform-50,51.924,28.863,3,1502,844,390,384,289,404,318,124

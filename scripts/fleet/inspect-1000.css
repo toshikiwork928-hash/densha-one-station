@@ -1,0 +1,59 @@
+.fv, .fv * {box-sizing:border-box}
+.fv {--base:#164580;--muted:#48667c;--line:#c9d7e4;position:relative;min-inline-size:0;margin:0;padding:0;border:0;color:#16344d}
+.fv legend {font-weight:700;padding:0;margin:0 0 .65rem}
+.fv>input {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.fv .fv-row {display:grid;grid-template-columns:3.4rem repeat(8,1fr);gap:.38rem;align-items:center;margin-bottom:.4rem}
+.fv-row b {font-size:.95rem}
+.fv label {background:white;border:1px solid var(--line);padding:.42rem .6rem;cursor:pointer;font-size:.95rem;text-align:center;line-height:1.55;font-weight:600;border-radius:5px;font-variant-numeric:tabular-nums}
+.fv label:hover {border-color:var(--base);box-shadow:0 0 0 1px var(--base)}
+.fv .fv-tools,.fv .fv-title,.fv-metrics,.fv-legend {display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1.1rem}
+.fv .fv-tools {gap:.4rem;margin:1rem 0 .9rem}
+.fv-tools label {padding:.38rem .9rem}
+.fv-tools label:nth-child(3) {margin-left:.45rem}
+.fv-tools label:nth-child(n+3)::before {content:"＋";margin-right:.22rem;display:inline-block}
+.fv-tools label:nth-child(2) {margin-left:-.47rem}
+.fv-tools label:first-child {border-radius:5px 0 0 5px}
+.fv-tools label:nth-child(2) {border-radius:0 5px 5px 0}
+#fv-sea:checked~.fv-tools label[for=fv-sea], #fv-hill:checked~.fv-tools label[for=fv-hill] {background:var(--base);color:#fff;border-color:var(--base)}
+#fv-guides:checked~.fv-tools label[for=fv-guides], #fv-zoom:checked~.fv-tools label[for=fv-zoom],
+#fv-old:checked~.fv-tools label[for=fv-old] {background:#e1ebf5;border-color:#7197b7}
+#fv-guides:checked~.fv-tools label[for=fv-guides]::before, #fv-zoom:checked~.fv-tools label[for=fv-zoom]::before,
+#fv-old:checked~.fv-tools label[for=fv-old]::before {content:"✓"}
+#fv-sea:focus-visible~.fv-tools label[for=fv-sea], #fv-hill:focus-visible~.fv-tools label[for=fv-hill],
+#fv-guides:focus-visible~.fv-tools label[for=fv-guides],#fv-zoom:focus-visible~.fv-tools label[for=fv-zoom],
+#fv-old:focus-visible~.fv-tools label[for=fv-old] {outline:3px solid #e57e1d}
+.fv-legend,.fv-caption,.fv-note {font-size:.9rem;color:#436177}
+.fv-legend span::before {display:inline-block;background:#036475;content:"";width:.4rem;height:.82rem;margin-right:.38rem;vertical-align:middle}
+.fv-legend span:nth-child(2)::before {background:#b74d05}
+.fv-legend span:nth-child(3)::before {background:#10295d}
+.fv-case,.fv-before,#fv-sea:checked~.fv-case .fv-b,#fv-hill:checked~.fv-case .fv-a,#fv-guides:not(:checked)~.fv-case svg {display:none}
+.fv-title {margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line);font-size:1rem}
+.fv-title b {font-size:1.08rem}
+.fv-title a {color:#164580;text-underline-offset:3px;margin-left:auto}
+.fv-scroll {overflow:auto;background:#e4eaee;margin:.5rem 0 .65rem;border-radius:5px}
+.fv-stage,.fv-canvas {position:relative;width:100%}
+.fv-canvas {aspect-ratio:1200/342}
+.fv img,.fv svg {display:block;width:100%;height:auto}
+.fv svg {position:absolute;inset:0;pointer-events:none}
+#fv-old:checked~.fv-case .fv-before {display:block}
+.fv-before strong {display:block;padding:.6rem;background:#f3f7fb;color:#41627b;font-size:.94rem}
+#fv-zoom:checked~.fv-case .fv-stage {min-width:1200px}
+.fv-metrics {font-size:.93rem}
+.fv-numbers {margin-top:.85rem;display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.fv-ink, .fv-face {position:relative;width:100%;aspect-ratio:3/1;overflow:hidden;border-radius:4px;background:#e4eaee;margin-top:.35rem}
+.fv-ink img,.fv-face img {position:absolute;max-width:none}
+.fv-ink img {width:168%;left:-34%;top:-128%}
+.fv-face img {width:269%;left:-159%;top:-358%}
+@media (max-width:700px) {
+  .fv .fv-row {grid-template-columns:2.6rem repeat(4,1fr);gap:.26rem}
+  .fv-row b {grid-row:span 2;font-size:.86rem}
+  .fv-row label {padding:.45rem .2rem}
+  .fv .fv-tools {gap:.3rem}
+  .fv-tools label {padding:.5rem .48rem;font-size:.88rem}
+  .fv-tools label:nth-child(2) {margin-left:-.35rem}
+  .fv-tools label:nth-child(3) {margin-left:.12rem}
+  .fv .fv-title,.fv-legend {column-gap:.8rem;font-size:.84rem}
+  .fv-title b {font-size:1rem}
+  .fv-numbers {grid-template-columns:1fr;gap:.65rem}
+  .fv-metrics,.fv-caption,.fv-note {font-size:.86rem}
+}

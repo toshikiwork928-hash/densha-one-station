@@ -382,7 +382,7 @@ const hanging7100 = basePart(new THREE.ExtrudeGeometry(new THREE.Shape([
   new THREE.Vector2(-.055,.47),new THREE.Vector2(-.15,.75),
 ]), {depth:.095,bevelEnabled:false}).translate(0,0,-.0475).rotateY(Math.PI*.5));
 
-function addTruckBodySupport(b:GeoBatch,z:number,frontFrame:number,style:TruckSupport,frame:number) {
+export function addTruckBodySupport(b:GeoBatch,z:number,frontFrame:number,style:TruckSupport,frame:number) {
   // Existing transverse truck beam ends at .79 m; body sill starts at .94 m.
   // In the streamlined leading Rapi:t, the shortened floor starts behind
   // the pivot. Extend only the hidden longitudinal mount back to that sill.

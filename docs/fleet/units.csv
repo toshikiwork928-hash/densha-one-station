@@ -1,0 +1,43 @@
+operator,slot,set,order,reference,source,checkedJST
+南海,1000,1002F,1002 1802 1302 1602 1102 1502,own,https://unyohub.2pd.jp/railroad_nankai/formations/1002F/,2026-12-29
+南海,1000,1032F,1032 1702,own,https://unyohub.2pd.jp/railroad_nankai/formations/1032F/,2026-12-29
+南海,1000,1001F,1001 1801 1301 1601 1101 1501,counter,https://unyohub.2pd.jp/railroad_nankai/formations/1001F/,2026-12-29
+南海,1000,1031F,1031 1701,counter,https://unyohub.2pd.jp/railroad_nankai/formations/1031F/,2026-12-29
+南海,8300,8310F,8310 8610 8660 8410,reference,https://unyohub.2pd.jp/railroad_nankai/formations/8310F/,2026-12-29
+南海,8300,8710F,8710 8360,reference,https://unyohub.2pd.jp/railroad_nankai/formations/8710F/,2026-12-29
+南海,12000,12001F,12001 12801 12851 12101,reference,https://unyohub.2pd.jp/railroad_nankai/formations/12001F/,2026-12-29
+南海,10000,10009F,10009 10809 10109 10909,reference,https://unyohub.2pd.jp/railroad_nankai/formations/10009F/,2026-12-29
+南海,6300,6301F,6301 6401 6341 6441 6451 6351,reference,https://unyohub.2pd.jp/railroad_koya/formations/6301F/,2026-12-29
+南海,6300,6321F,6321 6421 6471 6371,reference,https://unyohub.2pd.jp/railroad_koya/formations/6321F/,2026-12-29
+南海,6300,6331F,6331 6731,reference,https://unyohub.2pd.jp/railroad_koya/formations/6331F/,2026-12-29
+南海,2300,2301F,2301 2351,reference,https://unyohub.2pd.jp/railroad_koya/formations/2301F/,2026-12-29
+南海,50000,50506F,50506 50006 50106 50606 50206 50706,reference,https://unyohub.2pd.jp/railroad_nankai/formations/50506F/,2026-12-29
+南海,2000,2039F,2039 2189,reference,https://unyohub.2pd.jp/railroad_nankai/formations/2039F/,2026-12-29
+南海,30000,30001F,30001 30100 30101 30002,reference,https://unyohub.2pd.jp/railroad_koya/formations/30001F/,2026-12-29
+南海,8000,8007F,8007 8807 8857 8107,counter,https://unyohub.2pd.jp/railroad_koya/formations/8007F/,2026-12-29
+南海,8000,8008F,8008 8808 8858 8108,counter,https://unyohub.2pd.jp/railroad_koya/formations/8008F/,2026-12-29
+南海,8000,8009F,8009 8809 8859 8109,counter,https://unyohub.2pd.jp/railroad_nankai/formations/8009F/,2026-12-29
+南海,8000,8010F,8010 8810 8860 8110,counter,https://unyohub.2pd.jp/railroad_nankai/formations/8010F/,2026-12-29
+南海,8000,8011F,8011 8811 8861 8111,counter,https://unyohub.2pd.jp/railroad_nankai/formations/8011F/,2026-12-29
+南海,8000,8012F,8012 8812 8862 8112,counter,https://unyohub.2pd.jp/railroad_nankai/formations/8012F/,2026-12-29
+南海,8000,8013F,8013 8813 8863 8113,counter,https://unyohub.2pd.jp/railroad_nankai/formations/8013F/,2026-12-29
+南海,7100,7157F,7157 7887 7888 7158,own,https://unyohub.2pd.jp/railroad_nankai/formations/7157F/,2026-12-29
+南海,7100,7153F,7153 7885 7886 7154,own,https://unyohub.2pd.jp/railroad_nankai/formations/7153F/,2026-12-29
+南海,7100,7159F,7159 7960,own,https://unyohub.2pd.jp/railroad_nankai/formations/7159F/,2026-12-29
+南海,7100,7179F,7179 7965,own,https://unyohub.2pd.jp/railroad_nankai/formations/7179F/,2026-12-29
+南海,7100,7129F,7129 7873 7874 7130,counter,https://unyohub.2pd.jp/railroad_nankai/formations/7129F/,2026-12-29
+南海,7100,7165F,7165 7891 7892 7166,counter,https://unyohub.2pd.jp/railroad_nankai/formations/7165F/,2026-12-29
+南海,7100,7177F,7177 7897 7898 7178,counter,https://unyohub.2pd.jp/railroad_nankai/formations/7177F/,2026-12-29
+南海,7100,7181F,7181 7843 7844 7182,counter,https://unyohub.2pd.jp/railroad_nankai/formations/7181F/,2026-12-29
+南海,7100,7189F,7189 7847 7848 7190,counter,https://unyohub.2pd.jp/railroad_nankai/formations/7189F/,2026-12-29
+南海,7100,7131F,7131 7953,counter,https://unyohub.2pd.jp/railroad_nankai/formations/7131F/,2026-12-29
+南海,7100,7135F,7135 7954,counter,https://unyohub.2pd.jp/railroad_nankai/formations/7135F/,2026-12-29
+南海,7100,7143F,7143 7956,counter,https://unyohub.2pd.jp/railroad_nankai/formations/7143F/,2026-12-29
+南海,7100,7155F,7155 7959,counter,https://unyohub.2pd.jp/railroad_nankai/formations/7155F/,2026-12-29
+南海,7169,7169F,7169 7893 7894 7170,single,https://unyohub.2pd.jp/railroad_nankai/formations/7169F/,2026-12-29
+南海,9000,9501F,9501 9001 9002 9502,shared,https://unyohub.2pd.jp/railroad_nankai/formations/9501F/,2026-12-29
+南海,9000,9509F,9509 9009 9010 9510,shared,https://unyohub.2pd.jp/railroad_nankai/formations/9509F/,2026-12-29
+南海,9000,9511F,9511 9011 9812 9013 9014 9512,shared,https://unyohub.2pd.jp/railroad_nankai/formations/9511F/,2026-12-29
+JR西日本,jr225,HF409,クモハ225-5009 モハ224-5009 モハ225-5009 クモハ224-5009,counter,https://w.atwiki.jp/221kei/pages/21.html,2026-12-29
+JR西日本,jr281,HA601,クロ280-1 モハ281-2 サハ281-1 サハ281-101 モハ281-1 クハ281-1,counter,https://2nd-train.net/formations/data/id/10580/,2026-12-29
+JR西日本,jr281,HA631,クハ280-1 サハ281-110 クモハ281-1,counter,https://kanku.mi-ktt.ne.jp/sharyo/train_281/,2026-12-29

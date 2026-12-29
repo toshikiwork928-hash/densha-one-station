@@ -5,7 +5,7 @@ import { continuousCommuterShell } from '../src/world/trains/modern-continuous-s
 import { GeoBatch } from '../src/world/batch';
 const report=[] as object[];
 for(const [id, length, width, aperture, roof] of [
-  ['1000', 20, 1.45, [.608,1.046,3.334,3.466],3.84],
+  ['1000', 19.5, 1.372, [.61,1.114,3.233,3.383],3.61],
   ['2000', 18, 1.40, [.603,1.042,3.316,3.453],3.80],
   ['8000', 19.5, 1.415,[.559,1.172,3.261,3.459],3.84],
   ['9000',20,1.45,[-.30,.30,3.34,3.50],3.84],
