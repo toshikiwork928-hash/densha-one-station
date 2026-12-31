@@ -1,6 +1,6 @@
 import { gangwayEdge, frontGuard, skin, cabInterior, truckFinish } from './modern-car-finish';
 import { bands1000, paint1000Side } from './c1000-side';
-import { paint1000Fascia,paint1000LampWells,add1000PilotEquipment } from './c1000-face-contour';
+import { paint1000Fascia,paint1000HeadSignGlass,paint1000LampWells,add1000PilotEquipment } from './c1000-face-contour';
 import { continuousCommuterShell, commuterMetalSetback } from './modern-continuous-shell';
 import { windowSill } from './cab-glazing';
 import { HALF_1000, ROOF_1000 } from './c1000-layout';
@@ -158,6 +158,7 @@ export function paintNewLiveryFace(m: NewLiveryModel, carNumber = SPEC[m].num): 
   }
   if (m === '2000') s.text(carNumber, -lc, 1.76, .11, '#f4f6fa', 700);
   s.emit(-hw, hw, Y0, S.ytop + .1, '#000'); // 夜は運転台の窓を光らせない
+  if (m === '1000') paint1000HeadSignGlass(s);
   return s.textures();
 }
 

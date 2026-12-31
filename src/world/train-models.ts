@@ -266,6 +266,7 @@ function kindKit(kind: TrainKind, renderer: THREE.WebGLRenderer): KindKit {
       paint, glass, base: { env: envI, paintEnv: .6 },
       openMats: [], open: h => openMat(k!, h, () => exteriorSheet(paintNewLiverySide(m, LB, h, true))),
     };
+    if (m === '1000' && k.face instanceof THREE.MeshPhysicalMaterial) k.face.clearcoatMap = k.face.roughnessMap;
   } else if (kind === 'limited-30000') {
     const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .25, envMap: env, envMapIntensity: .6 });
     k = {

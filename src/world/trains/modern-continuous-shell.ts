@@ -88,9 +88,13 @@ function glass(shape:Outline,x:number,y:number) {
   let d=0;
   for(const [l,r,b,t] of shape.recess){
     const xv=l<0?x:v, ra=.069;
-    const u=Math.abs(xv-(l+r)/2)-(r-l)/2+ra, k=Math.abs(y-(b+t)/2)-(t-b)/2+ra;
+    // 1000系の左右風防は表示器の前まで一枚で通る。黒地の下端で
+    // 凹みを打ち切ると庇状の段になるため、表示上端まで徐々に戻す。
+    const header=shape===outlines['1000'] && l>0;
+    const paneY=header?Math.min(y,t-.10):y;
+    const u=Math.abs(xv-(l+r)/2)-(r-l)/2+ra, k=Math.abs(paneY-(b+t)/2)-(t-b)/2+ra;
     const dep=ra-Math.hypot(Math.max(u,0),Math.max(k,0))-Math.min(0,Math.max(u,k));
-    d=Math.max(d,.038*sm(dep,.008,.093));
+    d=Math.max(d,.038*sm(dep,.008,.093)*(header?1-sm(y,t-.10,t+.22):1));
   }
   return d;
 }

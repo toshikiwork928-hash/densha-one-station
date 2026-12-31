@@ -17,6 +17,7 @@ const { disposeIntercarGangway } = await import('../../src/world/trains/intercar
 const { sideSignLayout, sideCornerRadius } = await import('../../src/world/trains/side-displays');
 const { counterTimetable } = await import('../../src/world/oncoming-timetable');
 import { HALF_1000, layout1000, numberHeight1000, stock1000 } from '../../src/world/trains/c1000-layout';
+import { buildNewLiveryCar } from '../../src/world/trains/c1000';
 import { pantographPositions } from '../../src/world/trains/pantograph-layout';
 
 const kind='commuter-1000', length=19.5, scale=1120/length;
@@ -121,6 +122,46 @@ console.log('menu restorations',restored,'timetable rows',counts);
 
 type Shell=T.Mesh<T.BufferGeometry,T.MeshStandardMaterial[]>;
 const shellOf=(car:TrainCar)=>car.object.getObjectByName('train-shell') as Shell;
+// 1502の左右の黒地。窓上端が最も低い外寄りでも3.43 m以上ある。
+// 以前は表示が下端を跨いでも、車体の外接範囲の検査を通っていた。
+const cabFace=new T.Mesh(buildNewLiveryCar('1000','head',length,[]).face!);
+const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,1));
+function glassZ(x:number,y:number) {
+  ray.ray.origin.set(x,y,-length/2-1);
+  const hit=ray.intersectObject(cabFace,false)[0];
+  assert(hit,'前面表示の下に風防がない');
+  return hit.point.z;
+}
+// 旧形状は幕の下で約15 mm前方へ折り返した。左右の内・中央・外を縦断。
+for(const x of [-1.05,-.84,-.64,.64,.84,1.05]){
+  let z=glassZ(x,3.08);
+  for(let y=310;y<=340;y+=2){
+    const next=glassZ(x,y/100);
+    assert(next>=z,'風防と方向幕の間に段差がある');
+    z=next;
+  }
+}
+const checkedSigns=new Set<T.BufferGeometry>();
+function checkFrontSign(panel:T.Mesh) {
+  const g=panel.geometry;
+  panel.updateMatrix();
+  assert(panel.matrix.equals(new T.Matrix4()),'表示面を風防から動かさない');
+  if(checkedSigns.has(g))return;
+  g.computeBoundingBox();
+  const {min,max}=g.boundingBox!;
+  assert(min.y>=3.20 && max.y<3.405 && max.y-min.y>.19,'1000系の前面表示が黒地を外れた');
+  assert(max.x-min.x>.43 && Math.abs((min.x+max.x)/2)<.87);
+  assert(panel.userData.headSign.mode==='type' ? min.x>.60 && max.x<1.08 : min.x> -1.08 && max.x<-.60);
+  assert(g.userData.headSignCoverage>.99);
+  // 表示の各三角形の重心が実際の曲面に載っていることを確かめる。
+  const p=g.getAttribute('position'),centre=new T.Vector3(),v=new T.Vector3();
+  for(let i=0;i<p.count;i+=3){
+    centre.fromBufferAttribute(p,i).add(v.fromBufferAttribute(p,i+1)).add(v.fromBufferAttribute(p,i+2));
+    centre.divideScalar(3);
+    near(glassZ(centre.x,centre.y),centre.z,.00001);
+  }
+  checkedSigns.add(g);
+}
 const seenPlates = new Map<string,T.Vector3[]>();
 // モデルから防止板の先端を読む。関数に渡した設計値を再計算するだけの検証は避ける。
 function edgeTips(car:TrainCar,end:number) {
@@ -206,11 +247,9 @@ for (const [i,form] of forms.entries()) for(const north of [true,false]) for(con
       near((max.y-min.y)*42/64,.087);
       assert(max.z-min.z>.016,'flat label on a curved face');
       const signs=body.children.filter(x=>x.name.startsWith('cab-headsign-')) as T.Mesh[];
-      assert.equal(signs.length,2);
+      assert.deepEqual(signs.map(p=>p.userData.headSign.mode),['type','dest']);
       for(const panel of signs){
-        panel.geometry.computeBoundingBox();
-        const {min,max}=panel.geometry.boundingBox!;
-        assert(min.y>=3.16 && max.y<3.405 && Math.abs((min.x+max.x)/2)<.87);
+        checkFrontSign(panel);
         assert.equal(panel.userData.headSign.lit,k===0||k===cars.length-1);
       }
     }

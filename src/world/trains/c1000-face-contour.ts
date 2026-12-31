@@ -1,4 +1,4 @@
-// モハ1006のほぼ正面・斜め実写を参照。厚い黒帯はガラス下端のみ。
+// 下端の黒帯はモハ1006も参照。上部の方向幕は1502号・1001号と照合。
 // https://www.nankai.co.jp/traffic/museum/muse/ji0003.html
 import { ROOF_1000 } from './c1000-layout';
 import { fascia1000Outline } from './modern-continuous-shell';
@@ -26,11 +26,25 @@ export function paint1000Fascia(s:Sheet) {
     s.poly(outline(side,.110,.466,bottomMask),'#131b20',.49,.06);
     for(const ctx of [s.c,s.r,s.e]) { ctx.save(); clip1000Pane(s,side,ctx); }
     s.cabGlass(side*.45,side*1.43,clearBottom,ROOF_1000,'',0,['#344a52','#263c43']);
-    s.rect(side*.45,side*1.43,3.20,ROOF_1000,'rgba(5,11,16,.65)',.35,.049);
-    s.rect(side*.45,side*1.43,3.166,3.181,'rgba(90,110,119,.24)',.32,.25);
     for(const ctx of [s.c,s.r,s.e]) ctx.restore();
   }
 }
+
+/** 風防内の表示器。窓上部だけ塗装用の強いクリア反射を外す。
+ * 粗さ・金属度の未使用のRをクリアのマスクに使い、他の面は等倍で保つ。 */
+export function paint1000HeadSignGlass(s:Sheet) {
+  s.r.save();
+  s.r.globalCompositeOperation='lighter';
+  s.r.fillStyle='#f00';
+  s.r.fillRect(0,0,s.W,s.H);
+  s.r.restore();
+  for(const side of [-1,1]){
+    for(const ctx of [s.c,s.r]) { ctx.save(); clip1000Pane(s,side,ctx); }
+    s.rect(side*.45,side*1.43,3.18,ROOF_1000,'#111b22',.75,.68);
+    for(const ctx of [s.c,s.r]) ctx.restore();
+  }
+}
+
 export function paint1000LampWells(s:Sheet, center:number){
   for(const side of [-1,1]){
     const x=side*center;

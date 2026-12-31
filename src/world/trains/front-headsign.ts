@@ -28,12 +28,11 @@ const paired = (x1:number,x2:number,y1:number,y2:number,tech:HeadSignTechnology,
   {mode:'dest',bounds:[-x2,-x1,y1,y2],tech,bilingual},
 ];
 const FACE_MOUNTS: Partial<Record<TrainKind, readonly HeadSignMount[]>> = {
-  // The manufacturer's dimensions were not inferred from the photo. These
-  // openings follow the 1992 roof profile and 1502's windscreen.
-  // Their illuminated areas are about 2.17:1.
+  // 1502: the two displays sit behind the dark upper glass. Measure the
+  // insert only, without an external bezel. The artwork stays at 104 × 48.
   'commuter-1000': [
-    {mode:'type',bounds:[.595,1.091,3.166,3.395],tech:'led',bilingual:true,airportUnderline:true,family:'1000-front'},
-    {mode:'dest',bounds:[-1.098,-.587,3.166,3.400],tech:'led',bilingual:true,family:'1000-front'},
+    {mode:'type',bounds:[.623,1.063,3.204,3.398],tech:'led',bilingual:true,airportUnderline:true,family:'1000-front'},
+    {mode:'dest',bounds:[-1.068,-.618,3.204,3.401],tech:'led',bilingual:true,family:'1000-front'},
   ],
   'commuter-2000': [
     {mode:'type',bounds:[.600,1.035,3.251,3.477],tech:'roll',bilingual:true,airportUnderline:true},
@@ -171,17 +170,21 @@ function centered(g:CanvasRenderingContext2D,text:string,x:number,y:number,h:num
  * carries both languages, fit the smaller English line in the same glass.
  * Alternating LED languages are not squeezed into a single invented frame. */
 function signInk(spec:InkSpec,aspect:number,label:string,dest:string,lit:boolean) {
-  const w=Math.ceil(Math.max(1.8,Math.min(6.7,aspect))*64),h=64;
+  const inset=spec.family==='1000-front';
+  const x=inset?2:10,y=inset?3:8,vh=48;
+  const h=vh+2*y,w=Math.ceil(Math.max(1.8,Math.min(6.7,aspect))*h),vw=w-2*x;
   const key=[spec.mode,spec.tech,spec.bilingual,spec.airportUnderline,spec.family,w,lit?label:'',lit?dest:'',lit].join('|');
   const existing=inks.get(key);if(existing)return existing;
   const changeLanguage=lit&&(spec.family==='8000-side'||spec.family==='sazan-stack'
     ||spec.family==='8000-front'&&spec.mode==='type'&&label.includes('サザン'));
   const makeMap=(english:boolean)=>{
-    const [canvas,g]=cv(w,h), finish=spec.tech, glass=finish==='roll'?'#161d21':'#141c22';
-    g.fillStyle=glass;g.fillRect(0,0,w,h);
-    g.strokeStyle='#29343a';g.lineWidth=2;g.beginPath();g.roundRect(2,2,w-4,h-4,4);g.stroke();
-    g.fillStyle=finish==='roll'?'#101416':'#0c1215';g.fillRect(6,6,w-12,h-12);
-    const x=10,y=8,vh=48,vw=w-20;
+    const [canvas,g]=cv(w,h), finish=spec.tech;
+    if(!inset){
+      g.fillStyle=finish==='roll'?'#161d21':'#141c22';g.fillRect(0,0,w,h);
+      g.strokeStyle='#29343a';g.lineWidth=2;g.beginPath();g.roundRect(2,2,w-4,h-4,4);g.stroke();
+    }
+    const rim=inset?0:6;
+    g.fillStyle=finish==='roll'?'#101416':'#0c1215';g.fillRect(rim,rim,w-2*rim,h-2*rim);
     const pale='#edf0e7';
     if(lit){
       const sign=headSignLabel(label), dual=spec.mode==='combined', stacked=spec.family==='sazan-stack';
