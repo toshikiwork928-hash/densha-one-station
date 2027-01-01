@@ -66,12 +66,16 @@ function straightCab1000([w,y]:V2):V2 {
   const vertical=sm(y,1.345,1.47)*(1-sm(y,3.40,3.526));
   return [T.MathUtils.lerp(w,bodyWidth,vertical),y];
 }
+const cornerStart1000=3.28;
+const upperCorner1000=(y:number)=>sm(y,2.50,cornerStart1000);
 function lean(shape:Outline,x:number,y:number,guard=false) {
   const top=shape.edge.at(-1)![1], h=Math.max(0,(Math.min(top,y)-shape.leanStart)/(top-shape.leanStart));
   // Front follows the slightly raked cab, and the roll-under at the blue stripe does not bend its y coordinate.
   const w=shape.edge[5][0], cheek=Math.max(0,Math.abs(x)-.40)/(w-.40);
   const lower=Math.max(0,1.74-y);
-  const sideRake=shape===outlines['1000']&&!guard ? 1-.92*sm(cheek,.77,1) : 1;
+  // 1000系の頬を立てる補正は風防の途中まで。上端まで掛けると
+  // 両隅が風防より手前に戻り、屋根肩との間に折り返しができる。
+  const sideRake=shape===outlines['1000']&&!guard ? 1-.92*sm(cheek,.77,1)*(1-upperCorner1000(y)) : 1;
   let z=shape.slope*h*h*(1.35-.35*h)*sideRake+shape.bow*cheek*cheek+shape.belly*lower*lower;
   if(!guard) {
     z+=.025*Math.max(0,y-shape.roofStart)**2;
@@ -118,6 +122,10 @@ function point(shape:Outline,[w,h]:V2,col:number,open=0,under=false):Sample{
   const x=sign*(open+(width-open)*Math.min(1,Math.abs(col)));
   const y=h-shape.drop*sm(h,3.12,shape.edge.at(-1)![1])*(1-a);
   let cabinet = under ? 0 : glass(shape,x,y);
+  // 幕より外側も同じ傾きで隅の丸みまで通す。風防の奥行きは
+  // 正面の途中で打ち切らず、周方向の円弧に沿って側板に戻す。
+  if(!under && shape===outlines['1000'] && Math.abs(x)>1.10)
+    cabinet=T.MathUtils.lerp(cabinet,glass(shape,1.10,y),upperCorner1000(y));
   if(!under && shape===outlines['9000']){
     const crown=crown9000Inset(x,y);
     // Curved stainless shoulder: tight outer lip, broad recessed return inside.
@@ -274,10 +282,16 @@ export function continuousCommuterShell(series:Series,L:number,hw:number,head:bo
   return {shell,face:mesh(xyz,uv,nrm,tris),endSection:p};
 }
 
-/** Follow the SAME shoulder spline as the bodywork, drawing the black band
- * just inside its outer contour. The visible silver lip has constant width. */
+/** 1000系の風防外周。窓の上隅だけは屋根肩より緩い丸みでつなぐ。 */
 export function fascia1000Outline(clearance:number,inner:number,bottom:number):V2[] {
   const p=profile(outlines['1000']).map(straightCab1000);
+  // 肩の最小曲率半径より縁幅が大きく、等距離の内側線はここで逆走する。
+  // 1702・1031の外隅に合わせ、側縁の接線から屋根の勾配まで円弧で補間。
+  const r=.273, side=outlines['1000'].edge[5][0];
+  for(const q of p) {
+    const rise=q[1]-cornerStart1000;
+    if(rise>0 && rise<r && q[0]>1.15)q[0]=side-r+Math.sqrt(r*r-rise*rise);
+  }
   const curve=p.map(([x,y],i):V2=>{
     const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)];
     const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1;

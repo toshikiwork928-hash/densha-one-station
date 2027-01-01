@@ -18,6 +18,7 @@ const { sideSignLayout, sideCornerRadius } = await import('../../src/world/train
 const { counterTimetable } = await import('../../src/world/oncoming-timetable');
 import { HALF_1000, layout1000, numberHeight1000, stock1000 } from '../../src/world/trains/c1000-layout';
 import { buildNewLiveryCar } from '../../src/world/trains/c1000';
+import { fascia1000Outline } from '../../src/world/trains/modern-continuous-shell';
 import { pantographPositions } from '../../src/world/trains/pantograph-layout';
 
 const kind='commuter-1000', length=19.5, scale=1120/length;
@@ -129,7 +130,7 @@ const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,1));
 function glassZ(x:number,y:number) {
   ray.ray.origin.set(x,y,-length/2-1);
   const hit=ray.intersectObject(cabFace,false)[0];
-  assert(hit,'前面表示の下に風防がない');
+  assert(hit,'1000系の前面に欠けがある');
   return hit.point.z;
 }
 // 旧形状は幕の下で約15 mm前方へ折り返した。左右の内・中央・外を縦断。
@@ -139,6 +140,23 @@ for(const x of [-1.05,-.84,-.64,.64,.84,1.05]){
     const next=glassZ(x,y/100);
     assert(next>=z,'風防と方向幕の間に段差がある');
     z=next;
+  }
+}
+// 4fe6d83では高さ3.32 mの外隅が約97 mm手前へ戻る。左右の実メッシュを水平に走査。
+for(const side of [-1,1])for(const y of [3.18,3.24,3.32,3.40,3.45]){
+  let z=glassZ(side*1.10,y);
+  for(let i=111;i<=135;i++){
+    const next=glassZ(side*i/100,y);
+    assert(next>=z,`1000系の風防外側が前に折り返した x=${side*i/100}, y=${y}`);
+    z=next;
+  }
+}
+// 正面で外隅の縁が小さなループにならず、側縁から上辺へ一方向に進む。
+for(const margin of [.099,.110,.117]){
+  const corner=fascia1000Outline(margin,.478,2.025).filter(([,y])=>y>=3.25);
+  for(let i=1;i<corner.length;i++){
+    const [x,y]=corner[i], [px,py]=corner[i-1];
+    assert(x<=px+.00001 && y>=py,'1000系の風防上隅の縁が逆走した');
   }
 }
 const checkedSigns=new Set<T.BufferGeometry>();
